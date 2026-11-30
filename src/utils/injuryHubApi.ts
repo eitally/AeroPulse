@@ -2,6 +2,7 @@ import type {
   SessionCheckInRecord,
   TeamInjuryCaseRecord,
   TeamInjuryRtpStage,
+  TeamInjurySourceRole,
   TeamSummaryWithRole,
 } from '../types.ts';
 import { buildThreshSessionHeaders } from './teamLifecycleApi.ts';
@@ -26,6 +27,7 @@ export interface UpsertInjuryCasePayload {
   coachGuidance: string;
   privateClinicalNotes?: string;
   targetReturnDate?: string;
+  reportedBySource?: TeamInjurySourceRole;
 }
 
 async function requestInjuryJson<T>(

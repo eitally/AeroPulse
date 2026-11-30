@@ -32,8 +32,18 @@ import type {
   TeamAttendanceRecord,
   TeamInjuryCaseRecord,
   TeamInjuryRtpStage,
+  TeamInjurySourceRole,
   TeamSummaryWithRole,
 } from '../../types';
+
+const INJURY_SOURCE_LABELS: Record<TeamInjurySourceRole, string> = {
+  MD_DOCTOR: 'MD / Doctor Consult',
+  PHYSICAL_THERAPIST: 'Physical Therapist (PT)',
+  PARENT_GUARDIAN: 'Parent / Guardian',
+  ATHLETE: 'Athlete Self-Report',
+  COACH: 'Coach',
+  ATHLETIC_TRAINER: 'Athletic Trainer',
+};
 
 export interface AthleticTrainerInjuryHubProps {
   isOpen: boolean;
@@ -234,6 +244,9 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
     useState<TeamInjuryCaseRecord['severity']>('MODERATE');
   const [formRtpStage, setFormRtpStage] = useState<TeamInjuryRtpStage>('MODIFIED');
   const [formTargetReturnDate, setFormTargetReturnDate] = useState<string>('');
+  const [formReportedBySource, setFormReportedBySource] = useState<TeamInjurySourceRole>(() =>
+    isAthleticTrainer ? 'ATHLETIC_TRAINER' : 'MD_DOCTOR'
+  );
   const [formRestrictions, setFormRestrictions] = useState<string>('');
   const [formCoachGuidance, setFormCoachGuidance] = useState<string>('');
   const [formClinicalNotes, setFormClinicalNotes] = useState<string>('');
@@ -469,6 +482,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
           ? { privateClinicalNotes: formClinicalNotes.trim() }
           : {}),
         ...(formTargetReturnDate ? { targetReturnDate: formTargetReturnDate } : {}),
+        reportedBySource: formReportedBySource,
         createdAt: nowIso,
         updatedAt: nowIso,
         updatedByName: isAthleticTrainer ? 'Athletic Trainer' : activeTeam.brand.coachDisplayName,
@@ -499,6 +513,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
         coachGuidance: formCoachGuidance.trim(),
         ...(isAthleticTrainer ? { privateClinicalNotes: formClinicalNotes.trim() } : {}),
         ...(formTargetReturnDate ? { targetReturnDate: formTargetReturnDate } : {}),
+        reportedBySource: formReportedBySource,
       });
       if (resp.teams && resp.teams.length > 0) {
         onTeamsUpdatedRef.current(resp.teams, activeTeam.brand.teamId);
@@ -847,6 +862,30 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
 
               <div>
                 <label
+                  htmlFor={`${formId}-source`}
+                  className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
+                >
+                  Update Source (MD / PT / Parent / Staff)
+                </label>
+                <select
+                  id={`${formId}-source`}
+                  data-testid="injury-form-source-select"
+                  value={formReportedBySource}
+                  onChange={(e) => setFormReportedBySource(e.target.value as TeamInjurySourceRole)}
+                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2.5 text-xs font-semibold"
+                >
+                  {(Object.entries(INJURY_SOURCE_LABELS) as Array<[TeamInjurySourceRole, string]>).map(
+                    ([val, lbl]) => (
+                      <option key={val} value={val}>
+                        {lbl}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label
                   htmlFor={`${formId}-severity`}
                   className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
                 >
@@ -1128,6 +1167,14 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                           <span className="px-1.5 py-0.5 rounded font-mono text-2xs text-ap-muted dark:text-ap-muted-dark border border-ap-frame/20 dark:border-ap-edge">
                             {c.severity}
                           </span>
+                          {c.reportedBySource && (
+                            <span
+                              data-testid={`injury-source-badge-${c.id}`}
+                              className="px-1.5 py-0.5 rounded font-mono text-2xs font-semibold ap-card-inset text-ap-ink dark:text-ap-chalk"
+                            >
+                              {INJURY_SOURCE_LABELS[c.reportedBySource] || c.reportedBySource}
+                            </span>
+                          )}
                         </div>
                         <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                           {RTP_STAGE_METADATA[c.rtpStage].rosterSyncLabel}

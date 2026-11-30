@@ -58,6 +58,7 @@ import {
 } from '../../utils/meetDayOpsApi';
 import { getLocalDateIso } from '../../physiology/stravaLoadCalibration';
 import type {
+  CoachEventGroup,
   ConnectedAthleteRecord,
   FieldEventLogRecord,
   MeetDayPacketRecord,
@@ -65,6 +66,7 @@ import type {
   TeamEventRsvpRecord,
   TeamSummaryWithRole,
 } from '../../types';
+import { eventMatchesCoachGroups } from '../../utils/meetDayScheduleHelpers';
 import { ExternalHeatSheetImportPanel, MeetDayEntryRow } from './ExternalHeatSheetImportPanel';
 
 export interface MeetDayHeatAndFlightModalProps {
@@ -74,6 +76,8 @@ export interface MeetDayHeatAndFlightModalProps {
   inline?: boolean;
   /** Hide inline "Back to Calendar" button when embedded inside the Blend 1 Meet Planning shell */
   hideBackButton?: boolean;
+  /** Optional coach event-group scoping so each coach sees only their events by default */
+  allowedEventGroups?: CoachEventGroup[] | null;
   /** Real scheduled meet to anchor this editor to — prevents phantom today-date fallback */
   anchoredMeet?: {
     id: string;
@@ -82,6 +86,7 @@ export interface MeetDayHeatAndFlightModalProps {
     packetId?: string;
     liveResultsUrl?: string;
     meetDelayMinutes?: number;
+    meetHostingMode?: 'AWAY' | 'HOME';
   } | null;
   /** Live callback notifying the parent Meets workspace whenever entries/heats/delay change */
   onEntriesSnapshotChange?: (snapshot: {
@@ -545,6 +550,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   onClose,
   inline = false,
   hideBackButton = false,
+  allowedEventGroups = null,
   anchoredMeet = null,
   onEntriesSnapshotChange,
   initialSubTab = 'ENTRIES',
@@ -830,6 +836,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   const filteredEntries = useMemo(
     () =>
       entries.filter((e) => {
+        if (!eventMatchesCoachGroups(e.eventCode, allowedEventGroups)) return false;
         if (genderFilter !== 'ALL' && e.genderDivision !== genderFilter) return false;
         if (
           divisionFilter !== 'ALL' &&
@@ -839,7 +846,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         }
         return true;
       }),
-    [entries, genderFilter, divisionFilter]
+    [entries, allowedEventGroups, genderFilter, divisionFilter]
   );
 
   const isFilterActive = genderFilter !== 'ALL' || divisionFilter !== 'ALL';
@@ -1352,35 +1359,44 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={meetTitle}
-              onChange={(e) => {
-                setMeetTitle(e.target.value);
-                setHasUnsavedChanges(true);
-              }}
-              aria-label="Meet Title"
-              className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold w-full sm:w-56"
-            />
-            <input
-              type="date"
-              value={meetDate}
-              onChange={(e) => {
-                setMeetDate(e.target.value);
-                setHasUnsavedChanges(true);
-              }}
-              aria-label="Meet Date"
-              className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs"
-            />
+            {!anchoredMeet && (
+              <>
+                <input
+                  type="text"
+                  value={meetTitle}
+                  onChange={(e) => {
+                    setMeetTitle(e.target.value);
+                    setHasUnsavedChanges(true);
+                  }}
+                  aria-label="Meet Title"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold w-full sm:w-56"
+                />
+                <input
+                  type="date"
+                  value={meetDate}
+                  onChange={(e) => {
+                    setMeetDate(e.target.value);
+                    setHasUnsavedChanges(true);
+                  }}
+                  aria-label="Meet Date"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs"
+                />
+              </>
+            )}
             <button
               type="button"
               data-testid="meet-save-packet-btn"
               disabled={isSavingPacket}
               onClick={() => void handleSavePacket(false)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3 py-1 text-xs font-bold cursor-pointer shrink-0"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1 text-xs font-bold cursor-pointer shrink-0"
             >
-              {isSavingPacket ? 'Saving…' : 'Save Packet'}
+              {isSavingPacket ? 'Saving…' : 'Save Entries'}
             </button>
+            <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+              {seedingAuthority === 'HOST_DUAL_MEET'
+                ? 'Home / Dual: auto-seeds lanes & flights on Heats/Flights tabs.'
+                : 'Away / Invite: lanes stay TBD until you paste host heat sheet.'}
+            </span>
             {savedPackets.length > 0 && (
               <div className="inline-flex items-center gap-1 min-w-0">
                 <select
@@ -1611,10 +1627,10 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 });
               }
             }}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardText className="w-4 h-4" />
-            <span>Print Packet</span>
+            <span>Print Heat Sheet</span>
           </button>
 
           <button

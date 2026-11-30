@@ -10,12 +10,16 @@ import { resolveLiveTimingProvider } from '../../utils/liveTimingUrl';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import type {
   CuratedMeetAlbumLink,
+  TeamBusMode,
   TeamEventRsvpRecord,
+  TeamEventRsvpStatus,
+  TeamEventTravelMode,
   TeamMembershipRecord,
 } from '../../types';
 
 export interface CoachMeetLogisticsPanelProps {
   meet: ScheduledMeetItem;
+  todayIso: string;
   rsvps: TeamEventRsvpRecord[];
   memberships: TeamMembershipRecord[];
   photoOptOutAthleteNames: string[];
@@ -23,23 +27,41 @@ export interface CoachMeetLogisticsPanelProps {
   onSaveMeetEvent: (
     input: SaveTeamEventInput
   ) => Promise<{ photoReleaseOptOutNames?: string[] } | void>;
+  onSubmitAthleteRsvp?: (params: {
+    eventId: string;
+    membershipId: string;
+    status: TeamEventRsvpStatus;
+    travelMode?: TeamEventTravelMode;
+  }) => Promise<boolean>;
   onDeleteMeetEvent?: (eventId: string) => Promise<void>;
 }
 
+const BUS_MODE_OPTIONS: ReadonlyArray<{ id: TeamBusMode; label: string }> = [
+  { id: 'NONE', label: 'No Bus' },
+  { id: 'TO_MEET_ONLY', label: 'To Meet Only' },
+  { id: 'ROUND_TRIP', label: 'Round-Trip' },
+  { id: 'RETURN_ONLY', label: 'Return Only' },
+];
+
 export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = ({
   meet,
+  todayIso,
   rsvps,
   memberships,
   photoOptOutAthleteNames,
   isSaving = false,
   onSaveMeetEvent,
+  onSubmitAthleteRsvp,
   onDeleteMeetEvent,
 }) => {
   const [title, setTitle] = useState(meet.title);
   const [date, setDate] = useState(meet.date);
   const [startTime, setStartTime] = useState(meet.startTime || '');
-  const [endTime, setEndTime] = useState(meet.endTime || '');
   const [locationName, setLocationName] = useState(meet.locationName || '');
+  const [meetHostingMode, setMeetHostingMode] = useState<'AWAY' | 'HOME'>(
+    meet.meetHostingMode || 'AWAY'
+  );
+  const [busMode, setBusMode] = useState<TeamBusMode>(meet.busMode || 'NONE');
   const [busDepartureTime, setBusDepartureTime] = useState(meet.busDepartureTime || '');
   const [busReturnTime, setBusReturnTime] = useState(meet.busReturnTime || '');
   const [meetDelayMinutes, setMeetDelayMinutes] = useState(String(meet.meetDelayMinutes || 0));
@@ -58,8 +80,9 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
     setTitle(meet.title);
     setDate(meet.date);
     setStartTime(meet.startTime || '');
-    setEndTime(meet.endTime || '');
     setLocationName(meet.locationName || '');
+    setMeetHostingMode(meet.meetHostingMode || 'AWAY');
+    setBusMode(meet.busMode || 'NONE');
     setBusDepartureTime(meet.busDepartureTime || '');
     setBusReturnTime(meet.busReturnTime || '');
     setMeetDelayMinutes(String(meet.meetDelayMinutes || 0));
@@ -76,15 +99,14 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
   const activeAthletes = memberships.filter(
     (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
   );
-  const nameById = new Map(memberships.map((m) => [m.membershipId, m.invitedName]));
   const rsvpByMem = new Map(rsvps.map((r) => [r.membershipId, r]));
   const goingList = rsvps.filter((r) => r.status === 'GOING' || r.status === 'LATE');
-  const outList = rsvps.filter((r) => r.status === 'OUT' || r.status === 'MEET_CONFLICT');
-  const unresponded = activeAthletes.filter((a) => !rsvpByMem.has(a.membershipId));
   const busCount = goingList.filter((r) => r.travelMode === 'TEAM_BUS').length;
   const parentCount = goingList.filter((r) => r.travelMode === 'PARENT_PICKUP').length;
   const selfCount = goingList.filter((r) => r.travelMode === 'SELF_TRAVEL').length;
 
+  const isPostMeetOrHasAlbum =
+    todayIso >= meet.date || Boolean(meet.curatedAlbumLinks && meet.curatedAlbumLinks.length > 0);
   const detectedProvider = liveResultsUrl.trim()
     ? resolveLiveTimingProvider(liveResultsUrl.trim()).label
     : null;
@@ -96,7 +118,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       return;
     }
     const curatedAlbumLinks: CuratedMeetAlbumLink[] | undefined =
-      albumUrl.trim() && /^https:\/\//i.test(albumUrl.trim())
+      isPostMeetOrHasAlbum && albumUrl.trim() && /^https:\/\//i.test(albumUrl.trim())
         ? [
             {
               id: meet.curatedAlbumLinks?.[0]?.id || `alb_${Date.now().toString(36)}`,
@@ -106,7 +128,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               addedAt: new Date().toISOString(),
             },
           ]
-        : undefined;
+        : meet.curatedAlbumLinks;
 
     try {
       setErrorText(null);
@@ -116,10 +138,19 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         eventType: 'MEET',
         date,
         ...(startTime.trim() ? { startTime: startTime.trim() } : {}),
-        ...(endTime.trim() ? { endTime: endTime.trim() } : {}),
         ...(locationName.trim() ? { locationName: locationName.trim() } : {}),
-        ...(busDepartureTime.trim() ? { busDepartureTime: busDepartureTime.trim() } : {}),
-        ...(busReturnTime.trim() ? { busReturnTime: busReturnTime.trim() } : {}),
+        meetHostingMode,
+        busMode,
+        ...(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY'
+          ? busDepartureTime.trim()
+            ? { busDepartureTime: busDepartureTime.trim() }
+            : {}
+          : {}),
+        ...(busMode === 'ROUND_TRIP' || busMode === 'RETURN_ONLY'
+          ? busReturnTime.trim()
+            ? { busReturnTime: busReturnTime.trim() }
+            : {}
+          : {}),
         meetDelayMinutes: Math.max(0, Number(meetDelayMinutes) || 0),
         ...(liveResultsUrl.trim() ? { liveResultsUrl: liveResultsUrl.trim() } : {}),
         ...(liveResultsLabel.trim()
@@ -128,10 +159,11 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             ? { liveResultsLabel: detectedProvider }
             : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(meet.coachAreaSignOffs ? { coachAreaSignOffs: meet.coachAreaSignOffs } : {}),
         visibilityScope: meet.visibilityScope || 'PUBLIC_HUB',
-        ...(curatedAlbumLinks ? { curatedAlbumLinks } : {}),
+        ...(curatedAlbumLinks?.length ? { curatedAlbumLinks } : {}),
       });
-      setSavedNotice(`Saved logistics for ${title.trim()} (${formatMeetShortDate(date)}).`);
+      setSavedNotice(`Saved details for ${title.trim()} (${formatMeetShortDate(date)}).`);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Unable to save meet details.');
     }
@@ -141,18 +173,18 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
     <div data-testid="coach-meet-logistics-panel" className="space-y-4">
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="rounded-2xl liquid-glass p-4 space-y-3.5 text-sm"
+        className="rounded-2xl liquid-glass p-4 space-y-4 text-sm"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Bus, Venue &amp; Live Timing Link
+            Transport, Hosting &amp; Live Timing Link
           </h3>
           {liveResultsUrl.trim() && /^https:\/\//i.test(liveResultsUrl.trim()) && (
             <a
               href={liveResultsUrl.trim()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-pine/15 text-ap-pine dark:text-emerald-300 text-xs font-bold hover:underline"
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md ap-card-inset text-xs font-bold hover:underline"
             >
               <span>{liveResultsLabel.trim() || detectedProvider || 'Open Live Timing'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -168,9 +200,9 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         {savedNotice && (
           <div
             role="status"
-            className="rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5"
+            className="rounded-xl px-3 py-2 text-xs font-semibold ap-card-inset text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 ap-text-brand" />
             <span>{savedNotice}</span>
           </div>
         )}
@@ -182,7 +214,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -191,7 +223,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
             />
           </label>
         </div>
@@ -204,29 +236,94 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
               placeholder="Westmont Track Stadium"
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
-            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Bus Depart</span>
+            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Start Time</span>
             <input
               type="text"
-              value={busDepartureTime}
-              onChange={(e) => setBusDepartureTime(e.target.value)}
-              placeholder="07:15 AM"
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+              placeholder="09:00"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
-            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Bus Return</span>
-            <input
-              type="text"
-              value={busReturnTime}
-              onChange={(e) => setBusReturnTime(e.target.value)}
-              placeholder="03:00 PM"
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
-            />
+            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Meet Seeding</span>
+            <select
+              value={meetHostingMode}
+              onChange={(e) => setMeetHostingMode(e.target.value as 'AWAY' | 'HOME')}
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold"
+            >
+              <option value="AWAY">Away / Invite (Host Seeds)</option>
+              <option value="HOME">Home / Dual (Auto-Seed)</option>
+            </select>
           </label>
+        </div>
+
+        {/* Flexible Optional Bus Mode */}
+        <div className="space-y-2 pt-1 border-t border-ap-frame/10 dark:border-ap-edge-dark">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-ap-muted dark:text-ap-muted-dark">
+              Team Bus (Optional):
+            </span>
+            <div
+              role="group"
+              aria-label="Bus transport mode"
+              className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold"
+            >
+              {BUS_MODE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`bus-mode-${opt.id.toLowerCase()}`}
+                  aria-pressed={busMode === opt.id}
+                  onClick={() => setBusMode(opt.id)}
+                  className={`min-h-[34px] px-2.5 rounded-md cursor-pointer transition-colors ${
+                    busMode === opt.id
+                      ? 'ap-nav-volt-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {busMode !== 'NONE' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY') && (
+                <label className="space-y-1 text-xs">
+                  <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                    Bus Departure Time
+                  </span>
+                  <input
+                    type="text"
+                    value={busDepartureTime}
+                    onChange={(e) => setBusDepartureTime(e.target.value)}
+                    placeholder="07:15 AM"
+                    className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+                  />
+                </label>
+              )}
+              {(busMode === 'ROUND_TRIP' || busMode === 'RETURN_ONLY') && (
+                <label className="space-y-1 text-xs">
+                  <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                    Bus Return Time
+                  </span>
+                  <input
+                    type="text"
+                    value={busReturnTime}
+                    onChange={(e) => setBusReturnTime(e.target.value)}
+                    placeholder="03:00 PM"
+                    className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+                  />
+                </label>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -240,7 +337,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={liveResultsUrl}
               onChange={(e) => setLiveResultsUrl(e.target.value)}
               placeholder="https://live.athletic.net/meets/..."
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -251,74 +348,73 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               max={240}
               value={meetDelayMinutes}
               onChange={(e) => setMeetDelayMinutes(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
             />
           </label>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <label className="space-y-1 text-xs">
-            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Photo Album Label</span>
-            <input
-              type="text"
-              value={albumLabel}
-              onChange={(e) => setAlbumLabel(e.target.value)}
-              placeholder="Meet Photos"
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
-            />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Photo Album URL</span>
-            <input
-              type="url"
-              value={albumUrl}
-              onChange={(e) => setAlbumUrl(e.target.value)}
-              placeholder="https://photos.app.goo.gl/..."
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
-            />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Album Visibility</span>
-            <select
-              value={albumVisibility}
-              onChange={(e) =>
-                setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
-              }
-              className="w-full min-h-[40px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-sm"
-            >
-              <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
-              <option value="PUBLIC_HUB">Public Hub</option>
-            </select>
-          </label>
-        </div>
-
-        {albumVisibility === 'PUBLIC_HUB' && photoOptOutAthleteNames.length > 0 && (
-          <div
-            role="alert"
-            className="rounded-xl px-3 py-2 text-xs font-semibold ap-status-caution flex items-start gap-2"
-          >
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep albums on
-              Team &amp; Families or exclude those athletes from public galleries.
-            </span>
+        {/* Post-Meet Photo Album — Only shown on/after meet day (or if already linked) */}
+        {isPostMeetOrHasAlbum && (
+          <div className="space-y-2 pt-2 border-t border-ap-frame/10 dark:border-ap-edge-dark">
+            <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+              Post-Meet Photo Album
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                value={albumLabel}
+                onChange={(e) => setAlbumLabel(e.target.value)}
+                placeholder="Photo album label"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs"
+              />
+              <input
+                type="url"
+                value={albumUrl}
+                onChange={(e) => setAlbumUrl(e.target.value)}
+                placeholder="https://photos.app.goo.gl/..."
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-xs"
+              />
+              <select
+                value={albumVisibility}
+                onChange={(e) =>
+                  setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
+                }
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs"
+              >
+                <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
+                <option value="PUBLIC_HUB">Album: Public Hub</option>
+              </select>
+            </div>
+            {albumVisibility === 'PUBLIC_HUB' && photoOptOutAthleteNames.length > 0 && (
+              <div
+                role="alert"
+                data-testid="event-photo-optout-warning"
+                className="rounded-lg px-3 py-2 text-xs font-semibold ap-status-caution flex items-start gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep albums
+                  on Team &amp; Families or exclude them from public galleries.
+                </span>
+              </div>
+            )}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="submit"
             disabled={isSaving}
             data-testid="meet-logistics-save-btn"
-            className="ap-btn-primary !min-h-[40px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="ap-btn-primary !min-h-[38px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            {isSaving ? 'Saving…' : 'Save Logistics'}
+            {isSaving ? 'Saving…' : 'Save Details'}
           </button>
           {meet.eventId && onDeleteMeetEvent && (
             <button
               type="button"
               onClick={() => void onDeleteMeetEvent(meet.eventId!)}
-              className="min-h-[40px] px-3 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950/40"
+              className="min-h-[36px] px-2 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-700 dark:hover:text-rose-400 hover:underline inline-flex items-center gap-1 cursor-pointer ml-auto"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Meet</span>
@@ -327,57 +423,121 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         </div>
       </form>
 
-      {/* Bus Manifest & RSVP Roster */}
-      <section className="rounded-2xl liquid-glass p-4 space-y-2.5 text-xs">
+      {/* Interactive Coach Attendance & Bus RSVP Roster */}
+      <section
+        data-testid="coach-bus-rsvp-roster"
+        className="rounded-2xl liquid-glass p-4 space-y-3 text-xs"
+      >
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Bus Manifest &amp; Family RSVPs
+            {busMode === 'NONE' ? 'Attendance Roster' : 'Bus & Attendance Roster'}
           </h3>
-          <span className="font-mono font-bold text-ap-muted dark:text-ap-muted-dark">
-            Bus {busCount} · Parent {parentCount} · Self {selfCount}
+          <span className="font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+            {goingList.length} Going
+            {busMode !== 'NONE'
+              ? ` · Bus ${busCount} · Parent ${parentCount} · Self ${selfCount}`
+              : ''}
           </span>
         </div>
 
-        {goingList.length > 0 && (
-          <div className="text-emerald-800 dark:text-emerald-300">
-            <strong>Going/Late ({goingList.length}):</strong>{' '}
-            {goingList
-              .map((r) => {
-                const nm = nameById.get(r.membershipId) || r.membershipId;
-                const mode =
-                  r.travelMode === 'PARENT_PICKUP'
-                    ? ' (Parent)'
-                    : r.travelMode === 'SELF_TRAVEL'
-                      ? ' (Self)'
-                      : r.travelMode === 'TEAM_BUS'
-                        ? ' (Bus)'
-                        : '';
-                return `${nm}${mode}${r.note ? ` — "${r.note}"` : ''}`;
-              })
-              .join(', ')}
-          </div>
-        )}
-
-        {outList.length > 0 && (
-          <div className="text-rose-700 dark:text-rose-300">
-            <strong>Out / Conflict ({outList.length}):</strong>{' '}
-            {outList
-              .map(
-                (r) =>
-                  `${nameById.get(r.membershipId) || r.membershipId}${r.note ? ` ("${r.note}")` : ''}`
-              )
-              .join(', ')}
-          </div>
-        )}
-
-        {unresponded.length > 0 && (
+        {activeAthletes.length === 0 ? (
           <div className="text-ap-muted dark:text-ap-muted-dark">
-            <strong>No Reply Yet ({unresponded.length}):</strong>{' '}
-            {unresponded
-              .slice(0, 14)
-              .map((a) => a.invitedName)
-              .join(', ')}
-            {unresponded.length > 14 ? ` +${unresponded.length - 14} more` : ''}
+            No active roster athletes yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-ap-frame/10 dark:divide-ap-edge-dark rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark overflow-hidden bg-white dark:bg-ap-carbon">
+            {activeAthletes.map((ath) => {
+              const rsvp = rsvpByMem.get(ath.membershipId);
+              const status = rsvp?.status || 'UNDECIDED';
+              const travel = rsvp?.travelMode || (busMode !== 'NONE' ? 'TEAM_BUS' : 'PARENT_PICKUP');
+              return (
+                <div
+                  key={ath.membershipId}
+                  data-testid={`coach-rsvp-row-${ath.membershipId}`}
+                  className="px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <span className="font-bold text-sm text-ap-ink dark:text-ap-chalk">
+                      {ath.invitedName}
+                    </span>
+                    {rsvp?.note && (
+                      <span className="ml-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
+                        &ldquo;{rsvp.note}&rdquo;
+                      </span>
+                    )}
+                  </div>
+
+                  {meet.eventId && onSubmitAthleteRsvp ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-testid={`coach-rsvp-going-${ath.membershipId}`}
+                        aria-pressed={status === 'GOING'}
+                        onClick={() =>
+                          void onSubmitAthleteRsvp({
+                            eventId: meet.eventId!,
+                            membershipId: ath.membershipId,
+                            status: 'GOING',
+                            travelMode: travel,
+                          })
+                        }
+                        className={`min-h-[32px] px-2.5 rounded-md font-semibold cursor-pointer border ${
+                          status === 'GOING'
+                            ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
+                            : 'bg-transparent border-ap-frame/20 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Going
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`coach-rsvp-out-${ath.membershipId}`}
+                        aria-pressed={status === 'OUT' || status === 'MEET_CONFLICT'}
+                        onClick={() =>
+                          void onSubmitAthleteRsvp({
+                            eventId: meet.eventId!,
+                            membershipId: ath.membershipId,
+                            status: 'OUT',
+                          })
+                        }
+                        className={`min-h-[32px] px-2.5 rounded-md font-semibold cursor-pointer border ${
+                          status === 'OUT' || status === 'MEET_CONFLICT'
+                            ? 'bg-rose-600 text-white border-transparent'
+                            : 'bg-transparent border-ap-frame/20 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Out
+                      </button>
+
+                      {busMode !== 'NONE' && status !== 'OUT' && status !== 'MEET_CONFLICT' && (
+                        <select
+                          aria-label={`Transport mode for ${ath.invitedName}`}
+                          data-testid={`coach-rsvp-bus-${ath.membershipId}`}
+                          value={travel}
+                          onChange={(e) =>
+                            void onSubmitAthleteRsvp({
+                              eventId: meet.eventId!,
+                              membershipId: ath.membershipId,
+                              status: status === 'UNDECIDED' ? 'GOING' : status,
+                              travelMode: e.target.value as TeamEventTravelMode,
+                            })
+                          }
+                          className="min-h-[32px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-2 text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
+                        >
+                          <option value="TEAM_BUS">Riding Team Bus</option>
+                          <option value="PARENT_PICKUP">Parent Drive</option>
+                          <option value="SELF_TRAVEL">Self / Carpool</option>
+                        </select>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      {status}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

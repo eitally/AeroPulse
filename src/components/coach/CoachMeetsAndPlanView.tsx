@@ -2,19 +2,22 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import type {
   AthleteProfile,
   CoachComplexityTier,
+  CoachEventGroup,
   ConnectedAthleteRecord,
   DistanceUnit,
   MeetSeedingAuthority,
   TeamEventRecord,
   TeamEventRsvpCounts,
   TeamEventRsvpRecord,
+  TeamEventRsvpStatus,
+  TeamEventTravelMode,
   TeamSummaryWithRole,
 } from '../../types';
 import type { VdotPodRosterInput } from '../../physiology/scholasticEngine';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
-import { Calendar, ExternalLink, Timer, Trophy, Users } from '../icons/PhosphorIcons';
+import { ExternalLink, Trophy } from '../icons/PhosphorIcons';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import {
   deserializePacketEntriesToMeetEntries,
@@ -25,7 +28,9 @@ import {
   buildCanonicalSeasonMeets,
   buildDemoInitialMeetEntries,
   formatMeetShortDate,
+  MEET_READINESS_AREAS,
   pickDefaultScheduledMeet,
+  type ScheduledMeetItem,
 } from '../../utils/meetDayScheduleHelpers';
 import type { CoachDelegateTimingPreset } from '../stopwatch/CoachDelegateTimingModal';
 import type {
@@ -58,6 +63,14 @@ const CoachMeetDayConsole = lazyWithRetry(
   { chunkKey: 'CoachMeetDayConsole', restoreTab: 'coach' }
 );
 
+const CoachMeetReportView = lazyWithRetry(
+  () =>
+    import('./CoachMeetReportView').then((m) => ({
+      default: m.CoachMeetReportView,
+    })),
+  { chunkKey: 'CoachMeetReportView', restoreTab: 'coach' }
+);
+
 const MeetDayHeatAndFlightModal = lazyWithRetry(
   () =>
     import('./MeetDayHeatAndFlightModal').then((m) => ({
@@ -74,13 +87,24 @@ const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
   { chunkKey: 'ScholasticRelayAndTopTimesPanel', restoreTab: 'coach' }
 );
 
-export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY';
+export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
 type PlanningDetailTab = 'ENTRIES' | 'RELAYS' | 'LOGISTICS';
+
+const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
+  { id: 'ALL', label: 'All Event Groups' },
+  { id: 'DISTANCE', label: 'Distance' },
+  { id: 'SPRINTS', label: 'Sprints' },
+  { id: 'HURDLES', label: 'Hurdles' },
+  { id: 'JUMPS', label: 'Jumps' },
+  { id: 'POLE_VAULT', label: 'Pole Vault' },
+  { id: 'THROWS', label: 'Throws' },
+];
 
 export interface CoachMeetsAndPlanViewProps {
   subView: MeetsPlanSubView;
   onSelectSubView: (view: MeetsPlanSubView) => void;
   showRelayOptimizer: boolean;
+  allowedEventGroups?: CoachEventGroup[];
   activeTeam: TeamSummaryWithRole | null;
   myTeams: TeamSummaryWithRole[];
   connectedAthletesOnly: ConnectedAthleteRecord[];
@@ -96,6 +120,7 @@ export interface CoachMeetsAndPlanViewProps {
   ) => Promise<StopwatchSaveResult> | StopwatchSaveResult | number;
   onLaunchStopwatchPreset: (preset: TracksideStopwatchLaunchPreset) => void;
   onDelegateEventTimer: (preset: CoachDelegateTimingPreset) => void;
+  onOpenImportOfficialResults?: (meet: ScheduledMeetItem) => void;
   teamEvents?: TeamEventRecord[];
   teamEventRsvpCounts?: Record<string, TeamEventRsvpCounts>;
   teamEventRsvpsByEventId?: Record<string, TeamEventRsvpRecord[]>;
@@ -104,6 +129,12 @@ export interface CoachMeetsAndPlanViewProps {
   onSaveTeamEvent?: (
     input: SaveTeamEventInput
   ) => Promise<{ photoReleaseOptOutNames?: string[]; event?: TeamEventRecord } | void>;
+  onSubmitAthleteRsvp?: (params: {
+    eventId: string;
+    membershipId: string;
+    status: TeamEventRsvpStatus;
+    travelMode?: TeamEventTravelMode;
+  }) => Promise<boolean>;
   onDeleteScheduleEvent?: (eventId: string) => Promise<void>;
 }
 
@@ -111,6 +142,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   subView,
   onSelectSubView,
   showRelayOptimizer,
+  allowedEventGroups,
   activeTeam,
   myTeams,
   connectedAthletesOnly,
@@ -124,24 +156,43 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   onSaveStopwatchActivities,
   onLaunchStopwatchPreset,
   onDelegateEventTimer,
+  onOpenImportOfficialResults,
   teamEvents = [],
   teamEventRsvpCounts = {},
   teamEventRsvpsByEventId = {},
   nextMeetRsvpsByMemberId = {},
   isSavingTeamEvent = false,
   onSaveTeamEvent,
+  onSubmitAthleteRsvp,
   onDeleteScheduleEvent,
 }) => {
   const todayIso = getLocalDateIso();
   const teamScopeKey = activeTeam?.brand.teamId || 'local';
 
-  // Top-level Meet screen mode: Planning (Blend 1) vs Meet Day (Blend 1 Queue + Blend 2 Timer)
   const isMeetDayScreen = subView === 'LIVE_MEET_DAY';
+  const isReportScreen = subView === 'REPORT';
   const [planningDetailTab, setPlanningDetailTab] = useState<PlanningDetailTab>(() =>
     subView === 'RELAYS' ? 'RELAYS' : 'ENTRIES'
   );
 
-  // Sync incoming external subView requests (e.g., from header "Meet Day" or Relays link)
+  // Coach Domain Scoping: defaults to coach's own assigned group(s) when scoped, hiding other groups behind dropdown
+  const hasAssignedScope = Boolean(allowedEventGroups && allowedEventGroups.length > 0);
+  const [domainFilter, setDomainFilter] = useState<'MY_SCOPE' | 'ALL' | CoachEventGroup>(() =>
+    hasAssignedScope ? 'MY_SCOPE' : 'ALL'
+  );
+
+  useEffect(() => {
+    setDomainFilter(hasAssignedScope ? 'MY_SCOPE' : 'ALL');
+  }, [hasAssignedScope]);
+
+  const effectiveMeetGroups = useMemo<CoachEventGroup[] | null>(() => {
+    if (domainFilter === 'ALL') return null;
+    if (domainFilter === 'MY_SCOPE') {
+      return allowedEventGroups && allowedEventGroups.length > 0 ? allowedEventGroups : null;
+    }
+    return [domainFilter];
+  }, [domainFilter, allowedEventGroups]);
+
   useEffect(() => {
     if (subView === 'RELAYS') {
       setPlanningDetailTab('RELAYS');
@@ -166,7 +217,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     return def?.id || null;
   });
 
-  // Keep selectedMeetId anchored to a real scheduled meet whenever seasonMeets updates
   useEffect(() => {
     if (seasonMeets.length === 0) {
       setSelectedMeetId(null);
@@ -183,7 +233,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     [seasonMeets, selectedMeetId]
   );
 
-  // Live entries snapshot shared between Meet Planning (Entries editor) and Meet Day (Order of Events + Timer)
   const [entriesSnapshotsByMeet, setEntriesSnapshotsByMeet] = useState<
     Record<
       string,
@@ -240,7 +289,10 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       entries: buildDemoInitialMeetEntries(activeTeam, connectedAthletesOnly),
       partitionByDivision: true,
       meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
-      seedingAuthority: 'EXTERNAL_MEET' as MeetSeedingAuthority,
+      seedingAuthority:
+        selectedMeet.meetHostingMode === 'HOME'
+          ? ('HOST_DUAL_MEET' as MeetSeedingAuthority)
+          : ('EXTERNAL_MEET' as MeetSeedingAuthority),
     };
   }, [selectedMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly]);
 
@@ -285,31 +337,65 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     [scopedConnectedAthletes]
   );
 
+  const handleToggleAreaSignOff = async (areaId: string) => {
+    if (!selectedMeet || !onSaveTeamEvent) return;
+    const current = { ...(selectedMeet.coachAreaSignOffs || {}) };
+    if (current[areaId]) {
+      delete current[areaId];
+    } else {
+      current[areaId] = {
+        coachName: activeTeam?.brand.coachDisplayName || 'Coach',
+        signedOffAt: new Date().toISOString(),
+      };
+    }
+    await onSaveTeamEvent({
+      ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
+      eventType: 'MEET',
+      title: selectedMeet.title,
+      date: selectedMeet.date,
+      ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
+      ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
+      ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
+      ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
+      ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
+      ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
+      ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
+      ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
+      ...(selectedMeet.curatedAlbumLinks?.length
+        ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
+        : {}),
+      meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
+      visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
+      coachAreaSignOffs: current,
+    });
+  };
+
   const selectedMeetCounts = selectedMeet?.eventId
     ? teamEventRsvpCounts[selectedMeet.eventId]
     : undefined;
 
+  const signOffCount = selectedMeet
+    ? MEET_READINESS_AREAS.filter((a) => Boolean(selectedMeet.coachAreaSignOffs?.[a.id])).length
+    : 0;
+
   return (
-    <div data-testid="coach-meets-workspace" className="space-y-3.5">
-      {/* Top 2-Screen Mode Switcher: Meet Planning (Blend 1) vs Meet Day (Blend 1 Queue + Blend 2 Timer) */}
-      <div className="rounded-2xl liquid-glass px-3.5 py-2 flex flex-wrap items-center gap-3">
-        <div
-          role="tablist"
-          aria-label="Meet Screens"
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold"
-        >
+    <div data-testid="coach-meets-workspace" className="space-y-4">
+      {/* Clean Editorial Underline Navigation Bar (Meet Planning | Meet Day | Meet Report) + Coach Domain Dropdown */}
+      <div className="border-b border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Meet Screens" className="flex flex-wrap items-center gap-6">
           <button
             type="button"
             role="tab"
             data-testid="meets-mode-planning"
-            aria-selected={!isMeetDayScreen}
+            aria-selected={!isMeetDayScreen && !isReportScreen}
             onClick={() => onSelectSubView('CALENDAR')}
-            className={`min-h-[42px] sm:min-h-[36px] px-3.5 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              !isMeetDayScreen ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'
+            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+              !isMeetDayScreen && !isReportScreen
+                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
-            <Calendar className="w-4 h-4" />
-            <span>Meet Planning</span>
+            Meet Planning
           </button>
           <button
             type="button"
@@ -317,28 +403,88 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-meetday"
             aria-selected={isMeetDayScreen}
             onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-            className={`min-h-[42px] sm:min-h-[36px] px-3.5 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              isMeetDayScreen ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'
+            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+              isMeetDayScreen
+                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
-            <Timer className="w-4 h-4" />
-            <span>Meet Day</span>
+            Meet Day
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="meets-mode-report"
+            aria-selected={isReportScreen}
+            onClick={() => onSelectSubView('REPORT')}
+            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+              isReportScreen
+                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            }`}
+          >
+            Meet Report
           </button>
         </div>
 
-        <span className="text-xs text-ap-muted dark:text-ap-muted-dark font-medium">
-          {isMeetDayScreen
-            ? 'Order of Events + Live Race Timer & Field Marks'
-            : 'Meet-Only Calendar, Entries, Relays & Bus Logistics'}
-        </span>
+        {/* Event Group Scope Dropdown (defaults to coach's own group; others stay tucked away) */}
+        <div className="flex items-center gap-2 pb-1.5 text-xs">
+          <label
+            htmlFor="meets-event-group-scope"
+            className="font-semibold text-ap-muted dark:text-ap-muted-dark"
+          >
+            Event Group:
+          </label>
+          <select
+            id="meets-event-group-scope"
+            data-testid="meets-event-group-scope-select"
+            value={domainFilter}
+            onChange={(e) =>
+              setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
+            }
+            className="min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+          >
+            {hasAssignedScope && (
+              <option value="MY_SCOPE">
+                My Area ({allowedEventGroups!.join(', ')})
+              </option>
+            )}
+            {DOMAIN_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* SCREEN 2: MEET DAY (Calendar completely removed — Blend 1 Order of Events + Blend 2 Timer) */}
-      {isMeetDayScreen ? (
+      {/* SCREEN 3: PER-MEET RESULTS REPORT */}
+      {isReportScreen ? (
+        <WorkspaceErrorBoundary fallbackTitle="Meet Report" restoreTab="coach">
+          <Suspense
+            fallback={
+              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                Loading Meet Report…
+              </div>
+            }
+          >
+            <CoachMeetReportView
+              meet={selectedMeet}
+              activeTeam={activeTeam}
+              connectedAthletes={connectedAthletesOnly}
+              photoOptOutAthleteNames={photoOptOutAthleteNames}
+              isSaving={isSavingTeamEvent}
+              onSaveMeetEvent={onSaveTeamEvent}
+              onOpenImportOfficialResults={onOpenImportOfficialResults}
+            />
+          </Suspense>
+        </WorkspaceErrorBoundary>
+      ) : isMeetDayScreen ? (
+        /* SCREEN 2: MEET DAY (Calendar removed — Ambient Pulse + Blend 1 Queue + Bespoke Track/Field Instruments) */
         <WorkspaceErrorBoundary fallbackTitle="Meet Day Console" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                 Loading Meet Day Console…
               </div>
             }
@@ -352,6 +498,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               partitionByDivision={activeMeetSnapshot.partitionByDivision}
               meetDelayMinutes={activeMeetSnapshot.meetDelayMinutes}
               seedingAuthority={activeMeetSnapshot.seedingAuthority}
+              allowedEventGroups={effectiveMeetGroups}
               activeTeam={activeTeam}
               myTeams={myTeams}
               connectedAthletes={connectedAthletesOnly}
@@ -367,12 +514,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
         </WorkspaceErrorBoundary>
       ) : (
         /* SCREEN 1: MEET SCHEDULE & PLANNING (Blend 1 Left Calendar Rail + Right Meet Detail) */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-4">
             <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
               <Suspense
                 fallback={
-                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                     Loading Meet Calendar…
                   </div>
                 }
@@ -387,53 +534,49 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   photoOptOutAthleteNames={photoOptOutAthleteNames}
                   isSaving={isSavingTeamEvent}
                   onSelectMeet={setSelectedMeetId}
-                  onSaveMeetEvent={
-                    onSaveTeamEvent ||
-                    (async () => undefined)
-                  }
+                  onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
                 />
               </Suspense>
             </WorkspaceErrorBoundary>
           </div>
 
-          <section className="lg:col-span-8 space-y-3 min-w-0">
+          <section className="lg:col-span-8 space-y-4 min-w-0">
             {!selectedMeet ? (
               <div
                 data-testid="meet-planning-empty-state"
                 className="rounded-2xl liquid-glass p-6 text-center space-y-2.5"
               >
-                <Trophy className="w-8 h-8 text-ap-clay dark:text-ap-volt mx-auto" />
+                <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
                 <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
                   No Meets Scheduled Yet
                 </h2>
                 <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
                   Use <strong>Schedule Meet</strong> on the left to add your next dual meet or
-                  invitational. Once scheduled, you can manage entries, relays, bus times, and run
-                  Meet Day timing here.
+                  invitational.
                 </p>
               </div>
             ) : (
               <>
-                {/* Blend 1 Compact Selected-Meet Header (Clustered — zero wide-monitor chasm) */}
+                {/* Editorial Selected-Meet Header (No duplicate Open Meet Day button!) */}
                 <div
                   data-testid="selected-meet-planning-header"
-                  className="rounded-2xl liquid-glass p-4 space-y-3"
+                  className="rounded-2xl liquid-glass p-4 space-y-3.5"
                 >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
                       {selectedMeet.title}
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-md font-mono text-xs font-extrabold bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/20 dark:text-ap-volt">
+                    <span className="px-2.5 py-0.5 rounded font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
                       {formatMeetShortDate(selectedMeet.date)}
                     </span>
                     {selectedMeet.locationName && (
-                      <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                         · {selectedMeet.locationName}
                       </span>
                     )}
                     {selectedMeetCounts && (
-                      <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-                        {selectedMeetCounts.going} Going
+                      <span className="text-xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+                        · {selectedMeetCounts.going} Going
                       </span>
                     )}
                     {selectedMeet.liveResultsUrl &&
@@ -442,7 +585,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           href={selectedMeet.liveResultsUrl.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-pine/15 text-ap-pine dark:text-emerald-300 text-xs font-bold hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
                         >
                           <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -450,71 +593,107 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       )}
                   </div>
 
-                  {/* Blend 1 Sub-Tabs (`Entries | Relays | Bus & Live Link`) + `Open Meet Day →` */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div
-                      role="tablist"
-                      aria-label="Selected Meet Planning Sections"
-                      className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        data-testid="meets-subview-meetday"
-                        aria-selected={planningDetailTab === 'ENTRIES'}
-                        onClick={() => setPlanningDetailTab('ENTRIES')}
-                        className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                          planningDetailTab === 'ENTRIES'
-                            ? 'ap-nav-volt-active'
-                            : 'text-ap-ink dark:text-ap-chalk'
-                        }`}
+                  {/* Multi-Coach Area Readiness Sign-Off Checkboxes */}
+                  <div
+                    data-testid="meet-coach-readiness-strip"
+                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold uppercase tracking-wider text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Coach Sign-Off:
+                      </span>
+                      <span
+                        data-testid="meet-readiness-summary"
+                        className="font-bold text-ap-ink dark:text-ap-chalk"
                       >
-                        <Trophy className="w-3.5 h-3.5" />
-                        <span>Entries &amp; Heats</span>
-                      </button>
-
-                      {showRelayOptimizer && (
-                        <button
-                          type="button"
-                          role="tab"
-                          data-testid="meets-subview-relays"
-                          aria-selected={planningDetailTab === 'RELAYS'}
-                          onClick={() => setPlanningDetailTab('RELAYS')}
-                          className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                            planningDetailTab === 'RELAYS'
-                              ? 'ap-nav-volt-active'
-                              : 'text-ap-ink dark:text-ap-chalk'
-                          }`}
-                        >
-                          <Users className="w-3.5 h-3.5" />
-                          <span>Relays</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        role="tab"
-                        data-testid="meets-subview-logistics"
-                        aria-selected={planningDetailTab === 'LOGISTICS'}
-                        onClick={() => setPlanningDetailTab('LOGISTICS')}
-                        className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                          planningDetailTab === 'LOGISTICS'
-                            ? 'ap-nav-volt-active'
-                            : 'text-ap-ink dark:text-ap-chalk'
-                        }`}
-                      >
-                        <span>Bus &amp; Live Link</span>
-                      </button>
+                        {signOffCount === MEET_READINESS_AREAS.length
+                          ? 'Meet Ready ✓ (All areas complete)'
+                          : `${signOffCount} of ${MEET_READINESS_AREAS.length} areas complete`}
+                      </span>
                     </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {MEET_READINESS_AREAS.map((area) => {
+                        const signed = Boolean(selectedMeet.coachAreaSignOffs?.[area.id]);
+                        return (
+                          <button
+                            key={area.id}
+                            type="button"
+                            data-testid={`meet-readiness-area-${area.id.toLowerCase()}`}
+                            aria-pressed={signed}
+                            onClick={() => void handleToggleAreaSignOff(area.id)}
+                            className={`min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                              signed
+                                ? 'text-ap-ink dark:text-ap-chalk'
+                                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                            }`}
+                          >
+                            <span
+                              className={`w-4 h-4 rounded-[4px] inline-flex items-center justify-center text-[10px] font-black border ${
+                                signed
+                                  ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
+                                  : 'border-ap-frame/35 dark:border-white/30'
+                              }`}
+                            >
+                              {signed ? '✓' : ''}
+                            </span>
+                            <span>{area.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Clean Underline Sub-Tabs (`Entries & Heats | Relays | Transport & Live Link`) */}
+                  <div
+                    role="tablist"
+                    aria-label="Selected Meet Planning Sections"
+                    className="flex flex-wrap items-center gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="meets-subview-meetday"
+                      aria-selected={planningDetailTab === 'ENTRIES'}
+                      onClick={() => setPlanningDetailTab('ENTRIES')}
+                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                        planningDetailTab === 'ENTRIES'
+                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
+                    >
+                      Entries &amp; Heats
+                    </button>
+
+                    {showRelayOptimizer && (
+                      <button
+                        type="button"
+                        role="tab"
+                        data-testid="meets-subview-relays"
+                        aria-selected={planningDetailTab === 'RELAYS'}
+                        onClick={() => setPlanningDetailTab('RELAYS')}
+                        className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                          planningDetailTab === 'RELAYS'
+                            ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                            : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                        }`}
+                      >
+                        Relays
+                      </button>
+                    )}
 
                     <button
                       type="button"
-                      data-testid="open-meet-day-cta-btn"
-                      onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-                      className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1 rounded-xl bg-ap-pine text-white hover:brightness-110 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                      role="tab"
+                      data-testid="meets-subview-logistics"
+                      aria-selected={planningDetailTab === 'LOGISTICS'}
+                      onClick={() => setPlanningDetailTab('LOGISTICS')}
+                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                        planningDetailTab === 'LOGISTICS'
+                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
                     >
-                      <Timer className="w-3.5 h-3.5" />
-                      <span>Open Meet Day →</span>
+                      Transport &amp; Live Link
                     </button>
                   </div>
                 </div>
@@ -523,7 +702,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   <WorkspaceErrorBoundary fallbackTitle="Meet Entries & Heats" restoreTab="coach">
                     <Suspense
                       fallback={
-                        <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                        <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                           Loading Meet Entries &amp; Heats…
                         </div>
                       }
@@ -532,6 +711,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         isOpen={true}
                         inline={true}
                         hideBackButton={true}
+                        allowedEventGroups={effectiveMeetGroups}
                         anchoredMeet={{
                           id: selectedMeet.id,
                           meetTitle: selectedMeet.title,
@@ -539,6 +719,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           packetId: selectedMeet.packetId,
                           liveResultsUrl: selectedMeet.liveResultsUrl,
                           meetDelayMinutes: selectedMeet.meetDelayMinutes,
+                          meetHostingMode: selectedMeet.meetHostingMode,
                         }}
                         onEntriesSnapshotChange={handleEntriesSnapshotChange}
                         onClose={() => onSelectSubView('CALENDAR')}
@@ -570,7 +751,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   <WorkspaceErrorBoundary fallbackTitle="Relay & Top Times" restoreTab="coach">
                     <Suspense
                       fallback={
-                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                           Loading Relay Optimizer &amp; Top Times…
                         </div>
                       }
@@ -587,24 +768,23 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 )}
 
                 {planningDetailTab === 'LOGISTICS' && (
-                  <WorkspaceErrorBoundary fallbackTitle="Meet Logistics" restoreTab="coach">
+                  <WorkspaceErrorBoundary fallbackTitle="Meet Transport & Logistics" restoreTab="coach">
                     <Suspense
                       fallback={
-                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                          Loading Bus &amp; Live Link…
+                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                          Loading Transport &amp; Live Link…
                         </div>
                       }
                     >
                       <CoachMeetLogisticsPanel
                         meet={selectedMeet}
+                        todayIso={todayIso}
                         rsvps={selectedMeetRsvps}
                         memberships={activeTeam?.memberships || []}
                         photoOptOutAthleteNames={photoOptOutAthleteNames}
                         isSaving={isSavingTeamEvent}
-                        onSaveMeetEvent={
-                          onSaveTeamEvent ||
-                          (async () => undefined)
-                        }
+                        onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
+                        onSubmitAthleteRsvp={onSubmitAthleteRsvp}
                         onDeleteMeetEvent={onDeleteScheduleEvent}
                       />
                     </Suspense>

@@ -23,15 +23,15 @@
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.375rem;
 
-  /* Mondo Clay & Stadium Chalk Brand Palette */
-  --color-ap-volt: #d8ff2a;
-  --color-ap-volt-ink: #1e4d36;
-  --color-ap-clay: #b83a24;
-  --color-ap-clay-dark: #9e2e1a;
-  --color-ap-clay-bright: #e05238;
+  /* Single-Accent Editorial Palette (Dynamically Overridden by School Accent Engine) */
+  --color-ap-volt: var(--ap-school-accent, #b83a24);
+  --color-ap-volt-ink: var(--ap-school-accent-ink, #ffffff);
+  --color-ap-clay: var(--ap-school-accent, #b83a24);
+  --color-ap-clay-dark: var(--ap-school-accent-hover, #9e2e1a);
+  --color-ap-clay-bright: #df5a42;
   --color-ap-pine: #1e4d36;
   --color-ap-pine-bright: #2f7a55;
-  --color-ap-cobalt: #b83a24;
+  --color-ap-cobalt: var(--ap-school-accent, #b83a24);
   --color-ap-ink: #121413;
   --color-ap-obsidian: #121413;
   --color-ap-chalk: #f6f3ec;
@@ -75,17 +75,29 @@
 
 @layer base {
   :root {
+    --ap-school-accent-light: #b83a24;
+    --ap-school-accent-light-hover: #9e2e1a;
+    --ap-school-accent-light-ink: #ffffff;
+    --ap-school-accent-light-tint: rgba(184, 58, 36, 0.09);
+    --ap-school-accent-dark: #df5a42;
+    --ap-school-accent-dark-hover: #ea715b;
+    --ap-school-accent-dark-ink: #ffffff;
+    --ap-school-accent-dark-tint: rgba(223, 90, 66, 0.16);
+    --ap-school-accent: var(--ap-school-accent-light);
+    --ap-school-accent-hover: var(--ap-school-accent-light-hover);
+    --ap-school-accent-ink: var(--ap-school-accent-light-ink);
+    --ap-school-accent-tint: var(--ap-school-accent-light-tint);
     --ap-outer-bg: #f6f3ec;
     --ap-canvas-bg: #f6f3ec;
     --ap-content-border: rgba(18, 20, 19, 0.14);
     --ap-card-bg: #ffffff;
-    --ap-card-border: rgba(18, 20, 19, 0.16);
+    --ap-card-border: rgba(18, 20, 19, 0.14);
     --ap-inset-bg: #ede9df;
-    --ap-inset-border: rgba(18, 20, 19, 0.12);
-    --ap-brand-volt: #d8ff2a;
-    --ap-brand-primary: #b83a24;
-    --ap-action-cobalt: #b83a24;
-    --ap-thresh-vermilion: #b83a24;
+    --ap-inset-border: rgba(18, 20, 19, 0.11);
+    --ap-brand-volt: var(--ap-school-accent);
+    --ap-brand-primary: var(--ap-school-accent);
+    --ap-action-cobalt: var(--ap-school-accent);
+    --ap-thresh-vermilion: var(--ap-school-accent);
     --ap-ink-emerald: #1e4d36;
     --ap-ink-sky: #0369a1;
     --ap-ink-teal: #0f766e;
@@ -96,6 +108,10 @@
   }
 
   .dark {
+    --ap-school-accent: var(--ap-school-accent-dark);
+    --ap-school-accent-hover: var(--ap-school-accent-dark-hover);
+    --ap-school-accent-ink: var(--ap-school-accent-dark-ink);
+    --ap-school-accent-tint: var(--ap-school-accent-dark-tint);
     --ap-outer-bg: #121413;
     --ap-canvas-bg: #121413;
     --ap-content-border: rgba(246, 243, 236, 0.13);
@@ -103,10 +119,10 @@
     --ap-card-border: rgba(246, 243, 236, 0.13);
     --ap-inset-bg: #151816;
     --ap-inset-border: rgba(246, 243, 236, 0.1);
-    --ap-brand-volt: #d8ff2a;
-    --ap-brand-primary: #d8ff2a;
-    --ap-action-cobalt: #d8ff2a;
-    --ap-thresh-vermilion: #e05238;
+    --ap-brand-volt: var(--ap-school-accent);
+    --ap-brand-primary: var(--ap-school-accent);
+    --ap-action-cobalt: var(--ap-school-accent);
+    --ap-thresh-vermilion: var(--ap-school-accent);
     --ap-ink-emerald: #86efac;
     --ap-ink-sky: #38bdf8;
     --ap-ink-teal: #2dd4bf;
@@ -124,10 +140,10 @@
     --ap-content-border: #2a3644;
     --ap-card-border: rgba(148, 163, 184, 0.22);
     --ap-inset-border: rgba(148, 163, 184, 0.16);
-    --ap-brand-volt: #d8ff2a;
-    --ap-brand-primary: #d8ff2a;
-    --ap-action-cobalt: #d8ff2a;
-    --ap-thresh-vermilion: #e05238;
+    --ap-brand-volt: var(--ap-school-accent);
+    --ap-brand-primary: var(--ap-school-accent);
+    --ap-action-cobalt: var(--ap-school-accent);
+    --ap-thresh-vermilion: var(--ap-school-accent);
   }
 
   html.dark.ap-dusk {
@@ -226,7 +242,7 @@
   .dark textarea:focus-visible,
   .dark summary:focus-visible,
   .dark [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline-color: #d8ff2a;
+    outline-color: var(--ap-school-accent);
   }
 
   html.dark.ap-midnight-slate a:focus-visible,
@@ -236,7 +252,7 @@
   html.dark.ap-midnight-slate textarea:focus-visible,
   html.dark.ap-midnight-slate summary:focus-visible,
   html.dark.ap-midnight-slate [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline-color: #d8ff2a;
+    outline-color: var(--ap-school-accent);
   }
 
   html.dark.ap-dusk a:focus-visible,
@@ -268,15 +284,15 @@
 
 /* Signature MeetReady Top Brand Hairline & Edge-to-Edge Workspace Canvas */
 .ap-brand-hairline {
-  background: #b83a24;
+  background: var(--ap-school-accent);
 }
 
 .dark .ap-brand-hairline {
-  background: #d8ff2a;
+  background: var(--ap-school-accent);
 }
 
 html.dark.ap-midnight-slate .ap-brand-hairline {
-  background: #d8ff2a;
+  background: var(--ap-school-accent);
 }
 
 .ap-content-stage {
@@ -298,32 +314,33 @@ html.dark.ap-midnight-slate .ap-brand-hairline {
   }
 }
 
-/* Unified Brand Ink, Active Nav Bottom Bar & Starter Volt Focal Triggers */
+/* Unified Single-Accent Brand Ink & Clean Editorial Active Navigation */
 .ap-text-brand {
-  color: var(--ap-brand-primary);
+  color: var(--ap-school-accent);
 }
 
 .ap-dot-brand {
-  background-color: #b83a24;
+  background-color: var(--ap-school-accent);
 }
 .dark .ap-dot-brand {
-  background-color: #d8ff2a;
+  background-color: var(--ap-school-accent);
 }
 
+/* Segmented sub-tabs stay calm neutral surfaces so ONLY primary CTAs carry bright fill color */
 .ap-nav-volt-active {
-  background-color: #d8ff2a;
+  background-color: #ffffff;
   color: #121413;
-  border: 1px solid rgba(18, 20, 19, 0.25);
-  box-shadow: none;
-  font-weight: 800;
+  border: 1px solid rgba(18, 20, 19, 0.16);
+  box-shadow: 0 1px 2px rgba(18, 20, 19, 0.08);
+  font-weight: 700;
 }
 
 .dark .ap-nav-volt-active {
-  background-color: #d8ff2a;
-  color: #121413;
-  border: 1px solid #d8ff2a;
-  box-shadow: none;
-  font-weight: 800;
+  background-color: #252826;
+  color: #f6f3ec;
+  border: 1px solid rgba(246, 243, 236, 0.22);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  font-weight: 700;
 }
 
 header nav .ap-track-tab {
@@ -338,7 +355,7 @@ header nav .ap-nav-volt-active {
   background-color: transparent;
   color: #121413;
   border: none;
-  border-bottom: 2.5px solid #b83a24;
+  border-bottom: 2.5px solid var(--ap-school-accent);
   font-weight: 700;
   box-shadow: none;
 }
@@ -347,7 +364,7 @@ header nav .ap-nav-volt-active {
   background-color: transparent;
   color: #f6f3ec;
   border: none;
-  border-bottom: 2.5px solid #d8ff2a;
+  border-bottom: 2.5px solid var(--ap-school-accent);
   font-weight: 700;
   box-shadow: none;
 }
@@ -456,16 +473,16 @@ html.dark.ap-midnight-slate .ap-track-tab-idle:hover {
 
 @layer components {
   .ap-badge-volt {
-    background-color: #d8ff2a;
-    color: #121413;
-    border: 1px solid rgba(18, 20, 19, 0.25);
+    background-color: var(--ap-school-accent-tint);
+    color: var(--ap-school-accent);
+    border: 1px solid rgba(18, 20, 19, 0.14);
     font-weight: 700;
   }
 
   .dark .ap-badge-volt {
-    background-color: #d8ff2a;
-    color: #121413;
-    border: 1px solid #d8ff2a;
+    background-color: var(--ap-school-accent-tint);
+    color: var(--ap-school-accent);
+    border: 1px solid rgba(246, 243, 236, 0.16);
     font-weight: 700;
   }
 }
@@ -620,11 +637,11 @@ html.dark.ap-midnight-slate .ap-pill-active {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #1e4d36;
+  color: var(--ap-school-accent);
 }
 
 .dark .ap-telemetry-label {
-  color: #d8ff2a;
+  color: var(--ap-school-accent);
 }
 
 .ap-kpi-value {
@@ -644,8 +661,8 @@ html.dark.ap-midnight-slate .ap-pill-active {
   align-items: center;
   padding: 0.625rem 1rem;
   border-radius: 0.75rem;
-  background-color: #d8ff2a;
-  color: #121413;
+  background-color: var(--ap-school-accent);
+  color: var(--ap-school-accent-ink);
   border: 2px solid #121413;
   font-family: var(--font-sans);
   font-size: 0.8125rem;
@@ -662,6 +679,7 @@ html.dark.ap-midnight-slate .ap-pill-active {
 }
 
 @layer components {
+  /* Single-Accent Primary Action Button (Driven by School Identity Engine) */
   .ap-btn-primary {
     min-height: 2.75rem; /* 44px Apple HIG / WCAG touch target */
     display: inline-flex;
@@ -669,12 +687,12 @@ html.dark.ap-midnight-slate .ap-pill-active {
     justify-content: center;
     gap: 0.45rem;
     padding: 0.5rem 1rem;
-    border-radius: 0.75rem;
+    border-radius: 0.625rem;
     font-size: 0.8125rem; /* 13px */
-    font-weight: 800;
-    color: #121413;
-    background-color: #d8ff2a;
-    border: 1px solid rgba(18, 20, 19, 0.24);
+    font-weight: 700;
+    color: var(--ap-school-accent-ink);
+    background-color: var(--ap-school-accent);
+    border: 1px solid transparent;
     box-shadow: none;
     transition:
       background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -682,21 +700,21 @@ html.dark.ap-midnight-slate .ap-pill-active {
   }
 
   .ap-btn-primary:hover {
-    background-color: #c8ef1e;
+    background-color: var(--ap-school-accent-hover);
   }
 
   .dark .ap-btn-primary {
-    color: #121413;
-    background-color: #d8ff2a;
-    border-color: #d8ff2a;
+    color: var(--ap-school-accent-ink);
+    background-color: var(--ap-school-accent);
+    border-color: transparent;
     box-shadow: none;
   }
 
   .dark .ap-btn-primary:hover {
-    background-color: #c8ef1e;
+    background-color: var(--ap-school-accent-hover);
   }
 
-  /* Secondary Infield Pine CTA (preserves strict Starter Volt restraint across viewports) */
+  /* Quiet Editorial Secondary Button (Eliminates competing multi-color button confusion) */
   .ap-btn-pine {
     min-height: 2.75rem;
     display: inline-flex;
@@ -704,12 +722,12 @@ html.dark.ap-midnight-slate .ap-pill-active {
     justify-content: center;
     gap: 0.45rem;
     padding: 0.5rem 0.95rem;
-    border-radius: 0.75rem;
+    border-radius: 0.625rem;
     font-size: 0.8125rem;
-    font-weight: 700;
-    color: #f6f3ec;
-    background-color: #1e4d36;
-    border: 1px solid #163a28;
+    font-weight: 600;
+    color: #121413;
+    background-color: #ffffff;
+    border: 1px solid rgba(18, 20, 19, 0.24);
     box-shadow: none;
     transition:
       background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -717,18 +735,18 @@ html.dark.ap-midnight-slate .ap-pill-active {
   }
 
   .ap-btn-pine:hover {
-    background-color: #163a28;
+    background-color: #ede9df;
   }
 
   .dark .ap-btn-pine {
-    color: #d8ff2a;
-    background-color: #162d21;
-    border-color: #2f7a55;
+    color: #f6f3ec;
+    background-color: #1a1d1b;
+    border-color: rgba(246, 243, 236, 0.22);
     box-shadow: none;
   }
 
   .dark .ap-btn-pine:hover {
-    background-color: #1e3d2d;
+    background-color: #252826;
   }
 
   @media (min-width: 640px) {

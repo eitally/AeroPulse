@@ -407,11 +407,46 @@ export async function upsertTeamEvent(params: {
     ...(typeof params.input.venueId === 'string' && params.input.venueId.trim()
       ? { venueId: params.input.venueId.trim().slice(0, 64) }
       : {}),
+    ...(typeof params.input.busMode === 'string' &&
+    ['NONE', 'ROUND_TRIP', 'TO_MEET_ONLY', 'RETURN_ONLY'].includes(params.input.busMode)
+      ? { busMode: params.input.busMode as TeamEventRecord['busMode'] }
+      : {}),
     ...(typeof params.input.busDepartureTime === 'string' && params.input.busDepartureTime.trim()
       ? { busDepartureTime: params.input.busDepartureTime.trim().slice(0, 24) }
       : {}),
     ...(typeof params.input.busReturnTime === 'string' && params.input.busReturnTime.trim()
       ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) }
+      : {}),
+    ...(params.input.meetHostingMode === 'AWAY' || params.input.meetHostingMode === 'HOME'
+      ? { meetHostingMode: params.input.meetHostingMode }
+      : {}),
+    ...(params.input.coachAreaSignOffs &&
+    typeof params.input.coachAreaSignOffs === 'object' &&
+    !Array.isArray(params.input.coachAreaSignOffs)
+      ? {
+          coachAreaSignOffs: Object.fromEntries(
+            Object.entries(params.input.coachAreaSignOffs as Record<string, unknown>)
+              .slice(0, 12)
+              .filter(
+                ([k, v]) =>
+                  k.length > 0 &&
+                  k.length <= 32 &&
+                  v &&
+                  typeof v === 'object' &&
+                  typeof (v as { coachName?: unknown }).coachName === 'string'
+              )
+              .map(([k, v]) => {
+                const rec = v as { coachName: string; signedOffAt?: string };
+                return [
+                  k.slice(0, 32),
+                  {
+                    coachName: rec.coachName.trim().slice(0, 80),
+                    signedOffAt: String(rec.signedOffAt || nowIso).slice(0, 40),
+                  },
+                ];
+              })
+          ),
+        }
       : {}),
     ...(safeDelay !== undefined ? { meetDelayMinutes: safeDelay } : {}),
     ...(liveResultsUrl ? { liveResultsUrl } : {}),

@@ -1,6 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -17,7 +16,7 @@ import {
 } from '../../utils/meetDayScheduleHelpers';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import type {
-  CuratedMeetAlbumLink,
+  TeamBusMode,
   TeamEventRsvpCounts,
   TeamEventVisibilityScope,
 } from '../../types';
@@ -90,20 +89,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
   });
   const [startTime, setStartTime] = useState('09:00');
   const [locationName, setLocationName] = useState('');
+  const [meetHostingMode, setMeetHostingMode] = useState<'AWAY' | 'HOME'>('AWAY');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [busMode, setBusMode] = useState<TeamBusMode>('NONE');
   const [busDepartureTime, setBusDepartureTime] = useState('');
   const [busReturnTime, setBusReturnTime] = useState('');
   const [liveResultsUrl, setLiveResultsUrl] = useState('');
   const [liveResultsLabel, setLiveResultsLabel] = useState('');
-  const [albumLabel, setAlbumLabel] = useState('');
-  const [albumUrl, setAlbumUrl] = useState('');
-  const [albumVisibility, setAlbumVisibility] = useState<'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB'>(
-    'TEAM_AND_FAMILIES_ONLY'
-  );
   const [visibilityScope, setVisibilityScope] = useState<TeamEventVisibilityScope>('PUBLIC_HUB');
   const [notes, setNotes] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [savedFerpaNames, setSavedFerpaNames] = useState<string[]>([]);
 
   const meetCountByDate = useMemo(() => {
     const map = new Map<string, number>();
@@ -130,13 +125,12 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
     setTitle('');
     setStartTime('09:00');
     setLocationName('');
+    setMeetHostingMode('AWAY');
+    setBusMode('NONE');
     setBusDepartureTime('');
     setBusReturnTime('');
     setLiveResultsUrl('');
     setLiveResultsLabel('');
-    setAlbumLabel('');
-    setAlbumUrl('');
-    setAlbumVisibility('TEAM_AND_FAMILIES_ONLY');
     setVisibilityScope('PUBLIC_HUB');
     setNotes('');
     setShowMoreOptions(false);
@@ -150,18 +144,6 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
       setErrorText('Meet name and date are required.');
       return;
     }
-    const curatedAlbumLinks: CuratedMeetAlbumLink[] | undefined =
-      albumUrl.trim() && /^https:\/\//i.test(albumUrl.trim())
-        ? [
-            {
-              id: `alb_${Date.now().toString(36)}`,
-              label: albumLabel.trim() || 'Meet Photos',
-              url: albumUrl.trim(),
-              visibility: albumVisibility,
-              addedAt: new Date().toISOString(),
-            },
-          ]
-        : undefined;
 
     try {
       setErrorText(null);
@@ -171,19 +153,23 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
         date,
         ...(startTime.trim() ? { startTime: startTime.trim() } : {}),
         ...(locationName.trim() ? { locationName: locationName.trim() } : {}),
-        ...(busDepartureTime.trim() ? { busDepartureTime: busDepartureTime.trim() } : {}),
-        ...(busReturnTime.trim() ? { busReturnTime: busReturnTime.trim() } : {}),
+        meetHostingMode,
+        busMode,
+        ...(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY'
+          ? busDepartureTime.trim()
+            ? { busDepartureTime: busDepartureTime.trim() }
+            : {}
+          : {}),
+        ...(busMode === 'ROUND_TRIP' || busMode === 'RETURN_ONLY'
+          ? busReturnTime.trim()
+            ? { busReturnTime: busReturnTime.trim() }
+            : {}
+          : {}),
         ...(liveResultsUrl.trim() ? { liveResultsUrl: liveResultsUrl.trim() } : {}),
         ...(liveResultsLabel.trim() ? { liveResultsLabel: liveResultsLabel.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         visibilityScope,
-        ...(curatedAlbumLinks ? { curatedAlbumLinks } : {}),
       });
-      if (res && Array.isArray(res.photoReleaseOptOutNames) && res.photoReleaseOptOutNames.length > 0) {
-        setSavedFerpaNames(res.photoReleaseOptOutNames);
-      } else if (albumVisibility === 'PUBLIC_HUB' && curatedAlbumLinks?.length && photoOptOutAthleteNames.length > 0) {
-        setSavedFerpaNames(photoOptOutAthleteNames);
-      }
       if (res && res.event?.eventId) {
         onSelectMeet(res.event.eventId);
       }
@@ -385,6 +371,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
           />
 
+          <select
+            aria-label="Meet hosting type"
+            value={meetHostingMode}
+            onChange={(e) => setMeetHostingMode(e.target.value as 'AWAY' | 'HOME')}
+            className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 text-xs font-semibold"
+          >
+            <option value="AWAY">Away / Invite (Host Seeds Lanes)</option>
+            <option value="HOME">Home / Dual (Auto-Seed Lanes in MeetReady)</option>
+          </select>
+
           <button
             type="button"
             data-testid="coach-event-more-options-btn"
@@ -393,28 +389,46 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             className="min-h-[32px] text-2xs font-semibold text-ap-clay dark:text-ap-volt hover:underline cursor-pointer"
           >
             {showMoreOptions
-              ? 'Hide bus, live timing & photo options ▴'
-              : '+ Bus times, live timing link & photos ▾'}
+              ? 'Hide bus & live timing options ▴'
+              : '+ Bus transport & live timing link ▾'}
           </button>
 
           {showMoreOptions && (
             <div className="space-y-2 pt-1.5 border-t border-stone-200 dark:border-ap-edge-dark">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={busDepartureTime}
-                  onChange={(e) => setBusDepartureTime(e.target.value)}
-                  placeholder="Bus depart (07:15 AM)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-                />
-                <input
-                  type="text"
-                  value={busReturnTime}
-                  onChange={(e) => setBusReturnTime(e.target.value)}
-                  placeholder="Bus return (03:00 PM)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-                />
-              </div>
+              <select
+                aria-label="Bus transport mode"
+                data-testid="coach-event-bus-mode-select"
+                value={busMode}
+                onChange={(e) => setBusMode(e.target.value as TeamBusMode)}
+                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 text-xs font-semibold"
+              >
+                <option value="NONE">No Bus (Families Drive)</option>
+                <option value="ROUND_TRIP">Round-Trip Team Bus</option>
+                <option value="TO_MEET_ONLY">Bus To Meet Only (Parents Drive Home)</option>
+                <option value="RETURN_ONLY">Bus Return Only (Drop-Off at Meet)</option>
+              </select>
+              {busMode !== 'NONE' && (
+                <div className="grid grid-cols-2 gap-2">
+                  {(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY') && (
+                    <input
+                      type="text"
+                      value={busDepartureTime}
+                      onChange={(e) => setBusDepartureTime(e.target.value)}
+                      placeholder="Bus depart (07:15 AM)"
+                      className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                    />
+                  )}
+                  {(busMode === 'ROUND_TRIP' || busMode === 'RETURN_ONLY') && (
+                    <input
+                      type="text"
+                      value={busReturnTime}
+                      onChange={(e) => setBusReturnTime(e.target.value)}
+                      placeholder="Bus return (03:00 PM)"
+                      className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                    />
+                  )}
+                </div>
+              )}
               <input
                 type="url"
                 data-testid="coach-event-live-url-input"
@@ -431,44 +445,6 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                 placeholder="Timing label (auto-detected if blank)"
                 className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
               />
-              <input
-                type="text"
-                value={albumLabel}
-                onChange={(e) => setAlbumLabel(e.target.value)}
-                placeholder="Photo album label"
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
-              />
-              <input
-                type="url"
-                value={albumUrl}
-                onChange={(e) => setAlbumUrl(e.target.value)}
-                placeholder="https://photos.app.goo.gl/..."
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
-              />
-              <select
-                value={albumVisibility}
-                onChange={(e) =>
-                  setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
-                }
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2"
-              >
-                <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
-                <option value="PUBLIC_HUB">Album: Public Hub</option>
-              </select>
-            </div>
-          )}
-
-          {albumVisibility === 'PUBLIC_HUB' && photoOptOutAthleteNames.length > 0 && (
-            <div
-              role="alert"
-              data-testid="event-photo-optout-warning"
-              className="rounded-lg px-2.5 py-2 text-2xs font-semibold ap-status-caution flex items-start gap-2"
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Switch album
-                visibility to Team &amp; Families or exclude them from public albums.
-              </span>
             </div>
           )}
 
@@ -483,26 +459,6 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             </button>
           </div>
         </form>
-      )}
-
-      {savedFerpaNames.length > 0 && (
-        <div
-          role="status"
-          data-testid="saved-event-photo-optout-warning"
-          className="rounded-xl px-3 py-2 text-2xs font-semibold ap-status-caution flex items-center justify-between gap-2"
-        >
-          <span>
-            FERPA Reminder: Ensure {savedFerpaNames.join(', ')} are excluded from public photo
-            albums.
-          </span>
-          <button
-            type="button"
-            onClick={() => setSavedFerpaNames([])}
-            className="min-h-[28px] px-2 rounded-lg bg-white/60 dark:bg-ap-carbon cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
       )}
 
       {/* Season Meets List */}

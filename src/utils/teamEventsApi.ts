@@ -18,8 +18,11 @@ export interface SaveTeamEventInput {
   locationName?: string;
   locationAddress?: string;
   venueId?: string;
+  busMode?: TeamEventRecord['busMode'];
   busDepartureTime?: string;
   busReturnTime?: string;
+  meetHostingMode?: TeamEventRecord['meetHostingMode'];
+  coachAreaSignOffs?: TeamEventRecord['coachAreaSignOffs'];
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;

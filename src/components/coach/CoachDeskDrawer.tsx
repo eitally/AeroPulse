@@ -16,6 +16,10 @@ import {
   setSavedTextScale,
   type MeetReadyTextScale,
 } from '../../utils/textScale';
+import {
+  applyTeamSchoolTheme,
+  SCHOOL_ACCENT_PRESETS,
+} from '../../utils/teamThemeEngine';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type { CoachComplexityTier, TeamSummaryWithRole } from '../../types';
 
@@ -57,10 +61,18 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   const headingId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
+  const [schoolAccentHex, setSchoolAccentHex] = useState<string>(
+    () => activeTeam?.brand.primaryHex || SCHOOL_ACCENT_PRESETS[0].lightHex
+  );
 
   const handleSelectTextScale = (next: MeetReadyTextScale) => {
     setTextScale(next);
     setSavedTextScale(next);
+  };
+
+  const handleSelectSchoolAccent = (hex: string) => {
+    setSchoolAccentHex(hex);
+    applyTeamSchoolTheme(hex);
   };
 
   useModalDialog({
@@ -232,6 +244,40 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   Large (Trackside)
                 </button>
               </ActionTooltip>
+            </div>
+          </div>
+
+          <div className="rounded-xl ap-card-inset p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold">School Color Theme</span>
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                1 Primary Accent
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SCHOOL_ACCENT_PRESETS.map((preset) => {
+                const active = schoolAccentHex.toLowerCase() === preset.lightHex.toLowerCase();
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`school-accent-preset-${preset.id}`}
+                    aria-pressed={active}
+                    onClick={() => handleSelectSchoolAccent(preset.lightHex)}
+                    className={`min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
+                      active
+                        ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
+                        : 'bg-white dark:bg-ap-carbon border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: preset.lightHex }}
+                    />
+                    <span>{preset.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

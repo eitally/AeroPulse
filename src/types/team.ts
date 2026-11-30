@@ -434,6 +434,14 @@ export interface PublicTeamHubPayload {
 
 export type TeamInjuryRtpStage = 'OUT' | 'MODIFIED' | 'LIMITED' | 'CLEARED';
 
+export type TeamInjurySourceRole =
+  | 'MD_DOCTOR'
+  | 'PHYSICAL_THERAPIST'
+  | 'PARENT_GUARDIAN'
+  | 'ATHLETE'
+  | 'COACH'
+  | 'ATHLETIC_TRAINER';
+
 export interface TeamInjuryCaseRecord {
   id: string;
   teamId: string;
@@ -446,6 +454,7 @@ export interface TeamInjuryCaseRecord {
   coachGuidance: string;
   privateClinicalNotes?: string;
   targetReturnDate?: string;
+  reportedBySource?: TeamInjurySourceRole;
   createdAt: string;
   updatedAt: string;
   updatedBySid?: string;

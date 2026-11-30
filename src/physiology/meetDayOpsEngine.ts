@@ -1210,6 +1210,100 @@ function extractClockTimesFromLine(line: string): {
   return { startTime, callTime };
 }
 
+function computeLevenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const prev = new Array<number>(b.length + 1);
+  const curr = new Array<number>(b.length + 1);
+  for (let j = 0; j <= b.length; j += 1) prev[j] = j;
+  for (let i = 1; i <= a.length; i += 1) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= b.length; j += 1) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+function stripMiddleInitials(tokens: string[]): string[] {
+  if (tokens.length <= 2) return tokens;
+  return tokens.filter((tok, idx) => idx === 0 || idx === tokens.length - 1 || tok.length > 1);
+}
+
+/**
+ * Scores how closely an imported athlete name matches a roster athlete name:
+ * 100 = exact / reordered, 95 = middle-initial stripped, 92 = compound/second surname match,
+ * 86 = first initial + last name, 76..82 = Levenshtein typo distance <= 2.
+ */
+export function scoreAthleteNameMatch(candidateName: string, targetName: string): number {
+  const cSig = buildCanonicalNameSignature(candidateName);
+  const tSig = buildCanonicalNameSignature(targetName);
+  if (!cSig || !tSig) return 0;
+  if (cSig === tSig) return 100;
+
+  const cSorted = buildSortedTokenSignature(candidateName);
+  const tSorted = buildSortedTokenSignature(targetName);
+  if (cSorted === tSorted) return 98;
+
+  const cTokens = stripMiddleInitials(cSig.split(' ').filter(Boolean));
+  const tTokens = stripMiddleInitials(tSig.split(' ').filter(Boolean));
+  if (cTokens.length === 0 || tTokens.length === 0) return 0;
+
+  if (cTokens.join(' ') === tTokens.join(' ')) return 95;
+
+  // Compound or second surname match ("Lucas Alvarez-Gomez" or "Lucas Alvarez Gomez" <-> "Lucas Alvarez")
+  if (cTokens.length >= 2 && tTokens.length >= 2 && cTokens[0] === tTokens[0]) {
+    const cSurnames = cTokens.slice(1);
+    const tSurnames = tTokens.slice(1);
+    if (cSurnames.some((cs) => tSurnames.includes(cs))) return 92;
+  }
+
+  // First initial + last name ("D. Carter" -> "Devon Carter")
+  if (cTokens.length === 2 && cTokens[0].length === 1 && tTokens.length >= 2) {
+    if (tTokens[0].startsWith(cTokens[0]) && tTokens.slice(1).includes(cTokens[1])) {
+      return 86;
+    }
+  }
+
+  // Fuzzy spelling tolerance (Levenshtein <= 2 on full name or <= 1 per first/last token)
+  const fullDist = computeLevenshteinDistance(cTokens.join(' '), tTokens.join(' '));
+  if (fullDist === 1 && Math.min(cSig.length, tSig.length) >= 6) return 82;
+  if (fullDist === 2 && Math.min(cSig.length, tSig.length) >= 9) return 76;
+
+  if (cTokens.length >= 2 && tTokens.length >= 2) {
+    const firstDist = computeLevenshteinDistance(cTokens[0], tTokens[0]);
+    const lastDist = computeLevenshteinDistance(
+      cTokens[cTokens.length - 1],
+      tTokens[tTokens.length - 1]
+    );
+    if (firstDist <= 1 && lastDist <= 1 && firstDist + lastDist <= 2) {
+      return 78;
+    }
+  }
+
+  return 0;
+}
+
+export function suggestFuzzyRosterMatches(
+  rawName: string,
+  memberships: TeamMembershipRecord[],
+  limit = 4
+): Array<{ membershipId: string; athleteName: string; score: number }> {
+  return memberships
+    .filter((m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI')
+    .map((m) => ({
+      membershipId: m.membershipId,
+      athleteName: m.invitedName,
+      score: scoreAthleteNameMatch(rawName, m.invitedName),
+    }))
+    .filter((r) => r.score >= 70)
+    .sort((a, b) => b.score - a.score || a.athleteName.localeCompare(b.athleteName))
+    .slice(0, limit);
+}
+
 function extractRosterMatchesForName(
   candidateName: string,
   eventCode: string | null,
@@ -1222,35 +1316,27 @@ function extractRosterMatchesForName(
   displayName: string;
 }> {
   const sig = buildCanonicalNameSignature(candidateName);
-  const sortedSig = buildSortedTokenSignature(candidateName);
   if (!sig) return [];
 
-  const tokens = sig.split(' ').filter(Boolean);
-  const nameMatches = (targetName: string): boolean => {
-    const tSig = buildCanonicalNameSignature(targetName);
-    const tSorted = buildSortedTokenSignature(targetName);
-    if (!tSig) return false;
-    if (tSig === sig || tSorted === sortedSig) return true;
-    // Allow first initial + last name unambiguous match (e.g. "D. Carter" -> "Devon Carter")
-    if (tokens.length === 2 && tokens[0].length === 1) {
-      const tTokens = tSig.split(' ');
-      if (tTokens.length >= 2 && tTokens[0].startsWith(tokens[0]) && tTokens[tTokens.length - 1] === tokens[1]) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const scoredEntries = teamEntries
+    .map((e) => ({
+      entry: e,
+      score:
+        genderHint && e.genderDivision && e.genderDivision !== genderHint
+          ? 0
+          : scoreAthleteNameMatch(candidateName, e.athleteName),
+    }))
+    .filter((x) => x.score >= 76)
+    .sort((a, b) => b.score - a.score);
 
-  const entryMatches = teamEntries.filter((e) => {
-    if (!nameMatches(e.athleteName)) return false;
-    if (genderHint && e.genderDivision && e.genderDivision !== genderHint) return false;
-    return true;
-  });
-
-  if (entryMatches.length > 0) {
+  if (scoredEntries.length > 0) {
+    const topScore = scoredEntries[0].score;
+    const bestEntries = scoredEntries
+      .filter((x) => x.score === topScore)
+      .map((x) => x.entry);
     const exactEventEntries = eventCode
-      ? entryMatches.filter((e) => e.eventCode.toLowerCase() === eventCode.toLowerCase())
-      : entryMatches;
+      ? bestEntries.filter((e) => e.eventCode.toLowerCase() === eventCode.toLowerCase())
+      : bestEntries;
     if (exactEventEntries.length > 0) {
       return exactEventEntries.map((e) => ({
         matchedEntry: e,
@@ -1258,7 +1344,7 @@ function extractRosterMatchesForName(
         displayName: e.athleteName,
       }));
     }
-    const first = entryMatches[0];
+    const first = bestEntries[0];
     return [
       {
         membership: memberships.find((m) => m.membershipId === first.membershipId),
@@ -1267,21 +1353,23 @@ function extractRosterMatchesForName(
     ];
   }
 
-  const memMatches = memberships.filter((m) => {
-    if (m.role !== 'ATHLETE' || m.status === 'REVOKED' || m.status === 'ALUMNI') return false;
-    if (!nameMatches(m.invitedName)) return false;
-    if (genderHint && m.genderDivision && m.genderDivision !== genderHint) return false;
-    return true;
-  });
-  if (memMatches.length === 1) {
-    return [{ membership: memMatches[0], displayName: memMatches[0].invitedName }];
+  const scoredMems = memberships
+    .filter((m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI')
+    .map((m) => ({
+      member: m,
+      score:
+        genderHint && m.genderDivision && m.genderDivision !== genderHint
+          ? 0
+          : scoreAthleteNameMatch(candidateName, m.invitedName),
+    }))
+    .filter((x) => x.score >= 76)
+    .sort((a, b) => b.score - a.score);
+
+  if (scoredMems.length === 1) {
+    return [{ membership: scoredMems[0].member, displayName: scoredMems[0].member.invitedName }];
   }
-  if (memMatches.length > 1) {
-    // Only take exact full signature matches if initials collided
-    const exact = memMatches.filter((m) => buildSortedTokenSignature(m.invitedName) === sortedSig);
-    if (exact.length === 1) {
-      return [{ membership: exact[0], displayName: exact[0].invitedName }];
-    }
+  if (scoredMems.length > 1 && scoredMems[0].score > scoredMems[1].score) {
+    return [{ membership: scoredMems[0].member, displayName: scoredMems[0].member.invitedName }];
   }
   return [];
 }

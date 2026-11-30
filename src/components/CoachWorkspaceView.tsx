@@ -701,18 +701,20 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                data-testid="coach-open-meet-packet-btn"
-                onClick={() => {
-                  setMeetsPlanSubView('LIVE_MEET_DAY');
-                  setSubTab('TEAM_PLAN');
-                }}
-                className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Meet Day</span>
-              </button>
+              {subTab !== 'TEAM_PLAN' && (
+                <button
+                  type="button"
+                  data-testid="coach-open-meet-packet-btn"
+                  onClick={() => {
+                    setMeetsPlanSubView('LIVE_MEET_DAY');
+                    setSubTab('TEAM_PLAN');
+                  }}
+                  className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trophy className="w-3.5 h-3.5 ap-text-brand" />
+                  <span>Meet Day</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -900,6 +902,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               subView={meetsPlanSubView}
               onSelectSubView={setMeetsPlanSubView}
               showRelayOptimizer={workspaceScope.showRelayOptimizer}
+              allowedEventGroups={effectiveAllowedEventGroups}
               activeTeam={activeTeam}
               myTeams={myTeams}
               connectedAthletesOnly={connectedAthletesOnly}
@@ -921,6 +924,16 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setDelegateModalTab('CREATE');
                 setDelegateModalOpen(true);
               }}
+              onOpenImportOfficialResults={(meet) => {
+                setExternalSyncLaunchCtx({
+                  initialTab: 'PASTE_IMPORT',
+                  initialPasteMode: 'MEET_RESULTS',
+                  meetTitle: meet.title,
+                  meetDate: meet.date,
+                  resultsUrl: meet.liveResultsUrl,
+                });
+                setIsExternalSyncOpen(true);
+              }}
               teamEvents={teamEventsState.events}
               teamEventRsvpCounts={teamEventsState.rsvpCountsByEventId}
               teamEventRsvpsByEventId={teamEventsState.rsvpsByEventId}
@@ -935,6 +948,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                   ...(res.event ? { event: res.event } : {}),
                 };
               }}
+              onSubmitAthleteRsvp={teamEventsState.submitRsvp}
               onDeleteScheduleEvent={async (eventId) => {
                 await teamEventsState.deleteEvent(eventId);
               }}

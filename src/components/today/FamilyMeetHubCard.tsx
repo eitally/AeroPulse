@@ -15,11 +15,14 @@ import { formatRaceTimingBadgeLabel, isHandTimedRaceData } from '../../utils/rac
 import { formatPracticeTime12h } from '../../utils/workoutScheduleUtils';
 import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
 import { updateTeamEventLiveTimingApi } from '../../utils/teamEventsApi';
+import { upsertTeamInjuryCaseApi } from '../../utils/injuryHubApi';
 import type {
   TeamEventRecord,
   TeamEventRsvpRecord,
   TeamEventRsvpStatus,
   TeamEventTravelMode,
+  TeamInjuryRtpStage,
+  TeamInjurySourceRole,
   TeamMembershipRecord,
   TeamSummaryWithRole,
 } from '../../types';
@@ -67,6 +70,14 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
   );
 
   const [savingRsvp, setSavingRsvp] = useState<boolean>(false);
+  const [showInjuryReport, setShowInjuryReport] = useState<boolean>(false);
+  const [injurySource, setInjurySource] = useState<TeamInjurySourceRole>('MD_DOCTOR');
+  const [injuryRegion, setInjuryRegion] = useState<
+    'SHIN' | 'KNEE' | 'HAMSTRING' | 'ANKLE' | 'ACHILLES' | 'FOOT' | 'HIP' | 'OTHER'
+  >('SHIN');
+  const [injuryStage, setInjuryStage] = useState<TeamInjuryRtpStage>('MODIFIED');
+  const [injuryNote, setInjuryNote] = useState<string>('');
+  const [savingInjury, setSavingInjury] = useState<boolean>(false);
 
   const rsvpByEventAndMember = useMemo(() => {
     const map = new Map<string, TeamEventRsvpRecord>();
@@ -206,6 +217,61 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           <span>{feedback}</span>
         </div>
       )}
+
+      {/* Personalized Student-Athlete Meet Itinerary (Why Families Use MeetReady Over Generic Live Timing) */}
+      {activeChild && (() => {
+        const activePacket = activeTeam.meetDayPackets?.[0];
+        const childEntries = (activePacket?.entries || []).filter(
+          (e) =>
+            !e.scratched &&
+            (e.membershipId === activeChild.membershipId ||
+              e.athleteName.trim().toLowerCase() === activeChild.invitedName.trim().toLowerCase())
+        );
+        if (childEntries.length === 0) return null;
+        return (
+          <div
+            data-testid="family-personal-meet-itinerary"
+            className="rounded-xl ap-card-inset p-3.5 space-y-2 border border-ap-frame/15 dark:border-ap-edge-dark"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                {activeChild.invitedName}&apos;s Meet Schedule · {activePacket?.meetTitle}
+              </span>
+              {activePacket?.meetDelayMinutes ? (
+                <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution">
+                  +{activePacket.meetDelayMinutes}m Delay Applied
+                </span>
+              ) : (
+                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  {activePacket?.meetDate}
+                </span>
+              )}
+            </div>
+            <div className="divide-y divide-ap-frame/10 dark:divide-ap-edge-dark text-xs">
+              {childEntries.map((ent) => {
+                const isField = ['LJ', 'TJ', 'HJ', 'PV', 'SP', 'DISCUS', 'JAVELIN', 'HAMMER'].includes(
+                  ent.eventCode.toUpperCase()
+                );
+                return (
+                  <div key={ent.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <strong className="text-ap-ink dark:text-ap-chalk">{ent.eventCode}</strong>
+                      <span className="text-ap-muted dark:text-ap-muted-dark">
+                        {ent.officialHeat ? ` · Heat ${ent.officialHeat}` : ''}
+                        {ent.officialLaneOrHip ? ` · ${ent.officialLaneOrHip}` : ''}
+                        {ent.eventStartTime ? ` · ${ent.eventStartTime}` : ''}
+                      </span>
+                    </div>
+                    <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      {isField ? 'Field pit / sector · Check in 20m prior' : 'Check in at clerk tent 15m prior'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {(() => {
         const todayLiveEvent = upcomingEvents.find(
@@ -406,26 +472,42 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       );
                     })}
 
-                    {(ev.eventType === 'MEET' || ev.eventType === 'BUS_TRAVEL') && (
-                      <select
-                        aria-label={`Travel mode for ${ev.title}`}
-                        data-testid={`family-travel-${ev.eventId}`}
-                        value={currentRsvp?.travelMode || 'TEAM_BUS'}
-                        onChange={(e) =>
-                          void handleRsvp(
-                            ev.eventId,
-                            currentRsvp?.status || 'GOING',
-                            e.target.value as TeamEventTravelMode
-                          )
+                    {(ev.eventType === 'MEET' || ev.eventType === 'BUS_TRAVEL') &&
+                      ev.busMode !== 'NONE' && (
+                        <select
+                          aria-label={`Travel mode for ${ev.title}`}
+                          data-testid={`family-travel-${ev.eventId}`}
+                          value={currentRsvp?.travelMode || 'TEAM_BUS'}
+                          onChange={(e) =>
+                            void handleRsvp(
+                              ev.eventId,
+                              currentRsvp?.status || 'GOING',
+                              e.target.value as TeamEventTravelMode
+                            )
+                          }
+                          className="min-h-[34px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                        >
+                          {TRAVEL_MODES.map((m) => (
+                            <option key={m.mode} value={m.mode}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                    {ev.eventType === 'MEET' && activeTeam.myRole === 'PARENT_FOLLOWER' && (
+                      <button
+                        type="button"
+                        data-testid={`family-parent-signout-${ev.eventId}`}
+                        onClick={() =>
+                          void handleRsvp(ev.eventId, 'GOING', 'PARENT_PICKUP')
                         }
-                        className="min-h-[34px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                        className="min-h-[34px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
                       >
-                        {TRAVEL_MODES.map((m) => (
-                          <option key={m.mode} value={m.mode}>
-                            {m.label}
-                          </option>
-                        ))}
-                      </select>
+                        {currentRsvp?.travelMode === 'PARENT_PICKUP'
+                          ? '✓ Signed Out w/ Parent'
+                          : '1-Tap Parent Pickup Sign-Out'}
+                      </button>
                     )}
 
                     <input
@@ -444,6 +526,118 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
               );
             })}
           </div>
+        )}
+      </div>
+
+      {/* Family / Athlete MD & PT Injury Status Update */}
+      <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-2xs font-bold text-ap-muted dark:text-ap-muted-dark">
+            Have an MD, PT, or injury status update for coaches?
+          </span>
+          <button
+            type="button"
+            data-testid="family-report-injury-toggle"
+            onClick={() => setShowInjuryReport((v) => !v)}
+            className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-bold cursor-pointer"
+          >
+            {showInjuryReport ? 'Close Update Form' : 'Report MD / PT / Injury Update'}
+          </button>
+        </div>
+
+        {showInjuryReport && (
+          <form
+            data-testid="family-injury-report-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const targetMemId =
+                selectedChildId || activeTeam.myLinkedChildMembershipIds?.[0] || activeTeam.myMembershipId;
+              if (!targetMemId) return;
+              setSavingInjury(true);
+              try {
+                if (!isDemoTeam) {
+                  await upsertTeamInjuryCaseApi(activeTeam.brand.teamId, {
+                    membershipId: targetMemId,
+                    bodyRegion: injuryRegion,
+                    severity: injuryStage === 'OUT' ? 'HIGH' : 'MODERATE',
+                    rtpStage: injuryStage,
+                    restrictions: injuryNote.trim() || 'See MD / PT consultation note.',
+                    coachGuidance: `Reported via ${injurySource.replace(/_/g, ' ')}`,
+                    reportedBySource: injurySource,
+                  });
+                }
+                setFeedback('Shared MD / PT injury status update with coaching staff ✓');
+                setInjuryNote('');
+                setShowInjuryReport(false);
+              } catch (err) {
+                setFeedback(err instanceof Error ? err.message : 'Unable to send injury update.');
+              } finally {
+                setSavingInjury(false);
+              }
+            }}
+            className="rounded-xl ap-card-inset p-3 space-y-2 text-xs"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select
+                aria-label="Injury update source"
+                data-testid="family-injury-source-select"
+                value={injurySource}
+                onChange={(e) => setInjurySource(e.target.value as TeamInjurySourceRole)}
+                className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+              >
+                <option value="MD_DOCTOR">MD / Doctor Consult</option>
+                <option value="PHYSICAL_THERAPIST">Physical Therapist (PT)</option>
+                <option value="PARENT_GUARDIAN">Parent / Guardian</option>
+                <option value="ATHLETE">Athlete Self-Report</option>
+              </select>
+              <select
+                aria-label="Injury body area"
+                value={injuryRegion}
+                onChange={(e) =>
+                  setInjuryRegion(
+                    e.target.value as 'SHIN' | 'KNEE' | 'HAMSTRING' | 'ANKLE' | 'ACHILLES' | 'FOOT' | 'HIP' | 'OTHER'
+                  )
+                }
+                className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+              >
+                <option value="SHIN">Shin</option>
+                <option value="KNEE">Knee</option>
+                <option value="HAMSTRING">Hamstring</option>
+                <option value="ANKLE">Ankle</option>
+                <option value="ACHILLES">Achilles</option>
+                <option value="FOOT">Foot</option>
+                <option value="HIP">Hip</option>
+                <option value="OTHER">Other</option>
+              </select>
+              <select
+                aria-label="Activity status"
+                value={injuryStage}
+                onChange={(e) => setInjuryStage(e.target.value as TeamInjuryRtpStage)}
+                className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+              >
+                <option value="OUT">Out (No Practice / Meets)</option>
+                <option value="MODIFIED">Modified / Cross-Training</option>
+                <option value="LIMITED">Limited Return</option>
+                <option value="CLEARED">Cleared by MD / PT</option>
+              </select>
+            </div>
+            <input
+              type="text"
+              data-testid="family-injury-note-input"
+              value={injuryNote}
+              onChange={(e) => setInjuryNote(e.target.value)}
+              placeholder="MD / PT instructions or clearance details (e.g. No hurdles until Friday)"
+              className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
+            />
+            <button
+              type="submit"
+              disabled={savingInjury}
+              data-testid="family-injury-submit-btn"
+              className="ap-btn-primary !min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {savingInjury ? 'Sending…' : 'Share Update with Coaches'}
+            </button>
+          </form>
         )}
       </div>
 

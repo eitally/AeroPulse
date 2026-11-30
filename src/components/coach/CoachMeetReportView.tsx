@@ -1,0 +1,423 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardText,
+  ExternalLink,
+  Trophy,
+} from '../icons/PhosphorIcons';
+import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
+import { formatMeetShortDate, type ScheduledMeetItem } from '../../utils/meetDayScheduleHelpers';
+import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
+import type {
+  ConnectedAthleteRecord,
+  CuratedMeetAlbumLink,
+  TeamSummaryWithRole,
+} from '../../types';
+
+export interface CoachMeetReportViewProps {
+  meet: ScheduledMeetItem | null;
+  activeTeam: TeamSummaryWithRole | null;
+  connectedAthletes: ConnectedAthleteRecord[];
+  photoOptOutAthleteNames: string[];
+  isSaving?: boolean;
+  onSaveMeetEvent?: (
+    input: SaveTeamEventInput
+  ) => Promise<{ photoReleaseOptOutNames?: string[] } | void>;
+  onOpenImportOfficialResults?: (meet: ScheduledMeetItem) => void;
+}
+
+interface MeetReportRow {
+  id: string;
+  eventLabel: string;
+  kind: 'TRACK' | 'FIELD';
+  athleteName: string;
+  markDisplay: string;
+  sortValue: number;
+  isOfficialFat: boolean;
+  timingLabel: string;
+  detailText: string;
+  isPr?: boolean;
+}
+
+export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
+  meet,
+  activeTeam,
+  connectedAthletes,
+  photoOptOutAthleteNames,
+  isSaving = false,
+  onSaveMeetEvent,
+  onOpenImportOfficialResults,
+}) => {
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [albumLabel, setAlbumLabel] = useState(meet?.curatedAlbumLinks?.[0]?.label || '');
+  const [albumUrl, setAlbumUrl] = useState(meet?.curatedAlbumLinks?.[0]?.url || '');
+  const [albumVisibility, setAlbumVisibility] = useState<'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB'>(
+    meet?.curatedAlbumLinks?.[0]?.visibility || 'TEAM_AND_FAMILIES_ONLY'
+  );
+  const [albumSavedNotice, setAlbumSavedNotice] = useState<string | null>(null);
+
+  const groupedResults = useMemo(() => {
+    if (!meet) return [] as Array<{ eventLabel: string; kind: 'TRACK' | 'FIELD'; rows: MeetReportRow[] }>;
+    const rows: MeetReportRow[] = [];
+    const seen = new Set<string>();
+    const targetDate = meet.date.slice(0, 10);
+    const normTitle = meet.title.trim().toLowerCase();
+
+    const matchesMeet = (dateStr?: string, meetName?: string) => {
+      if (dateStr && dateStr.slice(0, 10) === targetDate) return true;
+      if (meetName && normTitle && meetName.toLowerCase().includes(normTitle.slice(0, 14))) {
+        return true;
+      }
+      return false;
+    };
+
+    const collectActivities = (athleteName: string, activities: Array<{
+      id: string;
+      name: string;
+      startDateLocal: string;
+      movingTimeSecs: number;
+      officialRaceData?: {
+        eventLabel?: string;
+        displayFatTime?: string;
+        fatTimeSecs?: number;
+        meetName?: string;
+        platform?: string;
+        lapSplitsSecs?: number[];
+        placeFinish?: string;
+      };
+    }>) => {
+      for (const act of activities) {
+        const race = act.officialRaceData;
+        if (!race?.eventLabel || !race?.displayFatTime) continue;
+        if (!matchesMeet(act.startDateLocal, race.meetName || act.name)) continue;
+        const dedupeKey = `${athleteName.toLowerCase()}::${race.eventLabel.toLowerCase()}::${race.displayFatTime}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+
+        const isOfficial =
+          race.platform !== 'MeetReady Stopwatch' && race.platform !== undefined;
+        const splitsText =
+          race.lapSplitsSecs && race.lapSplitsSecs.length > 0
+            ? `Splits: ${race.lapSplitsSecs.map((s) => `${s.toFixed(1)}s`).join(' · ')}`
+            : race.placeFinish
+              ? `Place: ${race.placeFinish}`
+              : '';
+
+        rows.push({
+          id: act.id,
+          eventLabel: race.eventLabel,
+          kind: 'TRACK',
+          athleteName,
+          markDisplay: race.displayFatTime,
+          sortValue: race.fatTimeSecs || act.movingTimeSecs || 9999,
+          isOfficialFat: isOfficial,
+          timingLabel: isOfficial ? `Official (${race.platform})` : 'Unofficial (Hand-Timed)',
+          detailText: splitsText,
+        });
+      }
+    };
+
+    for (const mem of activeTeam?.memberships || []) {
+      if (mem.coachRecordedActivities?.length) {
+        collectActivities(mem.invitedName, mem.coachRecordedActivities);
+      }
+    }
+    for (const ath of connectedAthletes) {
+      if (ath.activities?.length) {
+        collectActivities(ath.name, ath.activities);
+      }
+    }
+
+    for (const log of activeTeam?.fieldMarkLogs || []) {
+      if (!matchesMeet(log.date, undefined)) continue;
+      const bestMeters = log.bestWindLegalMeters || log.bestMarkMeters || 0;
+      const markDisplay = log.isNoHeight
+        ? 'NH'
+        : bestMeters > 0
+          ? formatFieldMarkImperial(bestMeters)
+          : 'NM';
+      const dedupeKey = `${log.athleteName.toLowerCase()}::${log.eventCode}::${markDisplay}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const attemptSeries = (log.attempts || [])
+        .map((a) =>
+          a.outcome === 'FOUL'
+            ? 'X'
+            : a.outcome === 'PASS'
+              ? '-'
+              : a.markMeters
+                ? formatFieldMarkImperial(a.markMeters)
+                : a.barHeightMeters
+                  ? formatFieldMarkImperial(a.barHeightMeters)
+                  : a.outcome
+        )
+        .join(', ');
+
+      rows.push({
+        id: log.id,
+        eventLabel: log.eventCode,
+        kind: 'FIELD',
+        athleteName: log.athleteName,
+        markDisplay,
+        sortValue: bestMeters > 0 ? -bestMeters : 9999,
+        isOfficialFat: true,
+        timingLabel: log.isWindAidedBest ? 'Wind-Aided' : 'Field Mark',
+        detailText: attemptSeries ? `Series: ${attemptSeries}` : '',
+      });
+    }
+
+    const byEvent = new Map<string, { eventLabel: string; kind: 'TRACK' | 'FIELD'; rows: MeetReportRow[] }>();
+    for (const r of rows) {
+      const existing = byEvent.get(r.eventLabel);
+      if (existing) {
+        existing.rows.push(r);
+      } else {
+        byEvent.set(r.eventLabel, { eventLabel: r.eventLabel, kind: r.kind, rows: [r] });
+      }
+    }
+
+    const out = Array.from(byEvent.values());
+    for (const grp of out) {
+      grp.rows.sort((a, b) => a.sortValue - b.sortValue);
+    }
+    return out;
+  }, [meet, activeTeam?.memberships, activeTeam?.fieldMarkLogs, connectedAthletes]);
+
+  const handleSavePostMeetAlbum = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!meet || !onSaveMeetEvent || !albumUrl.trim() || !/^https:\/\//i.test(albumUrl.trim())) {
+      return;
+    }
+    const nextLinks: CuratedMeetAlbumLink[] = [
+      {
+        id: meet.curatedAlbumLinks?.[0]?.id || `alb_${Date.now().toString(36)}`,
+        label: albumLabel.trim() || 'Meet Photos',
+        url: albumUrl.trim(),
+        visibility: albumVisibility,
+        addedAt: new Date().toISOString(),
+      },
+    ];
+    await onSaveMeetEvent({
+      ...(meet.eventId ? { eventId: meet.eventId } : {}),
+      eventType: 'MEET',
+      title: meet.title,
+      date: meet.date,
+      ...(meet.locationName ? { locationName: meet.locationName } : {}),
+      ...(meet.busMode ? { busMode: meet.busMode } : {}),
+      ...(meet.busDepartureTime ? { busDepartureTime: meet.busDepartureTime } : {}),
+      ...(meet.busReturnTime ? { busReturnTime: meet.busReturnTime } : {}),
+      ...(meet.liveResultsUrl ? { liveResultsUrl: meet.liveResultsUrl } : {}),
+      ...(meet.meetHostingMode ? { meetHostingMode: meet.meetHostingMode } : {}),
+      ...(meet.coachAreaSignOffs ? { coachAreaSignOffs: meet.coachAreaSignOffs } : {}),
+      visibilityScope: meet.visibilityScope || 'PUBLIC_HUB',
+      curatedAlbumLinks: nextLinks,
+    });
+    setAlbumSavedNotice('Saved post-meet photo album link.');
+    setAlbumOpen(false);
+  };
+
+  if (!meet) {
+    return (
+      <section className="rounded-2xl liquid-glass p-6 text-center text-sm text-ap-muted dark:text-ap-muted-dark">
+        Select or schedule a meet to view its results report.
+      </section>
+    );
+  }
+
+  return (
+    <div data-testid="coach-meet-report-view" className="space-y-4">
+      <section className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
+          <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+            Meet Report · {meet.title}
+          </h2>
+          <span className="px-2.5 py-0.5 rounded font-mono text-xs font-bold ap-card-inset">
+            {formatMeetShortDate(meet.date)}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenImportOfficialResults && (
+            <button
+              type="button"
+              data-testid="meet-report-import-official-btn"
+              onClick={() => onOpenImportOfficialResults(meet)}
+              className="ap-btn-primary !min-h-[38px] px-3.5 text-xs font-bold cursor-pointer"
+            >
+              Sync Official FAT (Athletic.net)
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ClipboardText className="w-3.5 h-3.5" />
+            <span>Print Report</span>
+          </button>
+          {onSaveMeetEvent && (
+            <button
+              type="button"
+              data-testid="meet-report-add-album-btn"
+              onClick={() => setAlbumOpen((v) => !v)}
+              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-semibold cursor-pointer"
+            >
+              {meet.curatedAlbumLinks?.length ? 'Edit Post-Meet Photos' : '+ Add Post-Meet Photos'}
+            </button>
+          )}
+          {meet.curatedAlbumLinks?.map((alb) => (
+            <a
+              key={alb.id}
+              href={alb.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
+            >
+              <span>{alb.label || 'Meet Photos'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          ))}
+        </div>
+
+        {albumSavedNotice && (
+          <div role="status" className="text-xs font-semibold ap-text-brand flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{albumSavedNotice}</span>
+          </div>
+        )}
+
+        {albumOpen && (
+          <form
+            onSubmit={(e) => void handleSavePostMeetAlbum(e)}
+            className="rounded-xl ap-card-inset p-3.5 space-y-2.5 text-xs"
+          >
+            <div className="font-bold text-ap-ink dark:text-ap-chalk">
+              Link Post-Meet Photo Album (Google Photos, SmugMug, etc.)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={albumLabel}
+                onChange={(e) => setAlbumLabel(e.target.value)}
+                placeholder="Album title (e.g. Valley Classic Photos)"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
+              />
+              <input
+                type="url"
+                required
+                value={albumUrl}
+                onChange={(e) => setAlbumUrl(e.target.value)}
+                placeholder="https://photos.app.goo.gl/..."
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono"
+              />
+              <select
+                value={albumVisibility}
+                onChange={(e) =>
+                  setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
+                }
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+              >
+                <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
+                <option value="PUBLIC_HUB">Public Hub</option>
+              </select>
+            </div>
+            {albumVisibility === 'PUBLIC_HUB' && photoOptOutAthleteNames.length > 0 && (
+              <div
+                role="alert"
+                data-testid="event-photo-optout-warning"
+                className="rounded-lg px-3 py-2 font-semibold ap-status-caution flex items-start gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep album on
+                  Team &amp; Families or exclude those athletes before publishing.
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="ap-btn-primary !min-h-[36px] px-3.5 text-xs font-bold cursor-pointer"
+              >
+                Save Photo Album
+              </button>
+              <button
+                type="button"
+                onClick={() => setAlbumOpen(false)}
+                className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      {groupedResults.length === 0 ? (
+        <section className="rounded-2xl liquid-glass p-6 text-center space-y-2">
+          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            No Results Recorded for {meet.title} Yet
+          </div>
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
+            Time races or record field attempts on Meet Day (unofficial hand-timed) or sync official
+            FAT results from Athletic.net after the meet — everything appears here automatically.
+          </p>
+        </section>
+      ) : (
+        <div className="space-y-4">
+          {groupedResults.map((group) => (
+            <section
+              key={group.eventLabel}
+              className="rounded-2xl liquid-glass overflow-hidden"
+            >
+              <div className="px-4 py-2.5 border-b-2 border-ap-ink dark:border-ap-chalk/40 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                  {group.eventLabel}
+                </h3>
+                <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  {group.rows.length} result{group.rows.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge-dark text-sm">
+                {group.rows.map((r, idx) => (
+                  <div
+                    key={r.id}
+                    className="px-4 py-2.5 flex flex-wrap items-center gap-3"
+                  >
+                    <span className="font-mono text-xs font-bold text-ap-muted dark:text-ap-muted-dark w-6">
+                      {idx + 1}.
+                    </span>
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk min-w-[140px]">
+                      {r.athleteName}
+                    </span>
+                    <span className="font-mono tabular-nums text-base font-black text-ap-ink dark:text-ap-chalk">
+                      {r.markDisplay}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                        r.isOfficialFat
+                          ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      {r.timingLabel}
+                    </span>
+                    {r.detailText && (
+                      <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
+                        {r.detailText}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

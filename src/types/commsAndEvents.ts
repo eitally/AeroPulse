@@ -153,6 +153,13 @@ export interface TeamEventRsvpCounts {
   undecided: number;
 }
 
+export type TeamBusMode = 'NONE' | 'ROUND_TRIP' | 'TO_MEET_ONLY' | 'RETURN_ONLY';
+
+export interface MeetAreaSignOffRecord {
+  coachName: string;
+  signedOffAt: string;
+}
+
 export interface TeamEventRecord {
   eventId: string;
   teamId: string;
@@ -165,8 +172,11 @@ export interface TeamEventRecord {
   locationName?: string;
   locationAddress?: string;
   venueId?: string;
+  busMode?: TeamBusMode;
   busDepartureTime?: string;
   busReturnTime?: string;
+  meetHostingMode?: 'AWAY' | 'HOME';
+  coachAreaSignOffs?: Record<string, MeetAreaSignOffRecord>;
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;

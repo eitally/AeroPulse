@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconContext } from './components/icons/PhosphorIcons';
 import { useSundownTheme } from './utils/sundownThemeEngine';
+import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
 import type {
   ActiveTab,
   AnnualMileageGoal,
@@ -683,6 +684,10 @@ export default function App() {
       ),
     [effectiveTeams, effectiveActiveTeamId, effectiveExplicitPersonalMode]
   );
+
+  useEffect(() => {
+    applyTeamSchoolTheme(effectiveActiveTeam?.brand?.primaryHex);
+  }, [effectiveActiveTeam?.brand?.primaryHex]);
 
   const effectiveOnTeamsUpdated = useCallback(
     (nextTeams: TeamSummaryWithRole[], nextActiveId?: string | null) => {

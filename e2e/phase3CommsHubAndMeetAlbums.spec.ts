@@ -89,17 +89,17 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await expect(firstOptOutToggle).toContainText('No Public Photos (FERPA)');
 
     await page.getByTestId('coach-subtab-team_plan').click();
-    await page.getByTestId('coach-add-team-event-btn').click();
-    await page.getByTestId('coach-event-title-input').fill('Bayshore Dual Meet Photos Test');
-    await page.getByTestId('coach-event-more-options-btn').click();
-    const composer = page.getByTestId('coach-team-event-composer');
-    await composer.getByPlaceholder('Photo album label').fill('Dual Meet Gallery');
-    await composer.getByPlaceholder('https://photos.app.goo.gl/...').fill('https://photos.app.goo.gl/dualMeet123');
-    await composer.locator('select').last().selectOption('PUBLIC_HUB');
+    await page.getByTestId('meets-mode-report').click();
+    await expect(page.getByTestId('coach-meet-report-view')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('meet-report-add-album-btn').click();
+    const reportView = page.getByTestId('coach-meet-report-view');
+    await reportView.getByPlaceholder(/Album title/i).fill('Dual Meet Gallery');
+    await reportView.getByPlaceholder('https://photos.app.goo.gl/...').fill('https://photos.app.goo.gl/dualMeet123');
+    await reportView.locator('select').last().selectOption('PUBLIC_HUB');
 
     await expect(page.getByTestId('event-photo-optout-warning')).toBeVisible();
-    await page.getByTestId('coach-save-team-event-btn').click();
-    await expect(page.getByTestId('coach-team-events-bar')).toContainText('Dual Meet Gallery');
+    await reportView.getByRole('button', { name: 'Save Photo Album' }).click();
+    await expect(reportView).toContainText('Dual Meet Gallery');
 
     await assertZeroHorizontalOverflow(page);
     expect(pageErrors).toEqual([]);

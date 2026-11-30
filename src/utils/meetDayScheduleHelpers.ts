@@ -12,14 +12,56 @@ import {
   type MeetGenderDivision,
 } from '../physiology/meetDayOpsEngine';
 import type {
+  CoachEventGroup,
   ConnectedAthleteRecord,
   CuratedMeetAlbumLink,
+  MeetAreaSignOffRecord,
   MeetDayPacketRecord,
   MeetSeedingAuthority,
+  TeamBusMode,
   TeamEventRecord,
   TeamEventVisibilityScope,
   TeamSummaryWithRole,
 } from '../types';
+
+export const MEET_READINESS_AREAS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'SPRINTS', label: 'Sprints' },
+  { id: 'HURDLES', label: 'Hurdles' },
+  { id: 'DISTANCE', label: 'Distance' },
+  { id: 'JUMPS', label: 'Jumps' },
+  { id: 'POLE_VAULT', label: 'Vault' },
+  { id: 'THROWS', label: 'Throws' },
+  { id: 'RELAYS', label: 'Relays' },
+];
+
+export function classifyEventCodeToArea(eventCode: string): CoachEventGroup | 'RELAYS' {
+  const c = eventCode.trim().toUpperCase();
+  if (c.startsWith('4X') || c === 'DMR' || c === 'SMR') return 'RELAYS';
+  if (c.includes('H') && /^\d+MH$/i.test(c)) return 'HURDLES';
+  if (['60M', '100M', '200M', '400M'].includes(c)) return 'SPRINTS';
+  if (['800M', '1500M', '1600M', 'MILE', '3000M', '3200M', '2000MSC', '3000MSC', '5000M'].includes(c)) {
+    return 'DISTANCE';
+  }
+  if (['PV', 'POLE VAULT'].includes(c)) return 'POLE_VAULT';
+  if (['LJ', 'TJ', 'HJ', 'LONG JUMP', 'TRIPLE JUMP', 'HIGH JUMP'].includes(c)) return 'JUMPS';
+  if (['SP', 'DISCUS', 'JAVELIN', 'HAMMER', 'WT'].includes(c)) return 'THROWS';
+  return 'DISTANCE';
+}
+
+export function eventMatchesCoachGroups(
+  eventCode: string,
+  allowedGroups?: CoachEventGroup[] | null
+): boolean {
+  if (!allowedGroups || allowedGroups.length === 0) return true;
+  const area = classifyEventCodeToArea(eventCode);
+  if (area === 'RELAYS') {
+    return allowedGroups.some((g) => g === 'SPRINTS' || g === 'MID_DISTANCE' || g === 'DISTANCE');
+  }
+  if (area === 'DISTANCE') {
+    return allowedGroups.includes('DISTANCE') || allowedGroups.includes('MID_DISTANCE');
+  }
+  return allowedGroups.includes(area);
+}
 
 export interface ScheduledMeetItem {
   id: string;
@@ -31,8 +73,11 @@ export interface ScheduledMeetItem {
   endTime?: string;
   locationName?: string;
   locationAddress?: string;
+  busMode?: TeamBusMode;
   busDepartureTime?: string;
   busReturnTime?: string;
+  meetHostingMode?: 'AWAY' | 'HOME';
+  coachAreaSignOffs?: Record<string, MeetAreaSignOffRecord>;
   meetDelayMinutes: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;
@@ -118,8 +163,21 @@ export function buildCanonicalSeasonMeets(
       endTime: ev.endTime,
       locationName: ev.locationName,
       locationAddress: ev.locationAddress,
+      busMode:
+        ev.busMode ||
+        (ev.busDepartureTime && ev.busReturnTime
+          ? 'ROUND_TRIP'
+          : ev.busDepartureTime
+            ? 'TO_MEET_ONLY'
+            : ev.busReturnTime
+              ? 'RETURN_ONLY'
+              : 'NONE'),
       busDepartureTime: ev.busDepartureTime,
       busReturnTime: ev.busReturnTime,
+      meetHostingMode:
+        ev.meetHostingMode ||
+        (matchedPacket?.seedingAuthority === 'HOST_DUAL_MEET' ? 'HOME' : 'AWAY'),
+      coachAreaSignOffs: ev.coachAreaSignOffs || {},
       meetDelayMinutes:
         typeof ev.meetDelayMinutes === 'number'
           ? ev.meetDelayMinutes

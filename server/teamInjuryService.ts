@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type {
   TeamInjuryCaseRecord,
   TeamInjuryRtpStage,
+  TeamInjurySourceRole,
   TeamSummaryWithRole,
 } from '../src/types.ts';
 import {
@@ -12,6 +13,7 @@ import {
   canViewSafeguardingMedicalRole,
   loadTeamDocRaw,
   projectTeamSummaryForCaller,
+  resolveLinkedChildMembershipIds,
   saveTeamDocRaw,
 } from './teamStoreCore.ts';
 import { appendAuditLogAsync, withTeamRowLock } from './tokenVault.ts';
@@ -27,6 +29,15 @@ const VALID_SEVERITIES = new Set<TeamInjuryCaseRecord['severity']>([
   'LOW',
   'MODERATE',
   'HIGH',
+]);
+
+const VALID_INJURY_SOURCES = new Set<TeamInjurySourceRole>([
+  'MD_DOCTOR',
+  'PHYSICAL_THERAPIST',
+  'PARENT_GUARDIAN',
+  'ATHLETE',
+  'COACH',
+  'ATHLETIC_TRAINER',
 ]);
 
 function syncAthleteStatusFromInjuryCases(
@@ -96,6 +107,7 @@ export async function upsertTeamInjuryCase(params: {
     coachGuidance?: unknown;
     privateClinicalNotes?: unknown;
     targetReturnDate?: unknown;
+    reportedBySource?: unknown;
   };
 }): Promise<{
   ok: boolean;
@@ -159,13 +171,38 @@ export async function upsertTeamInjuryCase(params: {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
     );
-    if (!callerMem || !canViewSafeguardingMedicalRole(callerMem.role)) {
+    const isStaff = Boolean(callerMem && canViewSafeguardingMedicalRole(callerMem.role));
+    const isSelfAthlete = Boolean(
+      callerMem && callerMem.role === 'ATHLETE' && callerMem.membershipId === membershipId
+    );
+    const linkedChildren = callerMem
+      ? resolveLinkedChildMembershipIds(doc.memberships, callerMem)
+      : null;
+    const isLinkedParent = Boolean(
+      callerMem && callerMem.role === 'PARENT_FOLLOWER' && linkedChildren?.has(membershipId)
+    );
+    if (!callerMem || (!isStaff && !isSelfAthlete && !isLinkedParent)) {
       return {
         ok: false,
         status: 403,
-        error: 'Coach, Athletic Trainer, or Org Admin permissions required.',
+        error: 'Coach, Athletic Trainer, linked Parent/Guardian, or self Athlete permissions required.',
       };
     }
+
+    const rawSource = String(params.input?.reportedBySource || '')
+      .trim()
+      .toUpperCase() as TeamInjurySourceRole;
+    const defaultSource: TeamInjurySourceRole =
+      callerMem.role === 'ATHLETIC_TRAINER'
+        ? 'ATHLETIC_TRAINER'
+        : callerMem.role === 'PARENT_FOLLOWER'
+          ? 'PARENT_GUARDIAN'
+          : callerMem.role === 'ATHLETE'
+            ? 'ATHLETE'
+            : 'COACH';
+    const reportedBySource: TeamInjurySourceRole = VALID_INJURY_SOURCES.has(rawSource)
+      ? rawSource
+      : defaultSource;
 
     const targetMem = doc.memberships.find(
       (m) => m.membershipId === membershipId && m.status !== 'REVOKED'
@@ -212,6 +249,7 @@ export async function upsertTeamInjuryCase(params: {
       coachGuidance,
       ...(nextPrivateNotes ? { privateClinicalNotes: nextPrivateNotes } : {}),
       ...(targetReturnDate ? { targetReturnDate } : {}),
+      reportedBySource,
       createdAt: existingCase?.createdAt || nowIso,
       updatedAt: nowIso,
       updatedBySid: params.callerSid,

@@ -18,7 +18,7 @@ describe('Sprint 1 Wave 1A — Design System, WCAG AA Ink Tokens & Component Lay
     const css = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf8');
     expect(css).toContain('a:focus-visible,');
     expect(css).toContain('outline: 2px solid #b83a24;');
-    expect(css).toContain('outline-color: #d8ff2a;');
+    expect(css).toContain('outline-color: var(--ap-school-accent);');
     expect(css).toContain('outline-color: #fbbf24;');
     expect(css).toContain('.ap-btn-pine');
     expect(css).toContain('.ap-ink-amber');

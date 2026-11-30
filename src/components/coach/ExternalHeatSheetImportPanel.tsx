@@ -257,21 +257,54 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
             </div>
           )}
 
-          {parseResult.unmatchedLines.length > 0 && (
-            <details className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-              <summary className="cursor-pointer select-none font-semibold">
-                {parseResult.unmatchedLines.length} non-roster / opponent line
-                {parseResult.unmatchedLines.length === 1 ? '' : 's'} skipped
-              </summary>
-              <div className="mt-1 max-h-24 overflow-y-auto rounded bg-white/50 dark:bg-ap-carbon/50 p-2 space-y-0.5">
-                {parseResult.unmatchedLines.slice(0, 20).map((ul, i) => (
-                  <div key={i} className="truncate">
-                    {ul}
-                  </div>
-                ))}
-              </div>
-            </details>
-          )}
+          {parseResult.unmatchedLines.length > 0 && (() => {
+            const rosterChoices = memberships.filter(
+              (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+            );
+            return (
+              <details className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                <summary className="cursor-pointer select-none font-semibold">
+                  {parseResult.unmatchedLines.length} non-roster / unmatched line
+                  {parseResult.unmatchedLines.length === 1 ? '' : 's'} — click to match manually
+                </summary>
+                <div className="mt-1.5 max-h-40 overflow-y-auto rounded bg-white/70 dark:bg-ap-carbon/60 p-2 space-y-1.5">
+                  {parseResult.unmatchedLines.slice(0, 20).map((ul, i) => (
+                    <div key={i} className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="truncate flex-1 min-w-[160px]">{ul}</span>
+                      {rosterChoices.length > 0 && (
+                        <select
+                          aria-label={`Match imported line to roster athlete`}
+                          data-testid={`unmatched-line-match-${i}`}
+                          defaultValue=""
+                          onChange={(e) => {
+                            const targetName = e.target.value;
+                            if (!targetName) return;
+                            // Replace the unmatched line's athlete token with the chosen roster name so parser matches it cleanly
+                            setRawText((prev) =>
+                              prev
+                                .split('\n')
+                                .map((ln) =>
+                                  ln.trim() === ul.trim() ? `${ln}  ${targetName}` : ln
+                                )
+                                .join('\n')
+                            );
+                          }}
+                          className="min-h-[30px] rounded border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-sans text-2xs text-ap-ink dark:text-ap-chalk"
+                        >
+                          <option value="">Match to Roster…</option>
+                          {rosterChoices.map((m) => (
+                            <option key={m.membershipId} value={m.invitedName}>
+                              {m.invitedName}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            );
+          })()}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button

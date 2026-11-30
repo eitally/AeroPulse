@@ -16907,8 +16907,26 @@ async function upsertTeamEvent(params) {
     ...typeof params.input.locationName === "string" && params.input.locationName.trim() ? { locationName: params.input.locationName.trim().slice(0, 120) } : {},
     ...typeof params.input.locationAddress === "string" && params.input.locationAddress.trim() ? { locationAddress: params.input.locationAddress.trim().slice(0, 200) } : {},
     ...typeof params.input.venueId === "string" && params.input.venueId.trim() ? { venueId: params.input.venueId.trim().slice(0, 64) } : {},
+    ...typeof params.input.busMode === "string" && ["NONE", "ROUND_TRIP", "TO_MEET_ONLY", "RETURN_ONLY"].includes(params.input.busMode) ? { busMode: params.input.busMode } : {},
     ...typeof params.input.busDepartureTime === "string" && params.input.busDepartureTime.trim() ? { busDepartureTime: params.input.busDepartureTime.trim().slice(0, 24) } : {},
     ...typeof params.input.busReturnTime === "string" && params.input.busReturnTime.trim() ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) } : {},
+    ...params.input.meetHostingMode === "AWAY" || params.input.meetHostingMode === "HOME" ? { meetHostingMode: params.input.meetHostingMode } : {},
+    ...params.input.coachAreaSignOffs && typeof params.input.coachAreaSignOffs === "object" && !Array.isArray(params.input.coachAreaSignOffs) ? {
+      coachAreaSignOffs: Object.fromEntries(
+        Object.entries(params.input.coachAreaSignOffs).slice(0, 12).filter(
+          ([k, v]) => k.length > 0 && k.length <= 32 && v && typeof v === "object" && typeof v.coachName === "string"
+        ).map(([k, v]) => {
+          const rec = v;
+          return [
+            k.slice(0, 32),
+            {
+              coachName: rec.coachName.trim().slice(0, 80),
+              signedOffAt: String(rec.signedOffAt || nowIso).slice(0, 40)
+            }
+          ];
+        })
+      )
+    } : {},
     ...safeDelay !== void 0 ? { meetDelayMinutes: safeDelay } : {},
     ...liveResultsUrl ? { liveResultsUrl } : {},
     ...typeof params.input.liveResultsLabel === "string" && params.input.liveResultsLabel.trim() ? { liveResultsLabel: params.input.liveResultsLabel.trim().slice(0, 60) } : {},
@@ -23278,6 +23296,14 @@ var VALID_SEVERITIES = /* @__PURE__ */ new Set([
   "MODERATE",
   "HIGH"
 ]);
+var VALID_INJURY_SOURCES = /* @__PURE__ */ new Set([
+  "MD_DOCTOR",
+  "PHYSICAL_THERAPIST",
+  "PARENT_GUARDIAN",
+  "ATHLETE",
+  "COACH",
+  "ATHLETIC_TRAINER"
+]);
 function syncAthleteStatusFromInjuryCases(member, cases) {
   if (member.status === "REVOKED" || member.status === "ALUMNI") {
     return;
@@ -23356,13 +23382,24 @@ async function upsertTeamInjuryCase(params) {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
     );
-    if (!callerMem || !canViewSafeguardingMedicalRole(callerMem.role)) {
+    const isStaff = Boolean(callerMem && canViewSafeguardingMedicalRole(callerMem.role));
+    const isSelfAthlete = Boolean(
+      callerMem && callerMem.role === "ATHLETE" && callerMem.membershipId === membershipId
+    );
+    const linkedChildren = callerMem ? resolveLinkedChildMembershipIds(doc.memberships, callerMem) : null;
+    const isLinkedParent = Boolean(
+      callerMem && callerMem.role === "PARENT_FOLLOWER" && linkedChildren?.has(membershipId)
+    );
+    if (!callerMem || !isStaff && !isSelfAthlete && !isLinkedParent) {
       return {
         ok: false,
         status: 403,
-        error: "Coach, Athletic Trainer, or Org Admin permissions required."
+        error: "Coach, Athletic Trainer, linked Parent/Guardian, or self Athlete permissions required."
       };
     }
+    const rawSource = String(params.input?.reportedBySource || "").trim().toUpperCase();
+    const defaultSource = callerMem.role === "ATHLETIC_TRAINER" ? "ATHLETIC_TRAINER" : callerMem.role === "PARENT_FOLLOWER" ? "PARENT_GUARDIAN" : callerMem.role === "ATHLETE" ? "ATHLETE" : "COACH";
+    const reportedBySource = VALID_INJURY_SOURCES.has(rawSource) ? rawSource : defaultSource;
     const targetMem = doc.memberships.find(
       (m) => m.membershipId === membershipId && m.status !== "REVOKED"
     );
@@ -23395,6 +23432,7 @@ async function upsertTeamInjuryCase(params) {
       coachGuidance,
       ...nextPrivateNotes ? { privateClinicalNotes: nextPrivateNotes } : {},
       ...targetReturnDate ? { targetReturnDate } : {},
+      reportedBySource,
       createdAt: existingCase?.createdAt || nowIso,
       updatedAt: nowIso,
       updatedBySid: params.callerSid,
@@ -34930,7 +34968,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-11-30T01:07:50Z" ? "2026-11-30T01:07:50Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-11-30T06:45:30Z" ? "2026-11-30T06:45:30Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
