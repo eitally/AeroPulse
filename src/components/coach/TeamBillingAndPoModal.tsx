@@ -306,7 +306,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
               {activeTeam.brand.name} · Program Renewal &amp; Purchase Orders
             </h2>
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              Students &amp; parents are always $0 forever. Choose Net-30 ASB / District PO invoicing or annual card checkout.
+              Inaugural Track &amp; Field season is <strong>$0</strong> for founding schools &amp; clubs, and students &amp; parents are always <strong>$0 forever</strong>.
             </p>
           </div>
 
@@ -320,6 +320,23 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {(!billingState?.status || billingState.status === 'PILOT') && (
+          <div
+            data-testid="billing-inaugural-free-banner"
+            className="rounded-xl ap-status-prime px-3.5 py-2.5 text-xs flex items-start gap-2.5"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <div className="font-bold">
+                Inaugural Track Season Included Free ($0) — No Card or PO Required
+              </div>
+              <p className="text-2xs opacity-90 leading-relaxed">
+                Every team feature (unlimited athletes, watchless 0.01s stopwatch, field sheet, Family Hub, and SafeSport comms) is fully unlocked at $0 for your founding season. Only use the optional Net-30 PO form below if your district wants to pre-budget for next year.
+              </p>
+            </div>
+          </div>
+        )}
 
         {notice && (
           <div
@@ -479,19 +496,28 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              data-testid="billing-stripe-checkout-btn"
-              disabled={isStartingStripe}
-              onClick={() => void handleStripeCheckout()}
-              className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <span>
-                {isStartingStripe
-                  ? 'Opening Checkout…'
-                  : `Pay ${activePlanSpec.priceLabel} via Card / P-Card`}
+            {!isSampleDemoMode && billingState?.stripeConfigured === false ? (
+              <span
+                data-testid="billing-inaugural-no-card-note"
+                className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark"
+              >
+                Free inaugural season active — card checkout opens for Year-2 renewals.
               </span>
-            </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="billing-stripe-checkout-btn"
+                disabled={isStartingStripe}
+                onClick={() => void handleStripeCheckout()}
+                className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>
+                  {isStartingStripe
+                    ? 'Opening Checkout…'
+                    : `Pay ${activePlanSpec.priceLabel} via Card / P-Card`}
+                </span>
+              </button>
+            )}
 
             <button
               type="submit"
