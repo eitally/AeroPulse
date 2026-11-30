@@ -177,6 +177,9 @@ export interface TeamEventRecord {
   busReturnTime?: string;
   meetHostingMode?: 'AWAY' | 'HOME';
   coachAreaSignOffs?: Record<string, MeetAreaSignOffRecord>;
+  headCoachOverride?: boolean;
+  publishedAt?: string;
+  publishedByName?: string;
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;

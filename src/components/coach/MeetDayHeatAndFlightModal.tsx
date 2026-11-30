@@ -88,6 +88,10 @@ export interface MeetDayHeatAndFlightModalProps {
     meetDelayMinutes?: number;
     meetHostingMode?: 'AWAY' | 'HOME';
   } | null;
+  /** Optional controlled entries lifted into parent (e.g. CoachMeetsAndPlanView) so switching tabs never wipes edits */
+  externalEntries?: MeetEntryRecord[];
+  /** Optional callback paired with externalEntries when entries are edited inside this editor */
+  onExternalEntriesChange?: (nextEntries: MeetEntryRecord[]) => void;
   /** Live callback notifying the parent Meets workspace whenever entries/heats/delay change */
   onEntriesSnapshotChange?: (snapshot: {
     meetKey: string;
@@ -552,6 +556,8 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   hideBackButton = false,
   allowedEventGroups = null,
   anchoredMeet = null,
+  externalEntries,
+  onExternalEntriesChange,
   onEntriesSnapshotChange,
   initialSubTab = 'ENTRIES',
   activeTeam,
@@ -607,11 +613,36 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   );
   const [hostSlowToFast, setHostSlowToFast] = useState<boolean>(false);
   const [subTab, setSubTab] = useState<'ENTRIES' | 'SCHEDULE' | 'HEATS' | 'FLIGHTS'>(initialSubTab);
-  const [entries, setEntries] = useState<MeetEntryRecord[]>(() =>
-    initialInlinePacket
-      ? deserializePacketEntriesToMeetEntries(initialInlinePacket.entries)
-      : buildInitialMeetEntries(activeTeam, connectedAthletes)
+  const [entries, setEntriesState] = useState<MeetEntryRecord[]>(() =>
+    externalEntries !== undefined
+      ? externalEntries
+      : initialInlinePacket
+        ? deserializePacketEntriesToMeetEntries(initialInlinePacket.entries)
+        : buildInitialMeetEntries(activeTeam, connectedAthletes)
   );
+  const externalEntriesRef = useRef<MeetEntryRecord[] | undefined>(externalEntries);
+  externalEntriesRef.current = externalEntries;
+  const onExternalEntriesChangeRef = useRef(onExternalEntriesChange);
+  onExternalEntriesChangeRef.current = onExternalEntriesChange;
+
+  const setEntries = React.useCallback(
+    (updater: MeetEntryRecord[] | ((prev: MeetEntryRecord[]) => MeetEntryRecord[])) => {
+      setEntriesState((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        if (onExternalEntriesChangeRef.current) {
+          onExternalEntriesChangeRef.current(next);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (externalEntries !== undefined) {
+      setEntriesState(externalEntries);
+    }
+  }, [externalEntries]);
   const [partitionByDivision, setPartitionByDivision] = useState<boolean>(
     () => (initialInlinePacket ? initialInlinePacket.partitionByDivision !== false : true)
   );
@@ -653,7 +684,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
 
   const hydratedOpenRef = useRef<string | null>(null);
 
-  const applyPacketToEditor = (pkt: MeetDayPacketRecord) => {
+  const applyPacketToEditor = (pkt: MeetDayPacketRecord, skipEntriesOverride = false) => {
     setActivePacketId(pkt.packetId);
     setMeetTitle(pkt.meetTitle);
     setMeetDate(pkt.meetDate || getLocalDateIso());
@@ -661,7 +692,9 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
     setSeedingAuthority(pkt.seedingAuthority || 'EXTERNAL_MEET');
     setAthleticLiveUrl(pkt.athleticLiveUrl || '');
     setMeetDelayMinutes(pkt.meetDelayMinutes || 0);
-    setEntries(deserializePacketEntriesToMeetEntries(pkt.entries));
+    if (!skipEntriesOverride) {
+      setEntries(deserializePacketEntriesToMeetEntries(pkt.entries));
+    }
     setHasUnsavedChanges(false);
     setShowUnsavedCloseGuard(false);
   };
@@ -697,8 +730,10 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         )
       : initialList[0];
 
+    const hasControlledEntries = externalEntriesRef.current !== undefined;
+
     if (matchedPacket) {
-      applyPacketToEditor(matchedPacket);
+      applyPacketToEditor(matchedPacket, hasControlledEntries);
       if (anchoredMeet?.liveResultsUrl && !matchedPacket.athleticLiveUrl) {
         setAthleticLiveUrl(anchoredMeet.liveResultsUrl);
       }
@@ -710,10 +745,12 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
       setMeetTitle(anchoredMeet.meetTitle);
       setMeetDate(anchoredMeet.meetDate);
       setPartitionByDivision(true);
-      setSeedingAuthority('EXTERNAL_MEET');
+      setSeedingAuthority(anchoredMeet.meetHostingMode === 'HOME' ? 'HOST_DUAL_MEET' : 'EXTERNAL_MEET');
       setAthleticLiveUrl(anchoredMeet.liveResultsUrl || '');
       setMeetDelayMinutes(anchoredMeet.meetDelayMinutes || 0);
-      setEntries(buildInitialMeetEntries(activeTeam, connectedAthletes));
+      if (!hasControlledEntries) {
+        setEntries(buildInitialMeetEntries(activeTeam, connectedAthletes));
+      }
       setHasUnsavedChanges(false);
       setShowUnsavedCloseGuard(false);
     } else {
@@ -724,7 +761,9 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
       setSeedingAuthority('EXTERNAL_MEET');
       setAthleticLiveUrl('');
       setMeetDelayMinutes(0);
-      setEntries(buildInitialMeetEntries(activeTeam, connectedAthletes));
+      if (!hasControlledEntries) {
+        setEntries(buildInitialMeetEntries(activeTeam, connectedAthletes));
+      }
       setHasUnsavedChanges(false);
       setShowUnsavedCloseGuard(false);
     }
@@ -735,7 +774,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         .then((res) => {
           if (cancelled || !Array.isArray(res.packets)) return;
           setSavedPackets(res.packets);
-          if (res.packets.length > 0 && !matchedPacket) {
+          if (res.packets.length > 0 && !matchedPacket && !hasControlledEntries) {
             const fetchedMatch = anchoredMeet
               ? res.packets.find(
                   (p) =>

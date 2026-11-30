@@ -24,7 +24,6 @@ import {
   synthesizeTracksideWorkoutActivity,
 } from '../../utils/stopwatchActivitySynthesizer';
 import { getLocalDateIso } from '../../physiology/stravaLoadCalibration';
-import { openShareWorkoutRoute } from '../../utils/shareWorkoutEngine';
 import type { StopwatchOutboxFlushResult, StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
 import { buildRelayCsvTelemetries, buildRelaySavedEntries } from './TracksideRelayBatonPanel';
 
@@ -225,11 +224,11 @@ export function shareTracksideStopwatchCard(params: {
   const teamName = params.myTeams.find((tm) => tm.brand.teamId === params.activeTeamId)?.brand.name;
   const presetLabel =
     params.sessionType === 'RACE' ? params.activeRacePreset.label : params.activeWorkoutPreset.label;
-  openShareWorkoutRoute({
-    kind: 'STOPWATCH',
-    version: 1,
+  const payload = {
+    kind: 'STOPWATCH' as const,
+    version: 1 as const,
     title: params.sessionTitle.trim() || `${presetLabel} Splits`,
-    sport: 'Running',
+    sport: 'Running' as const,
     date: getLocalDateIso(),
     description: `${presetLabel} · ${timed.length} timed ${timed.length === 1 ? 'athlete' : 'athletes'}`,
     teamName,
@@ -242,6 +241,9 @@ export function shareTracksideStopwatchCard(params: {
           ? `Last ${formatStopwatchClockMs(t.lapSplitsSecs[t.lapSplitsSecs.length - 1] * 1000)}`
           : undefined,
     })),
+  };
+  void import('../../utils/shareWorkoutEngine').then(({ openShareWorkoutRoute }) => {
+    openShareWorkoutRoute(payload);
   });
 }
 

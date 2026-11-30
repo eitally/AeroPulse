@@ -7,6 +7,7 @@ import {
   Trophy,
 } from '../icons/PhosphorIcons';
 import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
+import { ALL_MEET_DAY_EVENTS } from '../../physiology/meetDayOpsEngine';
 import { formatMeetShortDate, type ScheduledMeetItem } from '../../utils/meetDayScheduleHelpers';
 import { formatTrackSplitTime } from '../../utils/splitTimeFormat';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
@@ -107,6 +108,60 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
       return false;
     };
 
+    // Pre-compute best prior marks per (athlete, event) strictly before targetDate for real PR badges
+    const priorTrackBestSecs = new Map<string, number>();
+    const priorFieldBestMeters = new Map<string, number>();
+
+    const recordPriorTrack = (
+      athleteName: string,
+      activities: Array<{
+        startDateLocal: string;
+        movingTimeSecs: number;
+        officialRaceData?: {
+          eventLabel?: string;
+          fatTimeSecs?: number;
+          meetName?: string;
+        };
+      }>
+    ) => {
+      const normAth = athleteName.trim().toLowerCase();
+      for (const act of activities) {
+        const race = act.officialRaceData;
+        if (!race?.eventLabel) continue;
+        const d = (act.startDateLocal || '').slice(0, 10);
+        if (!d || d >= targetDate) continue;
+        const secs = race.fatTimeSecs || act.movingTimeSecs || 0;
+        if (secs <= 0) continue;
+        const k = `${normAth}::${race.eventLabel.trim().toLowerCase()}`;
+        const prev = priorTrackBestSecs.get(k);
+        if (prev === undefined || secs < prev) {
+          priorTrackBestSecs.set(k, secs);
+        }
+      }
+    };
+
+    for (const mem of activeTeam?.memberships || []) {
+      if (mem.coachRecordedActivities?.length) {
+        recordPriorTrack(mem.invitedName, mem.coachRecordedActivities);
+      }
+    }
+    for (const ath of connectedAthletes) {
+      if (ath.activities?.length) {
+        recordPriorTrack(ath.name, ath.activities);
+      }
+    }
+    for (const log of activeTeam?.fieldMarkLogs || []) {
+      const d = (log.date || '').slice(0, 10);
+      if (!d || d >= targetDate || log.isNoHeight) continue;
+      const m = log.bestWindLegalMeters || (!log.isWindAidedBest ? log.bestMarkMeters : 0) || 0;
+      if (m <= 0) continue;
+      const k = `${log.athleteName.trim().toLowerCase()}::${log.eventCode.trim().toUpperCase()}`;
+      const prev = priorFieldBestMeters.get(k);
+      if (prev === undefined || m > prev) {
+        priorFieldBestMeters.set(k, m);
+      }
+    }
+
     const collectActivities = (athleteName: string, activities: Array<{
       id: string;
       name: string;
@@ -122,11 +177,12 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
         placeFinish?: string;
       };
     }>) => {
+      const normAth = athleteName.trim().toLowerCase();
       for (const act of activities) {
         const race = act.officialRaceData;
         if (!race?.eventLabel || !race?.displayFatTime) continue;
         if (!matchesMeet(act.startDateLocal, race.meetName || act.name)) continue;
-        const dedupeKey = `${athleteName.toLowerCase()}::${race.eventLabel.toLowerCase()}::${race.displayFatTime}`;
+        const dedupeKey = `${normAth}::${race.eventLabel.toLowerCase()}::${race.displayFatTime}`;
         if (seen.has(dedupeKey)) continue;
         seen.add(dedupeKey);
 
@@ -138,6 +194,10 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
             : race.placeFinish
               ? `Place: ${race.placeFinish}`
               : '';
+        const markSecs = race.fatTimeSecs || act.movingTimeSecs || 9999;
+        const priorKey = `${normAth}::${race.eventLabel.trim().toLowerCase()}`;
+        const priorBest = priorTrackBestSecs.get(priorKey);
+        const isPr = priorBest !== undefined && markSecs > 0 && markSecs < priorBest - 0.005;
 
         rows.push({
           id: act.id,
@@ -145,10 +205,11 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
           kind: 'TRACK',
           athleteName,
           markDisplay: race.displayFatTime,
-          sortValue: race.fatTimeSecs || act.movingTimeSecs || 9999,
+          sortValue: markSecs,
           isOfficialFat: isOfficial,
           timingLabel: isOfficial ? `Official (${race.platform})` : 'Unofficial (Hand-Timed)',
           detailText: splitsText,
+          ...(isPr ? { isPr: true } : {}),
         });
       }
     };
@@ -165,7 +226,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
     }
 
     for (const log of activeTeam?.fieldMarkLogs || []) {
-      if (!matchesMeet(log.date, undefined)) continue;
+      if (!matchesMeet(log.date, log.meetOrPracticeTitle)) continue;
       const bestMeters = log.bestWindLegalMeters || log.bestMarkMeters || 0;
       const markDisplay = log.isNoHeight
         ? 'NH'
@@ -190,6 +251,14 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
         )
         .join(', ');
 
+      const priorKey = `${log.athleteName.trim().toLowerCase()}::${log.eventCode.trim().toUpperCase()}`;
+      const priorBest = priorFieldBestMeters.get(priorKey);
+      const isPr =
+        !log.isNoHeight &&
+        !log.isWindAidedBest &&
+        priorBest !== undefined &&
+        bestMeters > priorBest + 0.005;
+
       rows.push({
         id: log.id,
         eventLabel: log.eventCode,
@@ -200,24 +269,36 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
         isOfficialFat: true,
         timingLabel: log.isWindAidedBest ? 'Wind-Aided' : 'Field Mark',
         detailText: attemptSeries ? `Series: ${attemptSeries}` : '',
+        ...(isPr ? { isPr: true } : {}),
       });
     }
 
     const mergedRows = mergeOfficialAndHandTimedRows(rows);
     const byEvent = new Map<string, { eventLabel: string; kind: 'TRACK' | 'FIELD'; rows: MeetReportRow[] }>();
     for (const r of mergedRows) {
-      const existing = byEvent.get(r.eventLabel);
+      const key = `${r.kind}::${r.eventLabel.trim().toLowerCase()}`;
+      const existing = byEvent.get(key);
       if (existing) {
         existing.rows.push(r);
       } else {
-        byEvent.set(r.eventLabel, { eventLabel: r.eventLabel, kind: r.kind, rows: [r] });
+        byEvent.set(key, { eventLabel: r.eventLabel, kind: r.kind, rows: [r] });
       }
     }
+
+    const catalogRank = new Map(
+      ALL_MEET_DAY_EVENTS.map((spec, idx) => [spec.code.toLowerCase(), idx])
+    );
 
     const out = Array.from(byEvent.values());
     for (const grp of out) {
       grp.rows.sort((a, b) => a.sortValue - b.sortValue);
     }
+    out.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'TRACK' ? -1 : 1;
+      const ra = catalogRank.get(a.eventLabel.toLowerCase()) ?? 999;
+      const rb = catalogRank.get(b.eventLabel.toLowerCase()) ?? 999;
+      return ra - rb || a.eventLabel.localeCompare(b.eventLabel);
+    });
     return out;
   }, [meet, activeTeam?.memberships, activeTeam?.fieldMarkLogs, connectedAthletes]);
 
@@ -433,6 +514,14 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                     <span className="font-mono tabular-nums text-base font-black text-ap-ink dark:text-ap-chalk">
                       {r.markDisplay}
                     </span>
+                    {r.isPr && (
+                      <span
+                        data-testid="meet-report-pr-badge"
+                        className="px-1.5 py-0.5 rounded font-mono text-[11px] font-black uppercase bg-emerald-700 text-white dark:bg-ap-volt dark:text-ap-volt-ink"
+                      >
+                        PR
+                      </span>
+                    )}
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                         r.isOfficialFat

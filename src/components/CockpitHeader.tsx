@@ -319,10 +319,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     <header className="sticky top-0 z-40 w-full liquid-glass-header">
       <div className="ap-container py-1.5 sm:py-2">
         <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-          {/* 1. Brand Wordmark — Never truncates full School/Club name, cleanly aligned with Coach/Athlete switch */}
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
+          {/* 1. Brand Wordmark — Single non-truncating School/Club name next to mark-only crest */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <a
-              href="#fitness"
+              href={activeTab === 'coach' ? '#coach' : '#fitness'}
               aria-label={
                 activeTeam?.brand
                   ? `${activeTeam.brand.shortName || activeTeam.brand.name} on MeetReady Home`
@@ -330,7 +330,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               }
               onClick={(e) => {
                 e.preventDefault();
-                setActiveTab('fitness');
+                if (activeTab === 'coach' && onSelectCoachSubTab) {
+                  onSelectCoachSubTab('CLIPBOARD');
+                } else {
+                  setActiveTab('fitness');
+                }
               }}
               className="min-h-[44px] sm:min-h-[36px] inline-flex items-center whitespace-nowrap shrink-0"
             >
@@ -382,13 +386,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 title={
                   activeTab === 'coach'
                     ? 'Switch back to your personal Athlete view'
-                    : 'Open Coach Workspace (Home, Training, Meets & Team)'
+                    : 'Open Coach Workspace (Home, Training, Meets, Team & Desk)'
                 }
               >
                 {activeTab === 'coach' ? (
                   <>
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    <span className="lg:hidden">Exit</span>
+                    <span className="lg:hidden">My View</span>
                     <span className="hidden lg:inline">Athlete</span>
                   </>
                 ) : (
@@ -415,20 +419,20 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     onSelectActiveTeam(e.target.value ? e.target.value : null)
                   }
                   aria-label="Switch Active Team Workspace"
-                  className="bg-transparent text-2xs font-mono font-bold text-slate-800 dark:text-slate-100 cursor-pointer max-w-[96px] truncate rounded"
+                  className="bg-transparent text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[96px] truncate rounded"
                 >
                   {myTeams.map((t) => (
                     <option
                       key={t.brand.teamId}
                       value={t.brand.teamId}
-                      className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white"
+                      className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
                     >
                       {t.brand.shortName || t.brand.name}
                     </option>
                   ))}
                   <option
                     value=""
-                    className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white"
+                    className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
                   >
                     Personal Mode
                   </option>
@@ -463,10 +467,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
           </div>
 
-          {/* 2. Center: Clean 4-Tab Nav (Coach: Home|Training|Meets|Team · School Athlete: Home|Workouts|Meets|Calendar · Independent: Today|Calendar|Progress|Plans) */}
+          {/* 2. Center: Primary Workspace Nav (Coach 5 tabs: Home|Training|Meets|Team|Desk · School Athlete: Home|Workouts|Meets|Calendar · Independent: Today|Calendar|Progress|Plans) */}
           <nav
             aria-label="Primary workspaces"
-            className="hidden md:flex items-center justify-center gap-1 lg:gap-2 px-1 py-1 min-w-0 shrink"
+            className="hidden md:flex items-center justify-center gap-0.5 lg:gap-1.5 px-0.5 py-1 min-w-0 shrink"
           >
             {activeTab === 'coach' && onSelectCoachSubTab ? (
               (
@@ -487,13 +491,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     data-testid={`coach-subtab-${item.id.toLowerCase()}`}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => onSelectCoachSubTab(item.id)}
-                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner">
                       <NavIcon
-                        className="w-4 h-4"
+                        className="hidden lg:inline w-4 h-4 shrink-0"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -522,13 +526,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       e.preventDefault();
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner">
                       <NavIcon
-                        className="w-4 h-4"
+                        className="w-4 h-4 shrink-0"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -580,13 +584,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       e.preventDefault();
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner">
                       <NavIcon
-                        className="w-4 h-4"
+                        className="w-4 h-4 shrink-0"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -600,11 +604,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
           {/* Right: Compact Utility Cluster (zero overlap/squishing at all widths) */}
           <div className="flex items-center gap-1.5 shrink-0">
             {activeTab !== 'stopwatch' && !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') && (
-              <div className="hidden lg:inline-flex shrink-0">
+              <div className="hidden md:inline-flex shrink-0">
                 <TracksideLiveHeaderPill
                   onOpenTracksidePad={() => {
                     if (activeTab === 'coach' && onSelectCoachSubTab) {
-                      onSelectCoachSubTab('WORKOUTS');
+                      onSelectCoachSubTab('STOPWATCH');
                     } else {
                       setActiveTab('stopwatch');
                     }
@@ -625,15 +629,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     setSelectedActivity(null);
                   }}
                   aria-label="Switch Active Athlete Profile"
-                  className="bg-transparent text-2xs font-mono font-semibold text-slate-800 dark:text-slate-100 cursor-pointer pr-0.5 max-w-[84px] 2xl:max-w-[130px] truncate rounded"
+                  className="bg-transparent text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer pr-0.5 max-w-[84px] 2xl:max-w-[130px] truncate rounded"
                 >
-                  <option value="SELF" className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white">
+                  <option value="SELF" className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
                     {primaryAthleteDisplayName} (You)
                   </option>
                   {combinedRoster
                     .filter((a) => a.status === 'CONNECTED')
                     .map((a) => (
-                      <option key={a.id} value={a.id} className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white">
+                      <option key={a.id} value={a.id} className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
                         {a.name} ({a.role === 'COACH_EDIT' ? 'Coach' : 'Teammate'})
                       </option>
                     ))}
@@ -648,14 +652,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 onClick={onOpenTeamMessages}
                 aria-label="Open Team Messaging"
                 title="Open Team Chat & Announcements"
-                className="relative min-h-[44px] w-[44px] xl:w-auto sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1 xl:px-2.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                className="relative min-h-[44px] w-[44px] sm:min-h-[36px] sm:w-[36px] xl:w-auto inline-flex items-center justify-center gap-1.5 py-1 xl:px-2.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
               >
                 <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" />
                 <span className="hidden xl:inline">Chat</span>
                 {(activeTeam.teamMessages?.length || 0) > 0 && (
                   <span
                     data-testid="header-team-chat-count"
-                    className="absolute -top-1 -right-1 xl:static px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-ap-clay text-white xl:bg-[#EDE9DF] xl:text-[#121413] dark:bg-ap-volt dark:text-ap-volt-ink xl:dark:bg-[#242826] xl:dark:text-[#F6F3EC]"
+                    className="absolute -top-1 -right-1 xl:static px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] xl:bg-[#EDE9DF] xl:text-[#121413] xl:dark:bg-[#242826] xl:dark:text-[#F6F3EC]"
                   >
                     {activeTeam.teamMessages!.length}
                   </span>
@@ -697,7 +701,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     className="w-6 h-6 rounded-md object-cover border border-ap-frame/25 shrink-0"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-md bg-[#121413] text-ap-volt border border-ap-frame/30 font-mono text-2xs font-bold flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#121413] text-[#F6F3EC] border border-ap-frame/30 font-mono text-2xs font-bold flex items-center justify-center">
                     {primaryAthleteInitials}
                   </span>
                 )}
@@ -705,7 +709,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   {currentUser?.name || primaryAthleteDisplayName}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 transition-transform ${
+                  className={`w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark transition-transform ${
                     isAccountMenuOpen ? 'rotate-180 ap-text-brand' : ''
                   }`}
                 />
@@ -718,7 +722,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] max-h-[82vh] overflow-y-auto rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl p-3 space-y-3 z-50 text-xs"
                 >
                   {/* Account Identity & Connection Summary */}
-                  <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80 dark:border-white/10">
+                  <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-ap-frame/15 dark:border-white/10">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {currentUser?.picture ? (
                         <img
@@ -727,16 +731,16 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           className="w-9 h-9 rounded-xl object-cover border border-ap-frame/40 shrink-0"
                         />
                       ) : (
-                        <div className="w-9 h-9 rounded-xl bg-[#121413] text-ap-volt border border-ap-frame/30 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#121413] text-[#F6F3EC] border border-ap-frame/30 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                           {primaryAthleteInitials}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {currentUser?.name || primaryAthleteDisplayName}
                         </div>
                         {currentUser?.email && (
-                          <div className="text-2xs text-slate-500 dark:text-slate-400 truncate">
+                          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
                             {currentUser.email}
                           </div>
                         )}
@@ -773,7 +777,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                   {/* Section 1: Role-Scoped Account & Workspace Actions */}
                   <div className="space-y-1">
-                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       {isCoachRoleView
                         ? 'Coach Controls'
                         : isSchoolAthleteView
@@ -789,7 +793,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           onOpenDataSources();
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2 font-medium">
                           <Database className="w-4 h-4 text-[#1E4D36] dark:text-[#86efac]" />
@@ -810,13 +814,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           onOpenProfileModal();
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2 font-medium">
                           <Sliders className="w-4 h-4 ap-text-brand" />
                           <span>Profile, Thresholds &amp; Zones</span>
                         </span>
-                        <span className="font-mono text-2xs font-bold ap-text-brand bg-ap-clay/10 dark:bg-ap-volt/10 px-2 py-0.5 rounded-md">
+                        <span className="font-mono text-2xs font-bold ap-text-brand bg-[var(--ap-school-accent-tint)] px-2 py-0.5 rounded-md">
                           {effectiveAthleteProfile.primarySport === 'Running'
                             ? formatPace(
                                 Math.max(
@@ -839,7 +843,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           onToggleAthleteViewMode();
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2 font-medium">
                           <TrendingUp className="w-4 h-4 ap-text-brand" />
@@ -867,13 +871,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           onSelectCoachSubTab('DESK');
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2 font-medium">
-                          <ClipboardText className="w-4 h-4 text-ap-clay dark:text-ap-volt" />
+                          <ClipboardText className="w-4 h-4 ap-text-brand" />
                           <span>{isCoachRoleView ? 'Coach Desk & Team Setup' : 'Coach & Team Setup'}</span>
                         </span>
-                        <span className="font-mono text-2xs text-slate-600 dark:text-slate-400">
+                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                           {myTeams.length > 0
                             ? `${myTeams.length} team${myTeams.length === 1 ? '' : 's'}`
                             : 'Open'}
@@ -889,10 +893,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                         onOpenRosterModalWithTab('CONNECT_INVITE');
                         setIsAccountMenuOpen(false);
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-2 font-medium">
-                        <Users className="w-4 h-4 text-ap-clay dark:text-ap-volt" />
+                        <Users className="w-4 h-4 ap-text-brand" />
                         <span>
                           {isCoachRoleView
                             ? 'Team Connections & Privacy'
@@ -901,7 +905,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                               : 'Account, Teams & Privacy'}
                         </span>
                       </span>
-                      <span className="font-mono text-2xs text-slate-600 dark:text-slate-400">
+                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {myTeams.length > 0
                           ? `${myTeams.length} team${myTeams.length === 1 ? '' : 's'}`
                           : 'Privacy'}
@@ -916,15 +920,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           onOpenGuide();
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2 font-medium">
-                          <HelpCircle className="w-4 h-4 text-amber-500" />
+                          <HelpCircle className="w-4 h-4 ap-ink-amber" />
                           <span>
                             {isCoachRoleView ? 'Coach Guide' : 'User Guide & Metrics Glossary'}
                           </span>
                         </span>
-                        <span className="font-mono text-2xs text-slate-600 dark:text-slate-400">
+                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                           Help
                         </span>
                       </button>
@@ -932,14 +936,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   </div>
 
                   {/* Section 2: Quick Display Preferences (Units, Modality, Theme) */}
-                  <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-white/10">
-                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <div className="space-y-2 pt-2 border-t border-ap-frame/15 dark:border-white/10">
+                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       Display Preferences
                     </div>
 
                     {/* Text Size (Trackside Readability) */}
                     <div className="flex items-center justify-between px-2">
-                      <span className="text-slate-600 dark:text-slate-300 font-medium">
+                      <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
                         Text Size
                       </span>
                       <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
@@ -957,10 +961,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             title={opt.tip}
                             data-testid={`header-text-scale-${opt.id}`}
                             onClick={() => handleSelectTextScale(opt.id)}
-                            className={`min-h-[34px] px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                            className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                               textScale === opt.id
-                                ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                                : 'text-slate-600 dark:text-slate-300'
+                                ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
+                                : 'text-ap-muted dark:text-ap-muted-dark'
                             }`}
                           >
                             {opt.label}
@@ -972,7 +976,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     {/* Modality Filter — Independent Performance Analytics only */}
                     {isIndependentAthleteView && (
                       <div className="flex items-center justify-between px-2">
-                        <span className="text-slate-600 dark:text-slate-300 font-medium">
+                        <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
                           Environment
                         </span>
                         <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
@@ -991,8 +995,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                               onClick={() => setEnvFilter(env.id)}
                               className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                                 envFilter === env.id
-                                  ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                                  : 'text-slate-500 dark:text-slate-400'
+                                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                  : 'text-ap-muted dark:text-ap-muted-dark'
                               }`}
                             >
                               {env.label}
@@ -1004,7 +1008,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                     {/* Distance Units Row */}
                     <div className="flex items-center justify-between px-2">
-                      <span className="text-slate-600 dark:text-slate-300 font-medium">
+                      <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
                         Distance Units
                       </span>
                       <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track font-mono text-2xs">
@@ -1024,8 +1028,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             }}
                             className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                               distanceUnit === u
-                                ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                                : 'text-slate-500 dark:text-slate-400'
+                                ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                : 'text-ap-muted dark:text-ap-muted-dark'
                             }`}
                           >
                             {u}
@@ -1037,7 +1041,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     {onTogglePlainLanguage && isIndependentAthleteView && (
                       <div className="flex items-center justify-between px-2">
                         <span
-                          className="text-slate-600 dark:text-slate-300 font-medium"
+                          className="text-ap-muted dark:text-ap-muted-dark font-medium"
                           title="Simplify readiness and workload terms on Today"
                         >
                           Plain Language Labels
@@ -1051,7 +1055,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg font-mono text-2xs font-semibold transition-all cursor-pointer ${
                             plainLanguageMode
                               ? 'ap-nav-volt-active'
-                              : 'liquid-capsule-track text-slate-600 dark:text-slate-300'
+                              : 'liquid-capsule-track text-ap-muted dark:text-ap-muted-dark'
                           }`}
                         >
                           {plainLanguageMode ? 'Plain On' : 'Standard'}
@@ -1061,10 +1065,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                     {/* Unified Light / Dark / Auto Appearance Control */}
                     {onSelectDaytimePalette && onSelectSundownPolicy && (
-                      <div className="px-2 pt-1.5 space-y-2 border-t border-slate-200/70 dark:border-white/10">
+                      <div className="px-2 pt-1.5 space-y-2 border-t border-ap-frame/15 dark:border-white/10">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className="text-slate-600 dark:text-slate-300 font-medium"
+                            className="text-ap-muted dark:text-ap-muted-dark font-medium"
                             title={`Auto switches to Midnight Slate around local sunset (~${sunsetLabel12h})`}
                           >
                             Appearance
@@ -1085,8 +1089,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                 onClick={() => onSelectSundownPolicy(opt.id)}
                                 className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                                   sundownPolicy === opt.id
-                                    ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                                    : 'text-slate-500 dark:text-slate-400'
+                                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                    : 'text-ap-muted dark:text-ap-muted-dark'
                                 }`}
                               >
                                 {opt.label}
@@ -1097,7 +1101,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                         {sundownPolicy !== 'ALWAYS_MIDNIGHT_SLATE' && (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-slate-600 dark:text-slate-300 font-medium">
+                            <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
                               Daytime Tint
                             </span>
                             <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
@@ -1115,8 +1119,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                   onClick={() => onSelectDaytimePalette(opt.id)}
                                   className={`min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded-md transition-all cursor-pointer ${
                                     daytimePalette === opt.id
-                                      ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                                      : 'text-slate-500 dark:text-slate-400'
+                                      ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                      : 'text-ap-muted dark:text-ap-muted-dark'
                                   }`}
                                 >
                                   {opt.label}
@@ -1134,13 +1138,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   </div>
 
                   {/* Section 3: Session & Logout Controls */}
-                  <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-1">
+                  <div className="pt-2 border-t border-ap-frame/15 dark:border-white/10 space-y-1">
                     <button
                       type="button"
                       role="menuitem"
                       aria-label="Back to Welcome / Sign Out"
                       onClick={onLogoutSession}
-                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 font-semibold transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
                         <LogOut className="w-4 h-4" weight="bold" />
@@ -1152,7 +1156,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={onLogoutAndClearData}
-                      className="w-full min-h-[44px] sm:min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-rose-500/10 text-rose-700/80 dark:text-rose-300/80 hover:text-rose-700 dark:hover:text-rose-300 text-2xs transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-2xs transition-colors cursor-pointer"
                     >
                       <span>Disconnect All Credentials &amp; Reset</span>
                       <span className="font-mono text-2xs">Reset</span>
@@ -1172,7 +1176,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               (myTeams.length > 0 || activeViewedAthleteId !== 'SELF'))) && (
           <div className="md:hidden mt-2 pt-2 border-t border-ap-frame/15 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {hasActiveStopwatchPill && (
-              <div className="shrink-0">
+              <div className="inline-flex shrink-0">
                 <TracksideLiveHeaderPill
                   onOpenTracksidePad={() => {
                     if (activeTab === 'coach' && onSelectCoachSubTab) {
@@ -1191,7 +1195,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor:
-                      activeTeam?.brand.primaryHex || 'var(--ap-thresh-vermilion)',
+                      activeTeam?.brand.primaryHex || 'var(--ap-school-accent)',
                   }}
                 />
                 <select
@@ -1200,20 +1204,20 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     onSelectActiveTeam(e.target.value ? e.target.value : null)
                   }
                   aria-label="Switch Active Team Workspace (Mobile)"
-                  className="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 max-w-[110px] truncate rounded"
+                  className="bg-transparent text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate rounded"
                 >
                   {myTeams.map((t) => (
                     <option
                       key={t.brand.teamId}
                       value={t.brand.teamId}
-                      className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white"
+                      className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
                     >
                       {t.brand.shortName || t.brand.name}
                     </option>
                   ))}
                   <option
                     value=""
-                    className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white"
+                    className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
                   >
                     Personal Mode
                   </option>
@@ -1231,15 +1235,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     setSelectedActivity(null);
                   }}
                   aria-label="Switch Active Athlete Profile (Mobile)"
-                  className="bg-transparent text-xs font-mono font-semibold text-slate-800 dark:text-slate-100 max-w-[125px] truncate rounded"
+                  className="bg-transparent text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk max-w-[125px] truncate rounded"
                 >
-                  <option value="SELF" className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white">
+                  <option value="SELF" className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
                     {primaryAthleteDisplayName} (You)
                   </option>
                   {combinedRoster
                     .filter((a) => a.status === 'CONNECTED')
                     .map((a) => (
-                      <option key={a.id} value={a.id} className="bg-white dark:bg-ap-carbon text-slate-900 dark:text-white">
+                      <option key={a.id} value={a.id} className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
                         {a.name}
                       </option>
                     ))}

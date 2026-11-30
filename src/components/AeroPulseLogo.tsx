@@ -444,30 +444,35 @@ export const AeroPulseLogo: React.FC<AeroPulseLogoProps> = ({
                   color: teamPalette.textOnPrimaryLight,
                 }}
                 title={teamBrand.name}
+                aria-hidden={mode === 'mark-only' ? true : undefined}
               >
                 {teamMonogram}
               </div>
             )}
-            <span
-              className={`${
-                size === 'sm' ? 'hidden min-[420px]:inline' : 'inline'
-              } ${teamTitleClass} font-sans truncate max-w-[110px] sm:max-w-[190px]`}
-              title={teamBrand.name}
-            >
-              {teamBrand.shortName || teamBrand.name}
-            </span>
-            <span
-              className={`font-normal text-xs shrink-0 ${
-                surface === 'on-dark'
-                  ? 'text-[#A39E93]'
-                  : 'text-[#57544D] dark:text-[#A39E93]'
-              }`}
-            >
-              ×
-            </span>
-            <span className="inline-flex items-center shrink-0">
-              {renderStandaloneMark(true)}
-            </span>
+            {mode !== 'mark-only' && (
+              <>
+                <span
+                  className={`${
+                    size === 'sm' ? 'hidden min-[420px]:inline' : 'inline'
+                  } ${teamTitleClass} font-sans truncate max-w-[110px] sm:max-w-[190px]`}
+                  title={teamBrand.name}
+                >
+                  {teamBrand.shortName || teamBrand.name}
+                </span>
+                <span
+                  className={`font-normal text-xs shrink-0 ${
+                    surface === 'on-dark'
+                      ? 'text-[#A39E93]'
+                      : 'text-[#57544D] dark:text-[#A39E93]'
+                  }`}
+                >
+                  ×
+                </span>
+                <span className="inline-flex items-center shrink-0">
+                  {renderStandaloneMark(true)}
+                </span>
+              </>
+            )}
           </>
         ) : (
           renderStandaloneMark(false)

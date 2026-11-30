@@ -1,9 +1,8 @@
 import React from 'react';
 import { Send } from '../icons/PhosphorIcons';
-import {
-  type WearablePushTarget,
-  type WorkoutExportOptions,
-  pushWorkoutToWearable,
+import type {
+  WearablePushTarget,
+  WorkoutExportOptions,
 } from '../../utils/workoutExportActions';
 
 export interface CalendarWatchPushItemsProps {
@@ -53,6 +52,7 @@ export const CalendarWatchPushItems: React.FC<CalendarWatchPushItemsProps> = ({
 }) => {
   const handlePush = async (target: WearablePushTarget) => {
     onAfterClick?.();
+    const { pushWorkoutToWearable } = await import('../../utils/workoutExportActions');
     const res = await pushWorkoutToWearable(target, options);
     onPushResult?.(res.message, res.pushed);
   };

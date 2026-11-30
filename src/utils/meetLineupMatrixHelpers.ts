@@ -132,7 +132,7 @@ export function buildCarryOverMeetEntries(params: {
 export const MATRIX_EVENTS_BY_GROUP: Record<CoachEventGroup, string[]> = {
   DISTANCE: ['800m', '1600m', '3200m', '4x800m'],
   MID_DISTANCE: ['400m', '800m', '1600m', '4x400m', '4x800m'],
-  SPRINTS: ['100m', '200m', '400m', '4x100m', '4x400m'],
+  SPRINTS: ['100m', '200m', '400m', '4x100m', '4x200m', '4x400m'],
   HURDLES: ['100mH', '110mH', '300mH'],
   JUMPS: ['LJ', 'TJ', 'HJ'],
   POLE_VAULT: ['PV'],
@@ -153,6 +153,7 @@ export function resolveMatrixEventColumns(allowedGroups?: CoachEventGroup[] | nu
       '110mH',
       '300mH',
       '4x100m',
+      '4x200m',
       '4x400m',
       '4x800m',
       'LJ',
@@ -161,6 +162,7 @@ export function resolveMatrixEventColumns(allowedGroups?: CoachEventGroup[] | nu
       'PV',
       'SP',
       'DISCUS',
+      'JAVELIN',
     ];
   }
   const cols: string[] = [];

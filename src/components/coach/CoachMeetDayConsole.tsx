@@ -15,7 +15,6 @@ import {
 } from '../../utils/meetDayScheduleHelpers';
 import {
   formatFatTime,
-  OFFICIAL_RACE_EVENTS,
   synthesizeOfficialRaceActivity,
 } from '../../utils/officialRaceSynthesizer';
 import type { MeetEntryRecord } from '../../physiology/meetDayOpsEngine';
@@ -25,6 +24,7 @@ import type {
   CoachEventGroup,
   ConnectedAthleteRecord,
   DistanceUnit,
+  FieldEventCode,
   MeetSeedingAuthority,
   TeamSummaryWithRole,
 } from '../../types';
@@ -35,8 +35,65 @@ import type {
 import type { CoachDelegateTimingPreset } from '../stopwatch/CoachDelegateTimingModal';
 import type { StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
 import { formatClockTenths, MeetDayTrackInstrument } from './MeetDayTrackInstrument';
-import { MeetDayFieldInstruments } from './MeetDayFieldInstruments';
 import { getRaceEventSplitConfig } from '../../utils/splitTimeFormat';
+
+const MEETDAY_LIVE_CLOCK_STORAGE_KEY = 'meetready_meetday_live_clock_v1';
+
+interface PersistedMeetDayClockState {
+  meetId: string;
+  runningTrackHeatId: string | null;
+  running: boolean;
+  startedAtEpochMs: number;
+  accumulatedMs: number;
+  splitsByRunner: Record<string, number[]>;
+}
+
+function readPersistedMeetDayClock(meetId?: string): PersistedMeetDayClockState | null {
+  if (typeof window === 'undefined' || !meetId) return null;
+  try {
+    const raw = window.localStorage.getItem(MEETDAY_LIVE_CLOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedMeetDayClockState>;
+    if (parsed.meetId !== meetId) return null;
+    return {
+      meetId,
+      runningTrackHeatId: typeof parsed.runningTrackHeatId === 'string' ? parsed.runningTrackHeatId : null,
+      running: Boolean(parsed.running),
+      startedAtEpochMs: typeof parsed.startedAtEpochMs === 'number' ? parsed.startedAtEpochMs : 0,
+      accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : 0,
+      splitsByRunner:
+        parsed.splitsByRunner && typeof parsed.splitsByRunner === 'object'
+          ? parsed.splitsByRunner
+          : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedMeetDayClock(state: PersistedMeetDayClockState | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!state) {
+      window.localStorage.removeItem(MEETDAY_LIVE_CLOCK_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(MEETDAY_LIVE_CLOCK_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function normalizeMeetFieldEventCode(raw: string): FieldEventCode {
+  const c = raw.trim().toUpperCase();
+  if (c === 'DT' || c === 'DISCUS') return 'DISCUS';
+  if (c === 'JT' || c === 'JAVELIN') return 'JAVELIN';
+  if (c === 'HT' || c === 'HAMMER') return 'HAMMER';
+  if (c === 'LJ' || c === 'TJ' || c === 'HJ' || c === 'PV' || c === 'SP' || c === 'PENT' || c === 'HEPT' || c === 'DEC') {
+    return c;
+  }
+  return 'LJ';
+}
 
 const TracksideFieldEventsSheet = lazyWithRetry(
   () =>
@@ -70,19 +127,6 @@ export interface CoachMeetDayConsoleProps {
   onDelegateEventTimer: (preset: CoachDelegateTimingPreset) => void;
 }
 
-function resolveRaceEventDistance(eventCode: string): { distanceMeters: number; label: string } {
-  const normalized = eventCode.trim().toLowerCase();
-  const match = OFFICIAL_RACE_EVENTS.find(
-    (ev) => ev.label.toLowerCase() === normalized || normalized.startsWith(ev.label.toLowerCase())
-  );
-  if (match) {
-    return { distanceMeters: match.distanceMeters, label: match.label };
-  }
-  const numMatch = eventCode.match(/(\d{2,5})/);
-  const meters = numMatch ? Number(numMatch[1]) : 400;
-  return { distanceMeters: Number.isFinite(meters) && meters > 0 ? meters : 400, label: eventCode };
-}
-
 export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   meets,
   selectedMeet,
@@ -108,15 +152,93 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [completedHeatIds, setCompletedHeatIds] = useState<Record<string, boolean>>({});
 
-  // Concurrent-Safe Live Track Clock State (survives switching over to a Field Flight!)
-  const [runningTrackHeatId, setRunningTrackHeatId] = useState<string | null>(null);
-  const [running, setRunning] = useState<boolean>(false);
-  const [elapsedMs, setElapsedMs] = useState<number>(0);
-  const startedAtPerfRef = useRef<number>(0);
-  const accumulatedMsRef = useRef<number>(0);
-  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>({});
+  // Concurrent-Safe Live Track Clock State (survives switching over to a Field Flight & reloads!)
+  const [runningTrackHeatId, setRunningTrackHeatId] = useState<string | null>(() => {
+    const saved = readPersistedMeetDayClock(selectedMeet?.id);
+    return saved?.runningTrackHeatId || null;
+  });
+  const [running, setRunning] = useState<boolean>(() => {
+    const saved = readPersistedMeetDayClock(selectedMeet?.id);
+    return Boolean(saved?.running);
+  });
+  const [elapsedMs, setElapsedMs] = useState<number>(() => {
+    const saved = readPersistedMeetDayClock(selectedMeet?.id);
+    if (!saved) return 0;
+    return saved.running && saved.startedAtEpochMs > 0
+      ? saved.accumulatedMs + Math.max(0, Date.now() - saved.startedAtEpochMs)
+      : saved.accumulatedMs;
+  });
+  const startedAtPerfRef = useRef<number>(
+    (() => {
+      const saved = readPersistedMeetDayClock(selectedMeet?.id);
+      if (saved?.running && saved.startedAtEpochMs > 0 && typeof performance !== 'undefined') {
+        return performance.now() - Math.max(0, Date.now() - saved.startedAtEpochMs);
+      }
+      return 0;
+    })()
+  );
+  const startedAtEpochRef = useRef<number>(
+    readPersistedMeetDayClock(selectedMeet?.id)?.startedAtEpochMs || 0
+  );
+  const accumulatedMsRef = useRef<number>(
+    readPersistedMeetDayClock(selectedMeet?.id)?.accumulatedMs || 0
+  );
+  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>(
+    () => readPersistedMeetDayClock(selectedMeet?.id)?.splitsByRunner || {}
+  );
   const [isSavingHeat, setIsSavingHeat] = useState<boolean>(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+
+  // Persist active clock & splits to localStorage so mobile screen locks/reloads never lose live heat splits
+  useEffect(() => {
+    if (!selectedMeet?.id) return;
+    const hasSplits = Object.values(splitsByRunner).some((list) => list.length > 0);
+    if (!running && accumulatedMsRef.current === 0 && !hasSplits) {
+      writePersistedMeetDayClock(null);
+      return;
+    }
+    writePersistedMeetDayClock({
+      meetId: selectedMeet.id,
+      runningTrackHeatId,
+      running,
+      startedAtEpochMs: startedAtEpochRef.current,
+      accumulatedMs: accumulatedMsRef.current,
+      splitsByRunner,
+    });
+  }, [selectedMeet?.id, runningTrackHeatId, running, splitsByRunner]);
+
+  // Keep mobile screen awake while live track clock is running
+  useEffect(() => {
+    if (!running || typeof navigator === 'undefined') return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock) return;
+    let active = true;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    const acquire = () => {
+      nav.wakeLock
+        ?.request('screen')
+        .then((s) => {
+          if (!active) {
+            void s.release().catch(() => {});
+          } else {
+            sentinel = s;
+          }
+        })
+        .catch(() => {});
+    };
+    acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && active) acquire();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVis);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [running]);
 
   const allQueueItems = useMemo<MeetDayQueueItem[]>(
     () =>
@@ -188,8 +310,10 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     setRunningTrackHeatId(null);
     accumulatedMsRef.current = 0;
     startedAtPerfRef.current = 0;
+    startedAtEpochRef.current = 0;
     setElapsedMs(0);
     setSplitsByRunner({});
+    writePersistedMeetDayClock(null);
   }, []);
 
   const handleSelectQueueItem = (item: MeetDayQueueItem) => {
@@ -214,10 +338,12 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     setRunningTrackHeatId(activeItem.id);
     if (running) {
       accumulatedMsRef.current += performance.now() - startedAtPerfRef.current;
+      startedAtEpochRef.current = 0;
       setElapsedMs(accumulatedMsRef.current);
       setRunning(false);
     } else {
       startedAtPerfRef.current = performance.now();
+      startedAtEpochRef.current = Date.now();
       setRunning(true);
     }
   };
@@ -236,15 +362,19 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     }
     setRunningTrackHeatId(activeItem.id);
 
-    let currentMs = elapsedMs;
-    if (!running && currentMs === 0) {
+    // Pre-gun tap starts the clock cleanly at 0ms WITHOUT logging a bogus :00.1 ghost split
+    if (!running && elapsedMs === 0) {
       startedAtPerfRef.current = performance.now();
+      startedAtEpochRef.current = Date.now();
       setRunning(true);
-      currentMs = 100;
-    } else if (running) {
-      currentMs = accumulatedMsRef.current + (performance.now() - startedAtPerfRef.current);
-      setElapsedMs(currentMs);
+      return;
     }
+
+    const currentMs = running
+      ? accumulatedMsRef.current + (performance.now() - startedAtPerfRef.current)
+      : elapsedMs;
+    if (running) setElapsedMs(currentMs);
+
     const splitSecs = Math.max(0.1, Math.round((currentMs / 1000) * 100) / 100);
     setSplitsByRunner((prev) => {
       const current = prev[entryId] || [];
@@ -286,9 +416,9 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
     if (timedAthletes.length > 0) {
       setIsSavingHeat(true);
       try {
-        const { distanceMeters, label: eventLabel } = resolveRaceEventDistance(
-          activeItem.eventCode
-        );
+        const splitConfig = getRaceEventSplitConfig(activeItem.eventCode);
+        const distanceMeters = splitConfig.distanceMeters;
+        const eventLabel = splitConfig.eventCode;
         const rosterByMember = new Map<string, ConnectedAthleteRecord>();
         for (const ath of connectedAthletes) {
           rosterByMember.set(ath.id, ath);
@@ -297,29 +427,82 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           }
         }
 
-        const saveEntries: SavedStopwatchEntry[] = timedAthletes.map((ath) => {
+        const saveEntries: SavedStopwatchEntry[] = [];
+        const nowStamp = Date.now();
+
+        for (const ath of timedAthletes) {
           const cumulativeSplits = splitsByRunner[ath.entryId] || [];
-          const finalTimeSecs = cumulativeSplits[cumulativeSplits.length - 1] || 0;
           const lapDeltas = cumulativeSplits.map((cum, idx) =>
             idx === 0 ? cum : Math.max(0.1, Math.round((cum - cumulativeSplits[idx - 1]) * 100) / 100)
           );
+
+          // Relay quartets: emit a separate saved entry for EACH leg attributed to that leg's athlete + exact leg distance
+          if (splitConfig.isRelay && ath.relayLegs && ath.relayLegs.length > 0) {
+            const legsToSave = Math.min(cumulativeSplits.length, ath.relayLegs.length);
+            for (let legIdx = 0; legIdx < legsToSave; legIdx += 1) {
+              const leg = ath.relayLegs[legIdx];
+              const legSplitSecs = lapDeltas[legIdx] || 0;
+              if (legSplitSecs <= 0) continue;
+              const legDist =
+                splitConfig.legDistancesMeters?.[legIdx] ||
+                Math.max(100, Math.round(distanceMeters / 4));
+              const legSplitStep: 60 | 100 | 200 | 400 | 1000 =
+                legDist <= 100 ? 100 : legDist <= 400 ? 200 : 400;
+              const matchedLegRoster = leg.membershipId
+                ? rosterByMember.get(leg.membershipId)
+                : undefined;
+              const legRunnerId =
+                matchedLegRoster?.id ||
+                (leg.membershipId
+                  ? `team-mem-${leg.membershipId}`
+                  : `walkon-${ath.entryId}-leg${leg.legOrder}`);
+
+              const legActivity = synthesizeOfficialRaceActivity(
+                {
+                  id: `meetday-${selectedMeet.id}-${ath.entryId}-leg${leg.legOrder}-${nowStamp}`,
+                  date: selectedMeet.date,
+                  meetName: `${selectedMeet.title} · ${activeItem.heatOrFlightLabel}`,
+                  eventLabel: `${splitConfig.eventCode} Leg ${leg.legOrder} (${legDist}m)`,
+                  eventDistanceMeters: legDist,
+                  fatTimeSecs: legSplitSecs,
+                  displayFatTime: formatFatTime(legSplitSecs, true),
+                  platform: 'MeetReady Stopwatch',
+                  trackType: 'OUTDOOR_400M',
+                  lapSplitDistanceMeters: legSplitStep,
+                  lapSplitsSecs: [legSplitSecs],
+                  splitsEstimated: false,
+                  includeWarmupCooldown: false,
+                },
+                matchedLegRoster?.athleteProfile.lthr || selfProfile.lthr || 172,
+                matchedLegRoster?.athleteProfile.maxHr || selfProfile.maxHr || 192
+              );
+
+              saveEntries.push({
+                runnerId: legRunnerId,
+                runnerName: leg.athleteName,
+                activity: legActivity,
+              });
+            }
+            continue;
+          }
+
+          const finalTimeSecs = cumulativeSplits[cumulativeSplits.length - 1] || 0;
           const matchedRoster = ath.membershipId ? rosterByMember.get(ath.membershipId) : undefined;
           const runnerId =
             matchedRoster?.id ||
             (ath.membershipId ? `team-mem-${ath.membershipId}` : `walkon-${ath.entryId}`);
 
+          // 5000m uses 400m oval lap splits (matching 400m split labels), never 1000m
           const splitDist: 60 | 100 | 200 | 400 | 1000 =
             distanceMeters <= 100
               ? 100
               : distanceMeters <= 400
                 ? 200
-                : distanceMeters >= 5000
-                  ? 1000
-                  : 400;
+                : 400;
 
           const activity = synthesizeOfficialRaceActivity(
             {
-              id: `meetday-${selectedMeet.id}-${ath.entryId}-${Date.now()}`,
+              id: `meetday-${selectedMeet.id}-${ath.entryId}-${nowStamp}`,
               date: selectedMeet.date,
               meetName: `${selectedMeet.title} · ${activeItem.heatOrFlightLabel}`,
               eventLabel,
@@ -337,12 +520,12 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             matchedRoster?.athleteProfile.maxHr || selfProfile.maxHr || 192
           );
 
-          return {
+          saveEntries.push({
             runnerId,
             runnerName: ath.name,
             activity,
-          };
-        });
+          });
+        }
 
         await onSaveStopwatchActivities(saveEntries);
         setCompletedHeatIds((prev) => ({ ...prev, [activeItem.id]: true }));
@@ -430,7 +613,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             }}
             className="inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:underline cursor-pointer"
           >
-            <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent-dark,#E06B55)]" />
             <span>
               {runningTrackItem.eventCode} {runningTrackItem.heatOrFlightLabel}
             </span>
@@ -661,35 +844,44 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           {/* RIGHT 60% (lg:col-span-7): Bespoke Track Instrument OR Field Visualizer + Sheet */}
           <section data-testid="meet-day-timing-stage" className="lg:col-span-7 space-y-3.5">
             {activeItem && activeItem.kind === 'FIELD' ? (
-              <div className="space-y-3">
-                <MeetDayFieldInstruments item={activeItem} />
-                <div className="rounded-2xl liquid-glass p-3.5 space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ap-frame/15 dark:border-ap-edge-dark">
-                    <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-                      {activeItem.eventLabel} · {activeItem.divisionLabel}
-                    </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-xs font-bold ap-card-inset">
-                      {activeItem.heatOrFlightLabel}
-                    </span>
-                  </div>
-                  <Suspense
-                    fallback={
-                      <div className="h-64 rounded-xl ap-card-inset flex items-center justify-center text-xs font-mono text-ap-muted">
-                        Loading Field Marks Sheet…
-                      </div>
-                    }
-                  >
-                    <TracksideFieldEventsSheet
-                      activeTeam={activeTeam}
-                      myTeams={myTeams}
-                      rosterAthletes={connectedAthletes}
-                      allowedEventGroups={allowedEventGroups || undefined}
-                      distanceUnit={distanceUnit}
-                      complexityTier={complexityTier}
-                      onTeamsUpdated={onTeamsUpdated}
-                    />
-                  </Suspense>
+              <div className="rounded-2xl liquid-glass p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ap-frame/15 dark:border-ap-edge-dark">
+                  <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                    {activeItem.eventLabel} · {activeItem.divisionLabel}
+                  </span>
+                  <span className="px-2 py-0.5 rounded font-mono text-xs font-bold ap-card-inset">
+                    {activeItem.heatOrFlightLabel}
+                  </span>
                 </div>
+                <Suspense
+                  fallback={
+                    <div className="h-64 rounded-xl ap-card-inset flex items-center justify-center text-xs font-mono text-ap-muted">
+                      Loading Field Marks Sheet…
+                    </div>
+                  }
+                >
+                  <TracksideFieldEventsSheet
+                    activeTeam={activeTeam}
+                    myTeams={myTeams}
+                    rosterAthletes={connectedAthletes}
+                    allowedEventGroups={allowedEventGroups || undefined}
+                    distanceUnit={distanceUnit}
+                    complexityTier={complexityTier}
+                    externalEventCode={normalizeMeetFieldEventCode(activeItem.eventCode)}
+                    externalFlightAthletes={activeItem.athletes.map((a) => ({
+                      membershipId: a.membershipId,
+                      athleteName: a.name,
+                      seedMark: a.seedMark,
+                    }))}
+                    externalMeetContext={{
+                      meetTitle: selectedMeet.title,
+                      meetDate: selectedMeet.date,
+                      flightLabel: activeItem.heatOrFlightLabel,
+                      isCompetition: true,
+                    }}
+                    onTeamsUpdated={onTeamsUpdated}
+                  />
+                </Suspense>
               </div>
             ) : activeItem ? (
               <MeetDayTrackInstrument

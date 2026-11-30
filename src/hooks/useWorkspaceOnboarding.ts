@@ -25,7 +25,6 @@ import {
 } from '../data/athleteRosterData';
 import { clearAllUserBrowserStorage } from '../utils/storageKeys';
 import { markSessionActiveHint } from '../utils/sessionHint';
-import { clearFieldOutboxDb } from '../utils/fieldEventsOutbox';
 import {
   buildCompleteAthleteProfile,
   clearPersistedTelemetrySnapshot,
@@ -244,7 +243,12 @@ export function useWorkspaceOnboarding({
       // Always purge shared-device IndexedDB workouts & wellness on Sign Out so the next user
       // on a school iPad / Chromebook never inherits the prior athlete's history.
       await clearPersistedTelemetrySnapshot();
-      await clearFieldOutboxDb();
+      try {
+        const { clearFieldOutboxDb } = await import('../utils/fieldEventsOutbox');
+        await clearFieldOutboxDb();
+      } catch {
+        // ignore offline chunk/IndexedDB errors during logout
+      }
       setIdbSavedAt(null);
       await fetchServerConfigStatus();
     },

@@ -136,11 +136,7 @@ test.describe('Athlete Team Lifecycle, Age Compliance & Account Deletion (Deskto
 
     await page.getByRole('button', { name: new RegExp(`Join .*& Continue`, 'i') }).click();
 
-    // Step 3 -> enter main workspace
-    const skipBtn = page.getByRole('button', { name: /Skip for Now|Continue to MeetReady/i });
-    await expect(skipBtn).toBeVisible({ timeout: 15000 });
-    await skipBtn.click();
-
+    // Watchless team-invite flow auto-skips Step 3 straight into the athlete workspace
     await expect(page.getByTestId('toggle-coach-workspace')).toHaveCount(0);
 
     // 3. Switch to Personal Mode cleanly via Header Team Switcher

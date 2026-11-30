@@ -1,5 +1,10 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { securityHeadersMiddleware } from './securityUtils.ts';
+import {
+  getVerifiedSessionClaims,
+  resolveSafeOrigin,
+  resolveTrustedCorsOrigin,
+  securityHeadersMiddleware,
+} from './securityUtils.ts';
 import {
   requestContext,
   responseByReq,
@@ -7,7 +12,11 @@ import {
   loadTenantVaultAsync,
 } from './sessionContext.ts';
 import { checkPostgresHealthAsync, getVaultStorageBackend } from './tokenVault.ts';
-import { getConfiguredRateLimitBackend } from './rateLimiter.ts';
+import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+  getConfiguredRateLimitBackend,
+} from './rateLimiter.ts';
 import { parseSentryDsn } from './observability.ts';
 
 declare const __MEETREADY_BUILD_TIMESTAMP__: string | undefined;
@@ -38,8 +47,89 @@ import { analyticsRouter } from './routers/analyticsRouter.ts';
 
 export const apiRouter = express.Router();
 
-// Security headers, URL-encoded form parsing, & scoped session context middleware
+const SAFE_CSRF_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function isOriginAllowedForCsrf(req: Request, rawOrigin: string): boolean {
+  const safeOrigin = resolveSafeOrigin(rawOrigin);
+  if (!safeOrigin) return false;
+  if (resolveTrustedCorsOrigin(safeOrigin)) return true;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (!host) return false;
+  try {
+    return new URL(safeOrigin).host.toLowerCase() === host;
+  } catch {
+    return false;
+  }
+}
+
+function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFunction): void {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (SAFE_CSRF_METHODS.has(method)) {
+    next();
+    return;
+  }
+  const rawPath = (req.path || req.url || '').split('?')[0];
+  if (!rawPath.startsWith('/api/')) {
+    next();
+    return;
+  }
+  // Exempt OAuth/magic-link/consent/webhook routes that receive cross-site form posts or provider callbacks
+  if (
+    rawPath === '/api/auth/magic-link/verify' ||
+    rawPath === '/api/teams/parent-consent' ||
+    rawPath.startsWith('/api/strava/') ||
+    rawPath === '/api/billing/webhook'
+  ) {
+    next();
+    return;
+  }
+
+  const originHeader =
+    typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  const secFetchSite =
+    typeof req.headers['sec-fetch-site'] === 'string'
+      ? req.headers['sec-fetch-site'].trim().toLowerCase()
+      : '';
+
+  // Allow non-browser clients and supertest/unit test requests without browser fetch metadata headers
+  if (!originHeader && !secFetchSite) {
+    next();
+    return;
+  }
+
+  if (originHeader && !isOriginAllowedForCsrf(req, originHeader)) {
+    res.status(403).json({
+      ok: false,
+      error: 'Cross-site request blocked (untrusted Origin).',
+    });
+    return;
+  }
+
+  if (
+    secFetchSite &&
+    secFetchSite !== 'same-origin' &&
+    secFetchSite !== 'same-site' &&
+    secFetchSite !== 'none'
+  ) {
+    const allowedCrossOrigin = Boolean(originHeader && resolveTrustedCorsOrigin(originHeader));
+    if (!allowedCrossOrigin) {
+      res.status(403).json({
+        ok: false,
+        error: 'Cross-site request blocked (Sec-Fetch-Site policy).',
+      });
+      return;
+    }
+  }
+
+  next();
+}
+
+// Security headers, CSRF Origin/Sec-Fetch-Site guard, URL-encoded form parsing, & scoped session context middleware
 apiRouter.use(securityHeadersMiddleware);
+apiRouter.use(csrfOriginCheckMiddleware);
 apiRouter.use(express.urlencoded({ extended: false }));
 apiRouter.use((req: Request, res: Response, next: NextFunction) => {
   responseByReq.set(req, res);
@@ -103,6 +193,23 @@ apiRouter.get('/api/health', async (_req: Request, res: Response) => {
     },
     timestamp: new Date().toISOString(),
   });
+});
+
+// Distributed rate limit guard on team workout comments (mounted in teamRouter)
+apiRouter.post('/api/teams/:teamId/comments', async (req: Request, res: Response, next: NextFunction) => {
+  const claims = getVerifiedSessionClaims(req);
+  const scope = claims?.sid ? `u:${claims.sid}` : `ip:${getClientRateLimitIp(req)}`;
+  const rl = await checkDistributedRateLimitAsync(`team_cmt_${scope}`, 60, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSecs));
+    res.status(429).json({
+      ok: false,
+      error: 'Too many workout comments sent. Please try again shortly.',
+      retryAfterSecs: rl.retryAfterSecs,
+    });
+    return;
+  }
+  next();
 });
 
 // Mount domain routers

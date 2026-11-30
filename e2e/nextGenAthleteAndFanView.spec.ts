@@ -19,7 +19,7 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     await page.waitForTimeout(250);
     const runner0 = page.getByTestId('meet-day-runner-card-0');
     await runner0.click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(420);
     await runner0.click();
     await expect(page.getByTestId('meet-day-runner-finished-0')).toBeVisible();
     await expect(runner0).toHaveAttribute('aria-disabled', 'true');

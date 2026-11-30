@@ -12,7 +12,6 @@ import {
   appendAuditLogAsync,
   listTeamAuditLogAsync,
   loadTenantVaultAsync,
-  saveTenantVaultAsync,
   withTeamRowLock,
 } from './tokenVault.ts';
 import {
@@ -30,6 +29,7 @@ import {
   canProgramWorkoutsRole,
   canViewAuditLogRole,
   canViewSafeguardingMedicalRole,
+  getMemberGuardianEmails,
   loadTeamDocRaw,
   maskEmailForDisplay,
   projectTeamSummaryForCaller,
@@ -139,11 +139,11 @@ export async function updateTeamMemberPhotoRelease(params: {
     const isStaff =
       canProgramWorkoutsRole(callerMem.role) || callerMem.role === 'ORG_ADMIN';
     const isSelf = callerMem.membershipId === targetMem.membershipId;
+    const callerEmailLower = callerMem.invitedEmail?.trim().toLowerCase() || '';
     const isLinkedGuardian =
       callerMem.role === 'PARENT_FOLLOWER' &&
-      Boolean(callerMem.invitedEmail && targetMem.parentGuardianEmail) &&
-      callerMem.invitedEmail!.trim().toLowerCase() ===
-        targetMem.parentGuardianEmail!.trim().toLowerCase();
+      Boolean(callerEmailLower) &&
+      getMemberGuardianEmails(targetMem).includes(callerEmailLower);
 
     if (!isStaff && !isSelf && !isLinkedGuardian) {
       return {
@@ -280,7 +280,7 @@ export async function broadcastWorkoutToTeamSquad(params: {
 
     doc.broadcastWorkouts = [workout, ...existingFiltered].slice(0, 400);
     doc.updatedAt = nowIso;
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
 
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
@@ -400,7 +400,7 @@ export async function broadcastWorkoutBatchToTeamSquad(params: {
 
     doc.broadcastWorkouts = [...createdWorkouts, ...existingFiltered].slice(0, 400);
     doc.updatedAt = nowIso;
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
 
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
@@ -502,7 +502,7 @@ export async function updateBroadcastWorkoutOnTeam(params: {
       ...list.slice(targetIdx + 1),
     ];
     doc.updatedAt = new Date().toISOString();
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
 
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
@@ -533,7 +533,7 @@ export async function deleteBroadcastPlanBlockFromTeam(params: {
       (bw) => bw.planBlockId !== cleanBlockId
     );
     doc.updatedAt = new Date().toISOString();
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
 
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
@@ -564,7 +564,7 @@ export async function deleteBroadcastWorkoutFromTeam(params: {
       (bw) => bw.broadcastId !== cleanBroadcastId
     );
     doc.updatedAt = new Date().toISOString();
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
 
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
@@ -651,7 +651,7 @@ export async function recordCoachStopwatchActivities(params: {
     }
 
     doc.updatedAt = nowIso;
-    await saveTenantVaultAsync(teamDocVaultKey(params.teamId), doc);
+    await saveTeamDocRaw(params.teamId, doc);
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
   });
 
@@ -766,7 +766,7 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
         mem.graduatedAt = nowIso;
         mem.liveSnapshot = undefined;
         doc.updatedAt = nowIso;
-        await saveTenantVaultAsync(teamDocVaultKey(teamId), doc);
+        await saveTeamDocRaw(teamId, doc);
         return null;
       }
 
@@ -865,12 +865,36 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
                   Number.isFinite(rawSleepTarget) && rawSleepTarget >= 5 && rawSleepTarget <= 12
                     ? Number(rawSleepTarget.toFixed(1))
                     : undefined;
+                const rawRpe = Number(c?.rpe);
+                const validRpe = Number.isFinite(rawRpe)
+                  ? Math.max(0, Math.min(10, Math.round(rawRpe)))
+                  : 5;
+                const rawSleepQuality = Number(c?.sleepQuality);
+                const roundedSleepQuality = Math.round(rawSleepQuality);
+                const validSleepQuality =
+                  Number.isFinite(rawSleepQuality) &&
+                  roundedSleepQuality >= 1 &&
+                  roundedSleepQuality <= 5
+                    ? (roundedSleepQuality as 1 | 2 | 3 | 4 | 5)
+                    : undefined;
+                const rawSleepHours = Number(c?.sleepHours);
+                const validSleepHours =
+                  Number.isFinite(rawSleepHours) && rawSleepHours >= 3 && rawSleepHours <= 14
+                    ? Number(rawSleepHours.toFixed(1))
+                    : undefined;
+                const validLocationName =
+                  typeof c?.locationName === 'string' && c.locationName.trim()
+                    ? c.locationName.trim().slice(0, 120)
+                    : undefined;
                 return {
                   id: String(c?.id || `chk-${Date.now()}`).slice(0, 64),
                   date: String(c?.date || nowIso.slice(0, 10)).slice(0, 10),
                   ...(c?.plannedEventId ? { plannedEventId: String(c.plannedEventId).slice(0, 64) } : {}),
                   ...(c?.workoutName ? { workoutName: String(c.workoutName).slice(0, 100) } : {}),
-                  rpe: Math.max(1, Math.min(10, Math.round(Number(c?.rpe) || 5))),
+                  rpe: validRpe,
+                  ...(validSleepQuality !== undefined ? { sleepQuality: validSleepQuality } : {}),
+                  ...(validSleepHours !== undefined ? { sleepHours: validSleepHours } : {}),
+                  ...(validLocationName ? { locationName: validLocationName } : {}),
                   painFlag: Boolean(c?.painFlag),
                   ...(validArea ? { painArea: validArea } : {}),
                   ...(c?.sorenessNote ? { sorenessNote: String(c.sorenessNote).slice(0, 140) } : {}),

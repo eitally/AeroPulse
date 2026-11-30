@@ -2,26 +2,83 @@ export interface SchoolAccentPreset {
   id: string;
   label: string;
   lightHex: string;
+  lightHoverHex: string;
   darkHex: string;
+  darkHoverHex: string;
+  textLightHex: string;
+  textDarkHex: string;
 }
 
 export const SCHOOL_ACCENT_PRESETS: ReadonlyArray<SchoolAccentPreset> = [
-  { id: 'mondo-clay', label: 'Mondo Clay', lightHex: '#B83A24', darkHex: '#D64B33' },
-  { id: 'varsity-navy', label: 'Varsity Navy', lightHex: '#1D4ED8', darkHex: '#2563EB' },
-  { id: 'oregon-pine', label: 'Oregon Pine', lightHex: '#1E563B', darkHex: '#1F7A4F' },
-  { id: 'cinder-ink', label: 'Cinder Ink', lightHex: '#18181B', darkHex: '#EAB308' },
-  { id: 'royal-violet', label: 'Royal Violet', lightHex: '#6D28D9', darkHex: '#7C3AED' },
+  {
+    id: 'mondo-clay',
+    label: 'Mondo Clay',
+    lightHex: '#B83A24',
+    lightHoverHex: '#9E2E1A',
+    darkHex: '#C23F28',
+    darkHoverHex: '#A8321E',
+    textLightHex: '#9E2E1A',
+    textDarkHex: '#F07A65',
+  },
+  {
+    id: 'varsity-navy',
+    label: 'Varsity Navy',
+    lightHex: '#1D4ED8',
+    lightHoverHex: '#1E40AF',
+    darkHex: '#2563EB',
+    darkHoverHex: '#1D4ED8',
+    textLightHex: '#1D4ED8',
+    textDarkHex: '#60A5FA',
+  },
+  {
+    id: 'oregon-pine',
+    label: 'Oregon Pine',
+    lightHex: '#1E563B',
+    lightHoverHex: '#16402B',
+    darkHex: '#1E6B47',
+    darkHoverHex: '#175538',
+    textLightHex: '#1E563B',
+    textDarkHex: '#4ADE80',
+  },
+  {
+    id: 'cinder-ink',
+    label: 'Cinder Ink',
+    lightHex: '#18181B',
+    lightHoverHex: '#27272A',
+    darkHex: '#EAB308',
+    darkHoverHex: '#CA8A04',
+    textLightHex: '#18181B',
+    textDarkHex: '#EAB308',
+  },
+  {
+    id: 'royal-violet',
+    label: 'Royal Violet',
+    lightHex: '#6D28D9',
+    lightHoverHex: '#5B21B6',
+    darkHex: '#7C3AED',
+    darkHoverHex: '#6D28D9',
+    textLightHex: '#6D28D9',
+    textDarkHex: '#C4B5FD',
+  },
 ];
 
 export interface ComputedSchoolThemeTokens {
+  /** Solid button / badge fill in Light Mode (guaranteed >= 4.6:1 vs accentLightInk) */
   accentLight: string;
   accentLightHover: string;
   accentLightInk: string;
   accentLightTint: string;
+  /** Brand text / icon ink on Light Mode surfaces including Warm Stone #EDE9DF (>= 4.6:1) */
+  accentTextLight: string;
+  /** Solid button / badge fill in Dark Mode (guaranteed >= 4.6:1 vs accentDarkInk) */
   accentDark: string;
   accentDarkHover: string;
   accentDarkInk: string;
   accentDarkTint: string;
+  /** Brand text / icon ink on Dark Mode surfaces including Matte Carbon #1A1D1B (>= 4.6:1) */
+  accentTextDark: string;
+  /** Always-dark instrument stroke/dot accent (>= 5.0:1 on #141514 even in Light Mode) */
+  accentDarkInstrument: string;
 }
 
 function parseHexRgb(hex: string): [number, number, number] | null {
@@ -38,7 +95,7 @@ function rgbToHex(r: number, g: number, b: number): string {
   const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
   return `#${[clamp(r), clamp(g), clamp(b)]
     .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')}`;
+    .join('')}`.toUpperCase();
 }
 
 function relativeLuminance(r: number, g: number, b: number): number {
@@ -49,17 +106,63 @@ function relativeLuminance(r: number, g: number, b: number): number {
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
 }
 
-function darkenRgb([r, g, b]: [number, number, number], factor: number): string {
-  return rgbToHex(r * (1 - factor), g * (1 - factor), b * (1 - factor));
+function contrastRatioHex(hexA: string, hexB: string): number {
+  const a = parseHexRgb(hexA);
+  const b = parseHexRgb(hexB);
+  if (!a || !b) return 1;
+  const l1 = relativeLuminance(a[0], a[1], a[2]);
+  const l2 = relativeLuminance(b[0], b[1], b[2]);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-function lightenRgb([r, g, b]: [number, number, number], factor: number): string {
-  return rgbToHex(r + (255 - r) * factor, g + (255 - g) * factor, b + (255 - b) * factor);
+function mixRgb(
+  rgb: [number, number, number],
+  target: [number, number, number],
+  factor: number
+): [number, number, number] {
+  return [
+    rgb[0] + (target[0] - rgb[0]) * factor,
+    rgb[1] + (target[1] - rgb[1]) * factor,
+    rgb[2] + (target[2] - rgb[2]) * factor,
+  ];
+}
+
+function darkenUntilContrast(hex: string, bgHex: string, minRatio: number): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return '#9E2E1A';
+  if (contrastRatioHex(hex, bgHex) >= minRatio) return hex.toUpperCase();
+  for (let step = 1; step <= 40; step++) {
+    const mixed = mixRgb(rgb, [12, 14, 13], step / 40);
+    const candidate = rgbToHex(mixed[0], mixed[1], mixed[2]);
+    if (contrastRatioHex(candidate, bgHex) >= minRatio) {
+      return candidate;
+    }
+  }
+  return '#18181B';
+}
+
+function lightenUntilContrast(hex: string, bgHex: string, minRatio: number): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return '#F07A65';
+  if (contrastRatioHex(hex, bgHex) >= minRatio) return hex.toUpperCase();
+  for (let step = 1; step <= 40; step++) {
+    const mixed = mixRgb(rgb, [248, 246, 240], step / 40);
+    const candidate = rgbToHex(mixed[0], mixed[1], mixed[2]);
+    if (contrastRatioHex(candidate, bgHex) >= minRatio) {
+      return candidate;
+    }
+  }
+  return '#F6F3EC';
 }
 
 /**
- * Derives a complete, WCAG AA-compliant single-accent editorial theme from a school's
- * primary hex color (defaulting to Mondo Clay #B83A24).
+ * Derives a complete, mathematically verified WCAG 2.1 AA single-accent editorial theme
+ * from a school's primary hex color (defaulting to Mondo Clay #B83A24).
+ *
+ * Splits button/badge fill tokens (`--ap-school-accent` / `--ap-school-accent-ink`) from
+ * text-on-surface tokens (`--ap-school-accent-text-light` / `--ap-school-accent-text-dark`)
+ * and always-dark instrument strokes (`--ap-school-accent-dark`) so every pairing exceeds
+ * WCAG 2.1 AA (>= 4.6:1 for text/buttons, >= 5.0:1 for always-dark timing instruments).
  */
 export function computeSchoolThemeTokens(rawHex?: string | null): ComputedSchoolThemeTokens {
   const preset = rawHex
@@ -67,37 +170,84 @@ export function computeSchoolThemeTokens(rawHex?: string | null): ComputedSchool
     : SCHOOL_ACCENT_PRESETS[0];
 
   const baseHex =
-    preset?.lightHex || (rawHex && parseHexRgb(rawHex) ? rawHex.trim() : '#B83A24');
+    preset?.lightHex ||
+    (rawHex && parseHexRgb(rawHex) ? rawHex.trim().toUpperCase() : '#B83A24');
   const rgb = parseHexRgb(baseHex) || [184, 58, 36];
   const lum = relativeLuminance(rgb[0], rgb[1], rgb[2]);
 
-  // Ensure >= 4.5:1 button text contrast in light mode
-  const accentLight = lum > 0.45 ? darkenRgb(rgb, 0.35) : baseHex;
+  // 1. Light Mode Fill + Ink (>= 4.6:1 for both rest and hover states)
+  const accentLight = preset?.lightHex || darkenUntilContrast(baseHex, '#FFFFFF', 4.65);
   const lightRgb = parseHexRgb(accentLight) || rgb;
-  const accentLightHover = darkenRgb(lightRgb, 0.14);
   const accentLightInk =
-    relativeLuminance(lightRgb[0], lightRgb[1], lightRgb[2]) > 0.38 ? '#121413' : '#FFFFFF';
+    contrastRatioHex(accentLight, '#FFFFFF') >= contrastRatioHex(accentLight, '#121413')
+      ? '#FFFFFF'
+      : '#121413';
+
+  let accentLightHover =
+    preset?.lightHoverHex || rgbToHex(...mixRgb(lightRgb, [0, 0, 0], 0.14));
+  if (contrastRatioHex(accentLightHover, accentLightInk) < 4.6) {
+    accentLightHover =
+      accentLightInk === '#FFFFFF'
+        ? darkenUntilContrast(accentLightHover, '#FFFFFF', 4.65)
+        : lightenUntilContrast(accentLightHover, '#121413', 4.65);
+  }
   const accentLightTint = `rgba(${lightRgb[0]}, ${lightRgb[1]}, ${lightRgb[2]}, 0.09)`;
 
-  // Derive crisp dark-mode accent with strong contrast on #121413 Track Asphalt
-  const accentDark =
-    preset?.darkHex ||
-    (lum < 0.14 ? lightenRgb(rgb, 0.42) : lum < 0.28 ? lightenRgb(rgb, 0.24) : baseHex);
-  const darkRgb = parseHexRgb(accentDark) || [223, 90, 66];
-  const accentDarkHover = lightenRgb(darkRgb, 0.12);
-  const accentDarkInk =
-    relativeLuminance(darkRgb[0], darkRgb[1], darkRgb[2]) > 0.36 ? '#121413' : '#FFFFFF';
-  const accentDarkTint = `rgba(${darkRgb[0]}, ${darkRgb[1]}, ${darkRgb[2]}, 0.16)`;
+  // 2. Light Mode Text-on-Surface (>= 4.6:1 on Warm Stone #EDE9DF, Stadium Chalk #F6F3EC, and #FFFFFF)
+  const accentTextLight =
+    preset?.textLightHex || darkenUntilContrast(baseHex, '#EDE9DF', 4.65);
+
+  // 3. Dark Mode Fill + Ink (>= 4.6:1 for both rest and hover states)
+  let accentDark: string;
+  let accentDarkInk: string;
+  if (preset) {
+    accentDark = preset.darkHex;
+    accentDarkInk =
+      contrastRatioHex(accentDark, '#FFFFFF') >= contrastRatioHex(accentDark, '#121413')
+        ? '#FFFFFF'
+        : '#121413';
+  } else {
+    const crOnDarkInk = contrastRatioHex(baseHex, '#121413');
+    if (lum > 0.36 && crOnDarkInk >= 4.65) {
+      accentDark = baseHex;
+      accentDarkInk = '#121413';
+    } else {
+      const lifted = lum < 0.04 ? rgbToHex(...mixRgb(rgb, [255, 255, 255], 0.25)) : baseHex;
+      accentDark = darkenUntilContrast(lifted, '#FFFFFF', 4.65);
+      accentDarkInk = '#FFFFFF';
+    }
+  }
+
+  const darkRgb = parseHexRgb(accentDark) || [194, 63, 40];
+  let accentDarkHover =
+    preset?.darkHoverHex ||
+    rgbToHex(...mixRgb(darkRgb, [0, 0, 0], accentDarkInk === '#FFFFFF' ? 0.14 : 0.12));
+  if (contrastRatioHex(accentDarkHover, accentDarkInk) < 4.6) {
+    accentDarkHover =
+      accentDarkInk === '#FFFFFF'
+        ? darkenUntilContrast(accentDarkHover, '#FFFFFF', 4.65)
+        : lightenUntilContrast(accentDarkHover, '#121413', 4.65);
+  }
+
+  // 4. Dark Mode Text-on-Surface & Always-Dark Instrument Accent (>= 5.0:1 on #1A1D1B & #141514)
+  const accentTextDark =
+    preset?.textDarkHex || lightenUntilContrast(baseHex, '#1A1D1B', 5.2);
+  const accentDarkInstrument = accentTextDark;
+  const textDarkRgb = parseHexRgb(accentTextDark) || [240, 122, 101];
+  const accentDarkTint = `rgba(${textDarkRgb[0]}, ${textDarkRgb[1]}, ${textDarkRgb[2]}, 0.16)`;
 
   return {
     accentLight,
     accentLightHover,
     accentLightInk,
     accentLightTint,
+    accentTextLight,
     accentDark,
     accentDarkHover,
     accentDarkInk,
     accentDarkTint,
+    accentTextDark,
+    accentDarkInstrument,
   };
 }
 
@@ -109,10 +259,13 @@ export function applyTeamSchoolTheme(primaryHex?: string | null): ComputedSchool
     style.setProperty('--ap-school-accent-light-hover', tokens.accentLightHover);
     style.setProperty('--ap-school-accent-light-ink', tokens.accentLightInk);
     style.setProperty('--ap-school-accent-light-tint', tokens.accentLightTint);
-    style.setProperty('--ap-school-accent-dark', tokens.accentDark);
+    style.setProperty('--ap-school-accent-text-light', tokens.accentTextLight);
+    style.setProperty('--ap-school-accent-dark-fill', tokens.accentDark);
     style.setProperty('--ap-school-accent-dark-hover', tokens.accentDarkHover);
     style.setProperty('--ap-school-accent-dark-ink', tokens.accentDarkInk);
     style.setProperty('--ap-school-accent-dark-tint', tokens.accentDarkTint);
+    style.setProperty('--ap-school-accent-text-dark', tokens.accentTextDark);
+    style.setProperty('--ap-school-accent-dark', tokens.accentDarkInstrument);
   }
   return tokens;
 }

@@ -18,6 +18,8 @@ export interface RaceEventSplitConfig {
   splitLabels: string[];
   estLapMs: number;
   isRelay?: boolean;
+  /** Individual leg distances in meters for relay events (Legs 1..4) */
+  legDistancesMeters?: number[];
   firstLapMeters?: number;
   /** Offset in meters relative to Start/Finish along the 400m oval (-9 for Mile, +100 for 1500m) */
   startOffsetMeters?: number;
@@ -90,8 +92,19 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 400,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [100, 100, 100, 100],
     splitLabels: ['Leg 1 (100m)', 'Leg 2 (100m)', 'Leg 3 (100m)', 'Anchor (100m)'],
     estLapMs: 46_000,
+  },
+  {
+    eventCode: '4x200m',
+    label: '4×200m Relay',
+    distanceMeters: 800,
+    maxSplits: 4,
+    isRelay: true,
+    legDistancesMeters: [200, 200, 200, 200],
+    splitLabels: ['Leg 1 (200m)', 'Leg 2 (200m)', 'Leg 3 (200m)', 'Anchor (200m)'],
+    estLapMs: 52_000,
   },
   {
     eventCode: '4x400m',
@@ -99,6 +112,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 1600,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [400, 400, 400, 400],
     splitLabels: ['Leg 1 (400m)', 'Leg 2 (400m)', 'Leg 3 (400m)', 'Anchor (400m)'],
     estLapMs: 56_000,
   },
@@ -108,6 +122,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 3200,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [800, 800, 800, 800],
     splitLabels: ['Leg 1 (800m)', 'Leg 2 (800m)', 'Leg 3 (800m)', 'Anchor (800m)'],
     estLapMs: 65_000,
   },
@@ -117,6 +132,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 6400,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [1600, 1600, 1600, 1600],
     splitLabels: ['Leg 1 (1600m)', 'Leg 2 (1600m)', 'Leg 3 (1600m)', 'Anchor (1600m)'],
     estLapMs: 72_000,
   },
@@ -126,6 +142,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 6437,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [1609, 1609, 1609, 1609],
     firstLapMeters: 409,
     startOffsetMeters: -9,
     splitLabels: ['Leg 1 (Mile)', 'Leg 2 (Mile)', 'Leg 3 (Mile)', 'Anchor (Mile)'],
@@ -137,6 +154,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 1600,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [200, 200, 400, 800],
     splitLabels: ['Leg 1 (200m)', 'Leg 2 (200m)', 'Leg 3 (400m)', 'Anchor (800m)'],
     estLapMs: 58_000,
   },
@@ -146,6 +164,7 @@ export const STANDARD_TRACK_EVENT_CONFIGS: ReadonlyArray<RaceEventSplitConfig> =
     distanceMeters: 4000,
     maxSplits: 4,
     isRelay: true,
+    legDistancesMeters: [1200, 400, 800, 1600],
     splitLabels: ['Leg 1 (1200m)', 'Leg 2 (400m)', 'Leg 3 (800m)', 'Anchor (1600m)'],
     estLapMs: 68_000,
   },
@@ -207,6 +226,7 @@ export function getRaceEventSplitConfig(eventCode: string): RaceEventSplitConfig
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x1600m')!;
   }
   if (norm.includes('4x100')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x100m')!;
+  if (norm.includes('4x200')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x200m')!;
   if (norm.includes('4x400')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x400m')!;
   if (norm.includes('4x800')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x800m')!;
   if (norm.includes('5000') || norm.includes('5k')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '5000m')!;
@@ -339,13 +359,17 @@ export function computeOvalRunnerProgressU(params: {
   } else if (effectiveDist === 300) {
     // 300mH staggered backstretch start
     startU = (OVAL_START_FINISH_U - 0.75 + laneIndex * 0.01 + 1) % 1;
-  } else if (effectiveDist === 400 || cfg?.eventCode === '4x400m') {
-    // 400m / 4x400m lane stagger
+  } else if (effectiveDist === 400 || cfg?.eventCode === '4x200m' || cfg?.eventCode === '4x400m') {
+    // 400m / 4x200m / 4x400m lane stagger
     startU = (OVAL_START_FINISH_U + laneIndex * 0.014 + 1) % 1;
   }
 
   // Waterfall races stack gently; laned sprints sit directly on their lane mark
-  const isLanedSprint = effectiveDist <= 400 || cfg?.eventCode === '4x100m' || cfg?.eventCode === '4x400m';
+  const isLanedSprint =
+    effectiveDist <= 400 ||
+    cfg?.eventCode === '4x100m' ||
+    cfg?.eventCode === '4x200m' ||
+    cfg?.eventCode === '4x400m';
   const packOffset = isLanedSprint ? 0 : runnerIndex * 0.004;
 
   if (elapsedMs <= 0) {

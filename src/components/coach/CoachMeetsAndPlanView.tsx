@@ -5,6 +5,7 @@ import type {
   CoachEventGroup,
   ConnectedAthleteRecord,
   DistanceUnit,
+  MeetDayPacketRecord,
   MeetSeedingAuthority,
   TeamEventRecord,
   TeamEventRsvpCounts,
@@ -17,13 +18,18 @@ import type { VdotPodRosterInput } from '../../physiology/scholasticEngine';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
-import { ExternalLink, Trophy } from '../icons/PhosphorIcons';
+import { ExternalLink, Lock, Trophy } from '../icons/PhosphorIcons';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import {
   deserializePacketEntriesToMeetEntries,
+  serializeMeetEntriesToPacketEntries,
   type MeetEntryRecord,
 } from '../../physiology/meetDayOpsEngine';
-import { loadLocalMeetDayPackets } from '../../utils/meetDayOpsApi';
+import {
+  loadLocalMeetDayPackets,
+  saveLocalMeetDayPacket,
+  saveMeetDayPacketApi,
+} from '../../utils/meetDayOpsApi';
 import {
   buildCanonicalSeasonMeets,
   buildDemoInitialMeetEntries,
@@ -213,11 +219,24 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     }
   }, [subView]);
 
+  const [localPacketRev, setLocalPacketRev] = useState(0);
+
   const savedPackets = useMemo(() => {
+    const localPkts = loadLocalMeetDayPackets(teamScopeKey);
     const serverPkts = activeTeam?.meetDayPackets || [];
-    if (serverPkts.length > 0) return serverPkts;
-    return loadLocalMeetDayPackets(teamScopeKey);
-  }, [activeTeam?.meetDayPackets, teamScopeKey]);
+    if (serverPkts.length === 0) return localPkts;
+    if (localPkts.length === 0) return serverPkts;
+    // Merge preferring the fresher updatedAt per packetId so local/matrix saves survive reload immediately
+    const byId = new Map<string, MeetDayPacketRecord>();
+    for (const p of serverPkts) byId.set(p.packetId, p);
+    for (const lp of localPkts) {
+      const existing = byId.get(lp.packetId);
+      if (!existing || (lp.updatedAt || '') > (existing.updatedAt || '')) {
+        byId.set(lp.packetId, lp);
+      }
+    }
+    return Array.from(byId.values());
+  }, [activeTeam?.meetDayPackets, teamScopeKey, localPacketRev]);
 
   const seasonMeets = useMemo(
     () => buildCanonicalSeasonMeets(teamEvents, savedPackets),
@@ -279,14 +298,92 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   );
 
   const [headCoachOverrideByMeet, setHeadCoachOverrideByMeet] = useState<Record<string, boolean>>({});
+  const [publishedAtByMeet, setPublishedAtByMeet] = useState<Record<string, string>>({});
   const [publishedNoticeByMeet, setPublishedNoticeByMeet] = useState<Record<string, string>>({});
+  const [isPublishingMeet, setIsPublishingMeet] = useState(false);
+  const [isSavingMatrix, setIsSavingMatrix] = useState(false);
+  const [matrixSaveFeedback, setMatrixSaveFeedback] = useState<string | null>(null);
+
+  const persistActiveMeetPacket = useCallback(
+    async (
+      targetMeet: ScheduledMeetItem,
+      snapshot: {
+        entries: MeetEntryRecord[];
+        partitionByDivision: boolean;
+        meetDelayMinutes: number;
+        seedingAuthority: MeetSeedingAuthority;
+      },
+      opts?: { syncServer?: boolean }
+    ): Promise<MeetDayPacketRecord> => {
+      const packetId =
+        targetMeet.packetId ||
+        targetMeet.packet?.packetId ||
+        `mdp_${targetMeet.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32)}`;
+      const packetPayload: MeetDayPacketRecord = {
+        packetId,
+        meetTitle: targetMeet.title,
+        meetDate: targetMeet.date,
+        laneCount: 8,
+        flightSize: 12,
+        partitionByDivision: snapshot.partitionByDivision,
+        seedingAuthority: snapshot.seedingAuthority,
+        ...(targetMeet.liveResultsUrl ? { athleticLiveUrl: targetMeet.liveResultsUrl } : {}),
+        meetDelayMinutes: snapshot.meetDelayMinutes || 0,
+        entries: serializeMeetEntriesToPacketEntries(snapshot.entries),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const nextLocal = saveLocalMeetDayPacket(teamScopeKey, packetPayload);
+      setLocalPacketRev((v) => v + 1);
+
+      const isLiveTeam = Boolean(activeTeam && !isDemoTeam);
+      if (opts?.syncServer !== false && isLiveTeam && activeTeam) {
+        try {
+          const res = await saveMeetDayPacketApi(activeTeam.brand.teamId, packetPayload);
+          saveLocalMeetDayPacket(teamScopeKey, res.packet);
+          setLocalPacketRev((v) => v + 1);
+          if (Array.isArray(res.teams)) {
+            onTeamsUpdated(res.teams, activeTeam.brand.teamId);
+          } else {
+            const updatedTeam: TeamSummaryWithRole = {
+              ...activeTeam,
+              meetDayPackets: res.packets,
+            };
+            onTeamsUpdated(
+              (myTeams.length > 0 ? myTeams : [activeTeam]).map((t) =>
+                t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+              ),
+              updatedTeam.brand.teamId
+            );
+          }
+          return res.packet;
+        } catch {
+          // Local persistence succeeded; keep offline-safe fallback
+        }
+      } else if (activeTeam) {
+        const updatedTeam: TeamSummaryWithRole = {
+          ...activeTeam,
+          meetDayPackets: nextLocal,
+        };
+        onTeamsUpdated(
+          (myTeams.length > 0 ? myTeams : [activeTeam]).map((t) =>
+            t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+          ),
+          updatedTeam.brand.teamId
+        );
+      }
+
+      return packetPayload;
+    },
+    [activeTeam, isDemoTeam, myTeams, onTeamsUpdated, teamScopeKey]
+  );
 
   const previousMeet = useMemo(() => {
     if (!selectedMeet || seasonMeets.length < 2) return null;
     const sorted = [...seasonMeets].sort((a, b) => a.date.localeCompare(b.date));
     const idx = sorted.findIndex((m) => m.id === selectedMeet.id);
     if (idx > 0) return sorted[idx - 1];
-    return sorted.find((m) => m.id !== selectedMeet.id) || null;
+    return null;
   }, [seasonMeets, selectedMeet]);
 
   const previousMeetEntries = useMemo(() => {
@@ -436,9 +533,106 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const allAreasSignedOff =
     Boolean(selectedMeet) && signOffCount === MEET_READINESS_AREAS.length;
   const hasHeadCoachOverride = Boolean(
-    selectedMeet && headCoachOverrideByMeet[selectedMeet.id]
+    selectedMeet &&
+      (headCoachOverrideByMeet[selectedMeet.id] !== undefined
+        ? headCoachOverrideByMeet[selectedMeet.id]
+        : Boolean(selectedMeet.headCoachOverride))
   );
+  const effectivePublishedAt = selectedMeet
+    ? publishedAtByMeet[selectedMeet.id] || selectedMeet.publishedAt
+    : undefined;
   const canPublishMeetPlan = allAreasSignedOff || (isHeadCoachOrAdmin && hasHeadCoachOverride);
+
+  const handleToggleHeadCoachOverride = async () => {
+    if (!selectedMeet || !isHeadCoachOrAdmin) return;
+    const nextOverride = !hasHeadCoachOverride;
+    setHeadCoachOverrideByMeet((prev) => ({
+      ...prev,
+      [selectedMeet.id]: nextOverride,
+    }));
+    if (onSaveTeamEvent) {
+      try {
+        await onSaveTeamEvent({
+          ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
+          eventType: 'MEET',
+          title: selectedMeet.title,
+          date: selectedMeet.date,
+          ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
+          ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
+          ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
+          ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
+          ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
+          ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
+          ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
+          ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
+          ...(selectedMeet.curatedAlbumLinks?.length
+            ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
+            : {}),
+          ...(selectedMeet.packetId ? { packetId: selectedMeet.packetId } : {}),
+          meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
+          visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
+          coachAreaSignOffs: selectedMeet.coachAreaSignOffs || {},
+          headCoachOverride: nextOverride,
+        });
+      } catch {
+        // Keep local override toggle active
+      }
+    }
+  };
+
+  const handlePublishMeetPlan = async () => {
+    if (!selectedMeet || !canPublishMeetPlan || isPublishingMeet) return;
+    setIsPublishingMeet(true);
+    const nowIso = new Date().toISOString();
+    const publisherName = activeTeam?.brand.coachDisplayName || selfProfile.name || 'Head Coach';
+    try {
+      const savedPkt = await persistActiveMeetPacket(selectedMeet, activeMeetSnapshot, {
+        syncServer: true,
+      });
+      if (onSaveTeamEvent) {
+        await onSaveTeamEvent({
+          ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
+          eventType: 'MEET',
+          title: selectedMeet.title,
+          date: selectedMeet.date,
+          ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
+          ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
+          ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
+          ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
+          ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
+          ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
+          ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
+          ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
+          ...(selectedMeet.curatedAlbumLinks?.length
+            ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
+            : {}),
+          packetId: savedPkt.packetId,
+          meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes || selectedMeet.meetDelayMinutes || 0,
+          visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
+          coachAreaSignOffs: selectedMeet.coachAreaSignOffs || {},
+          headCoachOverride: hasHeadCoachOverride,
+          publishedAt: nowIso,
+          publishedByName: publisherName,
+          publishAndAnnounce: true,
+        });
+      }
+      setPublishedAtByMeet((prev) => ({ ...prev, [selectedMeet.id]: nowIso }));
+      setPublishedNoticeByMeet((prev) => ({
+        ...prev,
+        [selectedMeet.id]: allAreasSignedOff
+          ? `Meet plan published & announced (${activeMeetSnapshot.entries.length} entries saved) ✓`
+          : `Meet plan published via Head Coach Override & announced (${activeMeetSnapshot.entries.length} entries saved) ✓`,
+      }));
+    } catch {
+      setPublishedAtByMeet((prev) => ({ ...prev, [selectedMeet.id]: nowIso }));
+      setPublishedNoticeByMeet((prev) => ({
+        ...prev,
+        [selectedMeet.id]: 'Meet lineup saved locally — reconnect to dispatch team announcement.',
+      }));
+    } finally {
+      setIsPublishingMeet(false);
+    }
+  };
 
   return (
     <div data-testid="coach-meets-workspace" className="space-y-4">
@@ -641,6 +835,18 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         · {selectedMeetCounts.going} Going
                       </span>
                     )}
+                    {effectivePublishedAt && (
+                      <span
+                        data-testid="meet-published-badge"
+                        className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime"
+                      >
+                        Published ✓{' '}
+                        {new Date(effectivePublishedAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </span>
+                    )}
                     {selectedMeet.liveResultsUrl &&
                       /^https:\/\//i.test(selectedMeet.liveResultsUrl.trim()) && (
                         <a
@@ -690,16 +896,11 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                             type="button"
                             data-testid="meet-head-coach-override-btn"
                             aria-pressed={hasHeadCoachOverride}
-                            onClick={() =>
-                              setHeadCoachOverrideByMeet((prev) => ({
-                                ...prev,
-                                [selectedMeet.id]: !prev[selectedMeet.id],
-                              }))
-                            }
-                            className={`min-h-[30px] px-2.5 rounded-lg text-2xs font-bold cursor-pointer ${
+                            onClick={() => void handleToggleHeadCoachOverride()}
+                            className={`min-h-[44px] sm:!min-h-[32px] px-2.5 rounded-lg text-2xs font-bold cursor-pointer ${
                               hasHeadCoachOverride
                                 ? 'ap-status-caution border border-amber-500/40'
-                                : 'ap-btn-secondary !min-h-[30px]'
+                                : 'ap-btn-secondary min-h-[44px] sm:!min-h-[32px]'
                             }`}
                           >
                             {hasHeadCoachOverride
@@ -710,28 +911,24 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         <button
                           type="button"
                           data-testid="meet-publish-plan-btn"
-                          disabled={!canPublishMeetPlan}
+                          disabled={!canPublishMeetPlan || isPublishingMeet}
                           title={
                             canPublishMeetPlan
                               ? 'Publish final meet lineup to athletes, families & Meet Day console'
                               : 'All event coaches (or Head Coach Override) must sign off before publishing'
                           }
-                          onClick={() => {
-                            if (!canPublishMeetPlan) return;
-                            setPublishedNoticeByMeet((prev) => ({
-                              ...prev,
-                              [selectedMeet.id]: allAreasSignedOff
-                                ? 'Meet plan published — all event areas signed off ✓'
-                                : 'Meet plan published via Head Coach Override ✓',
-                            }));
-                          }}
-                          className={`min-h-[30px] px-3 rounded-lg text-2xs font-bold transition-colors ${
+                          onClick={() => void handlePublishMeetPlan()}
+                          className={`min-h-[44px] sm:!min-h-[32px] px-3 rounded-lg text-2xs font-bold transition-colors ${
                             canPublishMeetPlan
-                              ? 'ap-btn-primary !min-h-[30px] cursor-pointer'
+                              ? 'ap-btn-primary min-h-[44px] sm:!min-h-[32px] cursor-pointer disabled:opacity-50'
                               : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark opacity-60 cursor-not-allowed'
                           }`}
                         >
-                          {canPublishMeetPlan ? 'Publish Meet Plan ✓' : 'Publish Locked'}
+                          {isPublishingMeet
+                            ? 'Publishing…'
+                            : canPublishMeetPlan
+                              ? 'Publish Meet Plan ✓'
+                              : 'Publish Locked'}
                         </button>
                       </div>
                     </div>
@@ -770,7 +967,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                                   : `Mark ${area.label} entries & seeds complete`
                             }
                             onClick={() => void handleToggleAreaSignOff(area.id)}
-                            className={`min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold ${
+                            className={`min-h-[44px] sm:!min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold ${
                               !canToggle
                                 ? 'opacity-55 cursor-not-allowed text-ap-muted dark:text-ap-muted-dark'
                                 : signed
@@ -785,7 +982,13 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                                   : 'border-ap-frame/35 dark:border-white/30'
                               }`}
                             >
-                              {signed ? '✓' : canToggle ? '' : '🔒'}
+                              {signed ? (
+                                '✓'
+                              ) : canToggle ? (
+                                ''
+                              ) : (
+                                <Lock className="w-3 h-3" aria-hidden="true" />
+                              )}
                             </span>
                             <span>{area.label}</span>
                           </button>
@@ -882,13 +1085,36 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         previousMeetEntries={previousMeetEntries}
                         allowedEventGroups={effectiveMeetGroups}
                         meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
+                        isSaving={isSavingMatrix}
+                        saveFeedback={matrixSaveFeedback}
+                        onSaveLineup={() => {
+                          setIsSavingMatrix(true);
+                          setMatrixSaveFeedback(null);
+                          void persistActiveMeetPacket(selectedMeet, activeMeetSnapshot, {
+                            syncServer: true,
+                          })
+                            .then(() => {
+                              setMatrixSaveFeedback(
+                                `Saved ${activeMeetSnapshot.entries.length} entries for ${selectedMeet.title} ✓`
+                              );
+                            })
+                            .finally(() => setIsSavingMatrix(false));
+                        }}
                         onEntriesChange={(nextEntries) => {
-                          handleEntriesSnapshotChange({
-                            meetKey: selectedMeet.id,
+                          const nextSnapshot = {
                             entries: nextEntries,
                             partitionByDivision: activeMeetSnapshot.partitionByDivision,
                             meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
                             seedingAuthority: activeMeetSnapshot.seedingAuthority,
+                          };
+                          handleEntriesSnapshotChange({
+                            meetKey: selectedMeet.id,
+                            ...nextSnapshot,
+                          });
+                          setMatrixSaveFeedback(null);
+                          // Auto-save on toggle so Matrix edits survive page reload and tab switching
+                          void persistActiveMeetPacket(selectedMeet, nextSnapshot, {
+                            syncServer: true,
                           });
                         }}
                       />
@@ -918,6 +1144,16 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           liveResultsUrl: selectedMeet.liveResultsUrl,
                           meetDelayMinutes: selectedMeet.meetDelayMinutes,
                           meetHostingMode: selectedMeet.meetHostingMode,
+                        }}
+                        externalEntries={activeMeetSnapshot.entries}
+                        onExternalEntriesChange={(nextEntries) => {
+                          handleEntriesSnapshotChange({
+                            meetKey: selectedMeet.id,
+                            entries: nextEntries,
+                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
+                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
+                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
+                          });
                         }}
                         onEntriesSnapshotChange={handleEntriesSnapshotChange}
                         onClose={() => onSelectSubView('CALENDAR')}
@@ -979,6 +1215,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         todayIso={todayIso}
                         rsvps={selectedMeetRsvps}
                         memberships={activeTeam?.memberships || []}
+                        injuryCases={activeTeam?.injuryCases || []}
                         photoOptOutAthleteNames={photoOptOutAthleteNames}
                         isSaving={isSavingTeamEvent}
                         onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ClipboardText,
   ExternalLink,
   Trash2,
 } from '../icons/PhosphorIcons';
@@ -14,14 +15,25 @@ import type {
   TeamEventRsvpRecord,
   TeamEventRsvpStatus,
   TeamEventTravelMode,
+  TeamInjuryCaseRecord,
   TeamMembershipRecord,
 } from '../../types';
+
+function escapeEmergencySheetHtml(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export interface CoachMeetLogisticsPanelProps {
   meet: ScheduledMeetItem;
   todayIso: string;
   rsvps: TeamEventRsvpRecord[];
   memberships: TeamMembershipRecord[];
+  injuryCases?: TeamInjuryCaseRecord[];
   photoOptOutAthleteNames: string[];
   isSaving?: boolean;
   onSaveMeetEvent: (
@@ -48,6 +60,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
   todayIso,
   rsvps,
   memberships,
+  injuryCases = [],
   photoOptOutAthleteNames,
   isSaving = false,
   onSaveMeetEvent,
@@ -104,6 +117,124 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
   const busCount = goingList.filter((r) => r.travelMode === 'TEAM_BUS').length;
   const parentCount = goingList.filter((r) => r.travelMode === 'PARENT_PICKUP').length;
   const selfCount = goingList.filter((r) => r.travelMode === 'SELF_TRAVEL').length;
+
+  const handlePrintBusIceSheet = () => {
+    if (typeof window === 'undefined') return;
+    const injuryByMemberId = new Map<string, TeamInjuryCaseRecord[]>();
+    for (const c of injuryCases) {
+      if (c.rtpStage === 'CLEARED') continue;
+      const list = injuryByMemberId.get(c.membershipId) || [];
+      list.push(c);
+      injuryByMemberId.set(c.membershipId, list);
+    }
+
+    const rosterForSheet = activeAthletes.filter((ath) => {
+      const rsvp = rsvpByMem.get(ath.membershipId);
+      return !rsvp || (rsvp.status !== 'OUT' && rsvp.status !== 'MEET_CONFLICT');
+    });
+
+    const rowsHtml = rosterForSheet
+      .map((ath, idx) => {
+        const rsvp = rsvpByMem.get(ath.membershipId);
+        const travel =
+          rsvp?.travelMode === 'TEAM_BUS'
+            ? 'Team Bus'
+            : rsvp?.travelMode === 'PARENT_PICKUP'
+              ? 'Parent Drive'
+              : rsvp?.travelMode === 'SELF_TRAVEL'
+                ? 'Self / Carpool'
+                : busMode !== 'NONE'
+                  ? 'Team Bus (TBD)'
+                  : 'Unconfirmed';
+        const statusLabel = rsvp?.status || 'UNDECIDED';
+        const guardianParts = (ath.guardians || [])
+          .map((g) => [g.name, g.phone, g.email].filter(Boolean).join(' · '))
+          .filter(Boolean);
+        if (guardianParts.length === 0 && ath.parentGuardianEmail) {
+          guardianParts.push(ath.parentGuardianEmail);
+        }
+        const iceText = ath.emergencyContact
+          ? `${ath.emergencyContact.name}${ath.emergencyContact.relationship ? ` (${ath.emergencyContact.relationship})` : ''}: ${ath.emergencyContact.phone}`
+          : '—';
+        const activeCases = injuryByMemberId.get(ath.membershipId) || [];
+        const restrictionParts = [
+          ...(ath.status === 'INJURED' ? ['Roster Status: INJURED'] : []),
+          ...activeCases.map(
+            (c) =>
+              `${c.bodyRegion} (${c.rtpStage})${c.restrictions ? ` — ${c.restrictions}` : ''}`
+          ),
+        ];
+
+        return `<tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeEmergencySheetHtml(ath.invitedName)}</strong>${ath.invitedPhone ? `<div class="sub">${escapeEmergencySheetHtml(ath.invitedPhone)}</div>` : ''}</td>
+          <td>${escapeEmergencySheetHtml(statusLabel)} · ${escapeEmergencySheetHtml(travel)}</td>
+          <td>${guardianParts.length > 0 ? guardianParts.map((p) => `<div>${escapeEmergencySheetHtml(p)}</div>`).join('') : '—'}</td>
+          <td>${escapeEmergencySheetHtml(iceText)}</td>
+          <td class="${restrictionParts.length > 0 ? 'warn' : ''}">${restrictionParts.length > 0 ? escapeEmergencySheetHtml(restrictionParts.join('; ')) : 'Cleared'}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MeetReady Bus &amp; ICE Emergency Sheet — ${escapeEmergencySheetHtml(title)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #121413; margin: 24px; font-size: 12px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .meta { font-family: ui-monospace, monospace; font-size: 11px; color: #444; margin-bottom: 14px; }
+    .banner { border: 1.5px solid #B83A24; background: #FFF5F3; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #d4d4d0; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #F6F3EC; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .sub { font-family: ui-monospace, monospace; font-size: 10px; color: #555; }
+    .warn { color: #9F1239; font-weight: 700; }
+    @media print { .no-print { display: none; } body { margin: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:12px;">
+    <button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">Print / Save PDF</button>
+  </div>
+  <h1>MeetReady · Bus Manifest &amp; ICE Emergency Sheet</h1>
+  <div class="meta">
+    Meet: ${escapeEmergencySheetHtml(title)} · Date: ${escapeEmergencySheetHtml(formatMeetShortDate(date))}
+    ${locationName ? ` · Venue: ${escapeEmergencySheetHtml(locationName)}` : ''}
+    ${busMode !== 'NONE' ? ` · Bus Mode: ${escapeEmergencySheetHtml(busMode.replace(/_/g, ' '))}` : ''}
+    ${busDepartureTime ? ` · Departs: ${escapeEmergencySheetHtml(busDepartureTime)}` : ''}
+    ${busReturnTime ? ` · Returns: ${escapeEmergencySheetHtml(busReturnTime)}` : ''}
+  </div>
+  <div class="banner">COACH CONFIDENTIAL — Contains minor parent/guardian phone numbers, ICE contacts, and medical RTP restrictions. Do not post publicly.</div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Athlete</th>
+        <th>RSVP &amp; Transport</th>
+        <th>Parent / Guardian Contacts</th>
+        <th>ICE Emergency Contact</th>
+        <th>Injury / RTP Restrictions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml || '<tr><td colspan="6">No attending athletes listed yet.</td></tr>'}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'noopener,noreferrer');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+    } else {
+      window.print();
+    }
+  };
 
   const isPostMeetOrHasAlbum =
     todayIso >= meet.date || Boolean(meet.curatedAlbumLinks && meet.curatedAlbumLinks.length > 0);
@@ -428,16 +559,27 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         data-testid="coach-bus-rsvp-roster"
         className="rounded-2xl liquid-glass p-4 space-y-3 text-xs"
       >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            {busMode === 'NONE' ? 'Attendance Roster' : 'Bus & Attendance Roster'}
-          </h3>
-          <span className="font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
-            {goingList.length} Going
-            {busMode !== 'NONE'
-              ? ` · Bus ${busCount} · Parent ${parentCount} · Self ${selfCount}`
-              : ''}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+              {busMode === 'NONE' ? 'Attendance Roster' : 'Bus & Attendance Roster'}
+            </h3>
+            <span className="font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
+              {goingList.length} Going
+              {busMode !== 'NONE'
+                ? ` · Bus ${busCount} · Parent ${parentCount} · Self ${selfCount}`
+                : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="meet-logistics-print-ice-btn"
+            onClick={handlePrintBusIceSheet}
+            className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ClipboardText className="w-3.5 h-3.5" />
+            <span>Print Bus + ICE Emergency Sheet</span>
+          </button>
         </div>
 
         {activeAthletes.length === 0 ? (

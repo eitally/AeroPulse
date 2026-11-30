@@ -114,6 +114,46 @@ if (fs.existsSync(swPath)) {
     );
     process.exit(1);
   }
+
+  // 2d. Verify PWA Precache Dependency Closure (no precached JS chunk may statically import an excluded chunk)
+  const precacheSet = new Set(precacheUrls.map((u) => u.replace(/^\/+/, '')));
+  const precachedJsFiles = Array.from(precacheSet).filter(
+    (u) => u.endsWith('.js') && !/^workbox-/.test(u) && u !== 'registerSW.js'
+  );
+  const brokenPrecacheEdges = [];
+  const staticFromRe = /(?:^|[;}\n])\s*(?:import|export)\b[^"'`()]*?\bfrom\s*["'](\.[^"']+\.js)["']/g;
+  const staticSideEffectRe = /(?:^|[;}\n])\s*import\s*["'](\.[^"']+\.js)["']/g;
+
+  for (const relJs of precachedJsFiles) {
+    const absJs = path.join(distDir, relJs);
+    if (!fs.existsSync(absJs)) continue;
+    const code = fs.readFileSync(absJs, 'utf8');
+    const staticSpecs = new Set();
+    for (const m of code.matchAll(staticFromRe)) {
+      if (m[1]) staticSpecs.add(m[1]);
+    }
+    for (const m of code.matchAll(staticSideEffectRe)) {
+      if (m[1]) staticSpecs.add(m[1]);
+    }
+    for (const spec of staticSpecs) {
+      const resolvedDep = path.posix.normalize(path.posix.join(path.posix.dirname(relJs), spec));
+      if (!precacheSet.has(resolvedDep)) {
+        brokenPrecacheEdges.push({ importer: relJs, missingDep: resolvedDep });
+      }
+    }
+  }
+  if (brokenPrecacheEdges.length > 0) {
+    console.error(
+      `ERROR: PWA Precache Dependency Closure FAIL — ${brokenPrecacheEdges.length} precached JS chunk(s) statically import non-precached chunk(s):`
+    );
+    for (const edge of brokenPrecacheEdges) {
+      console.error(`  ${edge.importer} -> ${edge.missingDep} (NOT precached!)`);
+    }
+    process.exit(1);
+  }
+  console.log(
+    `[PWA Precache Closure] PASS — 0 broken static import edges across ${precachedJsFiles.length} precached JS chunks.`
+  );
 }
 
 // 3. Verify both native TypeScript server (`server/vercelApp.ts`) and bundled Vercel function (`api/index.js`) boot cleanly

@@ -40,6 +40,7 @@ export function buildWatchlessSelfLoggedActivity(input: {
   distanceKm: number;
   rpe: number;
   dateIso: string;
+  locationName?: string;
 }): UnifiedActivity {
   const safeDurationMins = Math.max(10, Math.min(240, Math.round(input.durationMins || 35)));
   const movingTimeSecs = safeDurationMins * 60;
@@ -47,6 +48,7 @@ export function buildWatchlessSelfLoggedActivity(input: {
   const safeRpe = Math.max(1, Math.min(10, Math.round(input.rpe || 5)));
   const trainingLoad = Math.max(12, Math.round(safeDurationMins * (0.45 + safeRpe * 0.11)));
   const datePrefix = String(input.dateIso || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const cleanLocation = input.locationName?.trim() || '';
 
   return {
     id: `self-logged-${datePrefix}-${Date.now()}`,
@@ -65,13 +67,16 @@ export function buildWatchlessSelfLoggedActivity(input: {
     efficiencyFactor: 0,
     firstHalfEf: 0,
     secondHalfEf: 0,
+    ...(cleanLocation ? { deviceName: `Self-Logged · ${cleanLocation}` } : {}),
     zoneSecs: { hr: [0, 0, 0, 0, 0, 0, 0] },
     stravaPrCount: 0,
     segmentEfforts: [],
     quickLog: {
       rpe: safeRpe,
       feelRating: safeRpe >= 8 ? 'HEAVY' : 'NORMAL',
-      notes: 'Watchless self-logged completion',
+      notes: cleanLocation
+        ? `Location: ${cleanLocation} · Watchless self-logged completion`
+        : 'Watchless self-logged completion',
       loggedAt: new Date().toISOString(),
     },
     sourceBadges: ['Self-Logged'],

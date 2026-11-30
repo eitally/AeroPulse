@@ -150,6 +150,346 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   handleFinalizeOnboarding,
   busy,
 }) => {
+  const isSchoolTeamJoin = Boolean(
+    activeBrand &&
+      ['HIGH_SCHOOL', 'COLLEGIATE', 'MIDDLE_SCHOOL'].includes(activeBrand.orgType)
+  );
+
+  const stravaSyncSection = !status.stravaConnected ? (
+    <div className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-orange-500/25">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <StravaChevronMark className="w-4 h-4 text-[#FC4C02]" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Link Strava Workouts (Optional)
+            </h2>
+            <span className="px-2 py-0.5 rounded text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+              Optional
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Automatically pull your workouts, GPS routes, and gear mileage into MeetReady.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleStravaLaunchClick('cloud', false)}
+            disabled={busy}
+            className="ap-btn-strava min-h-[48px] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <StravaChevronMark className="w-3.5 h-3.5" />
+            <span>Connect with Strava</span>
+          </button>
+        </div>
+      </div>
+      <p className="text-2xs text-slate-500 dark:text-slate-400">
+        Not using Strava? No problem. You can link Garmin Connect, Wahoo, Polar, or Intervals.icu anytime from Data Sources.
+      </p>
+    </div>
+  ) : (
+    <>
+      {lacksActivityScope && (
+        <div className="ap-status-caution rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5 flex-1 min-w-[220px]">
+            <div className="font-bold">Activity permission was unchecked on Strava</div>
+            <div className="opacity-90">
+              MeetReady is set to Identity Only. Re-authorize with activity read access if you want automatic workout sync.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleStravaLaunchClick('cloud', true)}
+            className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 rounded-lg font-bold text-xs cursor-pointer shrink-0"
+          >
+            Re-Authorize Activities
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Choose What Syncs From Strava
+        </h1>
+        <SyncScopeTimelineBar days={syncWindow === 'all' || syncWindow === '180d' ? 365 : 90} />
+      </div>
+
+      {/* 1. Sync Window Radio Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {(
+          [
+            {
+              id: '90d' as const,
+              title: 'Last 90 Days',
+              badge: 'Recommended · Fast',
+              desc: 'Loads your 42-day Fitness (CTL), Fatigue (ATL), and recent PRs in ~2 seconds.',
+              disabled: lacksActivityScope,
+            },
+            {
+              id: '180d' as const,
+              title: 'Last 6 Months',
+              badge: 'Season Block',
+              desc: 'Includes your full prior training block, base mileage, and threshold trends.',
+              disabled: lacksActivityScope,
+            },
+            {
+              id: 'all' as const,
+              title: 'Complete Strava Archive',
+              badge: 'All-Time',
+              desc: 'Paginates your multi-year run & ride history in the background.',
+              disabled: lacksActivityScope,
+            },
+            {
+              id: 'none' as const,
+              title: 'Identity Only (No Sync Yet)',
+              badge: 'Zero Import',
+              desc: 'Use Strava strictly for sign-in; enable sync or upload .FIT files anytime later.',
+              disabled: false,
+            },
+          ] as const
+        ).map((opt) => {
+          const selected = syncWindow === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={opt.disabled}
+              aria-pressed={selected}
+              onClick={() => setSyncWindow(opt.id)}
+              className={`text-left rounded-xl p-3.5 border-2 transition-all ${
+                opt.disabled
+                  ? 'opacity-45 cursor-not-allowed border-slate-300/50 dark:border-white/10'
+                  : selected
+                    ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/8 dark:bg-ap-volt/10 cursor-pointer'
+                    : 'liquid-glass hover:border-ap-clay/60 dark:hover:border-ap-volt/60 cursor-pointer'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  {opt.title}
+                </span>
+                <span
+                  className={`text-2xs font-mono px-2 py-0.5 rounded-md font-bold ${
+                    selected
+                      ? 'ap-badge-volt'
+                      : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {opt.badge}
+                </span>
+              </div>
+              <p className="text-2xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                {opt.desc}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none px-1">
+        <input
+          type="checkbox"
+          checked={importProfileAndGear}
+          onChange={(e) => setImportProfileAndGear(e.target.checked)}
+          className="w-4 h-4 rounded accent-[#FC4C02]"
+        />
+        <span>
+          Import Strava athlete baseline (FTP / weight if set) &amp; shoe/bike gear mileage
+        </span>
+      </label>
+    </>
+  );
+
+  const sportAndZonesSection = (
+    <div className="liquid-glass rounded-2xl p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div
+            id={`${formId}-primary-sport`}
+            className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
+            Primary Focus
+          </div>
+          <div
+            role="group"
+            aria-labelledby={`${formId}-primary-sport`}
+            className="inline-flex flex-wrap gap-0.5 rounded-xl p-0.5 liquid-capsule-track text-xs"
+          >
+            {(['Running', 'Cycling', 'Swimming', 'Triathlon', 'Hybrid'] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                aria-pressed={primarySport === sp}
+                onClick={() => {
+                  setPrimarySport(sp);
+                  if (sp === 'Cycling') setSelectedSeedEventId('ftp');
+                  else if (selectedSeedEventId === 'ftp' || selectedSeedEventId === '20m') {
+                    setSelectedSeedEventId('5k');
+                  }
+                }}
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                  primarySport === sp
+                    ? 'ap-nav-volt-active'
+                    : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {sp}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div
+            id={`${formId}-display-units`}
+            className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
+            Display Units
+          </div>
+          <div
+            role="group"
+            aria-labelledby={`${formId}-display-units`}
+            className="inline-flex rounded-xl p-0.5 liquid-capsule-track text-xs font-mono"
+          >
+            {(['mi', 'km'] as const).map((u) => (
+              <button
+                key={u}
+                type="button"
+                aria-pressed={distanceUnit === u}
+                onClick={() => {
+                  setDistanceUnit(u);
+                  setHasEditedUnits(true);
+                }}
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                  distanceUnit === u
+                    ? 'ap-nav-volt-active'
+                    : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {u === 'mi' ? 'mi / lbs' : 'km / kg'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Optional Seed Mark Calibrator — Progressive Disclosure (Auto-open for Identity Only) */}
+      <details
+        open={(!isSchoolTeamJoin && syncWindow === 'none') || Boolean(rawSeedValue.trim())}
+        className="pt-3 border-t border-slate-200/80 dark:border-white/10 group"
+      >
+        <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 py-1 select-none">
+          <span className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+            <span>Optional: Seed Zones From a Recent Race Time or FTP</span>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-180" />
+          </span>
+          <span className="text-2xs text-slate-500 dark:text-slate-400">
+            {syncWindow === 'none'
+              ? 'Recommended when importing 0 workouts'
+              : 'Skip to auto-calibrate from Strava'}
+          </span>
+        </summary>
+
+        <div className="pt-2.5 space-y-2.5">
+          <label
+            htmlFor={`${formId}-seed-mark`}
+            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
+          >
+            Recent Race Mark or Threshold Power
+          </label>
+
+          <div
+            role="group"
+            aria-label="Seed mark event type"
+            className="flex flex-wrap gap-1.5"
+          >
+            {SEED_EVENT_PILLS.filter((p) =>
+              primarySport === 'Hybrid' ? true : p.sport === primarySport
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                aria-pressed={selectedSeedEventId === pill.id}
+                onClick={() => setSelectedSeedEventId(pill.id)}
+                className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-mono font-semibold transition-colors cursor-pointer ${
+                  selectedSeedEventId === pill.id
+                    ? 'ap-nav-volt-active'
+                    : 'liquid-capsule-track text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            id={`${formId}-seed-mark`}
+            type="text"
+            value={rawSeedValue}
+            onChange={(e) => setRawSeedValue(e.target.value)}
+            placeholder={selectedSeedPill.placeholder}
+            className="w-full min-h-[44px] sm:min-h-[42px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-100"
+          />
+
+          {composedSeedMark.trim() && (
+            <div className="rounded-xl ap-status-prime px-3 py-2 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+              {selectedSeedPill.sport === 'Cycling' || /\d+\s*w\b/i.test(composedSeedMark) ? (
+                <>
+                  <span>Calibrated Cycling FTP: {liveSeedCalibration.cyclingFtpWatts}W</span>
+                  <span>
+                    Z2 Base: {Math.round(liveSeedCalibration.cyclingFtpWatts * 0.56)}–
+                    {Math.round(liveSeedCalibration.cyclingFtpWatts * 0.75)}W
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {liveSeedCalibration.vdotEstimate
+                      ? `VDOT ${liveSeedCalibration.vdotEstimate} · `
+                      : ''}
+                    LT2 {liveSeedCalibration.thresholdPaceInputDisplay}/{distanceUnit}
+                  </span>
+                  <span>
+                    Easy {liveSeedCalibration.easyPaceInputDisplay}/{distanceUnit} · VO2{' '}
+                    {liveSeedCalibration.intervalPaceInputDisplay}/{distanceUnit}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+
+  const sharingTierControl = activeBrand ? (
+    <div>
+      <label
+        htmlFor={`${formId}-sharing-tier`}
+        className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+      >
+        Coach Data Sharing Level
+      </label>
+      <select
+        id={`${formId}-sharing-tier`}
+        value={sharingTier}
+        onChange={(e) => setSharingTier(e.target.value as CoachDataSharingTier)}
+        className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
+      >
+        <option value="SUMMARY_ONLY">
+          Workout Summaries &amp; Readiness (Recommended)
+        </option>
+        <option value="FULL_STREAMS">
+          Full Coaching Splits &amp; Pace/Power Curves
+        </option>
+        <option value="LOAD_ONLY">
+          Readiness &amp; Weekly Load Totals Only
+        </option>
+      </select>
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-5 relative z-10">
               {/* Verified Identity Badge */}
@@ -163,9 +503,11 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         : `Signed in as ${localUser?.name || localUser?.email || 'Athlete'}${localUser?.email && localUser?.name ? ` (${localUser.email})` : ''}`}
                     </div>
                     <div className="text-2xs opacity-90">
-                      {status.stravaConnected
-                        ? 'Identity verified. Choose what Strava data you want to sync to MeetReady.'
-                        : 'MeetReady account active. Configure your telemetry sync and sport calibration below.'}
+                      {isSchoolTeamJoin
+                        ? `Joining ${activeBrand?.name} — confirm your name & age below (no GPS watch required).`
+                        : status.stravaConnected
+                          ? 'Identity verified. Choose what Strava data you want to sync to MeetReady.'
+                          : 'MeetReady account active. Configure your telemetry sync and sport calibration below.'}
                     </div>
                   </div>
                 </div>
@@ -223,151 +565,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
               {(onboardingRole !== 'COACH' || Boolean(activeBrand)) && (
                 <>
-                  {!status.stravaConnected ? (
-                <div className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-orange-500/25">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <StravaChevronMark className="w-4 h-4 text-[#FC4C02]" />
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          Link Strava Workouts (Optional)
-                        </h2>
-                        <span className="px-2 py-0.5 rounded text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-                          Optional
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        Automatically pull your workouts, GPS routes, and gear mileage into MeetReady.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => void handleStravaLaunchClick('cloud', false)}
-                        disabled={busy}
-                        className="ap-btn-strava min-h-[48px] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <StravaChevronMark className="w-3.5 h-3.5" />
-                        <span>Connect with Strava</span>
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
-                    Not using Strava? No problem. You can link Garmin Connect or Intervals.icu in Step 3, or import .FIT/.ZIP files anytime.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {lacksActivityScope && (
-                    <div className="ap-status-caution rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <div className="space-y-0.5 flex-1 min-w-[220px]">
-                        <div className="font-bold">Activity permission was unchecked on Strava</div>
-                        <div className="opacity-90">
-                          MeetReady is set to Identity Only. Re-authorize with activity read access if you want automatic workout sync.
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleStravaLaunchClick('cloud', true)}
-                        className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 rounded-lg font-bold text-xs cursor-pointer shrink-0"
-                      >
-                        Re-Authorize Activities
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                      Choose What Syncs From Strava
-                    </h1>
-                    <SyncScopeTimelineBar days={syncWindow === 'all' || syncWindow === '180d' ? 365 : 90} />
-                  </div>
-
-                  {/* 1. Sync Window Radio Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {(
-                      [
-                        {
-                          id: '90d' as const,
-                          title: 'Last 90 Days',
-                          badge: 'Recommended · Fast',
-                          desc: 'Loads your 42-day Fitness (CTL), Fatigue (ATL), and recent PRs in ~2 seconds.',
-                          disabled: lacksActivityScope,
-                        },
-                        {
-                          id: '180d' as const,
-                          title: 'Last 6 Months',
-                          badge: 'Season Block',
-                          desc: 'Includes your full prior training block, base mileage, and threshold trends.',
-                          disabled: lacksActivityScope,
-                        },
-                        {
-                          id: 'all' as const,
-                          title: 'Complete Strava Archive',
-                          badge: 'All-Time',
-                          desc: 'Paginates your multi-year run & ride history in the background.',
-                          disabled: lacksActivityScope,
-                        },
-                        {
-                          id: 'none' as const,
-                          title: 'Identity Only (No Sync Yet)',
-                          badge: 'Zero Import',
-                          desc: 'Use Strava strictly for sign-in; enable sync or upload .FIT files anytime later.',
-                          disabled: false,
-                        },
-                      ] as const
-                    ).map((opt) => {
-                      const selected = syncWindow === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={opt.disabled}
-                          aria-pressed={selected}
-                          onClick={() => setSyncWindow(opt.id)}
-                          className={`text-left rounded-xl p-3.5 border-2 transition-all ${
-                            opt.disabled
-                              ? 'opacity-45 cursor-not-allowed border-slate-300/50 dark:border-white/10'
-                              : selected
-                                ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/8 dark:bg-ap-volt/10 cursor-pointer'
-                                : 'liquid-glass hover:border-ap-clay/60 dark:hover:border-ap-volt/60 cursor-pointer'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                              {opt.title}
-                            </span>
-                            <span
-                              className={`text-2xs font-mono px-2 py-0.5 rounded-md font-bold ${
-                                selected
-                                  ? 'ap-badge-volt'
-                                  : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                              }`}
-                            >
-                              {opt.badge}
-                            </span>
-                          </div>
-                          <p className="text-2xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                            {opt.desc}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none px-1">
-                    <input
-                      type="checkbox"
-                      checked={importProfileAndGear}
-                      onChange={(e) => setImportProfileAndGear(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[#FC4C02]"
-                    />
-                    <span>
-                      Import Strava athlete baseline (FTP / weight if set) &amp; shoe/bike gear mileage
-                    </span>
-                  </label>
-                </>
-              )}
+                  {!isSchoolTeamJoin && stravaSyncSection}
 
               {/* Athlete Profile & Youth Protection */}
               <div className="liquid-glass rounded-2xl p-4 space-y-3.5">
@@ -558,168 +756,10 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 )}
               </div>
 
-              {/* 2. Primary Sport & Units + Optional Day-1 Seed Mark */}
-              <div className="liquid-glass rounded-2xl p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <div
-                      id={`${formId}-primary-sport`}
-                      className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
-                    >
-                      Primary Focus
-                    </div>
-                    <div
-                      role="group"
-                      aria-labelledby={`${formId}-primary-sport`}
-                      className="inline-flex flex-wrap gap-0.5 rounded-xl p-0.5 liquid-capsule-track text-xs"
-                    >
-                      {(['Running', 'Cycling', 'Swimming', 'Triathlon', 'Hybrid'] as const).map((sp) => (
-                        <button
-                          key={sp}
-                          type="button"
-                          aria-pressed={primarySport === sp}
-                          onClick={() => {
-                            setPrimarySport(sp);
-                            if (sp === 'Cycling') setSelectedSeedEventId('ftp');
-                            else if (selectedSeedEventId === 'ftp' || selectedSeedEventId === '20m') {
-                              setSelectedSeedEventId('5k');
-                            }
-                          }}
-                          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                            primarySport === sp
-                              ? 'ap-nav-volt-active'
-                              : 'text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          {sp}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              {/* 2. Primary Sport & Units + Optional Day-1 Seed Mark (or tucked inside watch accordion for school teams) */}
+              {!isSchoolTeamJoin && sportAndZonesSection}
 
-                  <div className="space-y-1">
-                    <div
-                      id={`${formId}-display-units`}
-                      className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
-                    >
-                      Display Units
-                    </div>
-                    <div
-                      role="group"
-                      aria-labelledby={`${formId}-display-units`}
-                      className="inline-flex rounded-xl p-0.5 liquid-capsule-track text-xs font-mono"
-                    >
-                      {(['mi', 'km'] as const).map((u) => (
-                        <button
-                          key={u}
-                          type="button"
-                          aria-pressed={distanceUnit === u}
-                          onClick={() => {
-                            setDistanceUnit(u);
-                            setHasEditedUnits(true);
-                          }}
-                          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                            distanceUnit === u
-                              ? 'ap-nav-volt-active'
-                              : 'text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          {u === 'mi' ? 'mi / lbs' : 'km / kg'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Optional Seed Mark Calibrator — Progressive Disclosure (Auto-open for Identity Only) */}
-                <details
-                  open={syncWindow === 'none' || Boolean(rawSeedValue.trim())}
-                  className="pt-3 border-t border-slate-200/80 dark:border-white/10 group"
-                >
-                  <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 py-1 select-none">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
-                      <span>Optional: Seed Zones From a Recent Race Time or FTP</span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-180" />
-                    </span>
-                    <span className="text-2xs text-slate-500 dark:text-slate-400">
-                      {syncWindow === 'none'
-                        ? 'Recommended when importing 0 workouts'
-                        : 'Skip to auto-calibrate from Strava'}
-                    </span>
-                  </summary>
-
-                  <div className="pt-2.5 space-y-2.5">
-                    <label
-                      htmlFor={`${formId}-seed-mark`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
-                    >
-                      Recent Race Mark or Threshold Power
-                    </label>
-
-                    <div
-                      role="group"
-                      aria-label="Seed mark event type"
-                      className="flex flex-wrap gap-1.5"
-                    >
-                      {SEED_EVENT_PILLS.filter((p) =>
-                        primarySport === 'Hybrid' ? true : p.sport === primarySport
-                      ).map((pill) => (
-                        <button
-                          key={pill.id}
-                          type="button"
-                          aria-pressed={selectedSeedEventId === pill.id}
-                          onClick={() => setSelectedSeedEventId(pill.id)}
-                          className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-mono font-semibold transition-colors cursor-pointer ${
-                            selectedSeedEventId === pill.id
-                              ? 'ap-nav-volt-active'
-                              : 'liquid-capsule-track text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          {pill.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <input
-                      id={`${formId}-seed-mark`}
-                      type="text"
-                      value={rawSeedValue}
-                      onChange={(e) => setRawSeedValue(e.target.value)}
-                      placeholder={selectedSeedPill.placeholder}
-                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-100"
-                    />
-
-                    {composedSeedMark.trim() && (
-                      <div className="rounded-xl ap-status-prime px-3 py-2 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
-                        {selectedSeedPill.sport === 'Cycling' || /\d+\s*w\b/i.test(composedSeedMark) ? (
-                          <>
-                            <span>Calibrated Cycling FTP: {liveSeedCalibration.cyclingFtpWatts}W</span>
-                            <span>
-                              Z2 Base: {Math.round(liveSeedCalibration.cyclingFtpWatts * 0.56)}–
-                              {Math.round(liveSeedCalibration.cyclingFtpWatts * 0.75)}W
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span>
-                              {liveSeedCalibration.vdotEstimate
-                                ? `VDOT ${liveSeedCalibration.vdotEstimate} · `
-                                : ''}
-                              LT2 {liveSeedCalibration.thresholdPaceInputDisplay}/{distanceUnit}
-                            </span>
-                            <span>
-                              Easy {liveSeedCalibration.easyPaceInputDisplay}/{distanceUnit} · VO2{' '}
-                              {liveSeedCalibration.intervalPaceInputDisplay}/{distanceUnit}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </details>
-              </div>
-
-              {/* 3. Team Roster Consent & Coach Sharing Tier (Only when joining a team) */}
+              {/* 3. Team Roster Consent & Safe-Sport Privacy (Only when joining a team) */}
               {activeBrand && (
                 <div className="liquid-glass rounded-2xl p-4 space-y-3 border-2 border-ap-clay dark:border-ap-volt">
                   <div className="flex items-center justify-between gap-2">
@@ -733,30 +773,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     </span>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor={`${formId}-sharing-tier`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
-                    >
-                      Coach Data Sharing Level
-                    </label>
-                    <select
-                      id={`${formId}-sharing-tier`}
-                      value={sharingTier}
-                      onChange={(e) => setSharingTier(e.target.value as CoachDataSharingTier)}
-                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
-                    >
-                      <option value="SUMMARY_ONLY">
-                        Workout Summaries &amp; Readiness (Recommended)
-                      </option>
-                      <option value="FULL_STREAMS">
-                        Full Coaching Splits &amp; Pace/Power Curves
-                      </option>
-                      <option value="LOAD_ONLY">
-                        Readiness &amp; Weekly Load Totals Only
-                      </option>
-                    </select>
-                  </div>
+                  {!isSchoolTeamJoin && sharingTierControl}
 
                   <label
                     className={`flex items-start gap-2.5 text-xs select-none ${
@@ -782,6 +799,31 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     </div>
                   </label>
                 </div>
+              )}
+
+              {/* If the athlete explicitly authenticated with Strava, keep Strava Sync Policy immediately visible */}
+              {isSchoolTeamJoin && status.stravaConnected && stravaSyncSection}
+
+              {/* School Team Watchless Streamlining: Tuck optional watch/FTP/Sharing-Tier inside collapsed accordion */}
+              {isSchoolTeamJoin && (
+                <details
+                  data-testid="step2-optional-watch-accordion"
+                  className="liquid-glass rounded-2xl p-4 group"
+                >
+                  <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[32px] select-none">
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      Have a GPS watch? Optional sync &amp; zone settings
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0" />
+                  </summary>
+                  <div className="pt-3.5 space-y-4">
+                    {!status.stravaConnected && stravaSyncSection}
+                    {sportAndZonesSection}
+                    {sharingTierControl && (
+                      <div className="liquid-glass rounded-2xl p-4">{sharingTierControl}</div>
+                    )}
+                  </div>
+                </details>
               )}
 
               <div className="text-center text-2xs text-slate-500 dark:text-slate-400 pt-1 flex flex-wrap items-center justify-center gap-3">

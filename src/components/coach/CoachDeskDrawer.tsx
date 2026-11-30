@@ -1,7 +1,8 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Activity,
   Calendar,
+  ExternalLink,
   Globe,
   HelpCircle,
   Layers,
@@ -20,8 +21,42 @@ import {
   applyTeamSchoolTheme,
   SCHOOL_ACCENT_PRESETS,
 } from '../../utils/teamThemeEngine';
+import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type { CoachComplexityTier, TeamSummaryWithRole } from '../../types';
+
+const SCHOOL_ACCENT_STORAGE_KEY = 'meetready_school_accent_v1';
+
+function readSavedSchoolAccent(teamId?: string | null): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SCHOOL_ACCENT_STORAGE_KEY);
+    if (!raw) return null;
+    if (raw.startsWith('{')) {
+      const map = JSON.parse(raw) as Record<string, string>;
+      return (teamId && map[teamId]) || map.default || null;
+    }
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+function saveSchoolAccentLocally(hex: string, teamId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(SCHOOL_ACCENT_STORAGE_KEY);
+    let map: Record<string, string> = {};
+    if (raw && raw.startsWith('{')) {
+      map = JSON.parse(raw) as Record<string, string>;
+    }
+    map.default = hex;
+    if (teamId) map[teamId] = hex;
+    window.localStorage.setItem(SCHOOL_ACCENT_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore quota errors
+  }
+}
 
 export interface CoachDeskDrawerProps {
   isOpen: boolean;
@@ -31,6 +66,7 @@ export interface CoachDeskDrawerProps {
   myTeams: TeamSummaryWithRole[];
   activeTeamId: string | null;
   onSelectActiveTeam: (teamId: string | null) => void;
+  onTeamsUpdated?: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
   complexityTier: CoachComplexityTier;
   onSetComplexityTier: (tier: CoachComplexityTier) => void;
   onOpenWizard: () => void;
@@ -50,6 +86,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   myTeams,
   activeTeamId,
   onSelectActiveTeam,
+  onTeamsUpdated,
   complexityTier,
   onSetComplexityTier,
   onOpenWizard,
@@ -64,8 +101,18 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const [schoolAccentHex, setSchoolAccentHex] = useState<string>(
-    () => activeTeam?.brand.primaryHex || SCHOOL_ACCENT_PRESETS[0].lightHex
+    () =>
+      readSavedSchoolAccent(activeTeam?.brand.teamId) ||
+      activeTeam?.brand.primaryHex ||
+      SCHOOL_ACCENT_PRESETS[0].lightHex
   );
+
+  useEffect(() => {
+    const saved = readSavedSchoolAccent(activeTeam?.brand.teamId);
+    const resolved = saved || activeTeam?.brand.primaryHex || SCHOOL_ACCENT_PRESETS[0].lightHex;
+    setSchoolAccentHex(resolved);
+    applyTeamSchoolTheme(resolved);
+  }, [activeTeam?.brand.teamId, activeTeam?.brand.primaryHex]);
 
   const handleSelectTextScale = (next: MeetReadyTextScale) => {
     setTextScale(next);
@@ -75,6 +122,65 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   const handleSelectSchoolAccent = (hex: string) => {
     setSchoolAccentHex(hex);
     applyTeamSchoolTheme(hex);
+    saveSchoolAccentLocally(hex, activeTeam?.brand.teamId);
+
+    if (activeTeam) {
+      const updatedTeam: TeamSummaryWithRole = {
+        ...activeTeam,
+        brand: {
+          ...activeTeam.brand,
+          primaryHex: hex,
+        },
+      };
+      if (onTeamsUpdated) {
+        onTeamsUpdated(
+          myTeams.map((t) =>
+            t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+          ),
+          updatedTeam.brand.teamId
+        );
+      }
+      const isDemo =
+        activeTeam.brand.teamId.startsWith('demo_') ||
+        activeTeam.brand.teamId.startsWith('demo-');
+      if (!isDemo && typeof fetch === 'function') {
+        void fetch(`/api/teams/${encodeURIComponent(activeTeam.brand.teamId)}`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: buildThreshSessionHeaders(),
+          body: JSON.stringify({
+            name: activeTeam.brand.name,
+            shortName: activeTeam.brand.shortName,
+            mascotOrMotto: activeTeam.brand.mascotOrMotto || '',
+            orgType: activeTeam.brand.orgType,
+            primarySport: activeTeam.brand.primarySport,
+            primaryHex: hex,
+            secondaryHex: activeTeam.brand.secondaryHex,
+            defaultSafeSportShield: activeTeam.brand.defaultSafeSportShield,
+            enableParentGuardianCc: activeTeam.brand.enableParentGuardianCc,
+            coachDisplayName: activeTeam.brand.coachDisplayName,
+          }),
+        })
+          .then(async (resp) => {
+            if (!resp.ok || !onTeamsUpdated) return;
+            const data = (await resp.json().catch(() => ({}))) as {
+              ok?: boolean;
+              team?: TeamSummaryWithRole;
+            };
+            if (data.ok && data.team) {
+              onTeamsUpdated(
+                myTeams.map((t) =>
+                  t.brand.teamId === data.team!.brand.teamId ? data.team! : t
+                ),
+                data.team.brand.teamId
+              );
+            }
+          })
+          .catch(() => {
+            // Local persistence already succeeded
+          });
+      }
+    }
   };
 
   useModalDialog({
@@ -414,6 +520,18 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 </span>
               </button>
             )}
+
+            <a
+              href="mailto:support@meetready.app?subject=MeetReady%20Coach%20Support"
+              data-testid="coach-desk-support-link"
+              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-card-inset flex items-center justify-between gap-2 text-xs font-semibold hover:underline"
+            >
+              <span className="inline-flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 ap-text-brand" />
+                <span>Support (support@meetready.app)</span>
+              </span>
+              <ExternalLink className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </a>
           </div>
         </div>
     </>

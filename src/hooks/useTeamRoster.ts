@@ -12,8 +12,28 @@ import {
   buildCompleteAthleteProfile,
   mergeActivitiesNonDestructive,
 } from '../utils/telemetryStorage';
-import { overlayPendingStopwatchOutboxOnTeams } from '../utils/stopwatchTeamSync';
-import { overlayPendingFieldOutboxOnTeams } from '../utils/fieldEventsOutbox';
+
+async function overlayPendingTeamOutboxesAsync(
+  teams: TeamSummaryWithRole[]
+): Promise<TeamSummaryWithRole[]> {
+  if (!Array.isArray(teams) || teams.length === 0) return teams;
+  try {
+    const [
+      { overlayPendingStopwatchOutboxOnTeams, hydrateStopwatchOutboxFromDexie },
+      { overlayPendingFieldOutboxOnTeams, hydrateFieldOutboxFromDexie },
+    ] = await Promise.all([
+      import('../utils/stopwatchTeamSync'),
+      import('../utils/fieldEventsOutbox'),
+    ]);
+    await Promise.all([
+      hydrateStopwatchOutboxFromDexie().catch(() => []),
+      hydrateFieldOutboxFromDexie().catch(() => []),
+    ]);
+    return overlayPendingFieldOutboxOnTeams(overlayPendingStopwatchOutboxOnTeams(teams));
+  } catch {
+    return teams;
+  }
+}
 
 interface UseTeamRosterParams {
   isSampleDemoMode: boolean;
@@ -329,7 +349,7 @@ export function useTeamRoster({
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          return overlayPendingFieldOutboxOnTeams(overlayPendingStopwatchOutboxOnTeams(parsed));
+          return parsed;
         }
       }
     } catch {
@@ -427,9 +447,8 @@ export function useTeamRoster({
           setResendConfigured(data.resendConfigured);
         }
         if (Array.isArray(data.teams)) {
-          const teamsWithPending = overlayPendingFieldOutboxOnTeams(
-            overlayPendingStopwatchOutboxOnTeams(data.teams)
-          );
+          const teamsWithPending = await overlayPendingTeamOutboxesAsync(data.teams);
+          if (cancelled) return;
           setMyTeams(teamsWithPending);
           try {
             localStorage.setItem('thresh_my_teams_v1', JSON.stringify(teamsWithPending));
@@ -441,7 +460,17 @@ export function useTeamRoster({
           }
         }
       } catch {
-        // offline fallback uses cached thresh_my_teams_v1
+        // Offline fallback: overlay any pending stopwatch/field outbox batches onto cached teams
+        if (!cancelled) {
+          setMyTeams((prev) => {
+            if (prev.length > 0) {
+              void overlayPendingTeamOutboxesAsync(prev).then((withPending) => {
+                if (!cancelled) setMyTeams(withPending);
+              });
+            }
+            return prev;
+          });
+        }
       }
     })();
 

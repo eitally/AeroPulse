@@ -455,6 +455,8 @@ export interface TeamInjuryCaseRecord {
   privateClinicalNotes?: string;
   targetReturnDate?: string;
   reportedBySource?: TeamInjurySourceRole;
+  pendingClearanceNote?: string;
+  pendingClearanceRequestedBy?: string;
   createdAt: string;
   updatedAt: string;
   updatedBySid?: string;

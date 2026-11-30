@@ -59,7 +59,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
   const hideWeight = Boolean(athleteProfile?.safeSportHideWeight);
   const validWeightKg = !hideWeight && athleteWeightKg > 0 ? Math.max(35, athleteWeightKg) : 0;
   const isMobile = useIsMobileViewport();
-  const [curveDiscipline, setCurveDiscipline] = useState<'Cycling' | 'Running'>('Cycling');
+  const [curveDiscipline, setCurveDiscipline] = useState<'Cycling' | 'Running'>(() =>
+    athleteProfile?.primarySport === 'Running' ? 'Running' : 'Cycling'
+  );
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
     () => new Map()

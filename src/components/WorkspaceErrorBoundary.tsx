@@ -6,7 +6,6 @@ import {
   purgeStaleRuntimeChunkCaches,
   triggerChunkSkewReload,
 } from '../utils/lazyWithRetry';
-import { downloadSupportDiagnosticsJson } from '../utils/supportDiagnostics';
 
 export interface WorkspaceErrorBoundaryProps {
   children: React.ReactNode;
@@ -79,12 +78,15 @@ export class WorkspaceErrorBoundary extends React.Component<
     const activeError = this.state.error;
     const componentStack = this.state.componentStack;
     this.setState({ downloadingDiagnostics: true });
-    void downloadSupportDiagnosticsJson({
-      source: 'workspace-error-boundary',
-      restoreTab: this.props.restoreTab,
-      boundaryError: activeError,
-      ...(componentStack ? { componentStack } : {}),
-    })
+    void import('../utils/supportDiagnostics')
+      .then(({ downloadSupportDiagnosticsJson }) =>
+        downloadSupportDiagnosticsJson({
+          source: 'workspace-error-boundary',
+          restoreTab: this.props.restoreTab,
+          boundaryError: activeError,
+          ...(componentStack ? { componentStack } : {}),
+        })
+      )
       .then((res) => {
         this.setState({
           downloadingDiagnostics: false,

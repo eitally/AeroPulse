@@ -108,6 +108,7 @@ export async function upsertTeamInjuryCase(params: {
     privateClinicalNotes?: unknown;
     targetReturnDate?: unknown;
     reportedBySource?: unknown;
+    pendingClearanceNote?: unknown;
   };
 }): Promise<{
   ok: boolean;
@@ -237,35 +238,89 @@ export async function upsertTeamInjuryCase(params: {
       : existingCase?.privateClinicalNotes;
 
     const nowIso = new Date().toISOString();
-    const savedCase: TeamInjuryCaseRecord = {
-      id: existingCase?.id || requestedId || `inj_${crypto.randomBytes(6).toString('hex')}`,
-      teamId: doc.brand.teamId,
-      membershipId: targetMem.membershipId,
-      athleteName: targetMem.invitedName,
-      bodyRegion,
-      severity: rawSeverity,
-      rtpStage: rawStage,
-      restrictions,
-      coachGuidance,
-      ...(nextPrivateNotes ? { privateClinicalNotes: nextPrivateNotes } : {}),
-      ...(targetReturnDate ? { targetReturnDate } : {}),
-      reportedBySource,
-      createdAt: existingCase?.createdAt || nowIso,
-      updatedAt: nowIso,
-      updatedBySid: params.callerSid,
-      updatedByName: callerMem.invitedName || callerMem.role,
-    };
+    const existingUpdaterMem = existingCase?.updatedBySid
+      ? doc.memberships.find((m) => m.userSid === existingCase.updatedBySid)
+      : undefined;
+    const isExistingStaffAuthored = Boolean(
+      existingCase &&
+        (existingCase.reportedBySource === 'COACH' ||
+          existingCase.reportedBySource === 'ATHLETIC_TRAINER' ||
+          (existingUpdaterMem && canViewSafeguardingMedicalRole(existingUpdaterMem.role)))
+    );
+    const isProtectedStaffOutOrModified = Boolean(
+      !isStaff &&
+        existingCase &&
+        isExistingStaffAuthored &&
+        (existingCase.rtpStage === 'OUT' || existingCase.rtpStage === 'MODIFIED')
+    );
+    const isBlockedNonStaffClearance = Boolean(!isStaff && rawStage === 'CLEARED');
+    const clearanceRequestNote =
+      typeof params.input?.pendingClearanceNote === 'string' &&
+      params.input.pendingClearanceNote.trim()
+        ? params.input.pendingClearanceNote.trim().slice(0, 400)
+        : coachGuidance || restrictions || 'Clearance / status review requested.';
+    const clearanceRequesterName = callerMem.invitedName || callerMem.role;
+
+    let savedCase: TeamInjuryCaseRecord;
+    if (isProtectedStaffOutOrModified && existingCase) {
+      // Non-staff cannot directly overwrite or clear a staff-authored OUT/MODIFIED case;
+      // preserve staff stage/restrictions and queue their note for Coach/AT confirmation.
+      savedCase = {
+        ...existingCase,
+        pendingClearanceNote: clearanceRequestNote,
+        pendingClearanceRequestedBy: clearanceRequesterName,
+        updatedAt: nowIso,
+      };
+    } else {
+      const effectiveStage: TeamInjuryRtpStage = isBlockedNonStaffClearance
+        ? existingCase?.rtpStage && existingCase.rtpStage !== 'CLEARED'
+          ? existingCase.rtpStage
+          : 'LIMITED'
+        : rawStage;
+
+      savedCase = {
+        id: existingCase?.id || requestedId || `inj_${crypto.randomBytes(6).toString('hex')}`,
+        teamId: doc.brand.teamId,
+        membershipId: targetMem.membershipId,
+        athleteName: targetMem.invitedName,
+        bodyRegion,
+        severity: rawSeverity,
+        rtpStage: effectiveStage,
+        restrictions,
+        coachGuidance,
+        ...(nextPrivateNotes ? { privateClinicalNotes: nextPrivateNotes } : {}),
+        ...(targetReturnDate ? { targetReturnDate } : {}),
+        reportedBySource,
+        ...(isBlockedNonStaffClearance
+          ? {
+              pendingClearanceNote: clearanceRequestNote,
+              pendingClearanceRequestedBy: clearanceRequesterName,
+            }
+          : !isStaff && existingCase?.pendingClearanceNote
+            ? {
+                pendingClearanceNote: existingCase.pendingClearanceNote,
+                ...(existingCase.pendingClearanceRequestedBy
+                  ? { pendingClearanceRequestedBy: existingCase.pendingClearanceRequestedBy }
+                  : {}),
+              }
+            : {}),
+        createdAt: existingCase?.createdAt || nowIso,
+        updatedAt: nowIso,
+        updatedBySid: params.callerSid,
+        updatedByName: callerMem.invitedName || callerMem.role,
+      };
+    }
 
     doc.injuryCases = [
       savedCase,
       ...existingList.filter((c) => c.id !== savedCase.id),
     ].slice(0, 200);
 
-    if (rawStage === 'OUT' || rawStage === 'MODIFIED') {
+    if (savedCase.rtpStage === 'OUT' || savedCase.rtpStage === 'MODIFIED') {
       if (targetMem.status !== 'REVOKED' && targetMem.status !== 'ALUMNI') {
         targetMem.status = 'INJURED';
       }
-    } else if (rawStage === 'CLEARED') {
+    } else if (savedCase.rtpStage === 'CLEARED' && isStaff) {
       syncAthleteStatusFromInjuryCases(targetMem, doc.injuryCases);
     }
 
@@ -279,15 +334,25 @@ export async function upsertTeamInjuryCase(params: {
       metadata: {
         membershipId: targetMem.membershipId,
         athleteName: targetMem.invitedName,
-        bodyRegion,
-        severity: rawSeverity,
-        rtpStage: rawStage,
+        bodyRegion: savedCase.bodyRegion,
+        severity: savedCase.severity,
+        rtpStage: savedCase.rtpStage,
         isNew: !existingCase,
         hasClinicalNotes: Boolean(savedCase.privateClinicalNotes),
+        pendingClearanceRequested: Boolean(
+          isProtectedStaffOutOrModified || isBlockedNonStaffClearance
+        ),
       },
     });
 
-    const visibleCases = stripClinicalNotesForRole(doc.injuryCases, callerMem.role);
+    const roleScopedCases = doc.injuryCases.filter((c) => {
+      if (isStaff) return true;
+      if (callerMem.role === 'PARENT_FOLLOWER') {
+        return Boolean(linkedChildren && linkedChildren.has(c.membershipId));
+      }
+      return c.membershipId === callerMem.membershipId;
+    });
+    const visibleCases = stripClinicalNotesForRole(roleScopedCases, callerMem.role);
     const visibleCase = stripClinicalNotesForRole([savedCase], callerMem.role)[0];
 
     return {

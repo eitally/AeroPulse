@@ -6,6 +6,10 @@ import {
   resolveTrustedRequestOrigin,
 } from '../../securityUtils.ts';
 import { getUserById, getUserByProvider } from '../../authService.ts';
+import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+} from '../../rateLimiter.ts';
 import { getScopedRuntimeStore } from '../../sessionContext.ts';
 import {
   inviteTeamCoachingStaff,
@@ -31,15 +35,12 @@ import {
   bulkCreateAndSendInvites,
   claimTeamJoinInvite,
   createTeamForCoach,
-  getTeamGovernanceAuditLog,
   isResendConfigured,
   listTeamsForUser,
   previewTeamJoinInvite,
-  recordGuardianSafetyAlert,
   resendPendingTeamInvites,
   syncAthleteSnapshotAcrossTeams,
   updateTeamBranding,
-  updateTeamMemberContacts,
   updateTeamMemberEventGroup,
   updateTeamMemberPhotoRelease,
 } from '../../teamService.ts';
@@ -143,6 +144,21 @@ rosterAndLifecycleRouter.post('/api/teams', async (req: Request, res: Response) 
 // Public Preview for Magic Join URL (`/join/<slug>?t=<token>`) or Join Code
 rosterAndLifecycleRouter.get('/api/teams/join-preview', async (req: Request, res: Response) => {
   try {
+    const clientIp = getClientRateLimitIp(req);
+    const previewRl = await checkDistributedRateLimitAsync(
+      `join_prev_ip:${clientIp}`,
+      60,
+      10 * 60 * 1000
+    );
+    if (!previewRl.allowed) {
+      res.setHeader('Retry-After', String(previewRl.retryAfterSecs));
+      res.status(429).json({
+        found: false,
+        error: 'Too many invite lookups. Please try again shortly.',
+        retryAfterSecs: previewRl.retryAfterSecs,
+      });
+      return;
+    }
     const codeOrSlug = String(req.query.codeOrSlug || '').trim();
     const token = req.query.t ? String(req.query.t).trim() : undefined;
     let verifiedCallerEmail: string | undefined;
@@ -167,6 +183,21 @@ rosterAndLifecycleRouter.post('/api/teams/join-claim', async (req: Request, res:
     const claims = getVerifiedSessionClaims(req);
     if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
       res.status(401).json({ ok: false, error: 'Please sign in before joining a team.' });
+      return;
+    }
+    const clientIp = getClientRateLimitIp(req);
+    const [userClaimRl, ipClaimRl] = await Promise.all([
+      checkDistributedRateLimitAsync(`join_claim_u:${claims.sid}`, 30, 10 * 60 * 1000),
+      checkDistributedRateLimitAsync(`join_claim_ip:${clientIp}`, 40, 10 * 60 * 1000),
+    ]);
+    if (!userClaimRl.allowed || !ipClaimRl.allowed) {
+      const retryAfter = Math.max(userClaimRl.retryAfterSecs, ipClaimRl.retryAfterSecs, 1);
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many team join attempts. Please try again shortly.',
+        retryAfterSecs: retryAfter,
+      });
       return;
     }
     const athleteName = String(req.body?.athleteName || '').trim();
@@ -478,6 +509,20 @@ rosterAndLifecycleRouter.post('/api/teams/:teamId/invites/bulk', async (req: Req
       res.status(401).json({ ok: false, error: 'Authentication required.' });
       return;
     }
+    const bulkRl = await checkDistributedRateLimitAsync(
+      `inv_bulk_u:${claims.sid}`,
+      20,
+      10 * 60 * 1000
+    );
+    if (!bulkRl.allowed) {
+      res.setHeader('Retry-After', String(bulkRl.retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many bulk invite requests. Please try again shortly.',
+        retryAfterSecs: bulkRl.retryAfterSecs,
+      });
+      return;
+    }
     const originUrl = resolveTrustedRequestOrigin(req);
     const result = await bulkCreateAndSendInvites({
       callerSid: claims.sid,
@@ -515,6 +560,20 @@ rosterAndLifecycleRouter.post('/api/teams/:teamId/invites/resend', async (req: R
     const claims = getVerifiedSessionClaims(req);
     if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    const resendRl = await checkDistributedRateLimitAsync(
+      `inv_resend_u:${claims.sid}`,
+      20,
+      10 * 60 * 1000
+    );
+    if (!resendRl.allowed) {
+      res.setHeader('Retry-After', String(resendRl.retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many invite resend requests. Please try again shortly.',
+        retryAfterSecs: resendRl.retryAfterSecs,
+      });
       return;
     }
     const originUrl = resolveTrustedRequestOrigin(req);
@@ -1056,111 +1115,6 @@ rosterAndLifecycleRouter.post('/api/teams/:teamId/staff/invite', async (req: Req
     res.status(400).json({
       ok: false,
       error: err instanceof Error ? err.message : 'Failed inviting coaching staff member.',
-    });
-  }
-});
-
-rosterAndLifecycleRouter.get('/api/teams/:teamId/audit-log', async (req: Request, res: Response) => {
-  try {
-    const claims = getVerifiedSessionClaims(req);
-    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
-      res.status(401).json({ ok: false, error: 'Authentication required.' });
-      return;
-    }
-    const limit = Number(req.query?.limit || 100);
-    const result = await getTeamGovernanceAuditLog({
-      callerSid: claims.sid,
-      teamId: String(req.params.teamId || ''),
-      limit: Number.isFinite(limit) ? limit : 100,
-    });
-    if (!result.ok) {
-      res.status(result.status || 403).json({
-        ok: false,
-        error: result.error || 'Audit log permission required.',
-      });
-      return;
-    }
-    res.json({ ok: true, entries: result.entries || [] });
-  } catch (err) {
-    res.status(500).json({
-      ok: false,
-      error: err instanceof Error ? err.message : 'Failed loading audit log.',
-    });
-  }
-});
-
-rosterAndLifecycleRouter.patch(
-  '/api/teams/:teamId/members/:membershipId/contacts',
-  async (req: Request, res: Response) => {
-    try {
-      const claims = getVerifiedSessionClaims(req);
-      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
-        res.status(401).json({ ok: false, error: 'Authentication required.' });
-        return;
-      }
-      const originUrl = resolveTrustedRequestOrigin(req);
-      const result = await updateTeamMemberContacts({
-        callerSid: claims.sid,
-        teamId: String(req.params.teamId || ''),
-        membershipId: String(req.params.membershipId || ''),
-        originUrl,
-        invitedEmail: req.body?.invitedEmail,
-        invitedPhone: req.body?.invitedPhone,
-        parentGuardianEmail: req.body?.parentGuardianEmail,
-        guardians: req.body?.guardians,
-        emergencyContact: req.body?.emergencyContact,
-        coachPublicEmail: req.body?.coachPublicEmail,
-        canManageMeetLinks:
-          typeof req.body?.canManageMeetLinks === 'boolean'
-            ? req.body.canManageMeetLinks
-            : undefined,
-      });
-      if (!result.ok) {
-        res.status(result.status || 400).json({
-          ok: false,
-          error: result.error || 'Unable to update contact details.',
-        });
-        return;
-      }
-      const teams = await listTeamsForUser(claims.sid, originUrl);
-      res.json({ ok: true, team: result.summary, teams });
-    } catch (err) {
-      res.status(500).json({
-        ok: false,
-        error: err instanceof Error ? err.message : 'Failed updating contact details.',
-      });
-    }
-  }
-);
-
-rosterAndLifecycleRouter.post('/api/teams/:teamId/safety-alerts', async (req: Request, res: Response) => {
-  try {
-    const claims = getVerifiedSessionClaims(req);
-    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
-      res.status(401).json({ ok: false, error: 'Authentication required.' });
-      return;
-    }
-    const originUrl = resolveTrustedRequestOrigin(req);
-    const result = await recordGuardianSafetyAlert({
-      callerSid: claims.sid,
-      teamId: String(req.params.teamId || ''),
-      targetMembershipId: String(req.body?.targetMembershipId || ''),
-      category: req.body?.category || 'PAIN_FLAG',
-      severity: req.body?.severity || 'CAUTION',
-      summary: String(req.body?.summary || ''),
-      painLocation: req.body?.painLocation ? String(req.body.painLocation) : undefined,
-      originUrl,
-    });
-    if (!result.ok) {
-      res.status(403).json({ ok: false, error: result.error || 'Unable to record safety alert.' });
-      return;
-    }
-    const teams = await listTeamsForUser(claims.sid, originUrl);
-    res.json({ ok: true, alert: result.alert, team: result.summary, teams });
-  } catch (err) {
-    res.status(400).json({
-      ok: false,
-      error: err instanceof Error ? err.message : 'Failed recording safety alert.',
     });
   }
 });

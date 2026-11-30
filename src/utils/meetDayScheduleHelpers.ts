@@ -78,6 +78,9 @@ export interface ScheduledMeetItem {
   busReturnTime?: string;
   meetHostingMode?: 'AWAY' | 'HOME';
   coachAreaSignOffs?: Record<string, MeetAreaSignOffRecord>;
+  headCoachOverride?: boolean;
+  publishedAt?: string;
+  publishedByName?: string;
   meetDelayMinutes: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;
@@ -103,6 +106,8 @@ export interface MeetDayQueueAthlete {
   laneOrHip?: string;
   seedMark?: string;
   division?: string;
+  /** Preserves all 4 relay leg athletes for per-leg split attribution on save */
+  relayLegs?: Array<{ membershipId?: string; athleteName: string; legOrder: number }>;
 }
 
 export interface MeetDayQueueItem {
@@ -178,6 +183,9 @@ export function buildCanonicalSeasonMeets(
         ev.meetHostingMode ||
         (matchedPacket?.seedingAuthority === 'HOST_DUAL_MEET' ? 'HOME' : 'AWAY'),
       coachAreaSignOffs: ev.coachAreaSignOffs || {},
+      ...(ev.headCoachOverride ? { headCoachOverride: true } : {}),
+      ...(ev.publishedAt ? { publishedAt: ev.publishedAt } : {}),
+      ...(ev.publishedByName ? { publishedByName: ev.publishedByName } : {}),
       meetDelayMinutes:
         typeof ev.meetDelayMinutes === 'number'
           ? ev.meetDelayMinutes
@@ -441,6 +449,11 @@ export function buildMeetDayOrderOfEvents(params: {
             : `Ln ${idx + 1}`,
           seedMark: sq.seedMark,
           division: sq.division,
+          relayLegs: sq.activeLegs.map((leg, legIdx) => ({
+            membershipId: leg.athleteId,
+            athleteName: leg.athleteName,
+            legOrder: leg.relayLegOrder || legIdx + 1,
+          })),
         })),
       });
       continue;

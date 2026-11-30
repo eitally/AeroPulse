@@ -3,6 +3,8 @@ import type {
   CoachEventGroup,
   CuratedMeetAlbumLink,
   CuratedMeetAlbumProvider,
+  MeetAreaSignOffRecord,
+  TeamAnnouncementRecord,
   TeamBroadcastWorkout,
   TeamEventRecord,
   TeamEventRsvpCounts,
@@ -76,6 +78,39 @@ const VALID_ALBUM_PROVIDERS = new Set<CuratedMeetAlbumProvider>([
   'HUDL',
   'OTHER',
 ]);
+
+const MEET_READINESS_AREA_IDS = [
+  'SPRINTS',
+  'HURDLES',
+  'DISTANCE',
+  'JUMPS',
+  'POLE_VAULT',
+  'THROWS',
+  'RELAYS',
+] as const;
+
+function canManageTeamEventsRole(role?: string): boolean {
+  return canProgramWorkoutsRole(role) || canManageTeamGovernanceRole(role);
+}
+
+function canCallerSignOffMeetArea(
+  callerMem: { role: string; coachEventGroups?: CoachEventGroup[] },
+  areaKey: string
+): boolean {
+  if (callerMem.role === 'HEAD_COACH' || callerMem.role === 'ORG_ADMIN') {
+    return true;
+  }
+  if (callerMem.role !== 'ASSISTANT_COACH') {
+    return false;
+  }
+  const groups = Array.isArray(callerMem.coachEventGroups) ? callerMem.coachEventGroups : [];
+  if (groups.length === 0) return false;
+  const upper = areaKey.trim().toUpperCase();
+  if (upper === 'RELAYS') {
+    return groups.some((g) => g === 'SPRINTS' || g === 'HURDLES' || g === 'DISTANCE');
+  }
+  return groups.some((g) => g.toUpperCase() === upper);
+}
 
 function teamEventsVaultKey(teamId: string): string {
   return `team_events_${sanitizeTenantId(teamId)}`;
@@ -306,6 +341,7 @@ export async function upsertTeamEvent(params: {
   ok: boolean;
   status?: number;
   event?: TeamEventRecord;
+  announcement?: TeamAnnouncementRecord;
   photoReleaseOptOutNames?: string[];
   error?: string;
 }> {
@@ -315,8 +351,12 @@ export async function upsertTeamEvent(params: {
   const callerMem = doc.memberships.find(
     (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
   );
-  if (!callerMem || !canViewSafeguardingMedicalRole(callerMem.role)) {
-    return { ok: false, status: 403, error: 'Coach or team staff permissions required.' };
+  if (!callerMem || !canManageTeamEventsRole(callerMem.role)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Head Coach, Assistant Coach, or Org Admin permissions required.',
+    };
   }
 
   const cleanDate = String(params.input.date || '').trim().slice(0, 10);
@@ -344,9 +384,14 @@ export async function upsertTeamEvent(params: {
   }
 
   const nowIso = new Date().toISOString();
+  const actorName =
+    (callerMem.invitedName || doc.brand.coachDisplayName || callerMem.role).trim().slice(0, 80) ||
+    'Coach';
+  const isHeadCoachOrAdmin = canManageTeamGovernanceRole(callerMem.role);
+
   const albumValidation = sanitizeCuratedAlbumLinks(
     params.input.curatedAlbumLinks,
-    callerMem.invitedName,
+    actorName,
     nowIso
   );
   if (albumValidation.error) {
@@ -376,12 +421,135 @@ export async function upsertTeamEvent(params: {
       ? Math.max(0, Math.min(240, Math.round(params.input.meetDelayMinutes)))
       : undefined;
 
-  const existingPg = await listTeamEventsPostgresAsync<TeamEventRecord>(params.teamId);
-  let createdAt = nowIso;
-  if (existingPg) {
-    const prev = existingPg.find((e) => e.eventId === eventId);
-    if (prev?.createdAt) createdAt = prev.createdAt;
+  const existingStoredEvents = await loadStoredEvents(params.teamId);
+  const prevEvent = existingStoredEvents.find((e) => e.eventId === eventId);
+  const createdAt = prevEvent?.createdAt || nowIso;
+
+  // Validate coachAreaSignOffs server-side with strict event-group RBAC and server-stamped coachName/signedOffAt
+  const prevSignOffs: Record<string, MeetAreaSignOffRecord> = prevEvent?.coachAreaSignOffs || {};
+  let nextSignOffs: Record<string, MeetAreaSignOffRecord> | undefined;
+  if (params.input.coachAreaSignOffs !== undefined) {
+    if (
+      params.input.coachAreaSignOffs !== null &&
+      (typeof params.input.coachAreaSignOffs !== 'object' ||
+        Array.isArray(params.input.coachAreaSignOffs))
+    ) {
+      return { ok: false, status: 400, error: 'coachAreaSignOffs must be an object map.' };
+    }
+    const rawMap = (params.input.coachAreaSignOffs || {}) as Record<string, unknown>;
+    const incomingValidKeys = new Map<string, { coachName?: string }>();
+    for (const [rawKey, rawVal] of Object.entries(rawMap).slice(0, 12)) {
+      const cleanKey = rawKey.trim().slice(0, 32);
+      if (!cleanKey || !rawVal || typeof rawVal !== 'object' || Array.isArray(rawVal)) {
+        continue;
+      }
+      const rec = rawVal as { coachName?: unknown };
+      incomingValidKeys.set(cleanKey, {
+        coachName: typeof rec.coachName === 'string' ? rec.coachName.trim() : undefined,
+      });
+    }
+
+    // Check unauthorized removals of existing sign-offs
+    for (const existingKey of Object.keys(prevSignOffs)) {
+      if (!incomingValidKeys.has(existingKey) && !canCallerSignOffMeetArea(callerMem, existingKey)) {
+        return {
+          ok: false,
+          status: 403,
+          error: `You do not have permission to remove coach sign-off for ${existingKey}.`,
+        };
+      }
+    }
+
+    const validatedSignOffs: Record<string, MeetAreaSignOffRecord> = {};
+    for (const [key, val] of incomingValidKeys.entries()) {
+      const existingRec = prevSignOffs[key];
+      if (existingRec) {
+        if (
+          !canCallerSignOffMeetArea(callerMem, key) &&
+          val.coachName &&
+          val.coachName !== existingRec.coachName
+        ) {
+          return {
+            ok: false,
+            status: 403,
+            error: `You do not have permission to modify coach sign-off for ${key}.`,
+          };
+        }
+        validatedSignOffs[key] = existingRec;
+      } else {
+        if (!canCallerSignOffMeetArea(callerMem, key)) {
+          return {
+            ok: false,
+            status: 403,
+            error: `You do not have permission to sign off coach area ${key}.`,
+          };
+        }
+        validatedSignOffs[key] = {
+          coachName: actorName,
+          signedOffAt: nowIso,
+        };
+      }
+    }
+    nextSignOffs = validatedSignOffs;
+  } else if (prevEvent?.coachAreaSignOffs) {
+    nextSignOffs = prevEvent.coachAreaSignOffs;
   }
+
+  // Validate Head Coach Override strictly for HEAD_COACH | ORG_ADMIN
+  let nextHeadCoachOverride = prevEvent?.headCoachOverride;
+  if (typeof params.input.headCoachOverride === 'boolean') {
+    if (
+      params.input.headCoachOverride !== Boolean(prevEvent?.headCoachOverride) &&
+      !isHeadCoachOrAdmin
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Only Head Coach or Org Admin may set Head Coach Override.',
+      };
+    }
+    nextHeadCoachOverride = params.input.headCoachOverride;
+  }
+
+  // Validate Publish Meet Plan + Auto-Announcement
+  const wantsPublish = params.input.publishAndAnnounce === true;
+  let publishedAt = prevEvent?.publishedAt;
+  let publishedByName = prevEvent?.publishedByName;
+  const allAreasSignedOff = MEET_READINESS_AREA_IDS.every((areaId) =>
+    Boolean(nextSignOffs && nextSignOffs[areaId])
+  );
+  if (wantsPublish) {
+    if (eventType !== 'MEET') {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Only MEET events can be published as a Meet Plan.',
+      };
+    }
+    if (!allAreasSignedOff && !(nextHeadCoachOverride === true && isHeadCoachOrAdmin)) {
+      return {
+        ok: false,
+        status: 403,
+        error:
+          'All coach event-group areas must be signed off, or Head Coach Override must be enabled by a Head Coach/Admin to publish.',
+      };
+    }
+    publishedAt = nowIso;
+    publishedByName = actorName;
+  }
+
+  const cleanLocationName =
+    typeof params.input.locationName === 'string' && params.input.locationName.trim()
+      ? params.input.locationName.trim().slice(0, 120)
+      : undefined;
+  const cleanStartTime =
+    typeof params.input.startTime === 'string' && params.input.startTime.trim()
+      ? params.input.startTime.trim().slice(0, 16)
+      : undefined;
+  const cleanBusDeparture =
+    typeof params.input.busDepartureTime === 'string' && params.input.busDepartureTime.trim()
+      ? params.input.busDepartureTime.trim().slice(0, 24)
+      : undefined;
 
   const nextEvent: TeamEventRecord = {
     eventId,
@@ -389,18 +557,14 @@ export async function upsertTeamEvent(params: {
     eventType,
     title: cleanTitle,
     date: cleanDate,
-    ...(typeof params.input.startTime === 'string' && params.input.startTime.trim()
-      ? { startTime: params.input.startTime.trim().slice(0, 16) }
-      : {}),
+    ...(cleanStartTime ? { startTime: cleanStartTime } : {}),
     ...(typeof params.input.endTime === 'string' && params.input.endTime.trim()
       ? { endTime: params.input.endTime.trim().slice(0, 16) }
       : {}),
     ...(typeof params.input.timezone === 'string' && params.input.timezone.trim()
       ? { timezone: params.input.timezone.trim().slice(0, 64) }
       : {}),
-    ...(typeof params.input.locationName === 'string' && params.input.locationName.trim()
-      ? { locationName: params.input.locationName.trim().slice(0, 120) }
-      : {}),
+    ...(cleanLocationName ? { locationName: cleanLocationName } : {}),
     ...(typeof params.input.locationAddress === 'string' && params.input.locationAddress.trim()
       ? { locationAddress: params.input.locationAddress.trim().slice(0, 200) }
       : {}),
@@ -411,43 +575,19 @@ export async function upsertTeamEvent(params: {
     ['NONE', 'ROUND_TRIP', 'TO_MEET_ONLY', 'RETURN_ONLY'].includes(params.input.busMode)
       ? { busMode: params.input.busMode as TeamEventRecord['busMode'] }
       : {}),
-    ...(typeof params.input.busDepartureTime === 'string' && params.input.busDepartureTime.trim()
-      ? { busDepartureTime: params.input.busDepartureTime.trim().slice(0, 24) }
-      : {}),
+    ...(cleanBusDeparture ? { busDepartureTime: cleanBusDeparture } : {}),
     ...(typeof params.input.busReturnTime === 'string' && params.input.busReturnTime.trim()
       ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) }
       : {}),
     ...(params.input.meetHostingMode === 'AWAY' || params.input.meetHostingMode === 'HOME'
       ? { meetHostingMode: params.input.meetHostingMode }
       : {}),
-    ...(params.input.coachAreaSignOffs &&
-    typeof params.input.coachAreaSignOffs === 'object' &&
-    !Array.isArray(params.input.coachAreaSignOffs)
-      ? {
-          coachAreaSignOffs: Object.fromEntries(
-            Object.entries(params.input.coachAreaSignOffs as Record<string, unknown>)
-              .slice(0, 12)
-              .filter(
-                ([k, v]) =>
-                  k.length > 0 &&
-                  k.length <= 32 &&
-                  v &&
-                  typeof v === 'object' &&
-                  typeof (v as { coachName?: unknown }).coachName === 'string'
-              )
-              .map(([k, v]) => {
-                const rec = v as { coachName: string; signedOffAt?: string };
-                return [
-                  k.slice(0, 32),
-                  {
-                    coachName: rec.coachName.trim().slice(0, 80),
-                    signedOffAt: String(rec.signedOffAt || nowIso).slice(0, 40),
-                  },
-                ];
-              })
-          ),
-        }
+    ...(nextSignOffs !== undefined ? { coachAreaSignOffs: nextSignOffs } : {}),
+    ...(typeof nextHeadCoachOverride === 'boolean'
+      ? { headCoachOverride: nextHeadCoachOverride }
       : {}),
+    ...(publishedAt ? { publishedAt } : {}),
+    ...(publishedByName ? { publishedByName } : {}),
     ...(safeDelay !== undefined ? { meetDelayMinutes: safeDelay } : {}),
     ...(liveResultsUrl ? { liveResultsUrl } : {}),
     ...(typeof params.input.liveResultsLabel === 'string' && params.input.liveResultsLabel.trim()
@@ -503,17 +643,63 @@ export async function upsertTeamEvent(params: {
     });
   }
 
+  let publishedAnnouncement: TeamAnnouncementRecord | undefined;
+  if (wantsPublish) {
+    await withTeamRowLock(params.teamId, async () => {
+      const freshDoc = await loadTeamDocRaw(params.teamId);
+      if (!freshDoc) return;
+      const details: string[] = [cleanDate];
+      if (cleanLocationName) details.push(cleanLocationName);
+      if (cleanStartTime) details.push(`Start ${cleanStartTime}`);
+      if (cleanBusDeparture) details.push(`Bus ${cleanBusDeparture}`);
+      const overrideSuffix =
+        !allAreasSignedOff && nextHeadCoachOverride
+          ? ' (Published with Head Coach Override.)'
+          : '';
+      publishedAnnouncement = {
+        id: `ann_${crypto.randomBytes(6).toString('hex')}`,
+        teamId: freshDoc.brand.teamId,
+        title: `Meet Plan Published: ${cleanTitle}`.slice(0, 120),
+        body: `The meet lineup and schedule for ${cleanTitle} (${details.join(' · ')}) is now published.${overrideSuffix}`.slice(
+          0,
+          1000
+        ),
+        category: 'MEET_LOGISTICS',
+        publishToParentHub: visibilityScope !== 'STAFF_ONLY',
+        authorName: actorName,
+        createdAt: nowIso,
+      };
+      freshDoc.announcements = [
+        publishedAnnouncement,
+        ...(freshDoc.announcements || []),
+      ].slice(0, 120);
+      freshDoc.updatedAt = nowIso;
+      await saveTeamDocRaw(params.teamId, freshDoc);
+    });
+  }
+
   await appendAuditLogAsync({
     teamId: params.teamId,
     actorSid: params.callerSid,
-    action: 'TEAM_EVENT_UPSERTED',
+    action: wantsPublish ? 'MEET_PLAN_PUBLISHED' : 'TEAM_EVENT_UPSERTED',
     targetId: eventId,
-    metadata: { eventType, date: cleanDate, visibilityScope },
+    metadata: {
+      eventType,
+      date: cleanDate,
+      visibilityScope,
+      ...(wantsPublish
+        ? {
+            publishedByName: actorName,
+            headCoachOverride: Boolean(nextHeadCoachOverride),
+          }
+        : {}),
+    },
   });
 
   return {
     ok: true,
     event: nextEvent,
+    ...(publishedAnnouncement ? { announcement: publishedAnnouncement } : {}),
     ...(photoReleaseOptOutNames.length > 0 ? { photoReleaseOptOutNames } : {}),
   };
 }
@@ -676,8 +862,12 @@ export async function deleteTeamEvent(params: {
   const callerMem = doc.memberships.find(
     (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
   );
-  if (!callerMem || !canViewSafeguardingMedicalRole(callerMem.role)) {
-    return { ok: false, status: 403, error: 'Coach or team staff permissions required.' };
+  if (!callerMem || !canManageTeamEventsRole(callerMem.role)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Head Coach, Assistant Coach, or Org Admin permissions required.',
+    };
   }
 
   const cleanEventId = String(params.eventId || '').trim();

@@ -18,9 +18,18 @@ import type {
 } from '../types.ts';
 import type { SafetySwapEventInput } from '../physiology/sessionCheckInAndDigestEngine.ts';
 import { consumePendingSharedWorkout } from '../utils/shareWorkoutRoute.ts';
-import { mergeActivitiesNonDestructive } from '../utils/telemetryStorage.ts';
-import { buildThreshSessionHeaders } from '../utils/teamLifecycleApi.ts';
+import {
+  getSavedIntervalsHeaders,
+  mergeActivitiesNonDestructive,
+} from '../utils/telemetryStorage.ts';
 import { STORAGE_KEYS } from '../utils/storageKeys.ts';
+
+function buildCloudSessionHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    ...getSavedIntervalsHeaders(),
+  };
+}
 
 const CLOUD_UPDATED_AT_KEY = 'thresh_cloud_state_updated_at';
 const CHECKINS_STORAGE_KEY = 'thresh_session_checkins_v1';
@@ -391,7 +400,7 @@ export function useAthleteCloudSync({
           const res = await fetch('/api/athlete-state', {
             method: 'PUT',
             credentials: 'include',
-            headers: buildThreshSessionHeaders(),
+            headers: buildCloudSessionHeaders(),
             body: JSON.stringify({
               plannedEvents: snap.plannedEvents,
               targetGoals: snap.targetGoals,
@@ -465,7 +474,7 @@ export function useAthleteCloudSync({
         ...input,
         id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         date: input.date.slice(0, 10),
-        rpe: Math.max(1, Math.min(10, Math.round(input.rpe))),
+        rpe: Math.max(0, Math.min(10, Math.round(Number.isFinite(input.rpe) ? input.rpe : 0))),
         autoSwappedToRecovery: Boolean(safetySwapEvent || input.autoSwappedToRecovery),
         createdAt: new Date().toISOString(),
       };
@@ -551,7 +560,7 @@ export function useAthleteCloudSync({
       try {
         const res = await fetch('/api/athlete-state', {
           credentials: 'include',
-          headers: buildThreshSessionHeaders(),
+          headers: buildCloudSessionHeaders(),
         });
         if (!res.ok || cancelled) {
           return;
@@ -763,7 +772,7 @@ export function useAthleteCloudSync({
     let cancelled = false;
     fetch('/api/athlete-state', {
       credentials: 'include',
-      headers: buildThreshSessionHeaders(),
+      headers: buildCloudSessionHeaders(),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -858,7 +867,7 @@ export function useAthleteCloudSync({
       fetch('/api/teams/sync-snapshot', {
         method: 'POST',
         credentials: 'include',
-        headers: buildThreshSessionHeaders(),
+        headers: buildCloudSessionHeaders(),
         body: JSON.stringify({
           origin: window.location.origin,
           athleteName: athleteProfile.name,

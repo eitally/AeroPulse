@@ -17,6 +17,7 @@ import {
   formatBarHeightForUnit,
   formatFieldMark,
   formatFieldMarkDual,
+  formatFieldMarkImperial,
   getFieldEventSpec,
   parseFieldMarkToMeters,
   raiseBarHeight,
@@ -64,8 +65,50 @@ export interface TracksideFieldEventsSheetProps {
   defaultEventGroup?: CoachEventGroup;
   distanceUnit?: DistanceUnit;
   complexityTier?: CoachComplexityTier;
+  /** Controlled sync props from Meet Day Console or Today's Practice */
+  externalEventCode?: FieldEventCode;
+  externalFlightAthletes?: Array<{
+    membershipId?: string;
+    athleteName: string;
+    seedMark?: string;
+  }>;
+  externalMeetContext?: {
+    meetTitle: string;
+    meetDate: string;
+    flightLabel?: string;
+    isCompetition?: boolean;
+  };
   onTeamsUpdated: (teams: TeamSummaryWithRole[], activeId?: string) => void;
 }
+
+/**
+ * Parses natural spoken trackside phrases like "21 feet 6 inches", "21' 4.5", "6.55 meters",
+ * "foul", "pass", "clear", or "miss".
+ */
+function parseSpokenFieldInput(rawTranscript: string): {
+  kind: 'MARK' | 'FOUL' | 'PASS' | 'CLEAR' | 'MISS';
+  value?: string;
+} | null {
+  const s = rawTranscript.trim().toLowerCase();
+  if (!s) return null;
+  if (/\bfoul\b|\bscratch\b/.test(s)) return { kind: 'FOUL' };
+  if (/\bpass\b/.test(s)) return { kind: 'PASS' };
+  if (/\bclear(?:ed)?\b|\bmade\b/.test(s)) return { kind: 'CLEAR' };
+  if (/\bmiss(?:ed)?\b/.test(s)) return { kind: 'MISS' };
+  const ftIn = s.match(
+    /(\d{1,3})\s*(?:feet|foot|ft|')\s*(?:(\d{1,2}(?:\.\d+)?)\s*(?:inches|inch|in|")?)?/i
+  );
+  if (ftIn) {
+    const ft = ftIn[1];
+    const inches = ftIn[2] || '0';
+    return { kind: 'MARK', value: `${ft}' ${inches}"` };
+  }
+  const metric = s.match(/(\d{1,2}\.\d{1,2})\s*(?:meters?|m\b)?/i);
+  if (metric) return { kind: 'MARK', value: `${metric[1]}m` };
+  return null;
+}
+
+const VALID_FIELD_CODES = new Set<FieldEventCode>(FIELD_EVENT_CATALOG.map((e) => e.code));
 
 const MULTI_DISCIPLINES: Record<
   'DEC' | 'HEPT' | 'PENT_F' | 'PENT_M',
@@ -182,6 +225,9 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   defaultEventGroup,
   distanceUnit = 'mi',
   complexityTier,
+  externalEventCode,
+  externalFlightAthletes,
+  externalMeetContext,
   onTeamsUpdated,
 }) => {
   const [unit, setUnit] = useState<DistanceUnit>(distanceUnit);
@@ -190,22 +236,35 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   }, [distanceUnit]);
 
   const [eventCode, setEventCode] = useState<FieldEventCode>(
-    defaultEventGroup === 'POLE_VAULT'
-      ? 'PV'
-      : defaultEventGroup === 'THROWS'
-        ? 'SP'
-        : defaultEventGroup === 'MULTI'
-          ? 'DEC'
-          : 'LJ'
+    externalEventCode && VALID_FIELD_CODES.has(externalEventCode)
+      ? externalEventCode
+      : defaultEventGroup === 'POLE_VAULT'
+        ? 'PV'
+        : defaultEventGroup === 'THROWS'
+          ? 'SP'
+          : defaultEventGroup === 'MULTI'
+            ? 'DEC'
+            : 'LJ'
   );
   useEffect(() => {
+    if (externalEventCode && VALID_FIELD_CODES.has(externalEventCode)) {
+      setEventCode(externalEventCode);
+      const nextSpec = getFieldEventSpec(externalEventCode);
+      if (nextSpec.mode === 'VERTICAL') {
+        setBarHeightRaw(defaultBarRaw(externalEventCode, distanceUnit));
+      }
+      if (nextSpec.mode === 'THROW' && nextSpec.implementPresets?.length) {
+        setImplementSpec(nextSpec.implementPresets[0]);
+      }
+      return;
+    }
     if (defaultEventGroup === 'POLE_VAULT') {
       setEventCode('PV');
       setBarHeightRaw(defaultBarRaw('PV', distanceUnit));
     } else if (defaultEventGroup === 'THROWS') setEventCode('SP');
     else if (defaultEventGroup === 'JUMPS') setEventCode('LJ');
     else if (defaultEventGroup === 'MULTI') setEventCode('DEC');
-  }, [defaultEventGroup, distanceUnit]);
+  }, [externalEventCode, defaultEventGroup, distanceUnit]);
 
   const spec = useMemo(() => getFieldEventSpec(eventCode), [eventCode]);
 
@@ -244,6 +303,75 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   const [selectedFlightIds, setSelectedFlightIds] = useState<string[] | null>(null);
   const [flightOrderOverride, setFlightOrderOverride] = useState<string[] | null>(null);
 
+  // Sync controlled flight athletes + seed marks when selected from Meet Day or Practice
+  const externalSeedByAthleteId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const ext of externalFlightAthletes || []) {
+      if (ext.seedMark) {
+        if (ext.membershipId) map.set(ext.membershipId, ext.seedMark);
+        map.set(ext.athleteName.trim().toLowerCase(), ext.seedMark);
+      }
+    }
+    return map;
+  }, [externalFlightAthletes]);
+
+  const externalFlightKey = useMemo(
+    () =>
+      externalFlightAthletes
+        ? externalFlightAthletes
+            .map((a) => `${a.membershipId || ''}::${a.athleteName}`)
+            .join('|')
+        : '',
+    [externalFlightAthletes]
+  );
+
+  useEffect(() => {
+    if (!externalFlightAthletes || externalFlightAthletes.length === 0) return;
+    const byMemId = new Map<string, FlightAthleteOption>();
+    const byName = new Map<string, FlightAthleteOption>();
+    for (const r of eligibleRoster) {
+      if (r.membershipId) byMemId.set(r.membershipId, r);
+      byMemId.set(r.id, r);
+      byName.set(r.name.trim().toLowerCase(), r);
+    }
+
+    const syncedIds: string[] = [];
+    const extraWalkOns: FlightAthleteOption[] = [];
+    for (let i = 0; i < externalFlightAthletes.length; i += 1) {
+      const ext = externalFlightAthletes[i];
+      const rawMem = ext.membershipId?.replace(/^team-mem-/, '');
+      const matched =
+        (ext.membershipId ? byMemId.get(ext.membershipId) : undefined) ||
+        (rawMem ? byMemId.get(rawMem) : undefined) ||
+        byName.get(ext.athleteName.trim().toLowerCase());
+      if (matched) {
+        if (!syncedIds.includes(matched.id)) syncedIds.push(matched.id);
+      } else {
+        const synthId = ext.membershipId || `ext-flight-${i}-${ext.athleteName.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+        if (!syncedIds.includes(synthId)) {
+          syncedIds.push(synthId);
+          extraWalkOns.push({
+            id: synthId,
+            membershipId: ext.membershipId,
+            name: ext.athleteName,
+            isWalkOn: !ext.membershipId,
+          });
+        }
+      }
+    }
+    if (extraWalkOns.length > 0) {
+      setWalkOnAthletes((prev) => {
+        const existingIds = new Set(prev.map((w) => w.id));
+        const additions = extraWalkOns.filter((w) => !existingIds.has(w.id));
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+    }
+    if (syncedIds.length > 0) {
+      setSelectedFlightIds(syncedIds);
+      setActiveAthleteId((cur) => (syncedIds.includes(cur) ? cur : syncedIds[0]));
+    }
+  }, [externalFlightKey, eligibleRoster, externalFlightAthletes]);
+
   const flightRoster = useMemo<FlightAthleteOption[]>(() => {
     const combined = [...eligibleRoster, ...walkOnAthletes];
     if (combined.length === 0) {
@@ -276,10 +404,34 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     );
   }, [flightRoster, activeAthleteId]);
 
-  const [flightName, setFlightName] = useState<string>('Flight A');
-  const [sessionDate, setSessionDate] = useState<string>(todayLocalIso);
-  const [isCompetition, setIsCompetition] = useState<boolean>(true);
-  const [meetTitle, setMeetTitle] = useState<string>('');
+  const [flightName, setFlightName] = useState<string>(
+    externalMeetContext?.flightLabel || 'Flight A'
+  );
+  const [sessionDate, setSessionDate] = useState<string>(
+    externalMeetContext?.meetDate || todayLocalIso()
+  );
+  const [isCompetition, setIsCompetition] = useState<boolean>(
+    externalMeetContext?.isCompetition !== undefined ? externalMeetContext.isCompetition : true
+  );
+  const [meetTitle, setMeetTitle] = useState<string>(externalMeetContext?.meetTitle || '');
+
+  useEffect(() => {
+    if (!externalMeetContext) return;
+    if (externalMeetContext.meetTitle !== undefined) setMeetTitle(externalMeetContext.meetTitle);
+    if (externalMeetContext.meetDate) setSessionDate(externalMeetContext.meetDate);
+    if (externalMeetContext.flightLabel) setFlightName(externalMeetContext.flightLabel);
+    if (externalMeetContext.isCompetition !== undefined) {
+      setIsCompetition(externalMeetContext.isCompetition);
+    }
+  }, [
+    externalMeetContext?.meetTitle,
+    externalMeetContext?.meetDate,
+    externalMeetContext?.flightLabel,
+    externalMeetContext?.isCompetition,
+  ]);
+
+  const [listeningVoice, setListeningVoice] = useState<boolean>(false);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [implementSpec, setImplementSpec] = useState<string>('');
   const [poleSpec, setPoleSpec] = useState<string>('');
   const [approachSteps, setApproachSteps] = useState<string>('');
@@ -663,6 +815,160 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       };
     });
   };
+
+  const applySpokenMarkToActiveAthlete = (transcript: string) => {
+    const parsed = parseSpokenFieldInput(transcript);
+    if (!parsed) {
+      setVoiceStatus(`Heard "${transcript}" — enter mark directly in Trials below.`);
+      return;
+    }
+
+    if (spec.mode === 'VERTICAL') {
+      if (parsed.kind === 'CLEAR') {
+        handleLogVerticalAttempt('CLEAR');
+        setVoiceStatus(`Logged CLEAR at ${barHeightRaw} for ${resolvedActiveAthlete.name}.`);
+        return;
+      }
+      if (parsed.kind === 'MISS' || parsed.kind === 'FOUL') {
+        handleLogVerticalAttempt('MISS');
+        setVoiceStatus(`Logged MISS at ${barHeightRaw} for ${resolvedActiveAthlete.name}.`);
+        return;
+      }
+      if (parsed.kind === 'PASS') {
+        handleLogVerticalAttempt('PASS');
+        setVoiceStatus(`Logged PASS at ${barHeightRaw} for ${resolvedActiveAthlete.name}.`);
+        return;
+      }
+      if (parsed.kind === 'MARK' && parsed.value) {
+        setBarHeightRaw(parsed.value);
+        setVoiceStatus(`Set crossbar height to ${parsed.value}.`);
+        return;
+      }
+      return;
+    }
+
+    // Horizontal Jumps & Throws: directly fill active athlete's next empty trial!
+    const athId = resolvedActiveAthlete.id;
+    const patch: Partial<HorizontalTrialDraft> =
+      parsed.kind === 'FOUL'
+        ? { outcome: 'FOUL', raw: '' }
+        : parsed.kind === 'PASS'
+          ? { outcome: 'PASS', raw: '' }
+          : { outcome: 'MARK', raw: parsed.value || '' };
+
+    let filledTrialNumber = 1;
+    setTrialsByAthleteId((prev) => {
+      const existing = [...(prev[athId] || createEmptyTrials(isFinalsMode ? 6 : 3))];
+      const emptyIdx = existing.findIndex(
+        (t) => t.outcome === 'MARK' && t.raw.trim() === ''
+      );
+      if (emptyIdx >= 0) {
+        filledTrialNumber = emptyIdx + 1;
+        existing[emptyIdx] = { ...existing[emptyIdx], ...patch };
+      } else if (existing.length < 6) {
+        filledTrialNumber = existing.length + 1;
+        existing.push({
+          raw: patch.raw || '',
+          windRaw: '',
+          outcome: patch.outcome || 'MARK',
+          round: existing.length >= 3 ? 'FINAL' : 'PRELIM',
+        });
+      } else {
+        filledTrialNumber = existing.length;
+        existing[existing.length - 1] = { ...existing[existing.length - 1], ...patch };
+      }
+      return { ...prev, [athId]: existing };
+    });
+
+    const displayVal = parsed.kind === 'MARK' ? parsed.value : parsed.kind;
+    setVoiceStatus(
+      `Filled Trial ${filledTrialNumber} for ${resolvedActiveAthlete.name}: ${displayVal}`
+    );
+  };
+
+  const handleVoiceDictate = () => {
+    if (typeof window === 'undefined') return;
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+    };
+    const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Rec) {
+      setVoiceStatus(
+        'Voice entry requires Chrome/Safari Speech Recognition — type directly in Trial 1–6 below.'
+      );
+      return;
+    }
+    try {
+      const rec = new Rec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      setListeningVoice(true);
+      setVoiceStatus(
+        spec.mode === 'VERTICAL'
+          ? `Listening for ${resolvedActiveAthlete.name}… say "clear", "miss", "pass", or a height.`
+          : `Listening for ${resolvedActiveAthlete.name}… say e.g. "21 feet 6 inches" or "foul".`
+      );
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        applySpokenMarkToActiveAthlete(transcript);
+      };
+      rec.onerror = () => {
+        setListeningVoice(false);
+        setVoiceStatus('Could not capture voice audio — enter mark directly below.');
+      };
+      rec.onend = () => setListeningVoice(false);
+      rec.start();
+    } catch {
+      setListeningVoice(false);
+    }
+  };
+
+  // Visual markers for the unified runway/sector visualizer (live best marks + seeds)
+  const visualRunwayMarkers = useMemo(() => {
+    const markers: Array<{ id: string; name: string; meters: number; label: string; isLive: boolean }> = [];
+    for (const ath of flightRoster) {
+      const sum = athleteSummariesById.get(ath.id);
+      if (sum?.bestMarkMeters && sum.bestMarkMeters > 0) {
+        markers.push({
+          id: ath.id,
+          name: ath.name,
+          meters: sum.bestMarkMeters,
+          label: formatFieldMark(sum.bestMarkMeters, unit),
+          isLive: true,
+        });
+        continue;
+      }
+      const seedRaw =
+        (ath.membershipId ? externalSeedByAthleteId.get(ath.membershipId) : undefined) ||
+        externalSeedByAthleteId.get(ath.name.trim().toLowerCase());
+      const seedM = seedRaw ? parseFieldMarkToMeters(seedRaw) : null;
+      if (seedM && seedM > 0) {
+        markers.push({
+          id: ath.id,
+          name: ath.name,
+          meters: seedM,
+          label: `Seed ${seedRaw}`,
+          isLive: false,
+        });
+      }
+    }
+    return markers.sort((a, b) => b.meters - a.meters).slice(0, 4);
+  }, [flightRoster, athleteSummariesById, externalSeedByAthleteId, unit]);
 
   const handleSaveFlightSheet = async () => {
     setSaveMessage(null);
@@ -1200,6 +1506,205 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
           />
         </label>
       </div>
+
+      {/* Unified Runway / Crossbar Visual + Voice Dictate Mark Bar (Directly wired to active athlete trials & bar) */}
+      {spec.mode !== 'MULTI' && (
+        <div
+          data-testid={
+            spec.mode === 'VERTICAL'
+              ? 'meet-day-vertical-crossbar-svg'
+              : 'meet-day-pit-sector-svg'
+          }
+          className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ap-muted-dark">
+                {spec.mode === 'VERTICAL'
+                  ? `Crossbar & Standards · Active: ${resolvedActiveAthlete.name}`
+                  : `Flight Runway & Live Marks · Active: ${resolvedActiveAthlete.name}`}
+              </div>
+              <div className="text-xs text-ap-chalk/80">
+                {spec.mode === 'VERTICAL'
+                  ? `Active Bar: ${barHeightRaw || '—'} · Say "clear", "miss", "pass", or a height.`
+                  : 'Dictated marks auto-fill the active athlete’s next empty trial below.'}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {spec.mode === 'VERTICAL' && (
+                <button
+                  type="button"
+                  onClick={handleRaiseBar}
+                  className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg bg-ap-volt text-ap-volt-ink font-mono text-xs font-extrabold cursor-pointer"
+                >
+                  Raise Bar ↑
+                </button>
+              )}
+              <ActionTooltip
+                tip={
+                  spec.mode === 'VERTICAL'
+                    ? 'Speak "clear", "miss", "pass", or a bar height to log directly for the active athlete.'
+                    : 'Speak a jump or throw mark hands-free (e.g. "21 feet 6 inches" or "foul") to fill the next empty trial.'
+                }
+              >
+                <button
+                  type="button"
+                  data-testid="field-voice-dictate-btn"
+                  onClick={handleVoiceDictate}
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg font-mono text-xs font-bold border cursor-pointer ${
+                    listeningVoice
+                      ? 'bg-ap-volt text-ap-volt-ink border-ap-volt'
+                      : 'bg-ap-obsidian text-ap-chalk border-ap-edge hover:border-ap-volt/60'
+                  }`}
+                >
+                  {listeningVoice ? 'Listening…' : 'Dictate Mark'}
+                </button>
+              </ActionTooltip>
+            </div>
+          </div>
+
+          {voiceStatus && (
+            <div
+              role="status"
+              data-testid="field-voice-status"
+              className="text-xs font-mono text-ap-volt font-semibold"
+            >
+              {voiceStatus}
+            </div>
+          )}
+
+          {spec.mode === 'VERTICAL' ? (
+            (() => {
+              const stepMeters = eventCode === 'PV' ? 0.1524 : 0.0508;
+              const activeMeters = currentBarMeters ?? (eventCode === 'PV' ? 3.81 : 1.78);
+              const levels = [-1, 0, 1, 2].map((off) => Math.max(0.5, activeMeters + off * stepMeters));
+              const activeY = 66;
+              return (
+                <svg
+                  viewBox="0 0 420 100"
+                  className="w-full h-auto block text-ap-chalk"
+                  role="img"
+                  aria-label="Crossbar height visualizer"
+                >
+                  <rect x="74" y="84" width="272" height="10" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" />
+                  <line x1="90" y1="12" x2="90" y2="86" stroke="rgba(255,255,255,0.55)" strokeWidth="2.5" />
+                  <line x1="330" y1="12" x2="330" y2="86" stroke="rgba(255,255,255,0.55)" strokeWidth="2.5" />
+                  {levels.map((h, i) => {
+                    const y = 80 - i * 18;
+                    const isCur = i === 1;
+                    return (
+                      <g key={i}>
+                        <line x1="80" y1={y} x2="90" y2={y} stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
+                        <text
+                          x="74"
+                          y={y + 3}
+                          textAnchor="end"
+                          fill={isCur ? '#D8FF2A' : 'rgba(255,255,255,0.65)'}
+                          fontSize="10"
+                          fontWeight={isCur ? '800' : '600'}
+                          fontFamily="monospace"
+                        >
+                          {unit === 'km' ? `${h.toFixed(2)}m` : formatFieldMarkImperial(h)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <line
+                    x1="90"
+                    y1={activeY}
+                    x2="330"
+                    y2={activeY}
+                    stroke="#D8FF2A"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <text
+                    x="210"
+                    y={activeY - 8}
+                    textAnchor="middle"
+                    fill="#D8FF2A"
+                    fontSize="10"
+                    fontWeight="800"
+                    fontFamily="monospace"
+                  >
+                    BAR · {barHeightRaw || formatFieldMark(activeMeters, unit)}
+                  </text>
+                </svg>
+              );
+            })()
+          ) : (
+            (() => {
+              const maxM =
+                visualRunwayMarkers.length > 0
+                  ? Math.max(...visualRunwayMarkers.map((m) => m.meters))
+                  : spec.mode === 'THROW'
+                    ? 14
+                    : 6.5;
+              const minDomain = Math.max(0, maxM * 0.72);
+              const maxDomain = maxM * 1.12;
+              const toX = (m: number) =>
+                72 +
+                ((Math.max(minDomain, Math.min(maxDomain, m)) - minDomain) /
+                  Math.max(0.1, maxDomain - minDomain)) *
+                  280;
+              return (
+                <svg
+                  viewBox="0 0 420 96"
+                  className="w-full h-auto block text-ap-chalk"
+                  role="img"
+                  aria-label="Field runway and flight mark visualizer"
+                >
+                  <rect x="0" y="24" width="54" height="44" fill="rgba(255,255,255,0.08)" />
+                  <rect x="54" y="24" width="10" height="44" fill="#F6F3EC" />
+                  <rect x="66" y="12" width="342" height="68" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)" />
+                  {visualRunwayMarkers.length === 0 ? (
+                    <text
+                      x="237"
+                      y="50"
+                      textAnchor="middle"
+                      fill="rgba(255,255,255,0.6)"
+                      fontSize="10.5"
+                      fontFamily="monospace"
+                    >
+                      Record a trial or tap Dictate Mark to plot flight leaders
+                    </text>
+                  ) : (
+                    visualRunwayMarkers.map((m, idx) => {
+                      const x = toX(m.meters);
+                      const y = 26 + idx * 15;
+                      return (
+                        <g key={m.id}>
+                          <line
+                            x1={x}
+                            y1="12"
+                            x2={x}
+                            y2="80"
+                            stroke={m.isLive ? '#D8FF2A' : 'rgba(255,255,255,0.45)'}
+                            strokeOpacity={idx === 0 ? 0.85 : 0.35}
+                            strokeWidth="1.3"
+                            strokeDasharray="3 3"
+                          />
+                          <circle cx={x} cy={y} r="4.5" fill={m.isLive ? '#D8FF2A' : '#F6F3EC'} />
+                          <text
+                            x={Math.min(x + 8, 300)}
+                            y={y + 3.5}
+                            fill="#F6F3EC"
+                            fontSize="9.5"
+                            fontWeight="700"
+                            fontFamily="monospace"
+                          >
+                            {m.name.split(' ')[0]} · {m.label}
+                          </text>
+                        </g>
+                      );
+                    })
+                  )}
+                </svg>
+              );
+            })()
+          )}
+        </div>
+      )}
 
       {/* Multi-Athlete Flight Cards Board + Active Horizontal/Throws Deck */}
       <FieldFlightCardsBoard

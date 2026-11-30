@@ -168,9 +168,10 @@ describe('Sprint 1B: Partitioned Meet-Day Ops, Hy-Tek .hy3, Relay Timing, <100m 
       expect(prefixes.has('C1')).toBe(true);
       expect(prefixes.has('D1')).toBe(true);
       expect(prefixes.has('E1')).toBe(true);
-      expect(prefixes.has('E2')).toBe(true);
+      expect(prefixes.has('E2')).toBe(false);
       expect(prefixes.has('F1')).toBe(true);
-      expect(prefixes.has('F2')).toBe(true);
+      expect(prefixes.has('F2')).toBe(false);
+      expect(prefixes.has('F3')).toBe(true);
 
       for (const line of lines) {
         expect(line.length).toBe(130);

@@ -52,13 +52,7 @@ import {
   sortPlannedEventsChronologically,
 } from '../utils/workoutScheduleUtils';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
-import {
-  exportWorkoutAsErg,
-  exportWorkoutAsFit,
-  exportWorkoutAsZwo,
-} from '../utils/workoutExportActions';
 import { CalendarWatchPushItems } from './calendar/CalendarWatchPushItems';
-import { openShareWorkoutRoute } from '../utils/shareWorkoutEngine';
 import { VisualWorkoutBuilder } from './VisualWorkoutBuilder';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
@@ -300,7 +294,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
   const handleExportPlannedFit = (ev: PlannedWorkoutEvent) => {
     if (!ev.workoutSyntax) return;
-    exportWorkoutAsFit({
+    const opts = {
       name: ev.name,
       sport: ev.sportCategory,
       workoutSyntax: ev.workoutSyntax,
@@ -308,12 +302,15 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       lthrBpm: athleteProfile?.lthr || 170,
       thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm || 250,
       dateIso: ev.date,
+    };
+    void import('../utils/workoutExportActions').then(({ exportWorkoutAsFit }) => {
+      exportWorkoutAsFit(opts);
     });
   };
 
   const handleExportPlannedZwo = (ev: PlannedWorkoutEvent) => {
     if (!ev.workoutSyntax) return;
-    exportWorkoutAsZwo({
+    const opts = {
       name: ev.name,
       sport: ev.sportCategory,
       workoutSyntax: ev.workoutSyntax,
@@ -321,24 +318,30 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       ftpWatts: athleteProfile?.ftp || athleteFtp || 280,
       thresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm || 250,
       dateIso: ev.date,
+    };
+    void import('../utils/workoutExportActions').then(({ exportWorkoutAsZwo }) => {
+      exportWorkoutAsZwo(opts);
     });
   };
 
   const handleExportPlannedErg = (ev: PlannedWorkoutEvent) => {
     if (!ev.workoutSyntax) return;
-    exportWorkoutAsErg({
+    const opts = {
       name: ev.name,
       sport: ev.sportCategory,
       workoutSyntax: ev.workoutSyntax,
       ftpWatts: athleteProfile?.ftp || athleteFtp || 280,
       dateIso: ev.date,
+    };
+    void import('../utils/workoutExportActions').then(({ exportWorkoutAsErg }) => {
+      exportWorkoutAsErg(opts);
     });
   };
 
   const handleSharePlannedWorkout = (ev: PlannedWorkoutEvent) => {
-    openShareWorkoutRoute({
-      kind: 'WORKOUT',
-      version: 1,
+    const payload = {
+      kind: 'WORKOUT' as const,
+      version: 1 as const,
       title: ev.name,
       sport: ev.sportCategory,
       date: ev.date.slice(0, 10),
@@ -349,6 +352,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       defaultUnit: distanceUnit,
       referenceFtpWatts: athleteProfile?.ftp || athleteFtp || 260,
       referenceThresholdPaceSecsPerKm: athleteProfile?.thresholdPaceSecsPerKm || 245,
+    };
+    void import('../utils/shareWorkoutEngine').then(({ openShareWorkoutRoute }) => {
+      openShareWorkoutRoute(payload);
     });
   };
 

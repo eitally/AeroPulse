@@ -356,9 +356,10 @@ export interface SessionCheckInRecord {
   date: string; // YYYY-MM-DD
   plannedEventId?: string;
   workoutName?: string;
-  rpe: number; // 1..10
+  rpe: number; // 0 (sleep-only) or 1..10
   sleepQuality?: 1 | 2 | 3 | 4 | 5;
   sleepHours?: number;
+  locationName?: string;
   painFlag?: boolean;
   painArea?:
     | 'KNEE'

@@ -9,9 +9,15 @@ import type {
   WorkoutSessionSlot,
 } from '../types';
 import { sortPlannedEventsChronologically } from '../utils/workoutScheduleUtils';
-import { buildThreshSessionHeaders } from '../utils/teamLifecycleApi';
 import { STORAGE_KEYS } from '../utils/storageKeys';
-import { replacePlannedEventsInStore } from '../utils/telemetryStorage';
+import { getSavedIntervalsHeaders, replacePlannedEventsInStore } from '../utils/telemetryStorage';
+
+function buildThreshSessionHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    ...getSavedIntervalsHeaders(),
+  };
+}
 
 interface EventLogisticsFields {
   scheduledTime?: string;

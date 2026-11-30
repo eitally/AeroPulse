@@ -122,6 +122,7 @@ interface FitnessHealthViewProps {
     replaceExistingDate?: boolean;
   }) => Promise<void>;
   onOpenAthleteProfileModal?: () => void;
+  onOpenDataSources?: () => void;
   onOpenCoachWithPrompt: (prompt: string) => void;
   onQuickLogRun?: (activity: UnifiedActivity) => void;
   onOpenTracksideStopwatch?: () => void;
@@ -228,6 +229,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
   onSelectActivity,
   onSyncMorphedToCalendar,
   onOpenAthleteProfileModal,
+  onOpenDataSources,
   onOpenCoachWithPrompt,
   onQuickLogRun,
   onOpenTracksideStopwatch,
@@ -568,15 +570,6 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         if ((a.maxHr || 0) > maxHr) maxHr = a.maxHr || 0;
         else if ((a.avgHr || 0) > maxHr) maxHr = Math.round((a.avgHr || 0) * 1.12);
         prCount += a.stravaPrCount || 0;
-      }
-      // Synthesize a realistic workout max HR if dailyLoad > 0 and no activity stream cached yet
-      if (maxHr === 0 && day.dailyLoad > 12 && !day.isProjected) {
-        const deterministicSeed =
-          (day.date.charCodeAt(8) * 13 + day.date.charCodeAt(9) * 7 + idx) % 24;
-        maxHr = Math.min(
-          186,
-          Math.max(132, Math.round(142 + day.dailyLoad * 0.22 + deterministicSeed - 10))
-        );
       }
 
       // Detect true Milestone Performances for this day
@@ -1083,6 +1076,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         onSelectActivity={onSelectActivity}
         onSyncMorphedToCalendar={onSyncMorphedToCalendar}
         onOpenAthleteProfileModal={onOpenAthleteProfileModal}
+        onOpenDataSources={onOpenDataSources}
         onOpenCoachWithPrompt={onOpenCoachWithPrompt}
         onQuickLogRun={onQuickLogRun}
         onOpenTracksideStopwatch={onOpenTracksideStopwatch}
@@ -2200,6 +2194,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         aerobicDurabilityStats={aerobicDurabilityStats}
         statusBadgeColor={statusBadgeColor}
         athleteProfile={athleteProfile}
+        activities={activities}
+        distanceUnit={distanceUnit}
         onOpenCoachWithPrompt={onOpenCoachWithPrompt}
       />
           </>

@@ -23,6 +23,10 @@ export interface SaveTeamEventInput {
   busReturnTime?: string;
   meetHostingMode?: TeamEventRecord['meetHostingMode'];
   coachAreaSignOffs?: TeamEventRecord['coachAreaSignOffs'];
+  headCoachOverride?: boolean;
+  publishedAt?: string;
+  publishedByName?: string;
+  publishAndAnnounce?: boolean;
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;

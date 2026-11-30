@@ -29,6 +29,7 @@
   --color-ap-clay: var(--ap-school-accent, #b83a24);
   --color-ap-clay-dark: var(--ap-school-accent-hover, #9e2e1a);
   --color-ap-clay-bright: #df5a42;
+  --color-ap-brand-text: var(--ap-school-accent-text, #9e2e1a);
   --color-ap-pine: #1e4d36;
   --color-ap-pine-bright: #2f7a55;
   --color-ap-cobalt: var(--ap-school-accent, #b83a24);
@@ -79,14 +80,18 @@
     --ap-school-accent-light-hover: #9e2e1a;
     --ap-school-accent-light-ink: #ffffff;
     --ap-school-accent-light-tint: rgba(184, 58, 36, 0.09);
-    --ap-school-accent-dark: #df5a42;
-    --ap-school-accent-dark-hover: #ea715b;
+    --ap-school-accent-text-light: #9e2e1a;
+    --ap-school-accent-dark-fill: #c23f28;
+    --ap-school-accent-dark-hover: #a8321e;
     --ap-school-accent-dark-ink: #ffffff;
-    --ap-school-accent-dark-tint: rgba(223, 90, 66, 0.16);
+    --ap-school-accent-dark-tint: rgba(240, 122, 101, 0.16);
+    --ap-school-accent-text-dark: #f07a65;
+    --ap-school-accent-dark: #f07a65;
     --ap-school-accent: var(--ap-school-accent-light);
     --ap-school-accent-hover: var(--ap-school-accent-light-hover);
     --ap-school-accent-ink: var(--ap-school-accent-light-ink);
     --ap-school-accent-tint: var(--ap-school-accent-light-tint);
+    --ap-school-accent-text: var(--ap-school-accent-text-light);
     --ap-outer-bg: #f6f3ec;
     --ap-canvas-bg: #f6f3ec;
     --ap-content-border: rgba(18, 20, 19, 0.14);
@@ -108,10 +113,11 @@
   }
 
   .dark {
-    --ap-school-accent: var(--ap-school-accent-dark);
+    --ap-school-accent: var(--ap-school-accent-dark-fill);
     --ap-school-accent-hover: var(--ap-school-accent-dark-hover);
     --ap-school-accent-ink: var(--ap-school-accent-dark-ink);
     --ap-school-accent-tint: var(--ap-school-accent-dark-tint);
+    --ap-school-accent-text: var(--ap-school-accent-text-dark);
     --ap-outer-bg: #121413;
     --ap-canvas-bg: #121413;
     --ap-content-border: rgba(246, 243, 236, 0.13);
@@ -316,14 +322,14 @@ html.dark.ap-midnight-slate .ap-brand-hairline {
 
 /* Unified Single-Accent Brand Ink & Clean Editorial Active Navigation */
 .ap-text-brand {
-  color: var(--ap-school-accent);
+  color: var(--ap-school-accent-text);
 }
 
 .ap-dot-brand {
   background-color: var(--ap-school-accent);
 }
 .dark .ap-dot-brand {
-  background-color: var(--ap-school-accent);
+  background-color: var(--ap-school-accent-text-dark);
 }
 
 /* Segmented sub-tabs stay calm neutral surfaces so ONLY primary CTAs carry bright fill color */
@@ -347,7 +353,6 @@ header nav .ap-track-tab {
   border-radius: 0;
   border: none;
   border-bottom: 2.5px solid transparent;
-  padding-inline: 0.35rem;
   background-color: transparent;
 }
 
@@ -364,7 +369,7 @@ header nav .ap-nav-volt-active {
   background-color: transparent;
   color: #f6f3ec;
   border: none;
-  border-bottom: 2.5px solid var(--ap-school-accent);
+  border-bottom: 2.5px solid var(--ap-school-accent-text-dark);
   font-weight: 700;
   box-shadow: none;
 }
@@ -474,14 +479,14 @@ html.dark.ap-midnight-slate .ap-track-tab-idle:hover {
 @layer components {
   .ap-badge-volt {
     background-color: var(--ap-school-accent-tint);
-    color: var(--ap-school-accent);
+    color: var(--ap-school-accent-text);
     border: 1px solid rgba(18, 20, 19, 0.14);
     font-weight: 700;
   }
 
   .dark .ap-badge-volt {
     background-color: var(--ap-school-accent-tint);
-    color: var(--ap-school-accent);
+    color: var(--ap-school-accent-text);
     border: 1px solid rgba(246, 243, 236, 0.16);
     font-weight: 700;
   }
@@ -637,11 +642,11 @@ html.dark.ap-midnight-slate .ap-pill-active {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--ap-school-accent);
+  color: var(--ap-school-accent-text);
 }
 
 .dark .ap-telemetry-label {
-  color: var(--ap-school-accent);
+  color: var(--ap-school-accent-text);
 }
 
 .ap-kpi-value {
@@ -762,7 +767,7 @@ html.dark.ap-midnight-slate .ap-pill-active {
     justify-content: center;
     gap: 0.45rem;
     padding: 0.5rem 0.875rem;
-    border-radius: 0.75rem;
+    border-radius: 0.625rem;
     font-size: 0.8125rem; /* 13px */
     font-weight: 600;
     color: #121413;
@@ -793,7 +798,7 @@ html.dark.ap-midnight-slate .ap-pill-active {
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    border-radius: 0.75rem;
+    border-radius: 0.625rem;
     font-weight: 700;
     color: #ffffff;
     background-color: #c23800;

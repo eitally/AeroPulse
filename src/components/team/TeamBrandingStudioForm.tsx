@@ -199,23 +199,23 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
     <form
       onSubmit={onSubmit}
       data-testid="team-studio-form"
-      className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 p-4 sm:p-5 space-y-4 shadow-md"
+      className="rounded-2xl liquid-glass border border-ap-frame/15 dark:border-ap-edge p-4 sm:p-5 space-y-4 shadow-md"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-ap-edge pb-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
             {studioMode === 'EDIT'
               ? `Edit ${activeTeamName}`
               : 'Create Team Workspace'}
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
             Choose your program type and enter your team name to get your Join Code right away.
           </p>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-mono text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+          className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
         >
           Cancel
         </button>
@@ -226,11 +226,11 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             id={`${formId}-org-type-label`}
-            className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+            className="text-xs font-semibold text-ap-ink dark:text-ap-chalk"
           >
             Program Type
           </div>
-          <span className="text-2xs font-mono text-ap-cobalt dark:text-ap-volt">
+          <span className="text-2xs font-mono ap-text-brand">
             Auto-defaults: {defaultSafeSportShield ? 'Safe-Sport Shield ON' : 'Standard Weight View'}
             {enableParentGuardianCc ? ' · Parent CC ON' : ''}
           </span>
@@ -251,11 +251,11 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                 className={`min-h-[44px] text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
                   selected
                     ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
-                    : 'border-emerald-900/15 dark:border-emerald-400/20 bg-white dark:bg-ap-turf text-slate-700 dark:text-slate-300'
+                    : 'border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk'
                 }`}
               >
                 <div className="text-xs font-bold leading-snug">{opt.label}</div>
-                <div className="text-2xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                   {opt.subtitle}
                 </div>
               </button>
@@ -269,7 +269,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
         <div>
           <label
             htmlFor={`${formId}-team-name`}
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk mb-1"
           >
             School or Club Team Name
           </label>
@@ -281,14 +281,14 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
             value={teamName}
             onChange={(e) => setTeamName(e.target.value)}
             placeholder="e.g. Willow Glen High School XC"
-            className="w-full min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${formId}-coach-name`}
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk mb-1"
           >
             Coach Display Name
           </label>
@@ -298,7 +298,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
             value={coachDisplayName}
             onChange={(e) => setCoachDisplayName(e.target.value)}
             placeholder="e.g. Coach Rivera"
-            className="w-full min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
           />
         </div>
       </div>
@@ -310,24 +310,24 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
           data-testid="team-toggle-advanced-branding"
           aria-expanded={showAdvancedBranding}
           onClick={() => setShowAdvancedBranding((prev) => !prev)}
-          className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+          className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
         >
           <span>Customize Short Name, Colors, Crest &amp; Safeguarding (Optional)</span>
           <ChevronDown
-            className={`w-4 h-4 text-slate-500 transition-transform ${
+            className={`w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform ${
               showAdvancedBranding ? 'rotate-180' : ''
             }`}
           />
         </button>
 
         {showAdvancedBranding && (
-          <div className="px-3.5 pb-4 pt-2 border-t border-stone-200/80 dark:border-ap-edge grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="px-3.5 pb-4 pt-2 border-t border-ap-frame/15 dark:border-ap-edge grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-7 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
                   <label
                     htmlFor={`${formId}-short-name`}
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap"
+                    className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk mb-1 whitespace-nowrap"
                   >
                     Header Short Name
                   </label>
@@ -342,14 +342,14 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                         : 'Auto-generated from Team Name'
                     }
                     maxLength={18}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${formId}-district-name`}
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap"
+                    className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk mb-1 whitespace-nowrap"
                   >
                     District Name (Optional)
                   </label>
@@ -361,9 +361,9 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     onChange={(e) => setDistrictName(e.target.value)}
                     placeholder="e.g. San Jose Unified School District"
                     maxLength={80}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
                   />
-                  <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Used for Multi-School AD Rollup &amp; district billing
                   </p>
                 </div>
@@ -372,11 +372,11 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div
                   id={`${formId}-palette-label`}
-                  className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   School / Club Palette (WCAG 2.1 AA Contrast-Safe)
                 </div>
-                <span className="text-2xs font-mono text-emerald-700 dark:text-emerald-300">
+                <span className="text-2xs font-mono ap-ink-emerald">
                   Light {lightRatio}:1 · Dark {darkRatio}:1 · Zones Z1–Z6 Protected
                 </span>
               </div>
@@ -394,7 +394,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                       setPrimaryHex(preset.primaryHex);
                       setSecondaryHex(preset.secondaryHex);
                     }}
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-ap-turf hover:border-slate-400 text-2xs font-medium cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf hover:border-ap-frame/45 dark:hover:border-white/30 text-2xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     <span
                       className="w-3 h-3 rounded-full"
@@ -410,7 +410,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="flex items-center gap-2 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2">
+                <div className="flex items-center gap-2 rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2">
                   <input
                     id={`${formId}-primary-color`}
                     type="color"
@@ -420,12 +420,12 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                   />
                   <label htmlFor={`${formId}-primary-color`} className="text-xs cursor-pointer">
-                    <span className="block font-semibold">Primary</span>
-                    <span className="block font-mono text-2xs text-slate-500">{primaryHex}</span>
+                    <span className="block font-semibold text-ap-ink dark:text-ap-chalk">Primary</span>
+                    <span className="block font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">{primaryHex}</span>
                   </label>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2">
+                <div className="flex items-center gap-2 rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2">
                   <input
                     id={`${formId}-secondary-color`}
                     type="color"
@@ -435,8 +435,8 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                   />
                   <label htmlFor={`${formId}-secondary-color`} className="text-xs cursor-pointer">
-                    <span className="block font-semibold">Secondary</span>
-                    <span className="block font-mono text-2xs text-slate-500">
+                    <span className="block font-semibold text-ap-ink dark:text-ap-chalk">Secondary</span>
+                    <span className="block font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                       {secondaryHex}
                     </span>
                   </label>
@@ -466,20 +466,20 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                   <button
                     type="button"
                     onClick={() => logoFileInputRef.current?.click()}
-                    className="w-full h-full min-h-[46px] rounded-xl border border-dashed border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 hover:border-blue-500 cursor-pointer"
+                    className="w-full h-full min-h-[46px] rounded-xl border border-dashed border-ap-frame/30 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk flex items-center justify-center gap-1.5 hover:border-[var(--ap-school-accent)] cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5 text-[#0284C7]" />
+                    <Upload className="w-3.5 h-3.5 ap-text-brand" />
                     <span>{logoDataUrl ? 'Replace Crest' : 'Upload Crest'}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-xl bg-white dark:bg-ap-carbon border border-stone-200 dark:border-emerald-400/20 p-3.5 space-y-3">
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="lg:col-span-5 rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge p-3.5 space-y-3">
+              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                 Header Lockup Preview
               </div>
-              <div className="rounded-xl bg-white dark:bg-ap-turf border border-stone-200 dark:border-emerald-400/20 p-3 relative overflow-hidden">
+              <div className="rounded-xl bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge p-3 relative overflow-hidden">
                 <div
                   className="absolute top-0 left-0 right-0 h-[3px]"
                   style={{ background: livePalette.hairlineGradientLight }}
@@ -496,10 +496,10 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     className="mt-0.5 rounded"
                   />
                   <span>
-                    <strong className="text-slate-900 dark:text-white">
+                    <strong className="text-ap-ink dark:text-ap-chalk">
                       Safe-Sport Weight Shield
                     </strong>
-                    <span className="block text-2xs text-slate-500 dark:text-slate-400">
+                    <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Hides body weight and W/kg across youth team views.
                     </span>
                   </span>
@@ -513,10 +513,10 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     className="mt-0.5 rounded"
                   />
                   <span>
-                    <strong className="text-slate-900 dark:text-white">
+                    <strong className="text-ap-ink dark:text-ap-chalk">
                       Parent / Guardian CC on Invites
                     </strong>
-                    <span className="block text-2xs text-slate-500 dark:text-slate-400">
+                    <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Automatically copies parent emails on U18 invites.
                     </span>
                   </span>

@@ -69,6 +69,7 @@ teamEventsRouter.post('/api/teams/:teamId/events', async (req: Request, res: Res
     res.json({
       ok: true,
       event: result.event,
+      ...(result.announcement ? { announcement: result.announcement } : {}),
       ...(result.photoReleaseOptOutNames?.length
         ? { photoReleaseOptOutNames: result.photoReleaseOptOutNames }
         : {}),

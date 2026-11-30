@@ -2,6 +2,7 @@ import React, { Suspense, useMemo, useState } from 'react';
 import type {
   ActiveTab,
   AthleteProfile,
+  DelegatedTimingSessionRecord,
   PlannedWorkoutEvent,
   SessionCheckInRecord,
   TeamSummaryWithRole,
@@ -16,7 +17,10 @@ import {
   AthleteSessionCheckInCard,
   type WatchlessCompletionInput,
 } from '../AthleteSessionCheckInCard';
+import { AthleteTeamStatusAndNotesCard } from '../today/AthleteTeamStatusAndNotesCard';
+import { PracticeAttendanceCheckInCard } from '../today/PracticeAttendanceCheckInCard';
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -52,6 +56,7 @@ export interface SchoolAthleteWorkspaceProps {
     safetySwapEvent?: SafetySwapEventInput | null
   ) => Promise<void> | void;
   onLogWatchlessCompletion: (input: WatchlessCompletionInput) => Promise<void> | void;
+  onLaunchDelegatedTiming?: (assignment: DelegatedTimingSessionRecord) => void;
   onSwitchToAnalyticsView: () => void;
 }
 
@@ -68,6 +73,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   onTeamsUpdated,
   onRecordSessionCheckIn,
   onLogWatchlessCompletion,
+  onLaunchDelegatedTiming,
   onSwitchToAnalyticsView,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
@@ -106,29 +112,45 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     initialGuardians
   );
   const [guardianSavedMsg, setGuardianSavedMsg] = useState<string | null>(null);
+  const [guardianErrorMsg, setGuardianErrorMsg] = useState<string | null>(null);
   const [savingGuardian, setSavingGuardian] = useState(false);
   const [isTodayWorkoutExpanded, setIsTodayWorkoutExpanded] = useState(true);
 
   const todayWorkout = useMemo(() => {
     const plannedToday = plannedEvents.find((ev) => (ev.date || '').slice(0, 10) === todayIso);
     if (plannedToday) return plannedToday;
-    const broadcast = activeTeam.broadcastWorkouts?.[0];
-    if (broadcast) {
+    const broadcastToday = (activeTeam.broadcastWorkouts || []).find(
+      (b) => (b.date || '').slice(0, 10) === todayIso
+    );
+    if (broadcastToday) {
       return {
-        id: broadcast.broadcastId,
-        date: broadcast.date || todayIso,
-        name: broadcast.name,
-        sportCategory: broadcast.sportCategory || ('Running' as const),
+        id: broadcastToday.broadcastId,
+        date: broadcastToday.date || todayIso,
+        name: broadcastToday.name,
+        sportCategory: broadcastToday.sportCategory || ('Running' as const),
         environmentPreference: 'OUTDOOR' as const,
-        plannedDurationSecs: broadcast.plannedDurationSecs || 2700,
-        plannedLoad: broadcast.plannedLoad || 55,
-        workoutSyntax: broadcast.workoutSyntax || '',
-        description: broadcast.description || '',
-        locationName: broadcast.locationName,
+        plannedDurationSecs: broadcastToday.plannedDurationSecs || 2700,
+        plannedLoad: broadcastToday.plannedLoad || 55,
+        workoutSyntax: broadcastToday.workoutSyntax || '',
+        description: broadcastToday.description || '',
+        locationName: broadcastToday.locationName,
       };
     }
-    return plannedEvents[0] || null;
+    return null;
   }, [plannedEvents, activeTeam.broadcastWorkouts, todayIso]);
+
+  const upcomingScheduleEvents = useMemo(
+    () =>
+      [...plannedEvents]
+        .filter((ev) => (ev.date || '').slice(0, 10) >= todayIso)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || '')),
+    [plannedEvents, todayIso]
+  );
+
+  const nextScheduledWorkout = useMemo(
+    () => upcomingScheduleEvents.find((ev) => (ev.date || '').slice(0, 10) > todayIso) || null,
+    [upcomingScheduleEvents, todayIso]
+  );
 
   const upcomingMeets = useMemo(
     () =>
@@ -139,23 +161,35 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   );
 
   const nextMeet = upcomingMeets[0] || null;
-  const nextMeetRsvp =
-    nextMeet && myMembership
-      ? (teamEventsState.rsvpsByEventId[nextMeet.eventId] || []).find(
-          (r) => r.membershipId === myMembership.membershipId
-        )
-      : undefined;
-
-  const myMeetAssignments = useMemo(
-    () => (activeTeam.myMeetDaySchedule || []).slice(0, 6),
-    [activeTeam.myMeetDaySchedule]
-  );
+  const nextMeetRsvp = useMemo(() => {
+    if (!nextMeet) return undefined;
+    const targetMembershipId = myMembership?.membershipId || activeTeam.myMembershipId;
+    if (!targetMembershipId) return undefined;
+    const merged = [
+      ...(teamEventsState.rsvpsByEventId[nextMeet.eventId] || []),
+      ...teamEventsState.myRsvps,
+    ];
+    let resolved: (typeof merged)[number] | undefined;
+    for (const r of merged) {
+      if (r.eventId === nextMeet.eventId && r.membershipId === targetMembershipId) {
+        resolved = r;
+      }
+    }
+    return resolved;
+  }, [
+    nextMeet,
+    myMembership?.membershipId,
+    activeTeam.myMembershipId,
+    teamEventsState.rsvpsByEventId,
+    teamEventsState.myRsvps,
+  ]);
 
   const handleSaveGuardianContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!myMembership) return;
     setSavingGuardian(true);
     setGuardianSavedMsg(null);
+    setGuardianErrorMsg(null);
     const guardians = guardianRows
       .map((row) => ({
         name: row.name.trim() || undefined,
@@ -203,6 +237,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         `Saved ${guardians.length} parent / guardian contact${guardians.length === 1 ? '' : 's'}.`
       );
       setEditingGuardian(false);
+    } catch (err) {
+      setGuardianErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save parent / guardian contacts. Please try again.'
+      );
     } finally {
       setSavingGuardian(false);
     }
@@ -222,7 +262,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 Today&apos;s Coach-Prescribed Workout · {todayIso}
               </span>
               <h1 className="text-xl font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
-                {todayWorkout?.name || 'Team Practice Session'}
+                {todayWorkout?.name || 'No team workout scheduled today'}
               </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -245,7 +285,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 data-testid="school-workout-expand-toggle"
                 aria-expanded={isTodayWorkoutExpanded}
                 onClick={() => setIsTodayWorkoutExpanded((v) => !v)}
-                className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>{isTodayWorkoutExpanded ? 'Compact' : 'Expand Details'}</span>
                 {isTodayWorkoutExpanded ? (
@@ -259,16 +299,31 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
 
           {isTodayWorkoutExpanded && (
             <>
-              {todayWorkout?.description && (
-                <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                  {todayWorkout.description}
-                </p>
-              )}
+              {todayWorkout ? (
+                <>
+                  {todayWorkout.description && (
+                    <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+                      {todayWorkout.description}
+                    </p>
+                  )}
 
-              {todayWorkout?.workoutSyntax && (
-                <pre className="rounded-xl ap-card-inset p-3.5 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
-                  {todayWorkout.workoutSyntax}
-                </pre>
+                  {todayWorkout.workoutSyntax && (
+                    <pre className="rounded-xl ap-card-inset p-3.5 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
+                      {todayWorkout.workoutSyntax}
+                    </pre>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-xl ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark space-y-1">
+                  <p>
+                    Your coach hasn&apos;t scheduled a team workout for today ({todayIso}). You can still log a self-directed run or sleep check-in below.
+                  </p>
+                  {nextScheduledWorkout && (
+                    <p className="font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
+                      Next scheduled: {nextScheduledWorkout.date.slice(0, 10)} · {nextScheduledWorkout.name}
+                    </p>
+                  )}
+                </div>
               )}
             </>
           )}
@@ -291,28 +346,34 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('calendar')}
-              className="text-xs font-bold ap-text-brand hover:underline cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[36px] px-2 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
             >
               Open Full Calendar →
             </button>
           </div>
-          <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
-            {plannedEvents.slice(0, 6).map((ev) => (
-              <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                <div className="min-w-0">
-                  <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">{ev.name}</div>
-                  {ev.description && (
-                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-                      {ev.description}
-                    </div>
-                  )}
+          {upcomingScheduleEvents.length === 0 ? (
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-1">
+              No upcoming team workouts scheduled yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+              {upcomingScheduleEvents.slice(0, 6).map((ev) => (
+                <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">{ev.name}</div>
+                    {ev.description && (
+                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                        {ev.description}
+                      </div>
+                    )}
+                  </div>
+                  <span className="font-mono tabular-nums text-2xs text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    {ev.date.slice(0, 10)}
+                  </span>
                 </div>
-                <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark shrink-0">
-                  {ev.date.slice(0, 10)}
-                </span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     );
@@ -352,36 +413,6 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             isSampleDemoMode={isSampleDemoMode}
           />
         </Suspense>
-
-        {myMeetAssignments.length > 0 && (
-          <section className="rounded-2xl liquid-glass p-4 space-y-2.5">
-            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-              Your Assigned Events &amp; Heats
-            </h2>
-            <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
-              {myMeetAssignments.map((item, idx) => (
-                <div
-                  key={`${item.eventCode}-${idx}`}
-                  className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-                >
-                  <div>
-                    <span className="font-extrabold text-ap-ink dark:text-ap-chalk">
-                      {item.eventCode}
-                    </span>
-                    <span className="text-ap-muted dark:text-ap-muted-dark ml-2">
-                      {item.division || 'Varsity'}
-                      {item.officialHeat ? ` · Heat ${item.officialHeat}` : ''}
-                      {item.officialLaneOrHip ? ` · ${item.officialLaneOrHip}` : ''}
-                    </span>
-                  </div>
-                  <span className="font-mono text-2xs font-bold ap-text-brand">
-                    {item.meetTitle || 'Scheduled Meet'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     );
   }
@@ -417,69 +448,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           type="button"
           data-testid="school-athlete-switch-analytics-btn"
           onClick={onSwitchToAnalyticsView}
-          className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <TrendingUp className="w-3.5 h-3.5 ap-text-brand" />
           <span>Have a watch? Performance View</span>
         </button>
       </section>
-
-      {/* Simple 3-Destination Quick Links */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button
-          type="button"
-          data-testid="school-home-goto-workouts"
-          onClick={() => setActiveTab('school_workouts')}
-          className="rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Target className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Today&apos;s Workout
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            {todayWorkout?.name || 'View coach workout & pod targets'}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          data-testid="school-home-goto-meets"
-          onClick={() => setActiveTab('school_meets')}
-          className="rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Trophy className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Meets &amp; Assignments
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            {nextMeet ? `${nextMeet.title} · ${nextMeet.date}` : 'Heats, lanes, bus & results'}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          data-testid="school-home-goto-calendar"
-          onClick={() => setActiveTab('calendar')}
-          className="rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Calendar className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Training Calendar
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            Full season practices &amp; meet dates
-          </div>
-        </button>
-      </div>
 
       {/* Front-and-Center Daily Check-In (Sleep, Workout RPE & Injury Status Update) */}
       <AthleteSessionCheckInCard
@@ -495,6 +469,17 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         onLogWatchlessCompletion={onLogWatchlessCompletion}
       />
 
+      {/* 1-Tap On-Site Practice Attendance Check-In (when team enables practice venues) */}
+      {(activeTeam.brand.practiceVenues || []).some((v) => v.enabled) && (
+        <PracticeAttendanceCheckInCard
+          activeTeam={activeTeam}
+          myTeams={myTeams}
+          todayIso={todayIso}
+          isSampleDemoMode={isSampleDemoMode}
+          onTeamsUpdated={onTeamsUpdated}
+        />
+      )}
+
       {/* Logistics Card: Quick Next Meet Attendance RSVP + Bus Signup + Parent/Guardian Contact */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         <section
@@ -508,7 +493,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('school_meets')}
-              className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[36px] px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
             >
               All Meets →
             </button>
@@ -518,7 +503,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             <div className="space-y-3 text-xs">
               <div>
                 <div className="font-bold text-ap-ink dark:text-ap-chalk">{nextMeet.title}</div>
-                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
                   {nextMeet.date}
                   {nextMeet.locationName ? ` · ${nextMeet.locationName}` : ''}
                 </div>
@@ -542,17 +527,17 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         key={opt.status}
                         type="button"
                         data-testid={`school-home-rsvp-${opt.status.toLowerCase()}`}
+                        aria-pressed={active}
                         onClick={() =>
                           void teamEventsState.submitRsvp({
                             eventId: nextMeet.eventId,
+                            membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
                             status: opt.status,
                             travelMode: nextMeetRsvp?.travelMode,
                           })
                         }
-                        className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                          active
-                            ? 'ap-btn-primary !min-h-[36px]'
-                            : 'ap-btn-secondary !min-h-[36px]'
+                        className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                          active ? 'ap-btn-primary' : 'ap-btn-secondary'
                         }`}
                       >
                         {opt.label}
@@ -571,17 +556,19 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                     <button
                       type="button"
                       data-testid="school-home-bus-yes"
+                      aria-pressed={nextMeetRsvp?.travelMode === 'TEAM_BUS'}
                       onClick={() =>
                         void teamEventsState.submitRsvp({
                           eventId: nextMeet.eventId,
+                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
                           status: nextMeetRsvp?.status || 'GOING',
                           travelMode: 'TEAM_BUS',
                         })
                       }
-                      className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                         nextMeetRsvp?.travelMode === 'TEAM_BUS'
-                          ? 'ap-btn-primary !min-h-[36px]'
-                          : 'ap-btn-secondary !min-h-[36px]'
+                          ? 'ap-btn-primary'
+                          : 'ap-btn-secondary'
                       }`}
                     >
                       Riding Team Bus
@@ -589,17 +576,19 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                     <button
                       type="button"
                       data-testid="school-home-bus-no"
+                      aria-pressed={nextMeetRsvp?.travelMode === 'PARENT_PICKUP'}
                       onClick={() =>
                         void teamEventsState.submitRsvp({
                           eventId: nextMeet.eventId,
+                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
                           status: nextMeetRsvp?.status || 'GOING',
                           travelMode: 'PARENT_PICKUP',
                         })
                       }
-                      className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                         nextMeetRsvp?.travelMode === 'PARENT_PICKUP'
-                          ? 'ap-btn-primary !min-h-[36px]'
-                          : 'ap-btn-secondary !min-h-[36px]'
+                          ? 'ap-btn-primary'
+                          : 'ap-btn-secondary'
                       }`}
                     >
                       Parent / Own Ride
@@ -631,19 +620,34 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               onClick={() => {
                 if (!editingGuardian) {
                   setGuardianRows(initialGuardians);
+                  setGuardianErrorMsg(null);
                 }
                 setEditingGuardian((v) => !v);
               }}
-              className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[36px] px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
             >
               {editingGuardian ? 'Cancel' : 'Edit / Add Parent'}
             </button>
           </div>
 
           {guardianSavedMsg && (
-            <div className="text-2xs font-semibold ap-text-brand inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <div
+              role="status"
+              className="text-2xs font-semibold ap-text-brand inline-flex items-center gap-1"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{guardianSavedMsg}</span>
+            </div>
+          )}
+
+          {guardianErrorMsg && (
+            <div
+              role="alert"
+              data-testid="school-home-guardian-error"
+              className="rounded-xl ap-status-strained px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{guardianErrorMsg}</span>
             </div>
           )}
 
@@ -666,7 +670,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         onClick={() =>
                           setGuardianRows((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                        className="min-h-[44px] sm:!min-h-[36px] px-1.5 inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                       >
                         <Trash className="w-3 h-3" />
                         <span>Remove</span>
@@ -682,7 +686,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                       )
                     }
                     placeholder="Parent / Guardian Full Name"
-                    className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
@@ -694,7 +698,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         )
                       }
                       placeholder="Parent Email (gets meet & coach CC)"
-                      className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
                     />
                     <input
                       type="tel"
@@ -705,7 +709,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         )
                       }
                       placeholder="Parent Mobile Phone"
-                      className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
                     />
                   </div>
                 </div>
@@ -718,7 +722,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   onClick={() =>
                     setGuardianRows((prev) => [...prev, { name: '', email: '', phone: '' }])
                   }
-                  className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Another Parent / Guardian</span>
@@ -727,7 +731,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   type="submit"
                   disabled={savingGuardian}
                   data-testid="school-home-save-guardian-btn"
-                  className="ap-btn-primary !min-h-[38px] px-4 text-xs font-bold cursor-pointer"
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold cursor-pointer"
                 >
                   {savingGuardian ? 'Saving…' : 'Save Contacts'}
                 </button>
@@ -772,6 +776,77 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           )}
         </section>
       </div>
+
+      {/* Simple 3-Destination Quick Links */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          data-testid="school-home-goto-workouts"
+          onClick={() => setActiveTab('school_workouts')}
+          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <Target className="w-5 h-5 ap-text-brand" />
+            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
+          </div>
+          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            Today&apos;s Workout
+          </div>
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+            {todayWorkout?.name ||
+              (nextScheduledWorkout
+                ? `Next (${nextScheduledWorkout.date.slice(0, 10)}): ${nextScheduledWorkout.name}`
+                : 'No team workout scheduled today')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-testid="school-home-goto-meets"
+          onClick={() => setActiveTab('school_meets')}
+          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <Trophy className="w-5 h-5 ap-text-brand" />
+            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
+          </div>
+          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            Meets &amp; Assignments
+          </div>
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+            {nextMeet ? `${nextMeet.title} · ${nextMeet.date}` : 'Heats, lanes, bus & results'}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-testid="school-home-goto-calendar"
+          onClick={() => setActiveTab('calendar')}
+          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
+        >
+          <div className="flex items-center justify-between">
+            <Calendar className="w-5 h-5 ap-text-brand" />
+            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
+          </div>
+          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            Training Calendar
+          </div>
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+            Full season practices &amp; meet dates
+          </div>
+        </button>
+      </div>
+
+      {/* Coach Comments + SafeSport Guardian-CC Replies, AT Return-to-Play Banners & Delegated Timing */}
+      <AthleteTeamStatusAndNotesCard
+        activeTeam={activeTeam}
+        myTeams={myTeams}
+        todayIso={todayIso}
+        isSampleDemoMode={isSampleDemoMode}
+        activities={activities}
+        onTeamsUpdated={onTeamsUpdated}
+        onLaunchDelegatedTiming={onLaunchDelegatedTiming}
+      />
     </div>
   );
 };

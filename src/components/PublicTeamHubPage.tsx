@@ -25,6 +25,7 @@ import type {
   TeamSummaryWithRole,
 } from '../types';
 import { getFieldEventSpec } from '../physiology/fieldEventsEngine';
+import { getLocalDateIso } from '../physiology/trainingProductivityEngine';
 import { buildPresetExternalTeamSummary } from '../utils/athleticNetAndTfrrsEngine';
 import { buildCleanRoomPublicHubFromTeamSummary } from '../utils/publicTeamHubRoute';
 import { formatPracticeTime12h } from '../utils/workoutScheduleUtils';
@@ -573,16 +574,28 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge flex items-center gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
-                <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
-                <span>
-                  Safe-Sport Team Hub: Displays public meet schedules, rosters, and official results only. Private athlete health metrics, personal contacts, and GPS routes are never shown.
-                </span>
+              <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge flex flex-wrap items-center justify-between gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
+                  <span>
+                    Safe-Sport Team Hub: Displays public meet schedules, rosters, and official results only. Private athlete health metrics, personal contacts, and GPS routes are never shown.
+                  </span>
+                </div>
+                <a
+                  href={`/?view=fan&team=${encodeURIComponent(
+                    payload.brand.slug || payload.brand.joinCode || slugOrCode
+                  )}`}
+                  data-testid="public-hub-fan-stopwatch-link"
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                >
+                  <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>Open Live Fan Stopwatch</span>
+                </a>
               </div>
             </section>
 
             {(() => {
-              const todayIso = new Date().toISOString().slice(0, 10);
+              const todayIso = getLocalDateIso();
               const todayLiveMeet = (payload.upcomingMeets || []).find((m) => {
                 const rawUrl = m.liveResultsUrl;
                 return Boolean(
@@ -1192,6 +1205,9 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
             </a>
             <a href="/procurement" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
               Procurement
+            </a>
+            <a href="mailto:support@meetready.app" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+              support@meetready.app
             </a>
           </div>
         </footer>

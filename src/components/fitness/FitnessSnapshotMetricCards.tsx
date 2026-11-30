@@ -1,5 +1,6 @@
 import React from 'react';
-import type { AthleteProfile, UnifiedWellnessDay } from '../../types';
+import type { AthleteProfile, DistanceUnit, UnifiedActivity, UnifiedWellnessDay } from '../../types';
+import { formatPace } from '../../utils/formatters';
 import { ChartInfoTooltip } from '../ChartInfoTooltip';
 import { FourteenDayReadinessLedger } from '../FourteenDayReadinessLedger';
 
@@ -22,6 +23,8 @@ export interface FitnessSnapshotMetricCardsProps {
   aerobicDurabilityStats: AerobicDurabilityStatsSummary;
   statusBadgeColor: (status?: string) => string;
   athleteProfile?: AthleteProfile;
+  activities?: UnifiedActivity[];
+  distanceUnit?: DistanceUnit;
   onOpenCoachWithPrompt: (prompt: string) => void;
 }
 
@@ -34,6 +37,8 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
   aerobicDurabilityStats,
   statusBadgeColor,
   athleteProfile,
+  activities = [],
+  distanceUnit = 'mi',
   onOpenCoachWithPrompt,
 }) => {
   return (
@@ -248,8 +253,80 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
           );
         })()}
 
-        {/* Card 4: Dual-Sport Threshold Power (Bike & Run eFTP + W' Gauge) */}
+        {/* Card 4: Sport-Aware Threshold KPI (Threshold Pace / VDOT / LTHR for pure runners; Bike FTP / W/kg for cyclists) */}
         {(() => {
+          const hasCyclingActs = activities.some((a) => a.sportCategory === 'Cycling');
+          const hasRunningActs = activities.some((a) => a.sportCategory === 'Running');
+          const isPureRunner =
+            (athleteProfile?.primarySport === 'Running' && !hasCyclingActs) ||
+            (!hasCyclingActs &&
+              hasRunningActs &&
+              athleteProfile?.primarySport !== 'Cycling' &&
+              athleteProfile?.primarySport !== 'Triathlon');
+
+          if (isPureRunner) {
+            const threshPaceSecs = athleteProfile?.thresholdPaceSecsPerKm || 0;
+            const vdotRun =
+              athleteProfile?.vo2MaxRunning || latestDay.vo2MaxRunning || 0;
+            const runLthr =
+              athleteProfile?.runLthr || athleteProfile?.lthr || 0;
+            const runEftp = latestDay.runEftp || athleteProfile?.runEFtp || athleteProfile?.runFtp || 0;
+            const vdotBarPct =
+              vdotRun > 0 ? Math.max(12, Math.min(100, Math.round(((vdotRun - 30) / 50) * 100))) : 0;
+
+            return (
+              <div
+                data-testid="fitness-snapshot-runner-threshold-card"
+                className="rounded-2xl liquid-glass p-4 flex flex-col justify-between space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Threshold · Running
+                  </span>
+                  <span className="text-xs font-mono text-ap-cobalt dark:text-ap-volt font-bold">
+                    {vdotRun > 0 ? `VDOT ${Math.round(vdotRun)}` : 'LT2 Zone'}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between font-mono tabular-nums">
+                  <div>
+                    <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                      {threshPaceSecs > 0
+                        ? formatPace(threshPaceSecs, distanceUnit).replace(`/${distanceUnit}`, '')
+                        : '—'}
+                    </span>
+                    <span className="text-xs text-slate-500 ml-1">/{distanceUnit}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-[#0284C7] dark:text-sky-400">
+                      LTHR {runLthr > 0 ? `${runLthr} bpm` : '—'}
+                    </span>
+                    <span className="block text-2xs text-slate-500">
+                      {runEftp > 0 ? `Run Power ${runEftp}W` : 'Lactate Threshold'}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-1 pt-0.5">
+                  <div className="h-2 w-full rounded-full bg-stone-200/80 dark:bg-slate-800 overflow-hidden flex gap-0.5">
+                    <div
+                      className="h-full bg-[#0D9488] rounded-full transition-all"
+                      style={{ width: `${vdotBarPct}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                    <span>Aerobic Economy (VDOT)</span>
+                    <span className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
+                      {vdotRun > 0
+                        ? `VO2 ${Math.round(vdotRun)}`
+                        : threshPaceSecs > 0
+                          ? 'LT2 Calibrated'
+                          : 'Calibrate Pace'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
           const bikeEftp = latestDay.rideEftp || athleteProfile?.eFtp || athleteProfile?.ftp || 0;
           const runEftp = latestDay.runEftp || athleteProfile?.runEFtp || athleteProfile?.runFtp || 0;
           const rawWPrime = latestDay.rideWPrime || athleteProfile?.wPrime || 0;

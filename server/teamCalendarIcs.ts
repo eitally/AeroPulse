@@ -108,6 +108,100 @@ function resolveSequence(ev: TimedTeamCalendarEventInput): number {
   return ev.meetDelayMinutes && ev.meetDelayMinutes > 0 ? 1 : 0;
 }
 
+interface UsVtimezoneSpec {
+  stdOffset: string;
+  dstOffset?: string;
+  stdName: string;
+  dstName?: string;
+}
+
+const US_VTIMEZONE_SPECS: Record<string, UsVtimezoneSpec> = {
+  'America/New_York': { stdOffset: '-0500', dstOffset: '-0400', stdName: 'EST', dstName: 'EDT' },
+  'America/Detroit': { stdOffset: '-0500', dstOffset: '-0400', stdName: 'EST', dstName: 'EDT' },
+  'America/Indiana/Indianapolis': { stdOffset: '-0500', dstOffset: '-0400', stdName: 'EST', dstName: 'EDT' },
+  'America/Chicago': { stdOffset: '-0600', dstOffset: '-0500', stdName: 'CST', dstName: 'CDT' },
+  'America/Denver': { stdOffset: '-0700', dstOffset: '-0600', stdName: 'MST', dstName: 'MDT' },
+  'America/Boise': { stdOffset: '-0700', dstOffset: '-0600', stdName: 'MST', dstName: 'MDT' },
+  'America/Phoenix': { stdOffset: '-0700', stdName: 'MST' },
+  'America/Los_Angeles': { stdOffset: '-0800', dstOffset: '-0700', stdName: 'PST', dstName: 'PDT' },
+  'America/Anchorage': { stdOffset: '-0900', dstOffset: '-0800', stdName: 'AKST', dstName: 'AKDT' },
+  'Pacific/Honolulu': { stdOffset: '-1000', stdName: 'HST' },
+};
+
+function resolveIanaUtcOffsetString(tz: string, date: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      timeZoneName: 'shortOffset',
+    }).formatToParts(date);
+    const raw = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    const m = raw.match(/^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/);
+    if (m) {
+      return `${m[1]}${m[2].padStart(2, '0')}${m[3] || '00'}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return '+0000';
+}
+
+/**
+ * Builds an RFC 5545 VTIMEZONE component so Microsoft Outlook K-12 & Apple Calendar
+ * render TZID-qualified DTSTART/DTEND timestamps in exact local meet time.
+ */
+export function buildVtimezoneLines(tz: string): string[] {
+  const known = US_VTIMEZONE_SPECS[tz];
+  if (known) {
+    const out: string[] = [
+      'BEGIN:VTIMEZONE',
+      `TZID:${tz}`,
+      `X-LIC-LOCATION:${tz}`,
+    ];
+    if (known.dstOffset && known.dstName) {
+      out.push(
+        'BEGIN:DAYLIGHT',
+        `TZOFFSETFROM:${known.stdOffset}`,
+        `TZOFFSETTO:${known.dstOffset}`,
+        `TZNAME:${known.dstName}`,
+        'DTSTART:19700308T020000',
+        'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU',
+        'END:DAYLIGHT',
+        'BEGIN:STANDARD',
+        `TZOFFSETFROM:${known.dstOffset}`,
+        `TZOFFSETTO:${known.stdOffset}`,
+        `TZNAME:${known.stdName}`,
+        'DTSTART:19701101T020000',
+        'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU',
+        'END:STANDARD'
+      );
+    } else {
+      out.push(
+        'BEGIN:STANDARD',
+        `TZOFFSETFROM:${known.stdOffset}`,
+        `TZOFFSETTO:${known.stdOffset}`,
+        `TZNAME:${known.stdName}`,
+        'DTSTART:19700101T000000',
+        'END:STANDARD'
+      );
+    }
+    out.push('END:VTIMEZONE');
+    return out;
+  }
+
+  const stdOffset = resolveIanaUtcOffsetString(tz, new Date(Date.UTC(2026, 0, 15, 12, 0, 0)));
+  return [
+    'BEGIN:VTIMEZONE',
+    `TZID:${tz}`,
+    `X-LIC-LOCATION:${tz}`,
+    'BEGIN:STANDARD',
+    `TZOFFSETFROM:${stdOffset}`,
+    `TZOFFSETTO:${stdOffset}`,
+    'DTSTART:19700101T000000',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+  ];
+}
+
 export function buildTimedTeamCalendarIcs(params: {
   teamName: string;
   shortName: string;
@@ -135,6 +229,8 @@ export function buildTimedTeamCalendarIcs(params: {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const hasTimedEvents = uniqueEvents.some((ev) => Boolean(parseHmTime(ev.startTime)));
+
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -145,6 +241,7 @@ export function buildTimedTeamCalendarIcs(params: {
     `X-WR-TIMEZONE:${tz}`,
     'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
     'X-PUBLISHED-TTL:PT6H',
+    ...(hasTimedEvents ? buildVtimezoneLines(tz) : []),
   ];
 
   for (const ev of uniqueEvents) {

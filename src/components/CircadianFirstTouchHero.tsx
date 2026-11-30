@@ -107,23 +107,19 @@ interface CircadianFirstTouchHeroProps {
     replaceExistingDate?: boolean;
   }) => Promise<void>;
   onOpenAthleteProfileModal?: () => void;
+  onOpenDataSources?: () => void;
   onOpenCoachWithPrompt?: (prompt: string) => void;
   onQuickLogRun?: (activity: UnifiedActivity) => void;
   onOpenTracksideStopwatch?: () => void;
 }
 
-function toneBadgeClass(tone: 'prime' | 'info' | 'caution' | 'strained'): string {
-  switch (tone) {
-    case 'prime':
-      return 'ap-status-prime';
-    case 'info':
-      return 'ap-status-info';
-    case 'caution':
-      return 'ap-status-caution';
-    case 'strained':
-      return 'ap-status-strained';
-  }
-}
+const TONE_BADGE_CLASSES = {
+  prime: 'ap-status-prime',
+  info: 'ap-status-info',
+  caution: 'ap-status-caution',
+  strained: 'ap-status-strained',
+} as const;
+const toneBadgeClass = (tone: keyof typeof TONE_BADGE_CLASSES): string => TONE_BADGE_CLASSES[tone];
 
 const LoadFocusGaugeRow: React.FC<{ bucket: LoadFocusBucketSummary }> = ({
   bucket,
@@ -243,6 +239,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   onSelectActivity,
   onSyncMorphedToCalendar,
   onOpenAthleteProfileModal,
+  onOpenDataSources,
   onOpenCoachWithPrompt,
   onQuickLogRun,
   onOpenTracksideStopwatch,
@@ -913,10 +910,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     />
                   }
                 />
-                {onOpenAthleteProfileModal ? (
+                {onOpenDataSources || onOpenAthleteProfileModal ? (
                   <button
                     type="button"
-                    onClick={onOpenAthleteProfileModal}
+                    data-testid="circadian-link-wearable-btn"
+                    onClick={onOpenDataSources || onOpenAthleteProfileModal}
                     className="col-span-2 lg:col-span-1 pt-2 min-h-[44px] sm:min-h-[32px] text-left font-sans text-2xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-volt underline underline-offset-2 cursor-pointer transition-colors"
                   >
                     Link Garmin, Wahoo, Polar, or Intervals.icu for overnight HRV &amp; sleep →

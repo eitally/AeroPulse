@@ -76,7 +76,22 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
     return map;
   }, [rsvpsByEventId, myRsvps]);
 
+  const isAthleteView = activeTeam.myRole === 'ATHLETE';
+
+  const myAthleteMembership = useMemo<TeamMembershipRecord | null>(
+    () =>
+      isAthleteView
+        ? (activeTeam.memberships || []).find(
+            (m) => m.membershipId === activeTeam.myMembershipId
+          ) || null
+        : null,
+    [isAthleteView, activeTeam.memberships, activeTeam.myMembershipId]
+  );
+
   const linkedChildren = useMemo<TeamMembershipRecord[]>(() => {
+    if (isAthleteView) {
+      return myAthleteMembership ? [myAthleteMembership] : [];
+    }
     const linkedIds = new Set(activeTeam.myLinkedChildMembershipIds || []);
     const allAthletes = (activeTeam.memberships || []).filter(
       (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED'
@@ -85,18 +100,26 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       return allAthletes.filter((m) => linkedIds.has(m.membershipId));
     }
     return isDemoTeam ? allAthletes.slice(0, 1) : [];
-  }, [activeTeam.memberships, activeTeam.myLinkedChildMembershipIds, isDemoTeam]);
+  }, [
+    isAthleteView,
+    myAthleteMembership,
+    activeTeam.memberships,
+    activeTeam.myLinkedChildMembershipIds,
+    isDemoTeam,
+  ]);
 
   const [selectedChildId, setSelectedChildId] = useState<string>(
     () => linkedChildren[0]?.membershipId || ''
   );
 
-  const activeChild = useMemo(
+  const activeSubject = useMemo(
     () =>
-      linkedChildren.find((c) => c.membershipId === selectedChildId) ||
-      linkedChildren[0] ||
-      null,
-    [linkedChildren, selectedChildId]
+      isAthleteView
+        ? myAthleteMembership
+        : linkedChildren.find((c) => c.membershipId === selectedChildId) ||
+          linkedChildren[0] ||
+          null,
+    [isAthleteView, myAthleteMembership, linkedChildren, selectedChildId]
   );
 
   const [noteDraftByEvent, setNoteDraftByEvent] = useState<Record<string, string>>({});
@@ -116,31 +139,42 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         .filter((item) => !item.meetDate || item.meetDate.slice(0, 10) >= todayIso)
         .filter(
           (item) =>
-            !activeChild || !item.membershipId || item.membershipId === activeChild.membershipId
+            !activeSubject ||
+            !item.membershipId ||
+            item.membershipId === activeSubject.membershipId
         )
         .slice(0, 5),
-    [activeTeam.myMeetDaySchedule, activeChild, todayIso]
+    [activeTeam.myMeetDaySchedule, activeSubject, todayIso]
   );
 
-  const childLatestSplits = useMemo(() => {
-    const recorded = activeChild?.coachRecordedActivities || [];
+  const subjectLatestSplits = useMemo(() => {
+    const recorded = activeSubject?.coachRecordedActivities || [];
     return recorded
       .filter((a) => Boolean(a.officialRaceData))
       .sort((a, b) => String(b.startDateLocal).localeCompare(String(a.startDateLocal)))
       .slice(0, 3);
-  }, [activeChild]);
+  }, [activeSubject]);
+
+  const fanStopwatchHref = useMemo(() => {
+    const teamParam = activeTeam.brand.slug || activeTeam.brand.joinCode || '';
+    return teamParam ? `/fan?team=${encodeURIComponent(teamParam)}` : '/fan';
+  }, [activeTeam.brand.slug, activeTeam.brand.joinCode]);
 
   const handleRsvp = async (
     eventId: string,
     status: TeamEventRsvpStatus,
     travelMode?: TeamEventTravelMode
   ) => {
-    const membershipId = activeChild?.membershipId || activeTeam.myMembershipId;
+    const membershipId = activeSubject?.membershipId || activeTeam.myMembershipId;
     const note = noteDraftByEvent[eventId];
     setSavingRsvp(true);
     try {
       await submitRsvp({ eventId, membershipId, status, travelMode, note });
-      setFeedback(`Saved RSVP (${status.replace('_', ' ')}) for ${activeChild?.invitedName || 'student-athlete'}.`);
+      setFeedback(
+        `Saved RSVP (${status.replace('_', ' ')}) for ${
+          activeSubject?.invitedName || (isAthleteView ? 'you' : 'student-athlete')
+        }.`
+      );
     } finally {
       setSavingRsvp(false);
     }
@@ -155,26 +189,42 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-ap-cobalt dark:text-ap-volt">
             <Users className="w-4 h-4 shrink-0" />
-            <span>{activeTeam.brand.shortName || activeTeam.brand.name} · Family Hub</span>
+            <span>
+              {activeTeam.brand.shortName || activeTeam.brand.name} ·{' '}
+              {isAthleteView ? 'Athlete Meet Hub' : 'Family Hub'}
+            </span>
           </div>
           <p className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark mt-0.5">
-            Guardian view · Meet schedule, 1-tap attendance RSVPs &amp; latest timed splits
+            {isAthleteView
+              ? 'Athlete Meet Hub · Meet schedule, 1-tap attendance RSVPs & latest timed splits'
+              : 'Guardian view · Meet schedule, 1-tap attendance RSVPs & latest timed splits'}
           </p>
         </div>
 
-        <Suspense fallback={null}>
-          <TeamCalendarSubscribeButton
-            teamId={activeTeam.brand.teamId}
-            isDemoMode={isDemoTeam}
-            canRotate={false}
-            compact
-            label="Subscribe Calendar"
-            testId="family-calendar-subscribe-btn"
-          />
-        </Suspense>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={fanStopwatchHref}
+            data-testid="family-hub-fan-stopwatch-link"
+            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+            <span>Open Live Fan Stopwatch →</span>
+          </a>
+
+          <Suspense fallback={null}>
+            <TeamCalendarSubscribeButton
+              teamId={activeTeam.brand.teamId}
+              isDemoMode={isDemoTeam}
+              canRotate={false}
+              compact
+              label="Subscribe Calendar"
+              testId="family-calendar-subscribe-btn"
+            />
+          </Suspense>
+        </div>
       </div>
 
-      {linkedChildren.length > 1 && (
+      {!isAthleteView && linkedChildren.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Student-Athlete:
@@ -184,8 +234,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
               key={child.membershipId}
               type="button"
               onClick={() => setSelectedChildId(child.membershipId)}
-              className={`min-h-[34px] px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
-                activeChild?.membershipId === child.membershipId
+              className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
+                activeSubject?.membershipId === child.membershipId
                   ? 'ap-nav-volt-active'
                   : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
               }`}
@@ -208,13 +258,13 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       )}
 
       {/* Personalized Student-Athlete Meet Itinerary (Why Families Use MeetReady Over Generic Live Timing) */}
-      {activeChild && (() => {
+      {activeSubject && (() => {
         const activePacket = activeTeam.meetDayPackets?.[0];
         const childEntries = (activePacket?.entries || []).filter(
           (e) =>
             !e.scratched &&
-            (e.membershipId === activeChild.membershipId ||
-              e.athleteName.trim().toLowerCase() === activeChild.invitedName.trim().toLowerCase())
+            (e.membershipId === activeSubject.membershipId ||
+              e.athleteName.trim().toLowerCase() === activeSubject.invitedName.trim().toLowerCase())
         );
         if (childEntries.length === 0) return null;
         return (
@@ -224,7 +274,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
-                {activeChild.invitedName}&apos;s Meet Schedule · {activePacket?.meetTitle}
+                {activeSubject.invitedName}&apos;s Meet Schedule · {activePacket?.meetTitle}
               </span>
               {activePacket?.meetDelayMinutes ? (
                 <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution">
@@ -313,7 +363,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         ) : (
           <div className="space-y-2.5">
             {upcomingEvents.map((ev) => {
-              const memberKey = `${ev.eventId}::${activeChild?.membershipId || activeTeam.myMembershipId}`;
+              const memberKey = `${ev.eventId}::${activeSubject?.membershipId || activeTeam.myMembershipId}`;
               const currentRsvp = rsvpByEventAndMember.get(memberKey);
               const safeLiveUrl =
                 ev.liveResultsUrl && /^https:\/\//i.test(ev.liveResultsUrl.trim())
@@ -446,7 +496,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                           onClick={() =>
                             void handleRsvp(ev.eventId, btn.status, currentRsvp?.travelMode)
                           }
-                          className={`min-h-[34px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                          className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer transition-colors ${
                             active
                               ? btn.status === 'GOING'
                                 ? 'bg-emerald-600 text-white'
@@ -474,7 +524,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                               e.target.value as TeamEventTravelMode
                             )
                           }
-                          className="min-h-[34px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                          className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
                         >
                           {TRAVEL_MODES.map((m) => (
                             <option key={m.mode} value={m.mode}>
@@ -491,7 +541,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         onClick={() =>
                           void handleRsvp(ev.eventId, 'GOING', 'PARENT_PICKUP')
                         }
-                        className="min-h-[34px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
+                        className="min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
                       >
                         {currentRsvp?.travelMode === 'PARENT_PICKUP'
                           ? '✓ Signed Out w/ Parent'
@@ -508,7 +558,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       }
                       placeholder="Travel / arrival note..."
                       aria-label={`Note for ${ev.title}`}
-                      className="flex-1 min-w-[130px] min-h-[34px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs"
+                      className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs"
                     />
                   </div>
                 </div>
@@ -558,12 +608,18 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         </div>
       )}
 
-      {/* Linked Child Meet-Day Schedule */}
+      {/* Linked Child / Athlete Meet-Day Schedule */}
       {upcomingMeetSchedule.length > 0 && (
         <div className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark">
           <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            <span>{activeChild?.invitedName || 'Student-Athlete'} Meet-Day Assignments</span>
+            <span>
+              {activeSubject?.invitedName
+                ? `${activeSubject.invitedName} Meet-Day Assignments`
+                : isAthleteView
+                  ? 'Your Meet-Day Assignments'
+                  : 'Student-Athlete Meet-Day Assignments'}
+            </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {upcomingMeetSchedule.map((item, idx) => (
@@ -587,7 +643,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       )}
 
       {/* Latest Timed Splits & Marks */}
-      {childLatestSplits.length > 0 && (
+      {subjectLatestSplits.length > 0 && (
         <div
           data-testid="family-latest-splits-list"
           className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark"
@@ -597,7 +653,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
             <span>Latest Timed Splits &amp; Marks</span>
           </div>
           <div className="space-y-1.5">
-            {childLatestSplits.map((act) => {
+            {subjectLatestSplits.map((act) => {
               const meta = act.officialRaceData!;
               const handTimed = isHandTimedRaceData(meta, act);
               return (

@@ -45,7 +45,7 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
       const csp = rootHeaders.find((h) => h.key === 'Content-Security-Policy');
       const permissionsPolicy = rootHeaders.find((h) => h.key === 'Permissions-Policy');
       expect(hsts?.value).toContain('max-age=63072000');
-      expect(permissionsPolicy?.value).toBe('camera=(), microphone=(), geolocation=(self)');
+      expect(permissionsPolicy?.value).toBe('camera=(), microphone=(self), geolocation=(self)');
       expect(csp?.value).toContain("'self'");
       expect(csp?.value).toContain("'unsafe-inline'");
       expect(csp?.value).toContain('https://fonts.googleapis.com');
@@ -123,10 +123,13 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
       expect(html).toContain('Promise.race([Promise.all(cleanupTasks), timeoutFallback]).finally');
       expect(html).toContain('/icon.svg?v=7');
 
-      const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
-      expect(appSrc).toContain("sampleParam === 'coach'");
-      expect(appSrc).toContain("sampleParam === 'athlete'");
-      expect(appSrc).toContain("return 'coach'");
+      const routingSrc = fs.readFileSync(
+        path.join(ROOT, 'src', 'utils', 'workspaceRouting.ts'),
+        'utf8'
+      );
+      expect(routingSrc).toContain("sampleParam === 'coach'");
+      expect(routingSrc).toContain("sampleParam === 'athlete'");
+      expect(routingSrc).toContain("sampleRole: 'coach'");
     });
   });
 

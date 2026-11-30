@@ -9,25 +9,38 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import type { SavedStopwatchEntry } from '../components/TracksideStopwatchView';
-import {
-  enqueueStopwatchOutboxBatch,
-  flushStopwatchOutbox,
-  overlayPendingStopwatchOutboxOnTeams,
-  partitionSavedStopwatchEntries,
-  persistWalkOnStopwatchEntriesLocal,
-  type StopwatchOutboxFlushResult,
-  type StopwatchSaveResult,
+import type {
+  StopwatchOutboxFlushResult,
+  StopwatchSaveResult,
 } from '../utils/stopwatchTeamSync';
-import {
-  flushFieldOutbox,
-  overlayPendingFieldOutboxOnTeams,
-} from '../utils/fieldEventsOutbox';
 import {
   mergeActivitiesNonDestructive,
   recomputeWellnessDaysWithActivityImport,
   savePersistedTelemetrySnapshot,
 } from '../utils/telemetryStorage';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+
+async function overlayPendingOutboxesAsync(
+  teams: TeamSummaryWithRole[]
+): Promise<TeamSummaryWithRole[]> {
+  if (!Array.isArray(teams) || teams.length === 0) return teams;
+  try {
+    const [
+      { overlayPendingStopwatchOutboxOnTeams, hydrateStopwatchOutboxFromDexie },
+      { overlayPendingFieldOutboxOnTeams, hydrateFieldOutboxFromDexie },
+    ] = await Promise.all([
+      import('../utils/stopwatchTeamSync'),
+      import('../utils/fieldEventsOutbox'),
+    ]);
+    await Promise.all([
+      hydrateStopwatchOutboxFromDexie().catch(() => []),
+      hydrateFieldOutboxFromDexie().catch(() => []),
+    ]);
+    return overlayPendingFieldOutboxOnTeams(overlayPendingStopwatchOutboxOnTeams(teams));
+  } catch {
+    return teams;
+  }
+}
 
 interface UseStopwatchSyncBridgeParams {
   isSampleDemoMode: boolean;
@@ -76,19 +89,31 @@ export function useStopwatchSyncBridge({
 }: UseStopwatchSyncBridgeParams) {
   const applyUpdatedTeamToState = useCallback(
     (updatedTeam: TeamSummaryWithRole) => {
+      let nextSnapshot: TeamSummaryWithRole[] = [];
       setMyTeams((prev) => {
-        const replaced = prev.map((t) =>
+        nextSnapshot = prev.map((t) =>
           t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
         );
-        const withOutbox = overlayPendingFieldOutboxOnTeams(
-          overlayPendingStopwatchOutboxOnTeams(replaced)
-        );
         try {
-          localStorage.setItem('thresh_my_teams_v1', JSON.stringify(withOutbox));
+          localStorage.setItem('thresh_my_teams_v1', JSON.stringify(nextSnapshot));
         } catch {
           // ignore
         }
-        return withOutbox;
+        return nextSnapshot;
+      });
+      void overlayPendingOutboxesAsync(nextSnapshot).then((withOutbox) => {
+        if (withOutbox === nextSnapshot) return;
+        setMyTeams((curr) => {
+          const merged = curr.map(
+            (t) => withOutbox.find((o) => o.brand.teamId === t.brand.teamId) || t
+          );
+          try {
+            localStorage.setItem('thresh_my_teams_v1', JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+          return merged;
+        });
       });
     },
     [setMyTeams]
@@ -98,6 +123,10 @@ export function useStopwatchSyncBridge({
     if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) {
       return { syncedBatches: 0, syncedEntries: 0, remainingBatches: 0, remainingEntries: 0 };
     }
+    const [{ flushStopwatchOutbox }, { flushFieldOutbox }] = await Promise.all([
+      import('../utils/stopwatchTeamSync'),
+      import('../utils/fieldEventsOutbox'),
+    ]);
     const swRes = await flushStopwatchOutbox(applyUpdatedTeamToState);
     if ((swRes.deadLetteredBatches || 0) > 0) {
       console.warn(
@@ -112,13 +141,11 @@ export function useStopwatchSyncBridge({
     if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     try {
-      const hasLocalChatQueue =
-        typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('thresh_chat_outbox_v1'));
-      if (!hasLocalChatQueue) return;
-      const [{ flushChatOutbox }, { postTeamMessageApi }] = await Promise.all([
-        import('../utils/chatOutbox'),
-        import('../utils/teamLifecycleApi'),
-      ]);
+      // Unconditionally check Dexie + localStorage so messages survive localStorage quota exhaustion
+      const { hydrateChatOutboxFromDexie, flushChatOutbox } = await import('../utils/chatOutbox');
+      const queuedMessages = await hydrateChatOutboxFromDexie();
+      if (queuedMessages.length === 0) return;
+      const { postTeamMessageApi } = await import('../utils/teamLifecycleApi');
       await flushChatOutbox(async (q) => {
         const resp = await postTeamMessageApi({
           teamId: q.teamId,
@@ -191,6 +218,20 @@ export function useStopwatchSyncBridge({
       const activeTeamMembershipIds = activeTeamForCoach
         ? new Set(activeTeamForCoach.memberships.map((m) => m.membershipId))
         : undefined;
+
+      const [
+        {
+          enqueueStopwatchOutboxBatch,
+          flushStopwatchOutbox,
+          overlayPendingStopwatchOutboxOnTeams,
+          partitionSavedStopwatchEntries,
+          persistWalkOnStopwatchEntriesLocal,
+        },
+        { overlayPendingFieldOutboxOnTeams },
+      ] = await Promise.all([
+        import('../utils/stopwatchTeamSync'),
+        import('../utils/fieldEventsOutbox'),
+      ]);
 
       const {
         selfActs,

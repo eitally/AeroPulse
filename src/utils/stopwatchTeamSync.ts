@@ -1,3 +1,4 @@
+import Dexie, { type Table } from 'dexie';
 import type { SavedStopwatchEntry } from '../components/TracksideStopwatchView';
 import type {
   ConnectedAthleteRecord,
@@ -8,6 +9,104 @@ import { STORAGE_KEYS } from './storageKeys';
 
 export const MAX_OUTBOX_ATTEMPTS = 8;
 const PERMANENT_ERROR_STATUSES = new Set([400, 403, 404, 422]);
+
+class MeetReadyStopwatchOutboxDatabase extends Dexie {
+  batches!: Table<StopwatchOutboxBatch, string>;
+  deadLetter!: Table<StopwatchDeadLetterBatch, string>;
+
+  constructor() {
+    super('MeetReadyStopwatchOutboxDB');
+    this.version(1).stores({
+      batches: 'batchId, teamId, createdAt',
+      deadLetter: 'batchId, teamId, failedAt',
+    });
+  }
+}
+
+let cachedStopwatchOutboxDb: MeetReadyStopwatchOutboxDatabase | null = null;
+let pendingStopwatchDexieOp: Promise<void> = Promise.resolve();
+let memoryStopwatchShadow: Map<string, StopwatchOutboxBatch> | null = null;
+let lastStopwatchLocalStorageWriteFailed = false;
+let memoryDeadLetterShadow: Map<string, StopwatchDeadLetterBatch> | null = null;
+let lastDeadLetterLocalStorageWriteFailed = false;
+
+function getStopwatchOutboxDb(): MeetReadyStopwatchOutboxDatabase | null {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    if (!cachedStopwatchOutboxDb) {
+      cachedStopwatchOutboxDb = new MeetReadyStopwatchOutboxDatabase();
+    }
+    return cachedStopwatchOutboxDb;
+  } catch {
+    return null;
+  }
+}
+
+function enqueueStopwatchDexieOp(
+  op: (db: MeetReadyStopwatchOutboxDatabase) => Promise<void>
+): Promise<void> {
+  const db = getStopwatchOutboxDb();
+  if (!db) return Promise.resolve();
+  const next = pendingStopwatchDexieOp
+    .catch(() => {})
+    .then(async () => {
+      try {
+        await op(db);
+      } catch {
+        // Private browsing or unavailable IndexedDB falls back safely to localStorage/memory shadow
+      }
+    });
+  pendingStopwatchDexieOp = next;
+  return next;
+}
+
+function isValidStopwatchOutboxBatch(b: unknown): b is StopwatchOutboxBatch {
+  if (!b || typeof b !== 'object') return false;
+  const rec = b as Partial<StopwatchOutboxBatch>;
+  return Boolean(
+    typeof rec.batchId === 'string' &&
+      rec.batchId.length > 0 &&
+      typeof rec.teamId === 'string' &&
+      rec.teamId.length > 0 &&
+      Array.isArray(rec.entries)
+  );
+}
+
+function isValidDeadLetterBatch(b: unknown): b is StopwatchDeadLetterBatch {
+  return isValidStopwatchOutboxBatch(b) && typeof (b as Partial<StopwatchDeadLetterBatch>).reason === 'string';
+}
+
+function writeStopwatchOutboxLocalStorage(batches: StopwatchOutboxBatch[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (batches.length === 0) {
+      localStorage.removeItem(STORAGE_KEYS.STOPWATCH_OUTBOX);
+    } else {
+      localStorage.setItem(STORAGE_KEYS.STOPWATCH_OUTBOX, JSON.stringify(batches));
+    }
+    lastStopwatchLocalStorageWriteFailed = false;
+  } catch {
+    // QuotaExceededError: preserve batches in memory shadow + Dexie mirror
+    lastStopwatchLocalStorageWriteFailed = true;
+  }
+}
+
+function writeDeadLetterLocalStorage(batches: StopwatchDeadLetterBatch[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (batches.length === 0) {
+      localStorage.removeItem(STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER);
+    } else {
+      localStorage.setItem(
+        STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER,
+        JSON.stringify(batches.slice(0, 50))
+      );
+    }
+    lastDeadLetterLocalStorageWriteFailed = false;
+  } catch {
+    lastDeadLetterLocalStorageWriteFailed = true;
+  }
+}
 
 export interface WalkOnStopwatchEntry {
   runnerId: string;
@@ -161,66 +260,152 @@ export function partitionSavedStopwatchEntries(
 }
 
 export function loadStopwatchOutbox(): StopwatchOutboxBatch[] {
-  if (typeof localStorage === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STOPWATCH_OUTBOX);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (b): b is StopwatchOutboxBatch =>
-        Boolean(b && typeof b.batchId === 'string' && typeof b.teamId === 'string' && Array.isArray(b.entries))
-    );
-  } catch {
-    return [];
+  let lsItems: StopwatchOutboxBatch[] | null = null;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.STOPWATCH_OUTBOX);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          lsItems = parsed.filter(isValidStopwatchOutboxBatch);
+        } else {
+          lsItems = [];
+        }
+      } else {
+        lsItems = [];
+      }
+    } catch {
+      lsItems = null;
+    }
   }
+
+  if (lsItems && lsItems.length > 0) {
+    if (lastStopwatchLocalStorageWriteFailed && memoryStopwatchShadow && memoryStopwatchShadow.size > 0) {
+      const byId = new Map<string, StopwatchOutboxBatch>();
+      for (const b of lsItems) byId.set(b.batchId, b);
+      for (const b of memoryStopwatchShadow.values()) byId.set(b.batchId, b);
+      return Array.from(byId.values()).sort((a, b) =>
+        String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      );
+    }
+    return lsItems;
+  }
+
+  if (
+    (lastStopwatchLocalStorageWriteFailed || lsItems === null) &&
+    memoryStopwatchShadow &&
+    memoryStopwatchShadow.size > 0
+  ) {
+    return Array.from(memoryStopwatchShadow.values()).sort((a, b) =>
+      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    );
+  }
+
+  memoryStopwatchShadow = null;
+  return [];
 }
 
 export function saveStopwatchOutbox(batches: StopwatchOutboxBatch[]): void {
-  if (typeof localStorage === 'undefined') return;
+  memoryStopwatchShadow = batches.length > 0 ? new Map(batches.map((b) => [b.batchId, b])) : null;
+  writeStopwatchOutboxLocalStorage(batches);
+  void enqueueStopwatchDexieOp(async (db) => {
+    await db.transaction('rw', db.batches, async () => {
+      const keepIds = new Set(batches.map((b) => b.batchId));
+      const existingKeys = await db.batches.toCollection().primaryKeys();
+      const staleKeys = existingKeys.filter((k) => !keepIds.has(k));
+      if (staleKeys.length > 0) {
+        await db.batches.bulkDelete(staleKeys);
+      }
+      if (batches.length > 0) {
+        await db.batches.bulkPut(batches);
+      }
+    });
+  });
+  emitOutboxUpdatedEvent();
+}
+
+export async function hydrateStopwatchOutboxFromDexie(): Promise<StopwatchOutboxBatch[]> {
+  await pendingStopwatchDexieOp;
+  const localItems = loadStopwatchOutbox();
+  const db = getStopwatchOutboxDb();
+  if (!db) return localItems;
   try {
-    if (batches.length === 0) {
-      localStorage.removeItem(STORAGE_KEYS.STOPWATCH_OUTBOX);
-    } else {
-      localStorage.setItem(STORAGE_KEYS.STOPWATCH_OUTBOX, JSON.stringify(batches));
-    }
-    emitOutboxUpdatedEvent();
+    const dexieItems = (await db.batches.toArray()).filter(isValidStopwatchOutboxBatch);
+    if (dexieItems.length === 0) return localItems;
+    const byId = new Map<string, StopwatchOutboxBatch>();
+    for (const item of dexieItems) byId.set(item.batchId, item);
+    for (const item of localItems) byId.set(item.batchId, item);
+    const merged = Array.from(byId.values()).sort((a, b) =>
+      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    );
+    memoryStopwatchShadow = new Map(merged.map((b) => [b.batchId, b]));
+    writeStopwatchOutboxLocalStorage(merged);
+    return merged;
   } catch {
-    // ignore quota errors
+    return localItems;
   }
 }
 
 export function listDeadLetterStopwatchBatches(): StopwatchDeadLetterBatch[] {
-  if (typeof localStorage === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (b): b is StopwatchDeadLetterBatch =>
-        Boolean(b && typeof b.batchId === 'string' && typeof b.teamId === 'string' && Array.isArray(b.entries))
-    );
-  } catch {
-    return [];
+  let lsItems: StopwatchDeadLetterBatch[] | null = null;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          lsItems = parsed.filter(isValidDeadLetterBatch);
+        } else {
+          lsItems = [];
+        }
+      } else {
+        lsItems = [];
+      }
+    } catch {
+      lsItems = null;
+    }
   }
+
+  if (lsItems && lsItems.length > 0) {
+    if (lastDeadLetterLocalStorageWriteFailed && memoryDeadLetterShadow && memoryDeadLetterShadow.size > 0) {
+      const byId = new Map<string, StopwatchDeadLetterBatch>();
+      for (const b of lsItems) byId.set(b.batchId, b);
+      for (const b of memoryDeadLetterShadow.values()) byId.set(b.batchId, b);
+      return Array.from(byId.values());
+    }
+    return lsItems;
+  }
+
+  if (
+    (lastDeadLetterLocalStorageWriteFailed || lsItems === null) &&
+    memoryDeadLetterShadow &&
+    memoryDeadLetterShadow.size > 0
+  ) {
+    return Array.from(memoryDeadLetterShadow.values());
+  }
+
+  memoryDeadLetterShadow = null;
+  return [];
 }
 
 function saveDeadLetterStopwatchBatches(batches: StopwatchDeadLetterBatch[]): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    if (batches.length === 0) {
-      localStorage.removeItem(STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER);
-    } else {
-      localStorage.setItem(
-        STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER,
-        JSON.stringify(batches.slice(0, 50))
-      );
-    }
-    emitOutboxUpdatedEvent();
-  } catch {
-    // ignore quota errors
-  }
+  const capped = batches.slice(0, 50);
+  memoryDeadLetterShadow = capped.length > 0 ? new Map(capped.map((b) => [b.batchId, b])) : null;
+  writeDeadLetterLocalStorage(capped);
+  void enqueueStopwatchDexieOp(async (db) => {
+    await db.transaction('rw', db.deadLetter, async () => {
+      const keepIds = new Set(capped.map((b) => b.batchId));
+      const existingKeys = await db.deadLetter.toCollection().primaryKeys();
+      const staleKeys = existingKeys.filter((k) => !keepIds.has(k));
+      if (staleKeys.length > 0) {
+        await db.deadLetter.bulkDelete(staleKeys);
+      }
+      if (capped.length > 0) {
+        await db.deadLetter.bulkPut(capped);
+      }
+    });
+  });
+  emitOutboxUpdatedEvent();
 }
 
 export function moveStopwatchBatchToDeadLetter(
@@ -259,13 +444,28 @@ export function enqueueStopwatchOutboxBatch(
     attempts: 0,
   };
   const next = [...loadStopwatchOutbox(), batch];
-  saveStopwatchOutbox(next);
+  memoryStopwatchShadow = new Map(next.map((b) => [b.batchId, b]));
+  writeStopwatchOutboxLocalStorage(next);
+  // Atomic Dexie put ensures previously queued Dexie batches are never wiped under localStorage quota pressure
+  void enqueueStopwatchDexieOp(async (db) => {
+    await db.batches.put(batch);
+  });
+  emitOutboxUpdatedEvent();
   return batch;
 }
 
-export function removeStopwatchOutboxBatch(batchId: string): void {
+export async function removeStopwatchOutboxBatchAsync(batchId: string): Promise<void> {
   const remaining = loadStopwatchOutbox().filter((b) => b.batchId !== batchId);
-  saveStopwatchOutbox(remaining);
+  memoryStopwatchShadow = remaining.length > 0 ? new Map(remaining.map((b) => [b.batchId, b])) : null;
+  writeStopwatchOutboxLocalStorage(remaining);
+  await enqueueStopwatchDexieOp(async (db) => {
+    await db.batches.delete(batchId);
+  });
+  emitOutboxUpdatedEvent();
+}
+
+export function removeStopwatchOutboxBatch(batchId: string): void {
+  void removeStopwatchOutboxBatchAsync(batchId);
 }
 
 export function countPendingStopwatchOutboxEntries(teamId?: string): number {
@@ -433,7 +633,7 @@ export async function flushStopwatchOutbox(
   }
 
   inFlightOutboxFlush = (async () => {
-    const initialOutbox = loadStopwatchOutbox();
+    const initialOutbox = await hydrateStopwatchOutboxFromDexie();
     if (initialOutbox.length === 0) {
       return {
         syncedBatches: 0,
@@ -464,6 +664,7 @@ export async function flushStopwatchOutbox(
           batch,
           batch.lastError || `Exhausted ${MAX_OUTBOX_ATTEMPTS} sync attempts`
         );
+        await pendingStopwatchDexieOp;
         deadLetteredBatches += 1;
         continue;
       }
@@ -472,7 +673,7 @@ export async function flushStopwatchOutbox(
       if (result.ok && result.team) {
         syncedBatches += 1;
         syncedEntries += batch.entries.length;
-        removeStopwatchOutboxBatch(batch.batchId);
+        await removeStopwatchOutboxBatchAsync(batch.batchId);
         onTeamUpdated?.(result.team);
       } else if (result.permanentFailure) {
         const nextAttempts = (batch.attempts || 0) + 1;
@@ -482,6 +683,7 @@ export async function flushStopwatchOutbox(
           reason,
           result.status ?? undefined
         );
+        await pendingStopwatchDexieOp;
         deadLetteredBatches += 1;
       } else {
         const nextAttempts = (batch.attempts || 0) + 1;
@@ -492,23 +694,28 @@ export async function flushStopwatchOutbox(
             `Exhausted ${MAX_OUTBOX_ATTEMPTS} attempts (${reason})`,
             result.status ?? undefined
           );
+          await pendingStopwatchDexieOp;
           deadLetteredBatches += 1;
         } else {
+          const updatedBatch: StopwatchOutboxBatch = {
+            ...batch,
+            attempts: nextAttempts,
+            lastError: reason,
+          };
           const latestOutbox = loadStopwatchOutbox().map((b) =>
-            b.batchId === batch.batchId
-              ? {
-                  ...b,
-                  attempts: nextAttempts,
-                  lastError: reason,
-                }
-              : b
+            b.batchId === batch.batchId ? updatedBatch : b
           );
-          saveStopwatchOutbox(latestOutbox);
+          memoryStopwatchShadow = new Map(latestOutbox.map((b) => [b.batchId, b]));
+          writeStopwatchOutboxLocalStorage(latestOutbox);
+          await enqueueStopwatchDexieOp(async (db) => {
+            await db.batches.put(updatedBatch);
+          });
+          emitOutboxUpdatedEvent();
         }
       }
     }
 
-    const finalOutbox = loadStopwatchOutbox();
+    const finalOutbox = await hydrateStopwatchOutboxFromDexie();
     return {
       syncedBatches,
       syncedEntries,

@@ -286,7 +286,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
 
           <a
             href="/for-athletic-directors"
-            className="inline-flex min-h-[44px] sm:min-h-[36px] px-1 sm:px-2 items-center text-2xs sm:text-sm font-semibold whitespace-nowrap text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
+            className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-1 sm:px-2 items-center text-2xs sm:text-sm font-semibold whitespace-nowrap text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
           >
             Schools &amp; ADs
           </a>
@@ -296,7 +296,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               type="button"
               data-testid="header-fan-stopwatch-btn"
               onClick={onOpenFanView}
-              className="inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-full border border-ap-frame/30 dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon hover:bg-ap-inset dark:hover:bg-ap-turf items-center text-2xs sm:text-xs font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-full border border-ap-frame/30 dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon hover:bg-ap-inset dark:hover:bg-ap-turf items-center text-2xs sm:text-xs font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
               title="Open public multi-athlete meet stopwatch with no login required"
             >
               Fan Stopwatch
@@ -696,61 +696,43 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               <div className="flex-grow border-t border-ap-frame/20 dark:border-white/15" />
             </div>
 
-            {/* Unified Strava & Google OAuth Buttons */}
+            {/* Unified Google & Strava OAuth Buttons — Google FIRST for all roles so watchless HS athletes aren't nudged toward Strava */}
             <div className="space-y-2 lg:space-y-1.5">
-              {(() => {
-                const isGoogleFirst =
-                  (!activeBrand && onboardingRole === 'COACH') ||
-                  (Boolean(activeBrand) &&
-                    (activeBrand?.orgType === 'HIGH_SCHOOL' ||
-                      activeBrand?.orgType === 'RUNNING_CLUB'));
+              <button
+                type="button"
+                onClick={() => void handleGoogleSignIn()}
+                disabled={step1Busy}
+                className="w-full min-h-[44px] lg:min-h-[38px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
+              >
+                {isGoogleRedirecting ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <GoogleGIcon className="w-[18px] h-[18px]" />
+                )}
+                <span>
+                  {isGoogleRedirecting ? 'Connecting to Google…' : 'Continue with Google'}
+                </span>
+              </button>
 
-                const googleCtaNode = (
-                  <button
-                    key="google"
-                    type="button"
-                    onClick={() => void handleGoogleSignIn()}
-                    disabled={step1Busy}
-                    className="w-full min-h-[44px] lg:min-h-[38px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
-                  >
-                    {isGoogleRedirecting ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <GoogleGIcon className="w-[18px] h-[18px]" />
-                    )}
-                    <span>
-                      {isGoogleRedirecting ? 'Connecting to Google…' : 'Continue with Google'}
-                    </span>
-                  </button>
-                );
-
-                const stravaCtaNode = (
-                  <button
-                    key="strava"
-                    type="button"
-                    onClick={() => void handleStravaLaunchClick('cloud', false)}
-                    disabled={step1Busy}
-                    className="w-full min-h-[44px] lg:min-h-[38px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
-                  >
-                    {isRedirecting ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <StravaChevronMark className="w-[18px] h-[18px] text-[#FC4C02] shrink-0" />
-                    )}
-                    <span>
-                      {isRedirecting
-                        ? 'Opening Strava Sign-In…'
-                        : activeBrand
-                          ? `Connect with Strava to Join ${activeBrand.shortName}`
-                          : 'Connect with Strava'}
-                    </span>
-                  </button>
-                );
-
-                return isGoogleFirst
-                  ? [googleCtaNode, stravaCtaNode]
-                  : [stravaCtaNode, googleCtaNode];
-              })()}
+              <button
+                type="button"
+                onClick={() => void handleStravaLaunchClick('cloud', false)}
+                disabled={step1Busy}
+                className="w-full min-h-[44px] lg:min-h-[38px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
+              >
+                {isRedirecting ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <StravaChevronMark className="w-[18px] h-[18px] text-[#FC4C02] shrink-0" />
+                )}
+                <span>
+                  {isRedirecting
+                    ? 'Opening Strava Sign-In…'
+                    : activeBrand
+                      ? `Connect with Strava to Join ${activeBrand.shortName}`
+                      : 'Connect with Strava'}
+                </span>
+              </button>
             </div>
 
             {/* Self-Hosted BYO Strava Keys */}
@@ -893,49 +875,57 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  data-testid="explore-coach-sample-btn"
-                  onClick={() => onEnterSampleDemo('COACH')}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-ap-volt hover:bg-ap-clay-dark text-ap-volt-ink font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <span>Coach Sample →</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="try-school-athlete-sample-btn"
-                  onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
-                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/40 hover:bg-white/10 text-[#F6F3EC] font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
-                  title="Preview the simple no-watch experience for high school & college team athletes"
-                >
-                  School Athlete (No Watch)
-                </button>
-                <button
-                  type="button"
-                  data-testid="try-athlete-sample-btn"
-                  onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
-                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/40 hover:bg-white/10 text-[#F6F3EC] font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
-                  title="Preview full physiology, zones & training load analytics (intervals.icu alternative)"
-                >
-                  Independent Athlete (Analytics)
-                </button>
-                {onOpenFanView && (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    data-testid="open-fan-stopwatch-btn"
-                    onClick={onOpenFanView}
-                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/30 hover:bg-white/10 text-stone-200 font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
-                    title="Time multiple runners in any meet event — no login required"
+                    data-testid="explore-coach-sample-btn"
+                    onClick={() => onEnterSampleDemo('COACH')}
+                    className="min-h-[44px] px-5 py-2 rounded-full bg-ap-volt hover:bg-ap-clay-dark text-ap-volt-ink font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    Fan Stopwatch (No Login)
+                    <span>Explore Interactive Demo · Coach Sample →</span>
                   </button>
-                )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#D6D1C7]">
+                  <button
+                    type="button"
+                    data-testid="try-school-athlete-sample-btn"
+                    onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
+                    className="min-h-[44px] sm:min-h-[32px] px-1 inline-flex items-center font-semibold text-[#F6F3EC] underline underline-offset-4 decoration-white/40 hover:decoration-[#D8FF2A] hover:text-[#D8FF2A] cursor-pointer transition-colors"
+                    title="Preview the simple no-watch experience for high school & college team athletes"
+                  >
+                    School Athlete
+                  </button>
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <button
+                    type="button"
+                    data-testid="try-athlete-sample-btn"
+                    onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
+                    className="min-h-[44px] sm:min-h-[32px] px-1 inline-flex items-center font-semibold text-[#F6F3EC] underline underline-offset-4 decoration-white/40 hover:decoration-[#D8FF2A] hover:text-[#D8FF2A] cursor-pointer transition-colors"
+                    title="Preview full physiology, zones & training load analytics (intervals.icu alternative)"
+                  >
+                    Independent Athlete Analytics
+                  </button>
+                  {onOpenFanView && (
+                    <>
+                      <span aria-hidden="true" className="opacity-50">·</span>
+                      <button
+                        type="button"
+                        data-testid="open-fan-stopwatch-btn"
+                        onClick={onOpenFanView}
+                        className="min-h-[44px] sm:min-h-[32px] px-1 inline-flex items-center font-semibold text-[#F6F3EC] underline underline-offset-4 decoration-white/40 hover:decoration-[#D8FF2A] hover:text-[#D8FF2A] cursor-pointer transition-colors"
+                        title="Time multiple runners in any meet event — no login required"
+                      >
+                        Fan Stopwatch
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </section>
           )}
 
-          {/* Row 2 Right: Clean Ruled For Coaches | For Athletes Benefits Ledger */}
+          {/* Row 2 Right: Clean Ruled For Coaches | For Athletes | For Parents & Fans Benefits Ledger */}
           <section
             data-testid="splash-benefits-matrix"
             aria-label="MeetReady platform benefits"
@@ -987,6 +977,15 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   <span>Guardian-CC&apos;d coach workout feedback</span>
                 </li>
               </ul>
+            </div>
+
+            <div className="sm:col-span-2 pt-3 border-t border-ap-frame/30 dark:border-white/20 space-y-1.5">
+              <h2 className="font-sans text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                For Parents &amp; Fans
+              </h2>
+              <p className="text-xs sm:text-sm text-ap-ink/90 dark:text-ap-chalk/90 leading-relaxed">
+                Free forever ($0): 1-tap bus &amp; meet RSVPs, personalized heat &amp; lane schedules with weather/delay alerts, live calendar subscribe, and a no-login multi-runner Fan Stopwatch from the stands.
+              </p>
             </div>
           </section>
         </div>

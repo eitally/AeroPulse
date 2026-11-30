@@ -9,18 +9,112 @@ import {
 import type {
   CoachEventGroup,
   ConnectedAthleteRecord,
+  FieldEventLogRecord,
   TeamEventRsvpRecord,
+  TeamMembershipRecord,
   TeamSummaryWithRole,
 } from '../../types';
 import {
   inferDivisionFromSquadGroup,
+  parseTrackSeedTimeToSecs,
   type MeetEntryRecord,
 } from '../../physiology/meetDayOpsEngine';
+import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
 import {
   buildCarryOverMeetEntries,
   isAthleteInjuredForMeet,
   resolveMatrixEventColumns,
 } from '../../utils/meetLineupMatrixHelpers';
+
+const FIELD_CODES_SET = new Set(['LJ', 'TJ', 'HJ', 'PV', 'SP', 'DISCUS', 'JAVELIN', 'HAMMER']);
+
+function normalizeEventLabelForMatch(raw: string): string {
+  const s = raw.trim().toUpperCase().replace(/×/g, 'X');
+  if (/^(?:1\s*)?MILE$/i.test(s)) return '1600M';
+  if (/^LONG\s+JUMP$/i.test(s)) return 'LJ';
+  if (/^TRIPLE\s+JUMP$/i.test(s)) return 'TJ';
+  if (/^HIGH\s+JUMP$/i.test(s)) return 'HJ';
+  if (/^POLE\s+VAULT$/i.test(s)) return 'PV';
+  if (/^SHOT\s+PUT$/i.test(s)) return 'SP';
+  if (/^DISCUS/i.test(s)) return 'DISCUS';
+  if (/^JAVELIN/i.test(s)) return 'JAVELIN';
+  if (/^HAMMER/i.test(s)) return 'HAMMER';
+  return s.replace(/\s+/g, '');
+}
+
+function resolveAthleteSeedMarkForEvent(params: {
+  membership: TeamMembershipRecord;
+  eventCode: string;
+  activeTeam: TeamSummaryWithRole | null;
+  previousMeetEntries: MeetEntryRecord[];
+}): string {
+  const { membership, eventCode, activeTeam, previousMeetEntries } = params;
+  const targetNorm = normalizeEventLabelForMatch(eventCode);
+
+  // 1. Check previous meet entries for an existing valid seed mark
+  const prevMatch = previousMeetEntries.find(
+    (e) =>
+      !e.scratched &&
+      normalizeEventLabelForMatch(e.eventCode) === targetNorm &&
+      (e.athleteId === membership.membershipId ||
+        e.athleteId === `team-mem-${membership.membershipId}` ||
+        e.athleteName.trim().toLowerCase() === membership.invitedName.trim().toLowerCase()) &&
+      e.seedMark &&
+      !/^(?:NT|NM)$/i.test(e.seedMark.trim())
+  );
+  if (prevMatch?.seedMark) return prevMatch.seedMark;
+
+  // 2. Field event season best / PR from team fieldMarkLogs (wind-legal preferred)
+  if (FIELD_CODES_SET.has(eventCode.toUpperCase())) {
+    let bestMeters = 0;
+    const normName = membership.invitedName.trim().toLowerCase();
+    for (const log of (activeTeam?.fieldMarkLogs || []) as FieldEventLogRecord[]) {
+      if (log.isNoHeight) continue;
+      if (normalizeEventLabelForMatch(log.eventCode) !== targetNorm) continue;
+      const belongs =
+        log.membershipId === membership.membershipId ||
+        (!log.membershipId && log.athleteName.trim().toLowerCase() === normName);
+      if (!belongs) continue;
+      const m =
+        typeof log.bestWindLegalMeters === 'number' && log.bestWindLegalMeters > 0
+          ? log.bestWindLegalMeters
+          : typeof log.bestMarkMeters === 'number' && log.bestMarkMeters > 0
+            ? log.bestMarkMeters
+            : 0;
+      if (m > bestMeters) bestMeters = m;
+    }
+    if (bestMeters > 0) return formatFieldMarkImperial(bestMeters);
+  } else {
+    // 3. Track event season best / PR from coachRecordedActivities
+    let bestSecs: number | null = null;
+    let bestDisplay = '';
+    for (const act of membership.coachRecordedActivities || []) {
+      const race = act.officialRaceData;
+      if (!race?.eventLabel || !race?.displayFatTime) continue;
+      if (normalizeEventLabelForMatch(race.eventLabel) !== targetNorm) continue;
+      const secs =
+        typeof race.fatTimeSecs === 'number' && race.fatTimeSecs > 0
+          ? race.fatTimeSecs
+          : parseTrackSeedTimeToSecs(race.displayFatTime);
+      if (secs !== null && (bestSecs === null || secs < bestSecs)) {
+        bestSecs = secs;
+        bestDisplay = race.displayFatTime;
+      }
+    }
+    if (bestDisplay) return bestDisplay;
+  }
+
+  // 4. Roster seedMarkOrFtp if prefixed with the matching event code (e.g. "1600m 4:28.50")
+  if (membership.seedMarkOrFtp) {
+    const raw = membership.seedMarkOrFtp.trim();
+    const parts = raw.split(/\s+/);
+    if (parts.length >= 2 && normalizeEventLabelForMatch(parts[0]) === targetNorm) {
+      return parts.slice(1).join(' ');
+    }
+  }
+
+  return '';
+}
 
 export interface MeetLineupMatrixPanelProps {
   meetTitle: string;
@@ -31,6 +125,9 @@ export interface MeetLineupMatrixPanelProps {
   previousMeetEntries?: MeetEntryRecord[];
   allowedEventGroups?: CoachEventGroup[] | null;
   meetRsvpsByMemberId?: Record<string, TeamEventRsvpRecord>;
+  isSaving?: boolean;
+  saveFeedback?: string | null;
+  onSaveLineup?: () => void;
   onEntriesChange: (nextEntries: MeetEntryRecord[]) => void;
 }
 
@@ -43,6 +140,9 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
   previousMeetEntries = [],
   allowedEventGroups,
   meetRsvpsByMemberId = {},
+  isSaving = false,
+  saveFeedback = null,
+  onSaveLineup,
   onEntriesChange,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,14 +216,12 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
   ]);
 
   const handleToggleCell = (
-    membershipId: string,
-    athleteName: string,
-    squadGroup: string | undefined,
-    genderDivision: 'M' | 'F' | 'NONBINARY' | undefined,
+    membership: TeamMembershipRecord,
     eventCode: string,
     isInjured: boolean
   ) => {
     if (isInjured) return;
+    const { membershipId, invitedName: athleteName, squadGroup, genderDivision } = membership;
     const exists = entries.find(
       (e) =>
         !e.scratched &&
@@ -135,14 +233,21 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
     if (exists) {
       onEntriesChange(entries.filter((e) => e.id !== exists.id));
     } else {
+      const autoSeedMark = resolveAthleteSeedMarkForEvent({
+        membership,
+        eventCode,
+        activeTeam,
+        previousMeetEntries,
+      });
       const next: MeetEntryRecord = {
         id: `mtx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         athleteId: membershipId,
         athleteName,
         eventCode,
-        seedMark: '',
+        seedMark: autoSeedMark,
         division: inferDivisionFromSquadGroup(squadGroup) || 'Varsity',
         genderDivision,
+        ...(membership.graduationYear ? { graduationYear: membership.graduationYear } : {}),
         scratched: false,
       };
       onEntriesChange([...entries, next]);
@@ -190,7 +295,7 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
             type="button"
             data-testid="meet-lineup-carryover-btn"
             onClick={handleCarryOverLastMeet}
-            className="ap-btn-primary !min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>
@@ -199,17 +304,29 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
                 : 'Auto-Populate / Carry Over Lineup'}
             </span>
           </button>
+          {onSaveLineup && (
+            <button
+              type="button"
+              data-testid="meet-lineup-save-btn"
+              disabled={isSaving}
+              onClick={onSaveLineup}
+              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{isSaving ? 'Saving…' : 'Save Lineup'}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {feedback && (
+      {(feedback || saveFeedback) && (
         <div
           role="status"
           data-testid="meet-lineup-matrix-feedback"
           className="rounded-xl ap-status-prime px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
         >
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>{feedback}</span>
+          <span>{feedback || saveFeedback}</span>
         </div>
       )}
 
@@ -329,19 +446,16 @@ export const MeetLineupMatrixPanel: React.FC<MeetLineupMatrixPanelProps> = ({
                           }
                           onClick={() =>
                             handleToggleCell(
-                              row.membership.membershipId,
-                              row.membership.invitedName,
-                              row.membership.squadGroup,
-                              row.membership.genderDivision,
+                              row.membership,
                               code,
                               row.injured
                             )
                           }
-                          className={`w-7 h-7 rounded-md inline-flex items-center justify-center font-mono text-xs font-black transition-colors ${
+                          className={`min-w-[44px] min-h-[44px] sm:min-w-[30px] sm:min-h-[30px] rounded-md inline-flex items-center justify-center font-mono text-xs font-black transition-colors ${
                             row.injured
                               ? 'bg-stone-200/70 dark:bg-white/10 text-stone-400 cursor-not-allowed'
                               : checked
-                                ? 'bg-[var(--ap-school-accent)] text-white cursor-pointer'
+                                ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] cursor-pointer'
                                 : 'border border-ap-frame/30 dark:border-white/25 hover:border-[var(--ap-school-accent)] text-transparent hover:text-ap-muted cursor-pointer'
                           }`}
                         >

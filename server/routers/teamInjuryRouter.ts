@@ -66,6 +66,8 @@ teamInjuryRouter.post('/api/teams/:teamId/injuries', async (req: Request, res: R
         coachGuidance: body.coachGuidance,
         privateClinicalNotes: body.privateClinicalNotes,
         targetReturnDate: body.targetReturnDate,
+        reportedBySource: body.reportedBySource,
+        pendingClearanceNote: body.pendingClearanceNote,
       },
     });
     if (!result.ok) {

@@ -1603,7 +1603,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             {
               label: 'Park Threshold (Off-Track)',
               text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
-              presetLocation: 'Bramhall Park',
+              presetLocation:
+                savedVenues.find((v) => v.category === 'XC_COURSE')?.name || 'Local Park',
               presetCategory: 'XC_COURSE' as PracticeVenueCategory,
               presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
             },
@@ -1684,31 +1685,33 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           aria-label="Practice Location Quick Field"
           value={locationName}
           onChange={(e) => setLocationName(e.target.value)}
-          placeholder="e.g. Home Track, Bramhall Park, Campus Loop"
+          placeholder="e.g. Home Track, Local Park, Campus Loop"
           className="flex-1 min-w-[180px] min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
         />
         <div className="flex flex-wrap items-center gap-1">
-          {(['Home Track', 'Bramhall Park', 'Campus Loop', 'XC Trail'] as const).map((place) => (
+          {(savedVenues.length > 0
+            ? savedVenues.slice(0, 4).map((v) => ({ label: v.name, category: v.category }))
+            : [
+                { label: 'Home Track', category: 'TRACK' as PracticeVenueCategory },
+                { label: 'Local Park', category: 'XC_COURSE' as PracticeVenueCategory },
+                { label: 'Campus Loop', category: 'ROAD_CAMPUS' as PracticeVenueCategory },
+                { label: 'XC Trail', category: 'XC_COURSE' as PracticeVenueCategory },
+              ]
+          ).map((place) => (
             <button
-              key={place}
+              key={place.label}
               type="button"
               onClick={() => {
-                setLocationName(place);
-                setLocationCategory(
-                  place === 'Home Track'
-                    ? 'TRACK'
-                    : place === 'Campus Loop'
-                      ? 'ROAD_CAMPUS'
-                      : 'XC_COURSE'
-                );
+                setLocationName(place.label);
+                setLocationCategory(place.category);
               }}
-              className={`min-h-[30px] px-2 rounded-md text-2xs font-semibold cursor-pointer ${
-                locationName.trim().toLowerCase() === place.toLowerCase()
+              className={`min-h-[44px] sm:min-h-[30px] px-2 rounded-md text-2xs font-semibold cursor-pointer ${
+                locationName.trim().toLowerCase() === place.label.toLowerCase()
                   ? 'ap-nav-volt-active'
                   : 'bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
-              {place}
+              {place.label}
             </button>
           ))}
         </div>

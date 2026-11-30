@@ -412,7 +412,7 @@ export async function requestEmailOtpCode(
       deliveryStatus: res.status,
       error:
         res.error ||
-        'Email code delivery is not configured on this server. Please sign in with Strava instead.',
+        'Email code delivery is not configured on this server. Please sign in with Google or try again shortly.',
     };
   }
   return {

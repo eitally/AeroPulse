@@ -173,7 +173,9 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   const [didTodayWorkout, setDidTodayWorkout] = useState<boolean>(
     () => hasSyncedToday || Boolean(existingToday && existingToday.rpe > 0)
   );
-  const [selectedRpe, setSelectedRpe] = useState<number>(existingToday?.rpe ?? 5);
+  const [selectedRpe, setSelectedRpe] = useState<number>(
+    existingToday && existingToday.rpe > 0 ? existingToday.rpe : 5
+  );
   const [sleepQuality, setSleepQuality] = useState<1 | 2 | 3 | 4 | 5>(
     existingToday?.sleepQuality ?? 4
   );
@@ -185,7 +187,9 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
     existingToday?.painArea || 'SHIN'
   );
   const [sorenessNote, setSorenessNote] = useState<string>(existingToday?.sorenessNote || '');
-  const [customLocationNote, setCustomLocationNote] = useState<string>('');
+  const [customLocationNote, setCustomLocationNote] = useState<string>(
+    existingToday?.locationName || ''
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [lastSwapFeedback, setLastSwapFeedback] = useState<string | null>(null);
   const [justLoggedWatchless, setJustLoggedWatchless] = useState<boolean>(false);
@@ -230,6 +234,8 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
     setIsSaving(true);
     try {
       const swapInput = opts.applySwap ? swapEval.replacementEventInput : null;
+      const resolvedLocationName =
+        customLocationNote.trim() || todayPlanned?.locationName || undefined;
       if (opts.logWatchless && onLogWatchlessCompletion && !hasSyncedToday) {
         await onLogWatchlessCompletion({
           ...deriveWatchlessCompletionPayload({
@@ -237,7 +243,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
             rpe: selectedRpe,
             dateIso: todayIso,
           }),
-          locationName: customLocationNote.trim() || todayPlanned?.locationName || undefined,
+          locationName: resolvedLocationName,
         });
         setJustLoggedWatchless(true);
       } else {
@@ -251,6 +257,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
           rpe: didTodayWorkout || opts.logWatchless ? selectedRpe : 0,
           sleepQuality,
           sleepHours,
+          ...(resolvedLocationName ? { locationName: resolvedLocationName } : {}),
           painFlag: opts.painFlag,
           ...(opts.painFlag ? { painArea } : {}),
           ...(opts.painFlag && sorenessNote.trim()
@@ -322,13 +329,17 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         <button
           type="button"
           onClick={() => {
-            setSelectedRpe(existingToday.rpe);
+            setSelectedRpe(existingToday.rpe > 0 ? existingToday.rpe : 5);
+            setSleepQuality(existingToday.sleepQuality ?? 4);
+            setSleepHours(existingToday.sleepHours ?? 8);
+            setDidTodayWorkout(hasSyncedToday || existingToday.rpe > 0);
+            setCustomLocationNote(existingToday.locationName || '');
             setPainDrawerOpen(Boolean(existingToday.painFlag));
             if (existingToday.painArea) setPainArea(existingToday.painArea);
             setSorenessNote(existingToday.sorenessNote || '');
             setIsEditing(true);
           }}
-          className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+          className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
         >
           Update Check-In
         </button>
@@ -381,7 +392,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                 data-testid={`checkin-sleep-quality-${opt.value}`}
                 aria-pressed={active}
                 onClick={() => setSleepQuality(opt.value)}
-                className={`min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'ap-nav-volt-active'
                     : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -404,7 +415,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
               data-testid={opt.testId}
               aria-pressed={sleepHours === opt.value}
               onClick={() => setSleepHours(opt.value)}
-              className={`min-h-[32px] px-2 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:!min-h-[36px] px-2 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
                 sleepHours === opt.value
                   ? 'ap-nav-volt-active'
                   : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
@@ -574,7 +585,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
               data-testid="checkin-injury-update-toggle"
               aria-expanded={showInjuryUpdate}
               onClick={() => setShowInjuryUpdate((v) => !v)}
-              className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-bold cursor-pointer"
+              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-2xs font-bold cursor-pointer"
             >
               {showInjuryUpdate ? 'Close Injury Update' : 'Update Injury / MD / PT Status'}
             </button>
@@ -601,6 +612,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                 if (!targetMemId) return;
                 setSavingInjury(true);
                 setInjuryFeedback(null);
+                const isNonStaffMember =
+                  activeTeam.myRole === 'ATHLETE' || activeTeam.myRole === 'PARENT_FOLLOWER';
+                const requestingClearanceAsNonStaff =
+                  isNonStaffMember && injuryStage === 'CLEARED';
                 try {
                   if (isDemoTeam) {
                     const updatedTeam: TeamSummaryWithRole = {
@@ -615,10 +630,16 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                               ?.invitedName || 'Athlete',
                           bodyRegion: injuryRegion,
                           severity: injuryStage === 'OUT' ? 'HIGH' : 'MODERATE',
-                          rtpStage: injuryStage,
+                          rtpStage: requestingClearanceAsNonStaff ? 'LIMITED' : injuryStage,
                           restrictions: injuryNote.trim() || 'Shared via Daily Check-In.',
                           coachGuidance: `Reported via ${injurySource.replace(/_/g, ' ')}`,
                           reportedBySource: injurySource,
+                          ...(requestingClearanceAsNonStaff
+                            ? {
+                                pendingClearanceNote:
+                                  injuryNote.trim() || 'Clearance requested via Daily Check-In.',
+                              }
+                            : {}),
                           updatedAt: new Date().toISOString(),
                           createdAt: new Date().toISOString(),
                         },
@@ -634,7 +655,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                       updatedTeam.brand.teamId
                     );
                   } else {
-                    await upsertTeamInjuryCaseApi(activeTeam.brand.teamId, {
+                    const resp = await upsertTeamInjuryCaseApi(activeTeam.brand.teamId, {
                       membershipId: targetMemId,
                       bodyRegion: injuryRegion,
                       severity: injuryStage === 'OUT' ? 'HIGH' : 'MODERATE',
@@ -643,8 +664,23 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                       coachGuidance: `Reported via ${injurySource.replace(/_/g, ' ')}`,
                       reportedBySource: injurySource,
                     });
+                    if (resp.teams && resp.teams.length > 0) {
+                      onTeamsUpdated?.(resp.teams, activeTeam.brand.teamId);
+                    } else if (resp.team) {
+                      const nextTeams =
+                        myTeams.length > 0
+                          ? myTeams.map((t) =>
+                              t.brand.teamId === resp.team!.brand.teamId ? resp.team! : t
+                            )
+                          : [resp.team];
+                      onTeamsUpdated?.(nextTeams, resp.team.brand.teamId);
+                    }
                   }
-                  setInjuryFeedback('Injury / MD / PT status update shared with coaches ✓');
+                  setInjuryFeedback(
+                    requestingClearanceAsNonStaff
+                      ? 'Clearance note shared — Coach/AT will confirm medical clearance'
+                      : 'Injury / MD / PT status update shared with coaches ✓'
+                  );
                   setInjuryNote('');
                   setShowInjuryUpdate(false);
                 } catch (err) {
@@ -663,7 +699,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   data-testid="checkin-injury-source-select"
                   value={injurySource}
                   onChange={(e) => setInjurySource(e.target.value as TeamInjurySourceRole)}
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
                 >
                   <option value="ATHLETE">Athlete Self-Report</option>
                   <option value="PARENT_GUARDIAN">Parent / Guardian</option>
@@ -686,7 +722,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                         | 'OTHER'
                     )
                   }
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
                 >
                   <option value="SHIN">Shin</option>
                   <option value="KNEE">Knee</option>
@@ -701,7 +737,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   aria-label="Activity status"
                   value={injuryStage}
                   onChange={(e) => setInjuryStage(e.target.value as TeamInjuryRtpStage)}
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
                 >
                   <option value="OUT">Out (No Practice / Meets)</option>
                   <option value="MODIFIED">Modified / Cross-Training</option>
@@ -709,19 +745,25 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   <option value="CLEARED">Cleared by MD / PT</option>
                 </select>
               </div>
+              {injuryStage === 'CLEARED' &&
+                (activeTeam.myRole === 'ATHLETE' || activeTeam.myRole === 'PARENT_FOLLOWER') && (
+                  <p className="text-2xs text-amber-800 dark:text-amber-300 font-medium">
+                    Clearance notes shared here notify your Coach / Athletic Trainer to confirm medical clearance.
+                  </p>
+                )}
               <input
                 type="text"
                 data-testid="checkin-injury-note-input"
                 value={injuryNote}
                 onChange={(e) => setInjuryNote(e.target.value)}
                 placeholder="MD / PT instructions or clearance note (e.g. Cleared for easy jogs only)"
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
               />
               <button
                 type="submit"
                 disabled={savingInjury}
                 data-testid="checkin-injury-submit-btn"
-                className="ap-btn-primary !min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 {savingInjury ? 'Saving…' : 'Share Status with Coaches'}
               </button>

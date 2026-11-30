@@ -126,7 +126,7 @@ describe('Launch-Readiness P0/P1 Security, Compliance & Scalability Remediation'
       const serverTs = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
 
       const permHeader = vercel.headers[0]?.headers.find((h) => h.key === 'Permissions-Policy');
-      expect(permHeader?.value).toBe('camera=(), microphone=(), geolocation=(self)');
+      expect(permHeader?.value).toBe('camera=(), microphone=(self), geolocation=(self)');
       expect(vercel.redirects.find((r) => r.source === '/go/clipboard')?.destination).toContain(
         'utm_medium=clipboard_qr'
       );
@@ -144,7 +144,7 @@ describe('Launch-Readiness P0/P1 Security, Compliance & Scalability Remediation'
 
       const healthRes = await origFetch(`${baseUrl}/api/health`);
       expect(healthRes.headers.get('permissions-policy')).toBe(
-        'camera=(), microphone=(), geolocation=(self)'
+        'camera=(), microphone=(self), geolocation=(self)'
       );
       const jsonCsp = healthRes.headers.get('content-security-policy') || '';
       expect(jsonCsp).toContain("default-src 'none'");

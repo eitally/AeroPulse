@@ -128,7 +128,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="coach-back-to-home-btn"
             onClick={() => setHomePane('OVERVIEW')}
-            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Coach Home</span>
@@ -141,7 +141,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Daily Practice Ops" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-32 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-32 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Practice Roll Call…
               </div>
             }
@@ -270,7 +270,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           <button
             type="button"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="text-xs font-sans font-bold ap-text-brand underline cursor-pointer min-h-[36px]"
+            className="text-xs font-sans font-bold ap-text-brand underline cursor-pointer min-h-[44px] sm:min-h-[36px]"
           >
             + Post Weather / Schedule Alert
           </button>
@@ -297,7 +297,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               <button
                 type="button"
                 onClick={onOpenRosterTab}
-                className="w-full min-h-[40px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <span className="truncate">
                   All {scopedConnectedAthletes.length} connected athletes clear for full training today
@@ -329,7 +329,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               type="button"
               data-testid="quick-ops-pending-splits-btn"
               onClick={() => onOpenDelegateModal('REVIEW')}
-              className="w-full min-h-[38px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
             >
               <span>Volunteer Splits Queue (0)</span>
               <span>Open Queue →</span>
@@ -370,7 +370,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                     href={nudge.externalTeamUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-sans font-bold inline-flex items-center"
+                    className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-sans font-bold inline-flex items-center"
                   >
                     Open Athletic.net ↗
                   </a>
@@ -379,7 +379,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   <button
                     type="button"
                     onClick={onOpenMeetDayTab}
-                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer"
+                    className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer"
                   >
                     Attach Timing Link →
                   </button>
@@ -397,7 +397,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                         resultsUrl: nudge.resultsUrl,
                       })
                     }
-                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer"
+                    className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer"
                   >
                     {nudge.kind === 'CONNECT_ATHLETIC_NET'
                       ? 'Connect Page →'
@@ -408,7 +408,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   aria-label="Dismiss nudge"
                   onClick={() => setDismissedNudgeIds((prev) => [...prev, nudge.id])}
-                  className="min-h-[38px] px-2 text-xs font-sans text-ap-muted hover:underline cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-sans text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -448,14 +448,14 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-empty-wizard-btn"
                   onClick={onOpenSetupWizard}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-bold cursor-pointer"
                 >
                   60s Setup Wizard
                 </button>
                 <button
                   type="button"
                   onClick={onOpenCreateTeamStudio}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer"
+                  className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer"
                 >
                   Invite / Create Team
                 </button>
@@ -482,7 +482,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               type="button"
               data-testid="coach-home-open-messaging-btn"
               onClick={() => onOpenTeamMessages('ALL_TEAM')}
-              className="min-h-[40px] sm:min-h-[32px] px-3 py-1 rounded-xl ap-btn-primary text-2xs sm:text-xs font-bold cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-2xs sm:text-xs font-bold cursor-pointer"
             >
               Open Team Chat →
             </button>
@@ -504,7 +504,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 key={ch.scope}
                 type="button"
                 onClick={() => onOpenTeamMessages(ch.scope)}
-                className="min-h-[36px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 {ch.label}
               </button>
@@ -523,7 +523,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 key={msg.id}
                 type="button"
                 onClick={() => onOpenTeamMessages?.(msg.channelScope)}
-                className="w-full text-left rounded-xl ap-card-inset px-3 py-2 flex items-start justify-between gap-2 cursor-pointer"
+                className="w-full min-h-[44px] text-left rounded-xl ap-card-inset px-3 py-2 flex items-start justify-between gap-2 cursor-pointer"
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono">

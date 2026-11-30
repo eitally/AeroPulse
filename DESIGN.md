@@ -4,6 +4,9 @@ description: Trackside timing console and exercise-physiology workspace built on
 colors:
   mondo-clay: "#B83A24"
   mondo-clay-dark: "#9E2E1A"
+  mondo-clay-dark-fill: "#C23F28"
+  mondo-clay-dark-hover: "#A8321E"
+  mondo-clay-text-dark: "#F07A65"
   mondo-clay-bright: "#E05238"
   starter-volt: "#D8FF2A"
   starter-volt-hover: "#C8EF1E"
@@ -129,27 +132,27 @@ spacing:
   touch: "2.75rem"
 components:
   button-primary:
-    backgroundColor: "{colors.starter-volt}"
-    textColor: "{colors.track-asphalt}"
-    rounded: "{rounded.md}"
+    backgroundColor: "{colors.mondo-clay}"
+    textColor: "{colors.matte-white}"
+    rounded: "{rounded.tab}"
     padding: "0.5rem 1rem"
     height: "{spacing.touch}"
   button-primary-hover:
-    backgroundColor: "{colors.starter-volt-hover}"
-    textColor: "{colors.track-asphalt}"
+    backgroundColor: "{colors.mondo-clay-dark}"
+    textColor: "{colors.matte-white}"
   button-pine:
-    backgroundColor: "{colors.infield-pine}"
-    textColor: "{colors.stadium-chalk}"
-    rounded: "{rounded.md}"
+    backgroundColor: "{colors.matte-white}"
+    textColor: "{colors.track-asphalt}"
+    rounded: "{rounded.tab}"
     padding: "0.5rem 0.95rem"
     height: "{spacing.touch}"
   button-pine-hover:
-    backgroundColor: "{colors.infield-pine-hover}"
-    textColor: "{colors.stadium-chalk}"
+    backgroundColor: "{colors.warm-stone}"
+    textColor: "{colors.track-asphalt}"
   button-secondary:
     backgroundColor: "{colors.matte-white}"
     textColor: "{colors.track-asphalt}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.tab}"
     padding: "0.5rem 0.875rem"
     height: "{spacing.touch}"
   button-secondary-hover:
@@ -158,7 +161,7 @@ components:
   button-strava:
     backgroundColor: "{colors.strava-vermilion}"
     textColor: "{colors.matte-white}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.tab}"
     padding: "0.5rem 1rem"
     height: "{spacing.touch}"
   button-strava-hover:
@@ -255,9 +258,12 @@ MeetReady explicitly rejects pale SaaS greens, decorative frosted-glass `backdro
 The palette balances warm Stadium Chalk and dark Track Asphalt grounds with high-authority Mondo Clay, secondary Infield Pine turf controls, scarce Starter Volt focal triggers, and strictly locked physiological encodings.
 
 ### Primary
-- **Mondo Track Clay** (`#B83A24` primary light, `#9E2E1A` dark hero / `--ap-ink-vermilion` light, `#E05238` bright dark-mode clay top rule): Primary brand accent across the landing hero field, active header navigation underline (`2.5px`), `.ap-card-clay-top` master stopwatch frame, light-stage Velocity Chevron `M` right peak, and primary focus outlines (`:focus-visible` in light mode).
-- **Starter Volt** (`#D8FF2A`, hover `#C8EF1E`): High-visibility trigger fill on `.ap-btn-primary`, Comp 1 landing CTAs, `.ap-nav-volt-active` non-header pill tabs, dark-mode Velocity Chevron `M` right peak, and live `#121413`-housed stopwatch digits. Always paired with `#121413` Track Asphalt ink when used as a fill.
-- **Infield Pine** (`#1E4D36`, hover `#163A28`, bright border `#2F7A55`, dark ink `#86EFAC`): Secondary turf action fill on `.ap-btn-pine`, light-mode `.ap-telemetry-label` ink, `.ap-status-prime` text ink, and positive split delta pills (`<= 0.5s` target tolerance).
+- **Single-Accent School Identity Engine (`src/utils/teamThemeEngine.ts` + `src/index.css`)**: One unified engine drives all interactive brand accents across the workspace (`teamBrandDom.ts` delegates CSS variable updates directly to `applyTeamSchoolTheme` and manages only the dynamic 32×32 SVG favicon—never injecting competing `<style>` overrides). Every school preset and custom hex splits cleanly into three mathematically verified WCAG 2.1 AA token families:
+  - **Fill + Ink (`--ap-school-accent` / `--ap-school-accent-hover` / `--ap-school-accent-ink`, `>= 4.6:1` in Light and Dark):** Drives `.ap-btn-primary` and solid accent badges. Default **Mondo Track Clay** uses `#B83A24` (hover `#9E2E1A`) with `#FFFFFF` ink in Light Mode (`5.72:1` / `7.34:1`) and `#C23F28` (hover `#A8321E`) with `#FFFFFF` ink in Dark Mode (`5.20:1` / `6.69:1`).
+  - **Text-on-Surface (`--ap-school-accent-text-light` / `--ap-school-accent-text-dark`, `>= 4.6:1` on Warm Stone `#EDE9DF` and Matte Carbon `#1A1D1B`):** Drives `.ap-text-brand`, `.ap-telemetry-label`, and `.ap-badge-volt` text. Default Mondo Clay uses `#9E2E1A` in Light Mode (`6.06:1` on `#EDE9DF`) and `#F07A65` in Dark Mode (`6.21:1` on `#1A1D1B`); curated presets ship `#60A5FA` (Varsity Navy), `#4ADE80` (Oregon Pine), `#EAB308` (Cinder Ink), and `#C4B5FD` (Royal Violet) in Dark Mode.
+  - **Always-Dark Instrument Accent (`--ap-school-accent-dark`, `>= 5.0:1` on `#141514`):** Set directly on `<html>` so always-dark timing consoles (`MeetDayTrackInstrument`) maintain crisp contrast even when the outer workspace is in Light Mode.
+- **Starter Volt** (`#D8FF2A`, hover `#C8EF1E`): Strictly rationed (`<= 5%`) for Comp 1 landing CTAs, dark-mode Velocity Chevron `M` right peak, and live `#121413`-housed stopwatch digits. Always paired with `#121413` Track Asphalt ink when used as a fill.
+- **Infield Pine** (`#1E4D36`, hover `#163A28`, bright border `#2F7A55`, dark ink `#86EFAC`): Semantic prime status ink (`.ap-status-prime`), `.ap-ink-emerald`, and positive split delta pills (`<= 0.5s` target tolerance).
 
 ### Secondary
 - **Strava Vermilion** (`#C23800`, hover `#A83000`): Isolated partner OAuth fill on `.ap-btn-strava` (`>= 48px` tall on standalone Strava OAuth connect panels such as onboarding Step 2 and Data Sources, whereas unified multi-provider auth cards keep neutral outline buttons labeled `Connect with Strava` beside the single Starter Volt CTA) with `#FFFFFF` ink (`5.44:1` WCAG AA contrast), paired with dedicated provenance text ink (`#B83500` light / `#FF7A45` dark) on sync controls and clean-room attribution labels. Never used inside MeetReady brand marks.
@@ -293,9 +299,11 @@ The palette balances warm Stadium Chalk and dark Track Asphalt grounds with high
 - **Circadian Sundown Variants (`src/index.css` & `themeTokens.ts`)**: `Midnight Slate` (`#0E1318` ground, `#151C24` card, `#0A0D12` inset, `#2A3644` border, `#EEF2F6` / `#CBD5E1` ink) and `Dusk` (`#100E0C` ground, `#191612` card, `#14110E` inset, `#3D3528` border, `#E8E2D8` ink) preserve full contrast after local sunset.
 
 ### Named Rules
-**The 80 / 15 / 5 Track Budget Rule.** Eighty percent of any viewport stays neutral Stadium Chalk, Matte White, or Track Asphalt; fifteen percent belongs to committed Mondo Clay surfaces, `1px` hairlines, and Warm Stone inset wells; and at most five percent uses Starter Volt (`#D8FF2A`) so primary gun triggers and active numerals command immediate focus.
+**The 80 / 15 / 5 Track Budget Rule.** Eighty percent of any viewport stays neutral Stadium Chalk, Matte White, or Track Asphalt; fifteen percent belongs to committed Mondo Clay surfaces, `1px` hairlines, and Warm Stone inset wells; and at most five percent carries the active school accent or Starter Volt (`#D8FF2A`) so a single primary CTA and live numerals command immediate focus.
 
-**The Sacred Physiology Rule.** Effort zones (`Z1–Z6`), Banister load series (`CTL`/`ATL`/`TSB`), `.ap-ink-*` semantic text colors, and `.ap-status-*` readiness pills never re-theme—even when school or club co-branding (`applyTeamBrandToDocument`) clamps custom team accents to `>= 4.55:1` WCAG AA across outer chrome, top hairlines, and primary CTAs.
+**The Single-Engine Fill vs. Text Split Rule.** `src/utils/teamThemeEngine.ts` is the sole CSS accent engine. Solid fills (`--ap-school-accent` / `--ap-school-accent-ink`) are computed independently from surface text inks (`--ap-school-accent-text-light` / `--ap-school-accent-text-dark`) and always-dark instrument strokes (`--ap-school-accent-dark`), guaranteeing `>= 4.6:1` WCAG 2.1 AA contrast across buttons, text labels, and always-dark timing consoles.
+
+**The Sacred Physiology Rule.** Effort zones (`Z1–Z6`), Banister load series (`CTL`/`ATL`/`TSB`), `.ap-ink-*` semantic text colors, and `.ap-status-*` readiness pills never re-theme—even when school or club co-branding (`applyTeamSchoolTheme` via `applyTeamBrandToDocument`) updates the outer school accent and dynamic SVG favicon.
 
 **The Dark Ink on Starter Volt Rule.** Solid Starter Volt (`#D8FF2A`) fills always carry Track Asphalt (`#121413`) text, and raw `#D8FF2A` never appears as text or un-cased icon ink on Stadium Chalk or Matte White surfaces—shifting to Mondo Clay (`#B83A24`) or Infield Pine (`#1E4D36`) on light grounds and converting to Mondo Clay + Track Asphalt (`#B83A24` / `#121413`) or 1-Ink Stencil for 4-color CMYK print.
 
@@ -353,7 +361,7 @@ MeetReady is **flat, crisp, and architectural**, conveying hierarchy through opa
 
 MeetReady pairs **flat orthogonal instrument containers** with **concentric stadium oval curves** in decorative hero tracks and **flat 2-ink angular geometry** inside the brand mark:
 
-- **Container & Control Radii:** `.ap-content-stage` is completely square (`0px` edge-to-edge); primary hero fields, specimen docks, auth cards, `.ap-card-inset` wells, and cockpit action buttons (`.ap-btn-primary`, `.ap-btn-pine`, `.ap-btn-secondary`, `.ap-btn-strava`) use `0.75rem` (`12px`); elevated `.ap-card` containers use `1rem` (`16px`); mobile/modal sheets use `1.25rem` (`20px`); `.ap-track-tab` workspace tabs use `0.625rem` (`10px`, flattened to `0px` bottom-underline items inside `header nav`); `.ap-lane-badge` uses `0.375rem` (`6px`); and semantic status chips plus Comp 1 landing CTAs and role toggles use `9999px` full pill capsules.
+- **Container & Control Radii:** `.ap-content-stage` is completely square (`0px` edge-to-edge); cockpit action buttons (`.ap-btn-primary`, `.ap-btn-pine`, `.ap-btn-secondary`, `.ap-btn-strava`) and `.ap-track-tab` workspace tabs unify on `0.625rem` (`10px`, flattened to `0px` bottom-underline items inside `header nav`); primary hero fields, specimen docks, auth cards, and `.ap-card-inset` wells use `0.75rem` (`12px`); elevated `.ap-card` containers use `1rem` (`16px`); mobile/modal sheets use `1.25rem` (`20px`); `.ap-lane-badge` uses `0.375rem` (`6px`); and semantic status chips plus Comp 1 landing CTAs and role toggles use `9999px` full pill capsules.
 - **Architectural Track Linework:** Mondo Clay hero banners and the 4-lane oval banking-turn watermark render crisp concentric 4-lane oval banking curves (`#F6F3EC` at `15%–30%` opacity over Mondo Clay; `6%–8%` opacity in stage watermarks) with uniform `2px`–`3px` strokes and zero gradient fades, while `.ap-card-clay-top` accents key timing consoles with a `3px` Mondo Clay top edge (`#B83A24` light / `#E05238` dark).
 - **Concept A Velocity Chevron `M` & Outlined Wordmark (`src/utils/brandVectors.ts`):** The canonical `128×128` mark consists of two flat, interlocking geometric peaks sharing a uniform `1:3` leg slope and `6.64`-unit center channel (zero gradients, zero arrowheads, zero thin multi-stripes): left peak in Track Asphalt (`#121413` light) / Stadium Chalk (`#F6F3EC` dark) paired with right peak in Mondo Clay (`#B83A24` light) / Starter Volt (`#D8FF2A` dark). Inline web headers render the SVG mark alongside crisp native `Archivo` ExtraBold `MeetReady` HTML text, while the `472×124` downloadable print/embroidery lockup pairs the `0.94`-scaled symbol with an outlined `<path>` `MeetReady` wordmark (`fill-rule="nonzero"`, zero `<text>` font dependencies). Dedicated `32×32` squircle favicons (`public/icon.svg`, `rx=7`) render `#F6F3EC` + `#D8FF2A` peaks over `#121413` Track Asphalt.
 - **23-Asset Print, Apparel & Social Catalog (`/brand`):** `BrandGuidePage` and `src/utils/brandAssetEngine.ts` expose `23` vector SVGs (`6` Primary Lockups including stacked & varsity crests, `3` 1-Ink Knockouts, `10` Emblems & Tiles, and `4` Wordmark & Social/Fence/Apparel masters) with live 7-surface legality evaluation (`Auto`, `Asphalt`, `Chalk`, `Paper`, `Volt`, `Sun Photo`, `Night Photo`, `600-DPI B&W Copier`), `1x`/`2x`/`4x` transparent PNG rasterizers, and a WCAG AA (`>= 4.55:1`) `Team × MeetReady` co-branding sandbox.
@@ -368,10 +376,10 @@ MeetReady pairs **flat orthogonal instrument containers** with **concentric stad
 Components feel **tactile, glare-resistant, and trackside-immediate**: `44px+` touch targets, `120–150ms` exponential ease-out state feedback (`cubic-bezier(0.16, 1, 0.3, 1)`), and Phosphor vector icons (`duotone` idle, `fill` active).
 
 ### Buttons
-- **Shape:** Orthogonal `0.75rem` (`12px`) radius and `2.75rem` (`44px`) min-height inside the Operate cockpit (`.ap-btn-primary`, `.ap-btn-pine`, `.ap-btn-secondary`, `.ap-btn-strava`); `9999px` full pill capsules on Comp 1 landing hero/auth CTAs (`Explore Coach Sample →`, `Continue with Email`, OAuth buttons).
-- **Primary (`.ap-btn-primary`):** Starter Volt (`#D8FF2A`) fill, Track Asphalt (`#121413`) `800`-weight `0.8125rem` (`13px`) label, `1px` `rgba(18, 20, 19, 0.24)` border (`#D8FF2A` in dark mode), `0.5rem 1rem` padding, zero box-shadow.
-- **Hover / Focus:** Shifts to `#C8EF1E` over `150ms cubic-bezier(0.16, 1, 0.3, 1)`; `:focus-visible` draws a `2px solid` Mondo Clay (`#B83A24` light) or Starter Volt (`#D8FF2A` dark) outline with `2px` offset; `prefers-reduced-motion: reduce` clamps durations to `90ms` color/opacity fades (`0.01ms` animations).
-- **Secondary & Turf Variants:** `.ap-btn-pine` provides a quiet secondary action (`#1E4D36` fill / `#F6F3EC` ink light; `#162D21` fill / `#D8FF2A` ink / `#2F7A55` border dark) to prevent Starter Volt overuse; `.ap-btn-secondary` uses Matte White (`#FFFFFF`) / Matte Carbon (`#1A1D1B`) with `1px` ink border and Warm Stone (`#EDE9DF`) / `#242826` hover; `.ap-btn-strava` (`#C23800`, hover `#A83000`, `#FFFFFF` ink, `>= 48px`) applies to standalone Strava OAuth connect panels while unified multi-provider auth cards keep neutral outline buttons (`Connect with Strava`) beside the single Starter Volt CTA.
+- **Shape:** Unified orthogonal `0.625rem` (`10px`) radius and `2.75rem` (`44px`) min-height inside the Operate cockpit (`.ap-btn-primary`, `.ap-btn-pine`, `.ap-btn-secondary`, `.ap-btn-strava`); `9999px` full pill capsules on Comp 1 landing hero/auth CTAs (`Explore Coach Sample →`, `Continue with Email`, OAuth buttons).
+- **Primary (`.ap-btn-primary`):** Driven by `--ap-school-accent` fill and `--ap-school-accent-ink` `700`-weight `0.8125rem` (`13px`) label (default Mondo Clay `#B83A24` / `#FFFFFF` in Light Mode and `#C23F28` / `#FFFFFF` in Dark Mode, always `>= 4.6:1`), `0.5rem 1rem` padding, zero box-shadow. Keep strictly one primary CTA per card or workspace header.
+- **Hover / Focus:** Shifts to `--ap-school-accent-hover` (`#9E2E1A` light / `#A8321E` dark) over `150ms cubic-bezier(0.16, 1, 0.3, 1)`; `:focus-visible` draws a `2px solid` `#B83A24` (light) or `--ap-school-accent` (dark) outline with `2px` offset; `prefers-reduced-motion: reduce` clamps durations to `90ms` color/opacity fades (`0.01ms` animations).
+- **Secondary & Partner Variants:** `.ap-btn-secondary` and `.ap-btn-pine` provide quiet neutral secondary actions (`#FFFFFF` / `#121413` light, `#1A1D1B` / `#F6F3EC` dark, `1px` hairline border, Warm Stone `#EDE9DF` / `#242826` hover) so only the single primary action carries saturated school accent color; `.ap-btn-strava` (`#C23800`, hover `#A83000`, `#FFFFFF` ink, `>= 48px`) applies to standalone Strava OAuth connect panels while unified multi-provider auth cards keep neutral outline buttons (`Connect with Strava`).
 
 ### Chips
 - **Style:** Full-capsule readiness pills (`.ap-status-prime`, `.ap-status-caution`, `.ap-status-strained`, `.ap-status-info`; `9999px` radius, `JetBrains Mono` `0.6875rem` uppercase `700` text) alongside flat orthogonal `.ap-lane-badge` lane tags (`0.375rem` radius, `#EDE9DF` light / `#242826` dark, `1px` ink border, `0.1875rem 0.5rem` padding).

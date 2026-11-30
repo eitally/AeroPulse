@@ -249,7 +249,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                 className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer ${
                   active
                     ? 'ap-nav-volt-active'
-                    : 'liquid-capsule-track text-slate-700 dark:text-slate-200'
+                    : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
                 }`}
               >
                 {f.label}
@@ -268,13 +268,13 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
             value={digestSearch}
             onChange={(e) => setDigestSearch(e.target.value)}
             placeholder={`Search ${digest.rows.length} athletes...`}
-            className="w-full sm:w-64 min-h-[40px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+            className="w-full sm:w-64 min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
           />
           {visibleRows.length > 25 && (
             <button
               type="button"
               onClick={() => setShowAllDigestRows((prev) => !prev)}
-              className="min-h-[36px] px-2.5 rounded-lg ap-card-inset text-2xs font-mono font-bold cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg ap-card-inset text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               {showAllDigestRows ? 'Show First 25' : `Show All (${visibleRows.length})`}
             </button>
@@ -285,40 +285,40 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
       {/* 4 Crisp Summary Metric Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono tabular-nums">
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
-          <div className="text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             7d Compliance
           </div>
-          <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {digest.teamCompliancePct}%
           </div>
         </div>
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
-          <div className="text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Checked In (24h)
           </div>
-          <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {digest.checkedInLast24hCount}/{digest.totalAthletes}
           </div>
         </div>
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
-          <div className="text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Pain / Safety Swaps
           </div>
           <div
             className={`text-lg font-extrabold ${
               digest.painFlagCount > 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-slate-900 dark:text-white'
+                ? 'ap-ink-rose'
+                : 'text-ap-ink dark:text-ap-chalk'
             }`}
           >
             {digest.painFlagCount} ({digest.swappedCount} swapped)
           </div>
         </div>
         <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
-          <div className="text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             High Strain / Stress
           </div>
-          <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {digest.highRpeCount}
             {digest.lifeStressCount > 0 ? ` · ${digest.lifeStressCount} stress` : ''}
           </div>
@@ -327,7 +327,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
 
       {/* Athlete Digest List — Grouped by Event Group, Athlete Name First, Deduplicated Status & Clear Today's RPE */}
       {visibleDigestRows.length === 0 ? (
-        <div className="rounded-xl ap-card-inset p-4 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+        <div className="rounded-xl ap-card-inset p-4 text-xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-2">
           <Users className="w-4 h-4 ap-text-brand shrink-0" />
           <span>No athletes match the selected filter right now.</span>
         </div>
@@ -450,15 +450,15 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                             )}
                           </div>
                           {distinctNote && (
-                            <div className="text-2xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1.5">
                               {row.attentionReason === 'ON_TRACK' ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-3.5 h-3.5 ap-ink-emerald shrink-0" />
                               ) : (
                                 <Shield className="w-3.5 h-3.5 ap-text-brand shrink-0" />
                               )}
                               <span className="truncate">{distinctNote}</span>
                               {!isRedundantSummary && row.latestCheckIn?.sorenessNote && (
-                                <span className="text-slate-500 dark:text-slate-400 truncate">
+                                <span className="text-ap-muted dark:text-ap-muted-dark truncate">
                                   · {row.latestCheckIn.sorenessNote}
                                 </span>
                               )}
@@ -472,12 +472,12 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                             hasPainFlag={row.attentionReason === 'PAIN_FLAG'}
                           />
                           <div className="text-right tabular-nums">
-                            <div className="font-bold text-slate-900 dark:text-white">
+                            <div className="font-bold text-ap-ink dark:text-ap-chalk">
                               {row.completedCount7d}/{row.plannedCount7d} ({row.compliancePct}%)
                             </div>
                             <div
                               data-testid={`digest-rpe-label-${row.athleteId}`}
-                              className="text-2xs text-slate-600 dark:text-slate-400"
+                              className="text-2xs text-ap-muted dark:text-ap-muted-dark"
                             >
                               {rpeLabel}
                             </div>
@@ -493,7 +493,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                                 onInspectAthlete(row.athleteId);
                               }
                             }}
-                            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt text-2xs font-semibold cursor-pointer"
+                            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-semibold cursor-pointer"
                           >
                             {row.isSelfFallback ? 'Team Plan' : complexityTier === 'ESSENTIALS' ? 'Summary' : 'Inspect'}
                           </button>
@@ -522,7 +522,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
           {activeTeam.guardianSafetyAlerts!.slice(0, 3).map((al) => (
             <div
               key={al.id}
-              className="text-2xs font-mono text-slate-800 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2"
+              className="text-2xs font-mono text-ap-ink dark:text-ap-chalk flex flex-wrap items-center justify-between gap-2"
             >
               <span>{al.summary}</span>
               <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-900 dark:text-amber-200">
@@ -536,7 +536,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
       {activeTeam && athleteMembers.length > 0 && (
         <div
           data-testid="coach-workout-comments"
-          className="pt-2 border-t border-stone-200/80 dark:border-ap-edge space-y-2.5"
+          className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -562,7 +562,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               aria-label="Target athlete for workout comment"
               value={commentTargetMembershipId}
               onChange={(e) => setCommentTargetMembershipId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100"
+              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
             >
               {athleteMembers.map((m) => (
                 <option key={m.membershipId} value={m.membershipId}>
@@ -577,13 +577,13 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
               placeholder="Share split feedback or recovery cue (auto-CC'd to guardian for minors)..."
-              className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[36px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+              className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
             />
             <button
               type="submit"
               data-testid="workout-comment-submit"
               disabled={isPostingComment || !commentDraft.trim()}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isPostingComment ? 'Posting…' : 'Post Note'}</span>
@@ -591,7 +591,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
           </form>
 
           {commentError && (
-            <div role="alert" className="text-2xs font-mono text-red-600 dark:text-red-400">
+            <div role="alert" className="text-2xs font-mono ap-ink-rose">
               {commentError}
             </div>
           )}
@@ -601,11 +601,11 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               {(activeTeam.workoutComments || []).slice(0, 6).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon px-3 py-2 text-xs space-y-0.5"
+                  className="rounded-xl border border-ap-frame/15 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon px-3 py-2 text-xs space-y-0.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-slate-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>
-                      <strong className="text-slate-900 dark:text-white">{c.authorName}</strong>
+                      <strong className="text-ap-ink dark:text-ap-chalk">{c.authorName}</strong>
                       {' → '}
                       {c.targetAthleteName || 'Athlete'} · {c.workoutDate}
                     </span>
@@ -615,7 +615,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-800 dark:text-slate-200 leading-snug">
+                  <p className="text-xs text-ap-ink dark:text-ap-chalk leading-snug">
                     {c.body}
                   </p>
                 </div>

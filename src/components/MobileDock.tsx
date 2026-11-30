@@ -28,7 +28,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
   isSchoolAthleteMode = false,
 }) => {
   // Suppress bottom navigation during Stopwatch so a dedicated thumb-zone timing bar owns the bottom edge (RT-25)
-  if (activeTab === 'stopwatch') {
+  if (activeTab === 'stopwatch' || (activeTab === 'coach' && coachSubTab === 'STOPWATCH')) {
     return null;
   }
 
@@ -64,7 +64,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
               className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
                 isActive
                   ? 'ap-nav-volt-active'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />
@@ -109,7 +109,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
             className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
               isActive
                 ? 'ap-nav-volt-active'
-                : 'text-slate-600 dark:text-slate-400'
+                : 'text-ap-muted dark:text-ap-muted-dark'
             }`}
           >
             <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />

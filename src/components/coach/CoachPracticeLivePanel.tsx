@@ -5,6 +5,7 @@ import type {
   CoachEventGroup,
   ConnectedAthleteRecord,
   DistanceUnit,
+  FieldEventCode,
   PlannedWorkoutEvent,
   TeamSummaryWithRole,
 } from '../../types';
@@ -21,9 +22,66 @@ import type {
 } from '../TracksideStopwatchView';
 import type { StopwatchOutboxFlushResult, StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
 import { MeetDayTrackInstrument } from './MeetDayTrackInstrument';
-import { MeetDayFieldInstruments } from './MeetDayFieldInstruments';
 import { ActionTooltip } from '../ui/ActionTooltip';
-import { CheckCircle2, Target, Timer } from '../icons/PhosphorIcons';
+import { CheckCircle2, Search, Target, Timer } from '../icons/PhosphorIcons';
+
+const PRACTICE_LIVE_CLOCK_STORAGE_KEY = 'meetready_practice_live_clock_v1';
+
+interface PersistedPracticeClockState {
+  date: string;
+  workoutId: string;
+  running: boolean;
+  startedAtEpochMs: number;
+  accumulatedMs: number;
+  splitsByRunner: Record<string, number[]>;
+}
+
+function readPersistedPracticeClock(todayIso: string): PersistedPracticeClockState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_LIVE_CLOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedPracticeClockState>;
+    if (parsed.date !== todayIso) return null;
+    return {
+      date: todayIso,
+      workoutId: typeof parsed.workoutId === 'string' ? parsed.workoutId : '',
+      running: Boolean(parsed.running),
+      startedAtEpochMs: typeof parsed.startedAtEpochMs === 'number' ? parsed.startedAtEpochMs : 0,
+      accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : 0,
+      splitsByRunner:
+        parsed.splitsByRunner && typeof parsed.splitsByRunner === 'object'
+          ? parsed.splitsByRunner
+          : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedPracticeClock(state: PersistedPracticeClockState | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!state) {
+      window.localStorage.removeItem(PRACTICE_LIVE_CLOCK_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(PRACTICE_LIVE_CLOCK_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function normalizePracticeFieldCode(code: string): FieldEventCode {
+  const c = code.trim().toUpperCase();
+  if (c === 'DT' || c === 'DISCUS') return 'DISCUS';
+  if (c === 'JT' || c === 'JAVELIN') return 'JAVELIN';
+  if (c === 'HT' || c === 'HAMMER') return 'HAMMER';
+  if (c === 'LJ' || c === 'TJ' || c === 'HJ' || c === 'PV' || c === 'SP' || c === 'PENT' || c === 'HEPT' || c === 'DEC') {
+    return c;
+  }
+  return 'LJ';
+}
 
 const TracksideStopwatchView = lazyWithRetry(
   () => import('../TracksideStopwatchView').then((m) => ({ default: m.TracksideStopwatchView })),
@@ -151,6 +209,8 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
   }, [activeTeam?.memberships]);
 
   const [selectedPod, setSelectedPod] = useState<string>('ALL');
+  const [athleteSearch, setAthleteSearch] = useState<string>('');
+  const [showAllAthletes, setShowAllAthletes] = useState<boolean>(false);
   const [selectedFieldCode, setSelectedFieldCode] = useState<string>(() =>
     defaultEventGroup === 'THROWS'
       ? 'SP'
@@ -170,47 +230,157 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     return map;
   }, [activeTeam?.memberships]);
 
+  const athleteById = useMemo(() => {
+    const map = new Map<string, ConnectedAthleteRecord>();
+    for (const a of connectedAthletes) {
+      map.set(a.id, a);
+      if (a.id.startsWith('team-mem-')) {
+        map.set(a.id.slice('team-mem-'.length), a);
+      }
+    }
+    return map;
+  }, [connectedAthletes]);
+
   const filteredAthletes = useMemo(() => {
-    if (selectedPod === 'ALL') return connectedAthletes;
-    return connectedAthletes.filter((a) => memberPodById.get(a.id) === selectedPod);
-  }, [connectedAthletes, memberPodById, selectedPod]);
+    const q = athleteSearch.trim().toLowerCase();
+    return connectedAthletes.filter((a) => {
+      if (selectedPod !== 'ALL' && memberPodById.get(a.id) !== selectedPod) return false;
+      if (q && !a.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [connectedAthletes, memberPodById, selectedPod, athleteSearch]);
 
-  // Workout rep/split metadata (coherent with today's prescribed workout!)
-  const repCount = useMemo(() => {
-    const spec = activeWorkout?.trackSpec;
-    if (spec?.sets && spec.sets.length > 0) {
-      return spec.sets.reduce((acc, s) => acc + Math.max(1, s.repCount || 1), 0);
-    }
-    if (spec?.repCount && spec.repCount > 0) return spec.repCount;
-    const match = (activeWorkout?.name || activeWorkout?.workoutSyntax || '').match(/(\d+)\s*[x×]\s*\d+/i);
-    if (match) return Math.min(20, Math.max(1, Number(match[1])));
-    return 4;
-  }, [activeWorkout]);
-
-  const repDistanceMeters = useMemo(() => {
-    const spec = activeWorkout?.trackSpec;
-    if (spec?.sets && spec.sets.length > 0 && spec.sets[0]?.repDistanceMeters) {
-      return spec.sets[0].repDistanceMeters;
-    }
-    if (spec?.repDistanceMeters && spec.repDistanceMeters > 0) return spec.repDistanceMeters;
-    const match = (activeWorkout?.name || activeWorkout?.workoutSyntax || '').match(/\d+\s*[x×]\s*(\d{2,4})m?/i);
-    if (match) return Number(match[1]);
-    return 400;
-  }, [activeWorkout]);
-
-  const splitLabels = useMemo(
-    () => Array.from({ length: repCount }, (_, i) => `Rep ${i + 1} (${repDistanceMeters}m)`),
-    [repCount, repDistanceMeters]
+  const DEFAULT_VISIBLE_PRACTICE_ATHLETES = 24;
+  const visiblePracticeAthletes = useMemo(
+    () =>
+      showAllAthletes || filteredAthletes.length <= DEFAULT_VISIBLE_PRACTICE_ATHLETES
+        ? filteredAthletes
+        : filteredAthletes.slice(0, DEFAULT_VISIBLE_PRACTICE_ATHLETES),
+    [filteredAthletes, showAllAthletes]
   );
 
-  // Live Practice Track Clock State
-  const [running, setRunning] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const startedAtRef = useRef(0);
-  const accumulatedRef = useRef(0);
-  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>({});
+  const isActiveWorkoutToday = Boolean(
+    !activeWorkout || (activeWorkout.date || '').slice(0, 10) === todayIso
+  );
+
+  // Multi-set coherent rep distances (respects each set's repDistanceMeters!)
+  const repDistancesList = useMemo<number[]>(() => {
+    const spec = activeWorkout?.trackSpec;
+    if (spec?.sets && spec.sets.length > 0) {
+      const list: number[] = [];
+      for (const s of spec.sets) {
+        const count = Math.max(1, Math.min(24, s.repCount || 1));
+        const dist = s.repDistanceMeters || spec.repDistanceMeters || 400;
+        for (let i = 0; i < count; i += 1) {
+          list.push(dist);
+        }
+      }
+      if (list.length > 0) return list;
+    }
+    const count =
+      spec?.repCount && spec.repCount > 0
+        ? Math.min(24, spec.repCount)
+        : (() => {
+            const match = (activeWorkout?.name || activeWorkout?.workoutSyntax || '').match(
+              /(\d+)\s*[x×]\s*\d+/i
+            );
+            return match ? Math.min(20, Math.max(1, Number(match[1]))) : 4;
+          })();
+    const dist =
+      spec?.repDistanceMeters && spec.repDistanceMeters > 0
+        ? spec.repDistanceMeters
+        : (() => {
+            const match = (activeWorkout?.name || activeWorkout?.workoutSyntax || '').match(
+              /\d+\s*[x×]\s*(\d{2,4})m?/i
+            );
+            return match ? Number(match[1]) : 400;
+          })();
+    return Array.from({ length: count }, () => dist);
+  }, [activeWorkout]);
+
+  const repCount = repDistancesList.length;
+  const repDistanceMeters = repDistancesList[0] || 400;
+  const splitLabels = useMemo(
+    () => repDistancesList.map((d, i) => `Rep ${i + 1} (${d}m)`),
+    [repDistancesList]
+  );
+
+  // Live Practice Track Clock State (with localStorage crash recovery + WakeLock!)
+  const [running, setRunning] = useState<boolean>(() =>
+    Boolean(readPersistedPracticeClock(todayIso)?.running)
+  );
+  const [elapsedMs, setElapsedMs] = useState<number>(() => {
+    const saved = readPersistedPracticeClock(todayIso);
+    if (!saved) return 0;
+    return saved.running && saved.startedAtEpochMs > 0
+      ? saved.accumulatedMs + Math.max(0, Date.now() - saved.startedAtEpochMs)
+      : saved.accumulatedMs;
+  });
+  const startedAtRef = useRef<number>(
+    (() => {
+      const saved = readPersistedPracticeClock(todayIso);
+      if (saved?.running && saved.startedAtEpochMs > 0 && typeof performance !== 'undefined') {
+        return performance.now() - Math.max(0, Date.now() - saved.startedAtEpochMs);
+      }
+      return 0;
+    })()
+  );
+  const startedAtEpochRef = useRef<number>(
+    readPersistedPracticeClock(todayIso)?.startedAtEpochMs || 0
+  );
+  const accumulatedRef = useRef<number>(
+    readPersistedPracticeClock(todayIso)?.accumulatedMs || 0
+  );
+  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>(
+    () => readPersistedPracticeClock(todayIso)?.splitsByRunner || {}
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const hasSplits = Object.values(splitsByRunner).some((list) => list.length > 0);
+    if (!running && accumulatedRef.current === 0 && !hasSplits) {
+      writePersistedPracticeClock(null);
+      return;
+    }
+    writePersistedPracticeClock({
+      date: todayIso,
+      workoutId: activeWorkout?.id || '',
+      running,
+      startedAtEpochMs: startedAtEpochRef.current,
+      accumulatedMs: accumulatedRef.current,
+      splitsByRunner,
+    });
+  }, [todayIso, activeWorkout?.id, running, splitsByRunner]);
+
+  useEffect(() => {
+    if (!running || typeof navigator === 'undefined') return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock) return;
+    let active = true;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    const acquire = () => {
+      nav.wakeLock
+        ?.request('screen')
+        .then((s) => {
+          if (!active) void s.release().catch(() => {});
+          else sentinel = s;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && active) acquire();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVis);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [running]);
 
   useEffect(() => {
     if (!running) return;
@@ -227,10 +397,12 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     setSaveNotice(null);
     if (running) {
       accumulatedRef.current += performance.now() - startedAtRef.current;
+      startedAtEpochRef.current = 0;
       setElapsedMs(accumulatedRef.current);
       setRunning(false);
     } else {
       startedAtRef.current = performance.now();
+      startedAtEpochRef.current = Date.now();
       setRunning(true);
     }
   }, [running]);
@@ -239,9 +411,11 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     setRunning(false);
     accumulatedRef.current = 0;
     startedAtRef.current = 0;
+    startedAtEpochRef.current = 0;
     setElapsedMs(0);
     setSplitsByRunner({});
     setSaveNotice(null);
+    writePersistedPracticeClock(null);
   }, []);
 
   const handleTapSplit = useCallback(
@@ -249,15 +423,19 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
       const existing = splitsByRunner[entryId] || [];
       if (existing.length >= repCount) return;
 
-      let currentMs = elapsedMs;
-      if (!running && currentMs === 0) {
+      // Pre-gun tap starts the clock cleanly at 0ms WITHOUT logging a bogus :00.1 ghost split
+      if (!running && elapsedMs === 0) {
         startedAtRef.current = performance.now();
+        startedAtEpochRef.current = Date.now();
         setRunning(true);
-        currentMs = 100;
-      } else if (running) {
-        currentMs = accumulatedRef.current + (performance.now() - startedAtRef.current);
-        setElapsedMs(currentMs);
+        return;
       }
+
+      const currentMs = running
+        ? accumulatedRef.current + (performance.now() - startedAtRef.current)
+        : elapsedMs;
+      if (running) setElapsedMs(currentMs);
+
       const splitSecs = Math.max(0.1, Math.round((currentMs / 1000) * 100) / 100);
       setSplitsByRunner((prev) => {
         const list = prev[entryId] || [];
@@ -279,18 +457,27 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
 
   const practiceQueueItem = useMemo<MeetDayQueueItem>(() => {
     const runners =
-      filteredAthletes.length > 0
-        ? filteredAthletes.slice(0, 12).map((ath, idx) => ({
-            entryId: ath.id,
-            membershipId: ath.id.startsWith('team-mem-')
-              ? ath.id.slice('team-mem-'.length)
-              : ath.id,
-            name: ath.name,
-            laneOrHip: memberPodById.get(ath.id)?.slice(0, 3).toUpperCase() || `#${idx + 1}`,
-            seedMark: ath.athleteProfile.thresholdPaceSecsPerKm
-              ? `Pod ${memberPodById.get(ath.id) || 'General'}`
-              : undefined,
-          }))
+      visiblePracticeAthletes.length > 0
+        ? visiblePracticeAthletes.map((ath, idx) => {
+            const tpSecsPerKm = ath.athleteProfile.thresholdPaceSecsPerKm;
+            const targetRepSecs =
+              tpSecsPerKm && tpSecsPerKm > 0
+                ? (tpSecsPerKm * repDistanceMeters) / 1000
+                : null;
+            return {
+              entryId: ath.id,
+              membershipId: ath.id.startsWith('team-mem-')
+                ? ath.id.slice('team-mem-'.length)
+                : ath.id,
+              name: ath.name,
+              laneOrHip: memberPodById.get(ath.id)?.slice(0, 3).toUpperCase() || `#${idx + 1}`,
+              seedMark: targetRepSecs
+                ? `Target ${formatTrackSplitTime(targetRepSecs)} · ${memberPodById.get(ath.id) || 'General'}`
+                : memberPodById.get(ath.id)
+                  ? `Pod ${memberPodById.get(ath.id)}`
+                  : undefined,
+            };
+          })
         : [
             {
               entryId: 'SELF',
@@ -304,18 +491,18 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
       kind: practiceSurface === 'FIELD' ? 'FIELD' : 'TRACK',
       eventCode:
         practiceSurface === 'FIELD'
-          ? selectedFieldCode
+          ? normalizePracticeFieldCode(selectedFieldCode)
           : `${repDistanceMeters}m`,
       eventLabel:
         practiceSurface === 'FIELD'
-          ? selectedFieldCode
+          ? normalizePracticeFieldCode(selectedFieldCode)
           : `${repCount} × ${repDistanceMeters}m`,
       divisionLabel: activeWorkout?.name || 'Daily Practice Session',
       heatOrFlightLabel:
         selectedPod === 'ALL'
-          ? `${repCount} × ${repDistanceMeters}m · All Pods`
-          : `${selectedPod} · ${repCount} × ${repDistanceMeters}m`,
-      scheduledTimeLabel: todayIso,
+          ? `${repCount} reps · All Pods (${filteredAthletes.length})`
+          : `${selectedPod} · ${repCount} reps (${filteredAthletes.length})`,
+      scheduledTimeLabel: activeWorkout?.date || todayIso,
       hasDelayApplied: false,
       sortMinutes: 0,
       catalogOrder: 0,
@@ -323,7 +510,8 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     };
   }, [
     activeWorkout,
-    filteredAthletes,
+    filteredAthletes.length,
+    visiblePracticeAthletes,
     memberPodById,
     practiceSurface,
     primaryAthleteDisplayName,
@@ -353,13 +541,29 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         const deltas = cum.map((v, i) =>
           i === 0 ? v : Math.max(0.1, Math.round((v - cum[i - 1]) * 100) / 100)
         );
-        const totalDist = repDistanceMeters * cum.length;
+        const totalDist = repDistancesList
+          .slice(0, cum.length)
+          .reduce((sum, d) => sum + d, 0) || repDistanceMeters * cum.length;
+        const matchedAthlete = athleteById.get(ath.entryId);
+        const athleteThresholdPace =
+          matchedAthlete?.athleteProfile.thresholdPaceSecsPerKm ||
+          selfProfile.thresholdPaceSecsPerKm ||
+          250;
+        const athleteLthr =
+          matchedAthlete?.athleteProfile.lthr || selfProfile.lthr || 172;
+        const athleteMaxHr =
+          matchedAthlete?.athleteProfile.maxHr || selfProfile.maxHr || 192;
+        const distinctDists = Array.from(new Set(repDistancesList.slice(0, cum.length)));
+        const repSummaryLabel =
+          distinctDists.length === 1
+            ? `${cum.length}×${distinctDists[0]}m Practice`
+            : `${cum.length} Multi-Set Reps (${totalDist}m) Practice`;
         const act = synthesizeOfficialRaceActivity(
           {
             id: `practice-${todayIso}-${ath.entryId}-${Date.now()}`,
             date: todayIso,
             meetName: activeWorkout?.name || 'Track Practice',
-            eventLabel: `${cum.length}×${repDistanceMeters}m Practice`,
+            eventLabel: repSummaryLabel,
             eventDistanceMeters: totalDist,
             fatTimeSecs: finalSecs,
             displayFatTime: formatFatTime(finalSecs, true),
@@ -370,14 +574,24 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             splitsEstimated: false,
             includeWarmupCooldown: false,
           },
-          selfProfile.thresholdPaceSecsPerKm || 250
+          athleteLthr,
+          athleteMaxHr
         );
         return {
           runnerId: ath.entryId,
           runnerName: ath.name,
           isSelf: ath.entryId === 'SELF',
           isWalkOn: false,
-          activity: { ...act, type: 'Run' },
+          activity: {
+            ...act,
+            type: 'Run',
+            officialRaceData: act.officialRaceData
+              ? {
+                  ...act.officialRaceData,
+                  meetName: `${act.officialRaceData.meetName} (T-Pace ${Math.round(athleteThresholdPace)}s/km)`,
+                }
+              : act.officialRaceData,
+          },
         };
       });
       await onSaveStopwatchActivities(entries);
@@ -409,7 +623,9 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase tracking-wider">
-                Today&apos;s Practice · {todayIso}
+                {isActiveWorkoutToday
+                  ? `Today's Practice · ${todayIso}`
+                  : `Recent Workout · ${(activeWorkout?.date || '').slice(0, 10)}`}
               </span>
               {activeWorkout && (
                 <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate">
@@ -536,6 +752,21 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             </label>
           )}
 
+          {practiceSurface !== 'ADVANCED_STOPWATCH' && connectedAthletes.length > 0 && (
+            <div className="relative min-w-[170px] flex-1 max-w-[240px]">
+              <Search className="w-3.5 h-3.5 text-ap-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                data-testid="practice-athlete-search"
+                aria-label="Filter practice athletes by name"
+                value={athleteSearch}
+                onChange={(e) => setAthleteSearch(e.target.value)}
+                placeholder={`Search ${filteredAthletes.length} athletes…`}
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset pl-8 pr-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              />
+            </div>
+          )}
+
           {practiceSurface === 'FIELD' && (
             <label className="inline-flex items-center gap-1.5 text-xs">
               <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
@@ -570,52 +801,79 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
 
       {/* Active Practice Surface */}
       {practiceSurface === 'TRACK' && (
-        <MeetDayTrackInstrument
-          item={practiceQueueItem}
-          schoolMonogram={schoolMonogram}
-          running={running}
-          elapsedMs={elapsedMs}
-          splitsByRunner={splitsByRunner}
-          totalRecordedRunners={totalRecordedRunners}
-          isSavingHeat={isSaving}
-          maxSplitsOverride={repCount}
-          splitLabelsOverride={splitLabels}
-          onToggleGun={handleToggleGun}
-          onReset={handleReset}
-          onDelegateQr={onOpenDelegateTiming}
-          onOpenFullStopwatch={() => setPracticeSurface('ADVANCED_STOPWATCH')}
-          onTapRunnerSplit={handleTapSplit}
-          onUndoRunnerSplit={handleUndoSplit}
-          onSaveAndNext={() => void handleSavePracticeSplits()}
-          saveAndNextLabel={
-            totalRecordedRunners > 0
-              ? `Save Practice Splits (${totalRecordedRunners})`
-              : 'Save Practice Splits'
-          }
-        />
+        <div className="space-y-2.5">
+          <MeetDayTrackInstrument
+            item={practiceQueueItem}
+            schoolMonogram={schoolMonogram}
+            running={running}
+            elapsedMs={elapsedMs}
+            splitsByRunner={splitsByRunner}
+            totalRecordedRunners={totalRecordedRunners}
+            isSavingHeat={isSaving}
+            maxSplitsOverride={repCount}
+            splitLabelsOverride={splitLabels}
+            onToggleGun={handleToggleGun}
+            onReset={handleReset}
+            onDelegateQr={onOpenDelegateTiming}
+            onOpenFullStopwatch={() => setPracticeSurface('ADVANCED_STOPWATCH')}
+            onTapRunnerSplit={handleTapSplit}
+            onUndoRunnerSplit={handleUndoSplit}
+            onSaveAndNext={() => void handleSavePracticeSplits()}
+            saveAndNextLabel={
+              totalRecordedRunners > 0
+                ? `Save Practice Splits (${totalRecordedRunners})`
+                : 'Save Practice Splits'
+            }
+          />
+          {filteredAthletes.length > DEFAULT_VISIBLE_PRACTICE_ATHLETES && (
+            <div className="flex items-center justify-between gap-2 rounded-xl ap-card-inset px-3.5 py-2 text-xs">
+              <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
+                Showing {visiblePracticeAthletes.length} of {filteredAthletes.length} athletes
+              </span>
+              <button
+                type="button"
+                data-testid="practice-show-all-athletes-btn"
+                onClick={() => setShowAllAthletes((v) => !v)}
+                className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold cursor-pointer"
+              >
+                {showAllAthletes
+                  ? `Collapse to ${DEFAULT_VISIBLE_PRACTICE_ATHLETES}`
+                  : `Show all ${filteredAthletes.length} athletes`}
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {practiceSurface === 'FIELD' && (
-        <div className="space-y-3">
-          <MeetDayFieldInstruments item={practiceQueueItem} />
-          <Suspense
-            fallback={
-              <div className="h-48 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                Loading Practice Field Sheet…
-              </div>
-            }
-          >
-            <TracksideFieldEventsSheet
-              activeTeam={activeTeam}
-              myTeams={myTeams}
-              rosterAthletes={filteredAthletes}
-              defaultEventGroup={defaultEventGroup}
-              distanceUnit={distanceUnit}
-              complexityTier={complexityTier}
-              onTeamsUpdated={onTeamsUpdated}
-            />
-          </Suspense>
-        </div>
+        <Suspense
+          fallback={
+            <div className="h-48 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+              Loading Practice Field Sheet…
+            </div>
+          }
+        >
+          <TracksideFieldEventsSheet
+            activeTeam={activeTeam}
+            myTeams={myTeams}
+            rosterAthletes={filteredAthletes}
+            defaultEventGroup={defaultEventGroup}
+            distanceUnit={distanceUnit}
+            complexityTier={complexityTier}
+            externalEventCode={normalizePracticeFieldCode(selectedFieldCode)}
+            externalFlightAthletes={filteredAthletes.map((a) => ({
+              membershipId: a.id.startsWith('team-mem-') ? a.id.slice('team-mem-'.length) : a.id,
+              athleteName: a.name,
+            }))}
+            externalMeetContext={{
+              meetTitle: activeWorkout?.name || 'Daily Practice Session',
+              meetDate: todayIso,
+              flightLabel: selectedPod === 'ALL' ? 'Practice Flight' : selectedPod,
+              isCompetition: false,
+            }}
+            onTeamsUpdated={onTeamsUpdated}
+          />
+        </Suspense>
       )}
 
       {practiceSurface === 'ADVANCED_STOPWATCH' && (

@@ -50,6 +50,13 @@ const SchoolAthleteWorkspace = lazyWithRetry(
     })),
   { chunkKey: 'SchoolAthleteWorkspace', restoreTab: 'fitness' }
 );
+const ParentFamilyWorkspace = lazyWithRetry(
+  () =>
+    import('./athlete/ParentFamilyWorkspace').then((m) => ({
+      default: m.ParentFamilyWorkspace,
+    })),
+  { chunkKey: 'ParentFamilyWorkspace', restoreTab: 'fitness' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -251,7 +258,21 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {isSchoolAthleteMode &&
+      {activeTeam?.myRole === 'PARENT_FOLLOWER' &&
+        (activeTab === 'fitness' ||
+          activeTab === 'school_workouts' ||
+          activeTab === 'school_meets') && (
+          <ParentFamilyWorkspace
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            activeTeam={activeTeam}
+            isSampleDemoMode={isSampleDemoMode}
+            selfName={primaryAthleteDisplayName}
+          />
+        )}
+
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' &&
+        isSchoolAthleteMode &&
         activeTeam &&
         (activeTab === 'fitness' ||
           activeTab === 'school_workouts' ||
@@ -272,13 +293,14 @@ export const WorkspaceRouter: React.FC = () => {
             onLogWatchlessCompletion={(input) => {
               handleImportSingleParsedActivity(buildWatchlessSelfLoggedActivity(input));
             }}
+            onLaunchDelegatedTiming={(assignment) => setActiveDelegatedAssignment(assignment)}
             onSwitchToAnalyticsView={() => onSwitchToAnalyticsView?.()}
           />
         )}
 
       {!(
-        isSchoolAthleteMode &&
         activeTeam &&
+        (activeTeam.myRole === 'PARENT_FOLLOWER' || isSchoolAthleteMode) &&
         (activeTab === 'fitness' ||
           activeTab === 'school_workouts' ||
           activeTab === 'school_meets')
@@ -306,6 +328,7 @@ export const WorkspaceRouter: React.FC = () => {
             onSelectActivity={handleSelectActivityAndOpenTab}
             onSyncMorphedToCalendar={handleCreatePlannedEvent}
             onOpenAthleteProfileModal={handleOpenProfileModal}
+            onOpenDataSources={onOpenDataSources}
             onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
             onQuickLogRun={handleImportSingleParsedActivity}
             onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}

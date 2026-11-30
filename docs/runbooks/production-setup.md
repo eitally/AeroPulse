@@ -9,7 +9,7 @@ Use this runbook to configure transactional email, Vercel Production environment
 Outbound transactional email (**Magic Link sign-in**, **Verified Email Changes**, **Team Roster & Staff Invites**, **SafeSport Parent/Guardian CCs**, **Web Push → Email fallbacks**, and **Cross-Device Email OTP**) sends through Resend API.
 
 > [!NOTE]
-> Paid GoDaddy email hosting or mailboxes are **not** required for outbound senders (`auth@meetready.app`, `teams@meetready.app`). For inbound district/support mail (`procurement@meetready.app`, `support@meetready.app`), configure free GoDaddy Email Forwarding to a monitored inbox.
+> Paid GoDaddy email hosting or mailboxes are **not** required for outbound senders (`auth@meetready.app`, `teams@meetready.app`). For inbound district, privacy, and support mail (`procurement@meetready.app`, `privacy@meetready.app`, `support@meetready.app`), configure free GoDaddy Email Forwarding to a monitored inbox.
 
 ### Step 1 — Add Domain in Resend
 1. Sign in at <https://resend.com>, open **Domains**, and click **Add Domain**.
@@ -97,7 +97,7 @@ After saving env vars and redeploying `main`, run the automated production readi
 Public school districts and Athletic Directors pay via annual Purchase Orders and route compliance packets to **`procurement@meetready.app`** (matching `/procurement`, `/for-athletic-directors`, and generated PO invoices). Ready-to-send Sole-Source, AP response, and Founding Season outreach templates live in [`procurement-templates/sole-source-and-ap-kit.md`](procurement-templates/sole-source-and-ap-kit.md).
 
 ### Ready-to-Attach Vendor Packet Checklist
-- [ ] **Inbound Mail Verified:** `procurement@meetready.app` (and optional `billing@meetready.app` alias) actively forwards to a monitored mailbox.
+- [ ] **Inbound Mail Verified:** `procurement@meetready.app`, `privacy@meetready.app`, and `support@meetready.app` (plus optional `billing@meetready.app` alias) actively forward via GoDaddy Email Forwarding to a monitored mailbox.
 - [ ] **Countersigned IRS Form W-9 (PDF):** Signed and ready for district Accounts Payable vendor onboarding within 1 business day.
 - [ ] **Countersigned CA SDPC NDPA (PDF):** Signed standard Student Data Privacy Agreement aligned with commitments published on [`/procurement`](https://meetready.app/procurement).
 - [ ] **Sole-Source Justification Letter (Optional PDF):** Ready for districts requesting single-vendor documentation.

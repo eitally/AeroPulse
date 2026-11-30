@@ -13,6 +13,7 @@ import {
   Zap,
 } from './icons/PhosphorIcons';
 import type {
+  ActivityStreamSet,
   AnnualMileageGoal,
   AthleteProfile,
   BenchmarkSegmentHistory,
@@ -30,6 +31,7 @@ import { PhysiologicalTrendsView } from './PhysiologicalTrendsView';
 import { CustomChartsView } from './CustomChartsView';
 import { TrackProgressionAndCalibrationPanel } from './track/TrackProgressionAndCalibrationPanel';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
+import { loadAllActivityStreamsMapFromDexie } from '../db/workoutStore';
 import { computeFatigueSlicedDurability } from '../physiology/durabilityEngine';
 import {
   computeAnnualMileageSummary,
@@ -120,7 +122,24 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   const [totalsPeriod, setTotalsPeriod] = useState<'28d' | '90d' | 'YTD' | 'ALL'>('YTD');
   const [selectedPolarizationSports, setSelectedPolarizationSports] =
     useState<SportCategory[]>(ALL_SPORTS_LIST);
+  const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
+    () => new Map()
+  );
   const formId = useId();
+
+  useEffect(() => {
+    let active = true;
+    loadAllActivityStreamsMapFromDexie()
+      .then((loaded) => {
+        if (active) setStreamMap(loaded);
+      })
+      .catch(() => {
+        // Non-blocking fallback when IndexedDB is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [activities.length]);
 
   useEffect(() => {
     if (initialOpen || standalone) {
@@ -211,10 +230,19 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     return computeFatigueSlicedDurability({
       discipline: durabilitySport,
       activities,
-      streamMap: new Map(),
+      streamMap,
       athleteProfile,
     });
-  }, [durabilitySport, activities, athleteProfile]);
+  }, [durabilitySport, activities, streamMap, athleteProfile]);
+
+  const hasCyclingActivities = useMemo(
+    () => activities.some((a) => a.sportCategory === 'Cycling'),
+    [activities]
+  );
+  const showCyclingFtpTrajectory =
+    hasCyclingActivities ||
+    athleteProfile.primarySport === 'Cycling' ||
+    athleteProfile.primarySport === 'Triathlon';
 
   const raceAndFtpPredictions = useMemo(() => {
     const latestWithRunEftp = [...wellnessDays].reverse().find((w) => w.runEftp && w.runEftp > 150);
@@ -240,9 +268,31 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     const explicitFtpGoal = targetGoals.find(
       (g) => g.sportCategory === 'Cycling' && g.unit.toUpperCase() === 'W' && g.targetValue > 0
     );
-    const targetFtp =
-      explicitFtpGoal?.targetValue ||
-      (currentFtp > 0 ? Math.max(currentFtp + 15, Math.round(currentFtp * 1.08)) : 0);
+    const targetFtp = explicitFtpGoal?.targetValue || 0;
+
+    // Empirical FTP slope from dated wellness rideEftp points spanning >= 14 days (never hardcoded multipliers)
+    const datedRideEftp = wellnessDays
+      .filter((w) => typeof w.rideEftp === 'number' && w.rideEftp > 80 && Boolean(w.date))
+      .map((w) => ({
+        ms: new Date(`${w.date.slice(0, 10)}T12:00:00Z`).getTime(),
+        watts: w.rideEftp as number,
+      }))
+      .filter((pt) => Number.isFinite(pt.ms))
+      .sort((a, b) => a.ms - b.ms);
+    let ftp30d: number | null = null;
+    let ftp60d: number | null = null;
+    if (currentFtp > 0 && datedRideEftp.length >= 2) {
+      const first = datedRideEftp[0];
+      const last = datedRideEftp[datedRideEftp.length - 1];
+      const spanDays = (last.ms - first.ms) / 86_400_000;
+      if (spanDays >= 14) {
+        const rawSlopePerDay = (last.watts - first.watts) / spanDays;
+        // Clamp projection slope to physiologically plausible band (-0.5 to +0.5 W/day)
+        const clampedSlope = Math.max(-0.5, Math.min(0.5, rawSlopePerDay));
+        ftp30d = Math.max(80, Math.round(currentFtp + clampedSlope * 30));
+        ftp60d = Math.max(80, Math.round(currentFtp + clampedSlope * 60));
+      }
+    }
 
     const events = [
       { label: '1 Mile', meters: 1609.34, factor: 0.89 },
@@ -265,8 +315,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       currentFtp,
       weightKg,
       targetFtp,
-      ftp30d: currentFtp > 0 ? Math.round(currentFtp * 1.025) : 0,
-      ftp60d: currentFtp > 0 ? Math.round(currentFtp * 1.052) : 0,
+      ftp30d,
+      ftp60d,
       events,
     };
   }, [wellnessDays, athleteProfile, targetGoals]);
@@ -279,38 +329,64 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         a.trainingLoad >= 55 ||
         /interval|threshold|tempo|vo2|race|track|sweet/i.test(a.name)
     );
-    if (qualitySessions.length === 0) {
+    const curFtp = raceAndFtpPredictions.currentFtp;
+    const curPace = raceAndFtpPredictions.thresholdPaceSecsPerKm;
+    const measuredDriftSessions = qualitySessions.filter(
+      (a) => typeof a.aerobicDecouplingPct === 'number' && a.aerobicDecouplingPct > 0
+    );
+    if (qualitySessions.length === 0 || measuredDriftSessions.length === 0) {
       return {
         badgeLabel: 'Awaiting Quality Work',
-        headline: 'Log structured workouts with pace, power, or HR to unlock auto-calibration.',
-        currentFtp: raceAndFtpPredictions.currentFtp,
-        suggestedFtp: raceAndFtpPredictions.currentFtp,
-        currentThreshPace: raceAndFtpPredictions.thresholdPaceSecsPerKm,
-        suggestedPaceSecsPerKm: raceAndFtpPredictions.thresholdPaceSecsPerKm,
-        qualityCount: 0,
+        headline: 'Log structured workouts with pace, power, or HR to unlock empirical drift auto-calibration.',
+        currentFtp: curFtp,
+        suggestedFtp: curFtp,
+        currentThreshPace: curPace,
+        suggestedPaceSecsPerKm: curPace,
+        hasSuggestedChange: false,
+        qualityCount: qualitySessions.length,
       };
     }
     const avgDecoupling =
-      qualitySessions.reduce((acc, a) => acc + (a.aerobicDecouplingPct ?? 0), 0) /
-      qualitySessions.length;
+      measuredDriftSessions.reduce((acc, a) => acc + (a.aerobicDecouplingPct ?? 0), 0) /
+      measuredDriftSessions.length;
     const avgIf =
-      qualitySessions.reduce((acc, a) => acc + (a.intensityFactor ?? 0.8), 0) /
+      qualitySessions.reduce((acc, a) => acc + (a.intensityFactor ?? 0), 0) /
       qualitySessions.length;
-    const isAhead = avgDecoupling > 0 && avgDecoupling <= 3.6 && avgIf >= 0.82;
-    const isStrained = avgDecoupling > 5.2;
-    const curFtp = raceAndFtpPredictions.currentFtp;
-    const curPace = raceAndFtpPredictions.thresholdPaceSecsPerKm;
+    const isAhead =
+      measuredDriftSessions.length >= 2 && avgDecoupling > 0 && avgDecoupling <= 3.6 && avgIf >= 0.82;
+    const isStrained = measuredDriftSessions.length >= 2 && avgDecoupling > 5.2;
+    const suggestedFtp =
+      curFtp > 0
+        ? isAhead
+          ? curFtp + 6
+          : isStrained
+            ? Math.max(120, curFtp - 5)
+            : curFtp
+        : 0;
+    const suggestedPaceSecsPerKm =
+      curPace > 0
+        ? isAhead
+          ? Math.max(145, curPace - 4)
+          : isStrained
+            ? curPace + 4
+            : curPace
+        : 0;
+    const hasSuggestedChange =
+      (curFtp > 0 && suggestedFtp !== curFtp) ||
+      (curPace > 0 && suggestedPaceSecsPerKm !== curPace);
+
     return {
       badgeLabel: isAhead ? 'Strong Adaptation (+2%)' : isStrained ? 'High Drift' : 'On Target',
       headline: isAhead
-        ? `Quality workouts held ${avgDecoupling.toFixed(1)}% cardiac drift (<3.5% ceiling).`
+        ? `Quality workouts held ${avgDecoupling.toFixed(1)}% cardiac drift (<3.6% ceiling across ${measuredDriftSessions.length} sessions).`
         : isStrained
-          ? `Quality workouts averaged ${avgDecoupling.toFixed(1)}% drift; consider easing targets slightly.`
-          : `Interval compliance and drift (${avgDecoupling.toFixed(1)}%) are steady.`,
+          ? `Quality workouts averaged ${avgDecoupling.toFixed(1)}% drift (>5.2%); consider easing targets slightly.`
+          : `Interval compliance and drift (${avgDecoupling.toFixed(1)}%) are within target band — no zone change needed.`,
       currentFtp: curFtp,
-      suggestedFtp: curFtp > 0 ? (isAhead ? curFtp + 6 : isStrained ? Math.max(120, curFtp - 5) : curFtp + 3) : 0,
+      suggestedFtp,
       currentThreshPace: curPace,
-      suggestedPaceSecsPerKm: curPace > 0 ? (isAhead ? Math.max(145, curPace - 4) : isStrained ? curPace + 4 : Math.max(145, curPace - 2)) : 0,
+      suggestedPaceSecsPerKm,
+      hasSuggestedChange,
       qualityCount: qualitySessions.length,
     };
   }, [activities, raceAndFtpPredictions]);
@@ -550,15 +626,35 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               />
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3">
+                <section
+                  className={`${
+                    showCyclingFtpTrajectory ? 'lg:col-span-6' : 'lg:col-span-12'
+                  } rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <Timer className="w-4 h-4 text-[#059669]" />
                       <span>Running Race Time Predictor</span>
                     </h3>
-                    <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
-                      Run eFTP {raceAndFtpPredictions.runEftp}W · VO2max {raceAndFtpPredictions.vo2maxRun}
-                    </span>
+                    {(() => {
+                      const badges: string[] = [];
+                      if (raceAndFtpPredictions.runEftp > 0) {
+                        badges.push(`Run eFTP ${raceAndFtpPredictions.runEftp}W`);
+                      }
+                      if (raceAndFtpPredictions.vo2maxRun > 0) {
+                        badges.push(`VO2max ${raceAndFtpPredictions.vo2maxRun}`);
+                      }
+                      if (badges.length === 0 && raceAndFtpPredictions.thresholdPaceSecsPerKm > 0) {
+                        badges.push(
+                          `LT2 ${formatPace(raceAndFtpPredictions.thresholdPaceSecsPerKm, distanceUnit)}`
+                        );
+                      }
+                      return (
+                        <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                          {badges.length > 0 ? badges.join(' · ') : 'Awaiting Calibration'}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs font-mono tabular-nums">
                     {raceAndFtpPredictions.events.map((ev) => (
@@ -586,41 +682,56 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   )}
                 </section>
 
-                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 ap-ink-sky" />
-                      <span>90-Day Cycling FTP Trajectory</span>
-                    </h3>
-                    <span className="text-2xs font-mono font-bold ap-ink-sky">
-                      {raceAndFtpPredictions.currentFtp > 0 ? `${raceAndFtpPredictions.currentFtp}W` : 'Uncalibrated'}
-                    </span>
-                  </div>
-                  {raceAndFtpPredictions.currentFtp > 0 ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono tabular-nums">
-                      {[
-                        { label: 'Current', watts: raceAndFtpPredictions.currentFtp },
-                        { label: '+30 Days', watts: raceAndFtpPredictions.ftp30d },
-                        { label: '+60 Days', watts: raceAndFtpPredictions.ftp60d },
-                        { label: '+90d Goal', watts: raceAndFtpPredictions.targetFtp },
-                      ].map((pt) => (
-                        <div key={pt.label} className="rounded-xl border border-slate-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon p-3">
-                          <div className="text-2xs font-sans text-slate-600 dark:text-slate-300">{pt.label}</div>
-                          <div className="text-base font-bold text-slate-900 dark:text-white">{pt.watts}W</div>
-                          {!athleteProfile.safeSportHideWeight && (
-                            <div className="text-2xs font-semibold ap-ink-sky">
-                              {(pt.watts / raceAndFtpPredictions.weightKg).toFixed(2)} W/kg
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                {showCyclingFtpTrajectory && (
+                  <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <TrendingUp className="w-4 h-4 ap-ink-sky" />
+                        <span>Cycling FTP Trajectory</span>
+                      </h3>
+                      <span className="text-2xs font-mono font-bold ap-ink-sky">
+                        {raceAndFtpPredictions.currentFtp > 0 ? `${raceAndFtpPredictions.currentFtp}W` : 'Uncalibrated'}
+                      </span>
                     </div>
-                  ) : (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Set Cycling FTP in Athlete Profile or sync a power ride to project 30/60/90-day trajectory.
-                    </p>
-                  )}
-                </section>
+                    {raceAndFtpPredictions.currentFtp > 0 ? (
+                      <div className="space-y-2.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono tabular-nums">
+                          {[
+                            { label: 'Current', watts: raceAndFtpPredictions.currentFtp },
+                            ...(raceAndFtpPredictions.ftp30d !== null
+                              ? [{ label: '+30d Trend', watts: raceAndFtpPredictions.ftp30d }]
+                              : []),
+                            ...(raceAndFtpPredictions.ftp60d !== null
+                              ? [{ label: '+60d Trend', watts: raceAndFtpPredictions.ftp60d }]
+                              : []),
+                            ...(raceAndFtpPredictions.targetFtp > 0
+                              ? [{ label: 'Goal FTP', watts: raceAndFtpPredictions.targetFtp }]
+                              : []),
+                          ].map((pt) => (
+                            <div key={pt.label} className="rounded-xl border border-slate-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon p-3">
+                              <div className="text-2xs font-sans text-slate-600 dark:text-slate-300">{pt.label}</div>
+                              <div className="text-base font-bold text-slate-900 dark:text-white">{pt.watts}W</div>
+                              {!athleteProfile.safeSportHideWeight && (
+                                <div className="text-2xs font-semibold ap-ink-sky">
+                                  {(pt.watts / raceAndFtpPredictions.weightKg).toFixed(2)} W/kg
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        {raceAndFtpPredictions.ftp30d === null && (
+                          <p className="text-2xs text-slate-500 dark:text-slate-400">
+                            Sync at least 14 days of dated cycling power telemetry to unlock empirical 30/60-day FTP trend projections.
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Set Cycling FTP in Athlete Profile or sync a power ride to track FTP trajectory.
+                      </p>
+                    )}
+                  </section>
+                )}
               </div>
             </div>
           )}
@@ -918,14 +1029,37 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       {paceAndPowerInsights.headline}
                     </p>
-                    <div className="text-2xs font-mono text-slate-700 dark:text-slate-200">
-                      FTP {paceAndPowerInsights.currentFtp}W → {raceAndFtpPredictions.currentFtp > 0 ? `${paceAndPowerInsights.suggestedFtp}W` : '—'} · LT {formatPace(paceAndPowerInsights.currentThreshPace || 250, distanceUnit)} → {formatPace(paceAndPowerInsights.suggestedPaceSecsPerKm || 250, distanceUnit)}
+                    <div className="text-2xs font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                      {[
+                        paceAndPowerInsights.currentFtp > 0
+                          ? `FTP ${paceAndPowerInsights.currentFtp}W${
+                              paceAndPowerInsights.suggestedFtp !== paceAndPowerInsights.currentFtp
+                                ? ` → ${paceAndPowerInsights.suggestedFtp}W`
+                                : ' (steady)'
+                            }`
+                          : null,
+                        paceAndPowerInsights.currentThreshPace > 0
+                          ? `LT ${formatPace(paceAndPowerInsights.currentThreshPace, distanceUnit)}${
+                              paceAndPowerInsights.suggestedPaceSecsPerKm !==
+                              paceAndPowerInsights.currentThreshPace
+                                ? ` → ${formatPace(
+                                    paceAndPowerInsights.suggestedPaceSecsPerKm,
+                                    distanceUnit
+                                  )}`
+                                : ' (steady)'
+                            }`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'No calibrated threshold zones yet'}
                     </div>
                   </div>
                   <div className="space-y-2">
                     <button
                       type="button"
+                      disabled={!paceAndPowerInsights.hasSuggestedChange}
                       onClick={async () => {
+                        if (!paceAndPowerInsights.hasSuggestedChange) return;
                         const latestW = wellnessDays.length > 0 ? wellnessDays[wellnessDays.length - 1] : undefined;
                         const updated = buildCompleteAthleteProfile(
                           {
@@ -941,9 +1075,11 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                         await onSaveProfileOverride(updated);
                         setCalibrationToast('Threshold pace and FTP zones updated.');
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer"
+                      className="w-full min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Apply Recommended Calibration
+                      {paceAndPowerInsights.hasSuggestedChange
+                        ? 'Apply Recommended Calibration'
+                        : 'Zones Calibrated — No Change Needed'}
                     </button>
                     {calibrationToast && (
                       <div className="text-2xs font-mono text-[#059669] font-semibold">

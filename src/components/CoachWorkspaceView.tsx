@@ -1089,6 +1089,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               myTeams={myTeams}
               activeTeamId={activeTeamId}
               onSelectActiveTeam={onSelectActiveTeam}
+              onTeamsUpdated={onTeamsUpdated}
               complexityTier={complexityTier}
               onSetComplexityTier={setComplexityTier}
               onOpenWizard={() => setShowOnboardingWizard(true)}

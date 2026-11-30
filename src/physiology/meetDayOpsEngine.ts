@@ -764,17 +764,82 @@ function splitNameLastFirst(fullName: string): { last: string; first: string } {
 
 export function computeHyTekHy3Checksum(line128: string): string {
   const padded = toAsciiField(line128, 128, 'left');
-  let sumEven = 0;
   let sumOdd = 0;
+  let sumEven = 0;
   for (let i = 0; i < 128; i++) {
     const code = padded.charCodeAt(i);
-    if (i % 2 === 0) sumEven += code;
-    else sumOdd += code;
+    if ((i + 1) % 2 === 1) sumOdd += code;
+    else sumEven += code;
   }
-  const combined = Math.floor((sumEven + 2 * sumOdd) / 21) + 205;
+  const combined = Math.floor((sumOdd + 2 * sumEven) / 21) + 205;
   const tens = Math.floor((combined % 100) / 10);
   const ones = combined % 10;
   return `${ones}${tens}`;
+}
+
+export function mapToHyTekTfEventCode(rawCode: string): string {
+  const norm = String(rawCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/×/g, 'X')
+    .replace(/\s+/g, '');
+  const map: Record<string, string> = {
+    '60M': '60',
+    '100M': '100',
+    '200M': '200',
+    '400M': '400',
+    '800M': '800',
+    '1500M': '1500',
+    '1600M': '1600',
+    MILE: '1609',
+    '1MILE': '1609',
+    '3000M': '3000',
+    '3200M': '3200',
+    '5000M': '5000',
+    '60MH': '60H',
+    '100MH': '100H',
+    '110MH': '110H',
+    '300MH': '300H',
+    '400MH': '400H',
+    LJ: 'LJ',
+    LONGJUMP: 'LJ',
+    TJ: 'TJ',
+    TRIPLEJUMP: 'TJ',
+    HJ: 'HJ',
+    HIGHJUMP: 'HJ',
+    PV: 'PV',
+    POLEVAULT: 'PV',
+    SP: 'SP',
+    SHOTPUT: 'SP',
+    DISCUS: 'DT',
+    DT: 'DT',
+    JAVELIN: 'JT',
+    JT: 'JT',
+    HAMMER: 'HT',
+    HT: 'HT',
+    '4X100M': '4x1',
+    '4X100': '4x1',
+    '4X1': '4x1',
+    '4X200M': '4x2',
+    '4X200': '4x2',
+    '4X2': '4x2',
+    '4X400M': '4x4',
+    '4X400': '4x4',
+    '4X4': '4x4',
+    '4X800M': '4x8',
+    '4X800': '4x8',
+    '4X8': '4x8',
+    DMR: 'DMR',
+    SMR: 'SMR',
+  };
+  return map[norm] || rawCode.trim();
+}
+
+function resolveHy3GenderCode(gender?: MeetGenderDivision, division?: string): 'M' | 'F' {
+  if (gender === 'F') return 'F';
+  if (gender === 'M') return 'M';
+  if (division && /\b(?:girls?|women'?s?|female)\b/i.test(division)) return 'F';
+  return 'M';
 }
 
 function finalizeHy3Line(recordCode: string, payloadBody: string): string {
@@ -850,21 +915,22 @@ export function generateHyTekHy3File(params: {
   const activeEntries = params.entries.filter((e) => !e.scratched);
 
   // Deduplicate athletes for D1 records
-  const athleteIndexMap = new Map<string, { numId: string; entry: MeetEntryRecord }>();
+  const athleteIndexMap = new Map<string, { numId: string; entry: MeetEntryRecord; gChar: 'M' | 'F' }>();
   let seq = 1;
   for (const entry of activeEntries) {
-    const key = `${(entry.athleteId || entry.athleteName).toLowerCase()}|${entry.genderDivision || 'X'}`;
+    const gChar = resolveHy3GenderCode(entry.genderDivision, entry.division);
+    const key = `${(entry.athleteId || entry.athleteName).toLowerCase()}|${gChar}`;
     if (!athleteIndexMap.has(key)) {
       athleteIndexMap.set(key, {
         numId: String(seq).padStart(5, '0'),
         entry,
+        gChar,
       });
       seq += 1;
     }
   }
 
-  for (const { numId, entry } of athleteIndexMap.values()) {
-    const gChar = entry.genderDivision === 'F' ? 'F' : entry.genderDivision === 'M' ? 'M' : 'X';
+  for (const { numId, entry, gChar } of athleteIndexMap.values()) {
     const { last, first } = splitNameLastFirst(entry.athleteName);
     const grad = entry.graduationYear ? String(entry.graduationYear).slice(0, 4) : '    ';
     const divStr = toAsciiField(entry.division || 'Varsity', 12);
@@ -876,26 +942,28 @@ export function generateHyTekHy3File(params: {
     );
   }
 
-  // Individual entries (E1 / E2) and Relay entries (F1 / F2)
+  // Individual entries (E1 only — E2 is reserved for Meet Manager Results)
+  // Relay entries (F1 team + F3 relay legs — F2 is reserved for Meet Manager Results)
   const relayBuckets = new Map<string, MeetEntryRecord[]>();
 
   for (const entry of activeEntries) {
     const spec = specByCode.get(entry.eventCode);
-    const isRelay = spec?.category === 'RELAY' || /^4x|^dmr/i.test(entry.eventCode);
+    const isRelay = spec?.category === 'RELAY' || /^4x|^dmr|^smr/i.test(entry.eventCode);
+    const gChar = resolveHy3GenderCode(entry.genderDivision, entry.division);
     if (isRelay) {
       const relayTeam = (entry.relayTeamCode || 'A').toUpperCase().slice(0, 1);
-      const bucketKey = `${entry.eventCode}|${entry.genderDivision || 'X'}|${entry.division || 'Varsity'}|${relayTeam}`;
+      const bucketKey = `${entry.eventCode}|${gChar}|${entry.division || 'Varsity'}|${relayTeam}`;
       const arr = relayBuckets.get(bucketKey) || [];
       arr.push(entry);
       relayBuckets.set(bucketKey, arr);
       continue;
     }
 
-    const athleteKey = `${(entry.athleteId || entry.athleteName).toLowerCase()}|${entry.genderDivision || 'X'}`;
+    const athleteKey = `${(entry.athleteId || entry.athleteName).toLowerCase()}|${gChar}`;
     const numId = athleteIndexMap.get(athleteKey)?.numId || '00001';
-    const gChar = entry.genderDivision === 'F' ? 'F' : entry.genderDivision === 'M' ? 'M' : 'X';
     const { last } = splitNameLastFirst(entry.athleteName);
-    const evField = toAsciiField(entry.eventCode, 10);
+    const hy3EventCode = mapToHyTekTfEventCode(entry.eventCode);
+    const evField = toAsciiField(hy3EventCode, 10);
     const divField = toAsciiField(entry.division || 'Varsity', 12);
     const { seedStr, unitChar } = formatHy3SeedField(entry, spec?.category === 'FIELD');
 
@@ -905,24 +973,19 @@ export function generateHyTekHy3File(params: {
         `${gChar}${numId}${toAsciiField(last, 5)}${gChar}${gChar} ${evField}${divField}${seedStr}${unitChar}`
       )
     );
-    lines.push(
-      finalizeHy3Line(
-        'E2',
-        `${evField}${seedStr}${unitChar} ${toAsciiField(entry.athleteName, 30)}${divField}`
-      )
-    );
   }
 
-  // Emit F1 / F2 using active legs 1-4 per relay squad (never spawning phantom B squads from alternates)
+  // Emit F1 / F3 using active legs 1-4 per relay squad (never spawning phantom B squads from alternates)
   for (const [bucketKey, members] of relayBuckets.entries()) {
     const [eventCode, gRaw, division, relayCode] = bucketKey.split('|');
-    const gChar = gRaw === 'F' ? 'F' : gRaw === 'M' ? 'M' : 'X';
+    const gChar: 'M' | 'F' = gRaw === 'F' ? 'F' : 'M';
     const activeMembers = [...members]
       .filter((m) => !m.isAlternate)
       .sort((a, b) => (a.relayLegOrder ?? 9) - (b.relayLegOrder ?? 9));
     const quartet = (activeMembers.length > 0 ? activeMembers : members).slice(0, 4);
     const { seedStr, unitChar } = formatHy3SeedField(quartet[0], false);
-    const evField = toAsciiField(eventCode, 10);
+    const hy3EventCode = mapToHyTekTfEventCode(eventCode);
+    const evField = toAsciiField(hy3EventCode, 10);
     const divField = toAsciiField(division, 12);
     const squadLetter = relayCode || 'A';
 
@@ -936,13 +999,14 @@ export function generateHyTekHy3File(params: {
     const legParts = [0, 1, 2, 3].map((idx) => {
       const m = quartet[idx];
       if (!m) return toAsciiField('', 22);
-      const athleteKey = `${(m.athleteId || m.athleteName).toLowerCase()}|${m.genderDivision || 'X'}`;
+      const mGender = resolveHy3GenderCode(m.genderDivision, m.division);
+      const athleteKey = `${(m.athleteId || m.athleteName).toLowerCase()}|${mGender}`;
       const numId = athleteIndexMap.get(athleteKey)?.numId || '00001';
       const { last } = splitNameLastFirst(m.athleteName);
-      return `${numId}${idx + 1}${toAsciiField(last, 16)}`;
+      return `${mGender}${numId}${idx + 1}${toAsciiField(last, 15)}`;
     });
 
-    lines.push(finalizeHy3Line('F2', `${evField}${legParts.join('')}`));
+    lines.push(finalizeHy3Line('F3', `${evField}${legParts.join('')}`));
   }
 
   return `${lines.join('\r\n')}\r\n`;

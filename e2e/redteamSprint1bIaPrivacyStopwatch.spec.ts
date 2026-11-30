@@ -136,7 +136,10 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await expect(birthYearInput).toBeVisible({ timeout: 15000 });
     await birthYearInput.fill('1999');
     await page.getByRole('button', { name: /Join .*& Continue/i }).click();
-    await page.getByRole('button', { name: /Skip for Now|Continue to MeetReady/i }).click();
+    // Team-invite watchless flow auto-skips Step 3 directly into the workspace
+    await expect(page.getByRole('button', { name: /Account and preferences menu/i })).toBeVisible({
+      timeout: 15000,
+    });
 
     // Join second team via API under the same browser cookie context & reload to populate myTeams(2)
     await page.request.post('/api/teams/join-claim', {

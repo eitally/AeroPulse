@@ -4,6 +4,7 @@ import {
   isCanonicalAuthenticatedClaims,
   resolveTrustedRequestOrigin,
 } from '../../securityUtils.ts';
+import { checkDistributedRateLimitAsync } from '../../rateLimiter.ts';
 import {
   deleteTeamAnnouncement,
   postTeamAnnouncement,
@@ -34,6 +35,20 @@ messagingAndPushRouter.post('/api/teams/:teamId/announcements', async (req: Requ
     const claims = getVerifiedSessionClaims(req);
     if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    const annRl = await checkDistributedRateLimitAsync(
+      `team_ann_u:${claims.sid}`,
+      30,
+      10 * 60 * 1000
+    );
+    if (!annRl.allowed) {
+      res.setHeader('Retry-After', String(annRl.retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many announcements posted. Please try again shortly.',
+        retryAfterSecs: annRl.retryAfterSecs,
+      });
       return;
     }
     const originUrl = resolveTrustedRequestOrigin(req);
@@ -116,6 +131,20 @@ messagingAndPushRouter.post('/api/teams/:teamId/messages', async (req: Request, 
     const claims = getVerifiedSessionClaims(req);
     if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    const msgRl = await checkDistributedRateLimitAsync(
+      `team_msg_u:${claims.sid}`,
+      60,
+      5 * 60 * 1000
+    );
+    if (!msgRl.allowed) {
+      res.setHeader('Retry-After', String(msgRl.retryAfterSecs));
+      res.status(429).json({
+        ok: false,
+        error: 'Too many team messages sent. Please wait a moment before sending again.',
+        retryAfterSecs: msgRl.retryAfterSecs,
+      });
       return;
     }
     const originUrl = resolveTrustedRequestOrigin(req);

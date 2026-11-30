@@ -27,16 +27,56 @@ import {
   buildPresetExternalTeamSummary,
   buildThreshExternalSyncBookmarklet,
   detectExternalPasteKind,
+  isHyTekHy3Text,
   matchExternalResultsToRoster,
   parseExternalMeetResults,
   parseExternalTeamRoster,
   parseExternalTeamUrl,
+  parseHyTekHy3File,
   parseIcsCalendarToMeets,
   parsePastedScheduleToMeets,
   type ExternalPasteKind,
+  type ParsedExternalMeetEvent,
 } from '../utils/athleticNetAndTfrrsEngine';
 import { getSavedIntervalsHeaders } from '../utils/telemetryStorage';
 import { useModalDialog } from '../hooks/useModalDialog';
+
+interface BufferedBookmarkletMessage {
+  serialized: string;
+  pageUrl?: string;
+}
+
+let bufferedBookmarkletPayload: BufferedBookmarkletMessage | null = null;
+const bookmarkletSubscribers = new Set<(msg: BufferedBookmarkletMessage) => void>();
+
+// Module-level listener buffers cold-load bookmarklet postMessage payloads
+// even if they arrive before AthleticNetTfrrsSyncModal mounts.
+if (typeof window !== 'undefined') {
+  const allowedOrigins = new Set([
+    window.location.origin,
+    'https://www.athletic.net',
+    'https://athletic.net',
+    'https://www.tfrrs.org',
+    'https://tfrrs.org',
+  ]);
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (!allowedOrigins.has(event.origin)) return;
+    const data = event.data as {
+      type?: string;
+      payload?: { pageUrl?: string };
+    } | null;
+    if (!data || data.type !== 'THRESH_EXTERNAL_SYNC_V1' || !data.payload) return;
+    const msg: BufferedBookmarkletMessage = {
+      serialized: `THRESH_SYNC_V1:${JSON.stringify(data.payload)}`,
+      pageUrl: data.payload.pageUrl ? String(data.payload.pageUrl) : undefined,
+    };
+    if (bookmarkletSubscribers.size > 0) {
+      bookmarkletSubscribers.forEach((cb) => cb(msg));
+    } else {
+      bufferedBookmarkletPayload = msg;
+    }
+  });
+}
 
 export interface AthleticNetTfrrsSyncModalProps {
   isOpen: boolean;
@@ -189,34 +229,32 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
     );
   }, [activeTeam]);
 
-  // Listen for live 1-Click "Send to MeetReady" Bookmarklet postMessage payloads
+  // Subscribe to module-level bookmarklet buffer so cold-load payloads aren't missed before mount
   useEffect(() => {
     if (typeof window === 'undefined' || !isOpen) return;
-    const allowedOrigins = new Set([
-      window.location.origin,
-      'https://www.athletic.net',
-      'https://athletic.net',
-      'https://www.tfrrs.org',
-      'https://tfrrs.org',
-    ]);
-    const onMessage = (event: MessageEvent) => {
-      if (!allowedOrigins.has(event.origin)) return;
-      const data = event.data;
-      if (!data || data.type !== 'THRESH_EXTERNAL_SYNC_V1' || !data.payload) return;
-      const serialized = `THRESH_SYNC_V1:${JSON.stringify(data.payload)}`;
-      setRawPasteText(serialized);
-      setPasteMode(detectExternalPasteKind(serialized));
+    const consumeBookmarklet = (msg: BufferedBookmarkletMessage) => {
+      setRawPasteText(msg.serialized);
+      setPasteMode(detectExternalPasteKind(msg.serialized));
       setTab('PASTE_IMPORT');
-      if (data.payload.pageUrl) {
-        setTeamUrlInput(String(data.payload.pageUrl));
+      if (msg.pageUrl) {
+        setTeamUrlInput(msg.pageUrl);
       }
       setStatusBanner({
         tone: 'success',
         text: 'Received live page data from the Send to MeetReady bookmarklet. Review below and click Sync to Team.',
       });
     };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+
+    if (bufferedBookmarkletPayload) {
+      const pending = bufferedBookmarkletPayload;
+      bufferedBookmarkletPayload = null;
+      consumeBookmarklet(pending);
+    }
+
+    bookmarkletSubscribers.add(consumeBookmarklet);
+    return () => {
+      bookmarkletSubscribers.delete(consumeBookmarklet);
+    };
   }, [isOpen]);
 
   const parsedUrlPreview = useMemo(() => parseExternalTeamUrl(teamUrlInput), [teamUrlInput]);
@@ -244,6 +282,40 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
       activeTeam?.brand.externalSync?.platform ||
       (/tfrrs/i.test(trimmed) ? 'TFRRS' : 'ATHLETIC_NET');
 
+    if (pasteMode === 'HY3_FILE' || isHyTekHy3Text(trimmed)) {
+      const parsedHy3 = parseHyTekHy3File(trimmed, {
+        orgType,
+        defaultMeetName: prefillMeetContext?.meetTitle,
+        defaultDateIso: prefillMeetContext?.meetDate,
+      });
+      const rosterRefs = (activeTeam?.memberships || [])
+        .filter((m) => m.role === 'ATHLETE' && m.status !== 'REVOKED')
+        .map((m) => ({
+          membershipId: m.membershipId,
+          invitedName: m.invitedName,
+          squadGroup: m.squadGroup,
+          graduationYear: m.graduationYear,
+          externalAthleteId: m.externalAthleteId,
+        }));
+      const hy3Meets: ParsedExternalMeetEvent[] =
+        parsedHy3.meetTitle && parsedHy3.meetDate
+          ? [
+              {
+                date: parsedHy3.meetDate,
+                name: parsedHy3.meetTitle,
+                locationCategory: 'TRACK',
+                externalSource: extSource,
+              },
+            ]
+          : [];
+      return {
+        athletes: parsedHy3.athletes,
+        meets: hy3Meets,
+        results: parsedHy3.results,
+        hy3EntriesCount: parsedHy3.entries.length,
+        matchedSummary: matchExternalResultsToRoster(parsedHy3.results, rosterRefs),
+      };
+    }
     if (pasteMode === 'ICS_CALENDAR') {
       return {
         athletes: [],
@@ -304,6 +376,8 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
     selectedCoursePreset,
     teamFilterKeyword,
     teamUrlInput,
+    prefillMeetContext?.meetTitle,
+    prefillMeetContext?.meetDate,
   ]);
 
   const appOrigin =
@@ -684,11 +758,12 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
     const reader = new FileReader();
     reader.onload = () => {
       const content = String(reader.result || '');
+      const isHy3Filename = /\.hy3$/i.test(file.name);
       if (asDirectIcsSync) {
         void handleSyncIcsFeed(content);
       } else {
         setRawPasteText(content);
-        setPasteMode(detectExternalPasteKind(content));
+        setPasteMode(isHy3Filename || isHyTekHy3Text(content) ? 'HY3_FILE' : detectExternalPasteKind(content));
       }
     };
     reader.readAsText(file);
@@ -868,7 +943,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Upload .CSV / .ICS</span>
+                  <span>Upload .CSV / .ICS / .HY3</span>
                 </button>
               </div>
             </div>
@@ -1024,10 +1099,14 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   <span className="font-bold text-ap-cobalt dark:text-ap-volt">
                     {previewAnalysis.athletes.length > 0 &&
                       `${previewAnalysis.athletes.length} Roster Athletes Parsed`}
+                    {'hy3EntriesCount' in previewAnalysis &&
+                      typeof previewAnalysis.hy3EntriesCount === 'number' &&
+                      previewAnalysis.hy3EntriesCount > 0 &&
+                      ` · ${previewAnalysis.hy3EntriesCount} Hy-Tek .hy3 Entries`}
                     {previewAnalysis.meets.length > 0 &&
-                      `${previewAnalysis.meets.length} Scheduled Meets Parsed`}
+                      `${previewAnalysis.athletes.length > 0 ? ' · ' : ''}${previewAnalysis.meets.length} Scheduled Meets Parsed`}
                     {previewAnalysis.results.length > 0 &&
-                      `${previewAnalysis.results.length} ${
+                      `${previewAnalysis.athletes.length > 0 || previewAnalysis.meets.length > 0 ? ' · ' : ''}${previewAnalysis.results.length} ${
                         previewAnalysis.matchedSummary.matchedFieldItems.length > 0 &&
                         previewAnalysis.matchedSummary.matched.length === 0
                           ? 'Field Marks'

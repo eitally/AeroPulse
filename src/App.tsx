@@ -80,11 +80,9 @@ import { useStopwatchSyncBridge } from './hooks/useStopwatchSyncBridge';
 import { useAthleteProfileAndGoals } from './hooks/useAthleteProfileAndGoals';
 import { useBillingReturnNotice } from './hooks/useBillingReturnNotice';
 import { emitFunnelEvent } from './utils/funnelTelemetry';
-import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary';
 import { getLocalDateIso } from './physiology/stravaLoadCalibration';
 import {
   consumeRestoredTabAfterChunkReload,
-  lazyWithRetry,
   sanitizePersistedAnnualGoals,
   sanitizePersistedTargetGoals,
 } from './utils/lazyWithRetry';
@@ -92,102 +90,19 @@ import { STORAGE_KEYS } from './utils/storageKeys';
 import { hasSessionActiveHint } from './utils/sessionHint';
 import { captureLandingAttribution } from './utils/attribution';
 
-const StravaAuthGate = lazyWithRetry(
-  () => import('./components/StravaAuthGate').then((m) => ({ default: m.StravaAuthGate })),
-  { chunkKey: 'StravaAuthGate' }
-);
-
-export function parseWorkspaceHash(rawHash: string): {
-  tab?: ActiveTab;
-  coachSubTab?: CoachWorkspaceSubTab;
-} {
-  const hash = rawHash.replace(/^#/, '').split('?')[0].trim().replace(/^\/?#?/, '');
-  if (!hash) return {};
-  if (hash === 'today' || hash === 'fitness') return { tab: 'fitness' };
-  if (hash === 'progress' || hash === 'curves') return { tab: 'curves' };
-  if (hash === 'trends') return { tab: 'trends' };
-  if (hash === 'charts') return { tab: 'charts' };
-  if (hash === 'plan-builder') return { tab: 'totals' };
-  if (hash === 'totals') return { tab: 'totals' };
-  if (hash === 'coach-sync' || hash === 'coach') return { tab: 'coach' };
-  if (hash.startsWith('coach/')) {
-    const sub = hash.slice('coach/'.length).toUpperCase();
-    if (sub === 'PLAN' || sub === 'TEAM_PLAN' || sub === 'MEETS') {
-      return { tab: 'coach', coachSubTab: 'TEAM_PLAN' };
-    }
-    if (sub === 'TRAINING_PLAN' || sub === 'TRAINING-PLAN') {
-      return { tab: 'coach', coachSubTab: 'TRAINING_PLAN' };
-    }
-    if (sub === 'ROSTER' || sub === 'CLIPBOARD' || sub === 'WORKOUTS' || sub === 'STOPWATCH' || sub === 'DESK') {
-      return { tab: 'coach', coachSubTab: sub as CoachWorkspaceSubTab };
-    }
-    return { tab: 'coach' };
-  }
-  if (['calendar', 'activities', 'stopwatch'].includes(hash)) {
-    return { tab: hash as ActiveTab };
-  }
-  return {};
-}
-
-function buildWorkspaceHash(tab: ActiveTab, coachSubTab: CoachWorkspaceSubTab): string {
-  if (tab === 'fitness') return '#today';
-  if (tab === 'totals') return '#plan-builder';
-  if (tab === 'coach') {
-    const sub =
-      coachSubTab === 'TEAM_PLAN'
-        ? 'meets'
-        : coachSubTab === 'TRAINING_PLAN'
-          ? 'training-plan'
-          : coachSubTab.toLowerCase();
-    return `#coach/${sub}`;
-  }
-  return `#${tab}`;
-}
-
-const BrandGuidePage = lazyWithRetry(() => import('./components/BrandGuidePage'), {
-  chunkKey: 'BrandGuidePage',
-});
-const ShareWorkoutPage = lazyWithRetry(() => import('./components/ShareWorkoutPage'), {
-  chunkKey: 'ShareWorkoutPage',
-});
-const PublicTeamHubPage = lazyWithRetry(() => import('./components/PublicTeamHubPage'), {
-  chunkKey: 'PublicTeamHubPage',
-});
-const DelegatedTimingPadPage = lazyWithRetry(
-  () => import('./components/stopwatch/DelegatedTimingPadPage').then((m) => ({ default: m.DelegatedTimingPadPage })),
-  { chunkKey: 'DelegatedTimingPadPage' }
-);
-const FanMeetStopwatchPage = lazyWithRetry(
-  () => import('./components/fan/FanMeetStopwatchPage').then((m) => ({ default: m.FanMeetStopwatchPage })),
-  { chunkKey: 'FanMeetStopwatchPage' }
-);
+import { PublicStandaloneRoutes } from './components/PublicStandaloneRoutes';
+import {
+  buildWorkspaceHash,
+  parseSampleDemoSearch,
+  parseWorkspaceHash,
+} from './utils/workspaceRouting';
 import { useDelegatedTimingRoute } from './utils/delegatedTimingRoute';
 import { useFanViewRoute } from './utils/fanViewRoute';
 
+export { parseWorkspaceHash };
+
 const DEV_APP_URL = 'https://ais-dev-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
 const SHARED_APP_URL = 'https://ais-pre-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
-
-function parseSampleDemoSearch(search: string): {
-  isSampleQuery: boolean;
-  sampleRole?: 'coach' | 'athlete' | 'school-athlete' | 'independent-athlete';
-} {
-  try {
-    const params = new URLSearchParams(search);
-    const demoParam = params.get('demo')?.trim().toLowerCase();
-    const sampleParam = params.get('sample')?.trim().toLowerCase();
-    const isCoach = sampleParam === 'coach';
-    const isSchoolAth = sampleParam === 'school-athlete' || sampleParam === 'school';
-    const isIndepAth = sampleParam === 'independent-athlete' || sampleParam === 'independent' || sampleParam === 'athlete';
-    const isSampleTrue = sampleParam === 'true' || sampleParam === '1';
-    const isDemo = demoParam === '1' || demoParam === 'true';
-    return {
-      isSampleQuery: Boolean(isDemo || isCoach || isSchoolAth || isIndepAth || isSampleTrue),
-      ...(isCoach ? { sampleRole: 'coach' } : isSchoolAth ? { sampleRole: 'school-athlete' } : isIndepAth ? { sampleRole: 'independent-athlete' } : {}),
-    };
-  } catch {
-    return { isSampleQuery: false };
-  }
-}
 
 export default function App() {
   const { isBrandRoute, openBrand, closeBrand } = useBrandStudioRoute();
@@ -1727,156 +1642,94 @@ export default function App() {
     ]
   );
 
-  if (publicTeamSlug) {
-    return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <WorkspaceErrorBoundary resetKey={`public-team-hub-${publicTeamSlug}`} fallbackTitle="Team Hub Needs Recovery">
-          <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">Loading MeetReady Team Hub…</div>}>
-            <PublicTeamHubPage slugOrCode={publicTeamSlug} isDark={isDark} onToggleDark={toggleQuickLightDark} localTeamsFallback={effectiveTeams} onFollowedTeam={effectiveOnTeamsUpdated} onExitHub={() => closePublicTeamHub(activeTab)} />
-          </React.Suspense>
-        </WorkspaceErrorBoundary>
-      </IconContext.Provider>
-    );
-  }
-
-  if (delegatedPassCode) {
-    return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <WorkspaceErrorBoundary resetKey={`delegated-pass-${delegatedPassCode}`} fallbackTitle="Pocket Timing Pad Needs Recovery">
-          <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono">Loading Pocket Timing Pad…</div>}>
-            <DelegatedTimingPadPage passCode={delegatedPassCode} isSampleDemoMode={isSampleDemoMode} onExit={() => closeDelegatedPass()} />
-          </React.Suspense>
-        </WorkspaceErrorBoundary>
-      </IconContext.Provider>
-    );
-  }
-
-  if (isFanRoute) {
-    return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <WorkspaceErrorBoundary fallbackTitle="MeetReady Fan Stopwatch">
-          <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono">Loading Fan Stopwatch…</div>}>
-            <FanMeetStopwatchPage isDark={isDark} onToggleDark={toggleQuickLightDark} onBackToSignIn={closeFanView} />
-          </React.Suspense>
-        </WorkspaceErrorBoundary>
-      </IconContext.Provider>
-    );
-  }
-
-  if (isBrandRoute) {
-    const hasWorkspace = isSampleDemoMode || (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
-    return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono text-white">Loading MeetReady Brand Studio…</div>}>
-          <BrandGuidePage isDark={isDark} onToggleDark={toggleQuickLightDark} hasActiveWorkspace={hasWorkspace} onExitBrand={() => closeBrand(hasWorkspace ? activeTab : undefined)} />
-        </React.Suspense>
-      </IconContext.Provider>
-    );
-  }
-
-  if (isShareRoute) {
-    const hasWorkspace = isSampleDemoMode || (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
-    return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono">Loading MeetReady Share…</div>}>
-          <ShareWorkoutPage
-            sharedWorkout={sharedWorkout} isDark={isDark} onToggleDark={toggleQuickLightDark} hasActiveWorkspace={hasWorkspace}
-            initialFtpWatts={athleteProfile.ftp} initialThresholdPaceSecsPerKm={athleteProfile.thresholdPaceSecsPerKm} initialUnit={distanceUnit}
-            onImportToWorkspace={async (p, f, pace, u) => {
-              const { sharedWorkoutToPlannedEventInput } = await import('./utils/shareWorkoutEngine');
-              await handleCreatePlannedEvent(
-                sharedWorkoutToPlannedEventInput(p, {
-                  ftpWatts: f,
-                  thresholdPaceSecsPerKm: pace,
-                  unit: u,
-                })
-              );
-              closeShareWorkout();
-              setActiveTab('calendar');
-            }}
-            onExitToSignIn={closeShareWorkout} onExitToWorkspace={closeShareWorkout}
-          />
-        </React.Suspense>
-      </IconContext.Provider>
-    );
-  }
-
-  if (
+  const showAuthGate = Boolean(
     !isSampleDemoMode &&
-    (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
-  ) {
+      (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
+  );
+  if (publicTeamSlug || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
+    const hasWorkspace =
+      isSampleDemoMode ||
+      (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
     return (
-      <IconContext.Provider value={{ weight: 'duotone' }}>
-        <WorkspaceErrorBoundary fallbackTitle="MeetReady Sign In">
-          <React.Suspense
-            fallback={
-              <div className="min-h-screen flex items-center justify-center text-xs font-mono text-white">
-                Loading MeetReady…
-              </div>
-            }
-          >
-            <StravaAuthGate
-              status={connectionStatus}
-              currentUser={currentUser}
-              onAuthenticatedUser={(user) => {
-                setCurrentUser(user);
-                if (user.name && isGenericAthleteName(athleteProfile.name)) {
-                  setAthleteProfile((prev) => ({ ...prev, name: user.name }));
-                }
-              }}
-              onLaunchStravaOAuth={async (mode = 'cloud', joinContext, forcePrompt) => {
-                await handleLaunchStravaOAuth(mode, joinContext, forcePrompt);
-              }}
-              onSaveStravaCredentials={handleSaveStravaCredentials}
-              onSaveStravaDirectToken={handleSaveStravaDirectToken}
-              onExchangeStravaCode={async (codeOrUrl) => {
-                await handleExchangeStravaCode(codeOrUrl);
-              }}
-              onConnectIntervals={handleConnectIntervals}
-              onLaunchIntervalsOAuth={handleLaunchIntervalsOAuth}
-              onLaunchGarminOAuth={handleLaunchGarminOAuth}
-              onLaunchCorosOAuth={handleLaunchCorosOAuth}
-              onLaunchWahooOAuth={handleLaunchWahooOAuth}
-              onLaunchPolarOAuth={handleLaunchPolarOAuth}
-              onSyncNow={syncLiveTelemetry}
-              onCompleteCalibrationEntry={handleCompleteCalibrationEntry}
-              onDisconnectCredentials={handleLogoutAndClearData}
-              isSyncing={isSyncing}
-              errorMessage={syncError}
-              isDark={isDark}
-              onToggleDark={toggleQuickLightDark}
-              onEnterSampleDemo={(preferredRole) => {
-                const persona =
-                  preferredRole === 'COACH'
-                    ? 'COACH'
-                    : preferredRole === 'SCHOOL_ATHLETE'
-                      ? 'SCHOOL_ATHLETE'
-                      : 'INDEPENDENT_ATHLETE';
-                setPreferProAnalyticsView(persona === 'INDEPENDENT_ATHLETE');
-                resetSampleDemoEphemeralState({ clearDemoStopwatch: true, persona });
-                setIsSampleDemoMode(true);
-                emitFunnelEvent('demo_enter', {
-                  role: persona === 'COACH' ? 'COACH' : 'ATHLETE',
-                  tier: persona === 'COACH' ? 'DEMO_COACH' : 'DEMO_ATHLETE',
-                  dedupeSessionKey: 'demo_enter',
-                });
-                if (persona === 'COACH') {
-                  setActiveTab('coach');
-                  setCoachSubTab('CLIPBOARD');
-                } else {
-                  setActiveTab('fitness');
-                }
-              }}
-              onOpenFanView={openFanView}
-              onImportBatchActivities={handleImportMultipleParsedActivities}
-              existingActivities={activities}
-              distanceUnit={distanceUnit}
-              onOpenBrandStudio={openBrand}
-              onBypassToLocalSession={handleBypassToLocalSession}
-            />
-          </React.Suspense>
-        </WorkspaceErrorBoundary>
-      </IconContext.Provider>
+      <PublicStandaloneRoutes
+        publicTeamSlug={publicTeamSlug}
+        delegatedPassCode={delegatedPassCode}
+        isFanRoute={isFanRoute}
+        isBrandRoute={isBrandRoute}
+        isShareRoute={isShareRoute}
+        showAuthGate={showAuthGate}
+        hasWorkspace={hasWorkspace}
+        isDark={isDark}
+        onToggleDark={toggleQuickLightDark}
+        activeTab={activeTab}
+        effectiveTeams={effectiveTeams}
+        onTeamsUpdated={effectiveOnTeamsUpdated}
+        closePublicTeamHub={closePublicTeamHub}
+        isSampleDemoMode={isSampleDemoMode}
+        closeDelegatedPass={closeDelegatedPass}
+        closeFanView={closeFanView}
+        closeBrand={closeBrand}
+        sharedWorkout={sharedWorkout}
+        athleteProfile={athleteProfile}
+        distanceUnit={distanceUnit}
+        onImportSharedPlannedEvent={handleCreatePlannedEvent}
+        closeShareWorkout={closeShareWorkout}
+        setActiveTab={setActiveTab}
+        connectionStatus={connectionStatus}
+        currentUser={currentUser}
+        onAuthenticatedUser={(user) => {
+          setCurrentUser(user);
+          if (user.name && isGenericAthleteName(athleteProfile.name)) {
+            setAthleteProfile((prev) => ({ ...prev, name: user.name }));
+          }
+        }}
+        onLaunchStravaOAuth={async (mode = 'cloud', joinContext, forcePrompt) => {
+          await handleLaunchStravaOAuth(mode, joinContext, forcePrompt);
+        }}
+        onSaveStravaCredentials={handleSaveStravaCredentials}
+        onSaveStravaDirectToken={handleSaveStravaDirectToken}
+        onExchangeStravaCode={async (codeOrUrl) => {
+          await handleExchangeStravaCode(codeOrUrl);
+        }}
+        onConnectIntervals={handleConnectIntervals}
+        onLaunchIntervalsOAuth={handleLaunchIntervalsOAuth}
+        onLaunchGarminOAuth={handleLaunchGarminOAuth}
+        onLaunchCorosOAuth={handleLaunchCorosOAuth}
+        onLaunchWahooOAuth={handleLaunchWahooOAuth}
+        onLaunchPolarOAuth={handleLaunchPolarOAuth}
+        onSyncNow={syncLiveTelemetry}
+        onCompleteCalibrationEntry={handleCompleteCalibrationEntry}
+        onDisconnectCredentials={handleLogoutAndClearData}
+        isSyncing={isSyncing}
+        syncError={syncError}
+        onEnterSampleDemo={(preferredRole) => {
+          const persona =
+            preferredRole === 'COACH'
+              ? 'COACH'
+              : preferredRole === 'SCHOOL_ATHLETE'
+                ? 'SCHOOL_ATHLETE'
+                : 'INDEPENDENT_ATHLETE';
+          setPreferProAnalyticsView(persona === 'INDEPENDENT_ATHLETE');
+          resetSampleDemoEphemeralState({ clearDemoStopwatch: true, persona });
+          setIsSampleDemoMode(true);
+          emitFunnelEvent('demo_enter', {
+            role: persona === 'COACH' ? 'COACH' : 'ATHLETE',
+            tier: persona === 'COACH' ? 'DEMO_COACH' : 'DEMO_ATHLETE',
+            dedupeSessionKey: 'demo_enter',
+          });
+          if (persona === 'COACH') {
+            setActiveTab('coach');
+            setCoachSubTab('CLIPBOARD');
+          } else {
+            setActiveTab('fitness');
+          }
+        }}
+        onOpenFanView={openFanView}
+        onImportBatchActivities={handleImportMultipleParsedActivities}
+        existingActivities={activities}
+        onOpenBrandStudio={openBrand}
+        onBypassToLocalSession={handleBypassToLocalSession}
+      />
     );
   }
 
@@ -2048,7 +1901,7 @@ export default function App() {
             </main>
             </div>
 
-            {!isStopwatchFullscreen && (
+            {!isStopwatchFullscreen && !isSchoolAthleteMode && (
               <CockpitFooter
                 athleteFtp={effectiveAthleteProfile.ftp}
                 hideCyclingFtpLabel={

@@ -2,12 +2,13 @@ import {
   computeAccessibleTeamPalette,
   escapeTextForSafeAttr,
 } from './teamPalette';
+import { applyTeamSchoolTheme } from './teamThemeEngine';
 import {
   FAV_M_SINGLE_INK_PATH,
 } from './brandVectors';
 import type { TeamBrandConfig } from '../types';
 
-const STYLE_ELEMENT_ID = 'thresh-team-brand-vars';
+const LEGACY_STYLE_ELEMENT_ID = 'thresh-team-brand-vars';
 
 export function getTeamMonogramInitials(shortName?: string, fullName?: string): string {
   const source = (shortName || fullName || 'TM').trim();
@@ -31,106 +32,44 @@ export function buildTeamFaviconDataUri(
 }
 
 /**
- * Dynamically injects WCAG 2.1 AA contrast-clamped school/club accent tokens into
- * the document chrome (`.ap-content-stage`, `.ap-brand-hairline`, `.ap-btn-primary`, `.ap-nav-volt-active`)
- * AND re-themes the browser tab's MeetReady Beacon SVG favicon to the team's primary color,
- * while strictly preserving MeetReady physiological zone colors (`Z1–Z6`) and Readiness signals.
+ * Unified School / Club Document Branding Helper:
+ * - Delegates all CSS accent custom properties exclusively to `applyTeamSchoolTheme`
+ *   in `teamThemeEngine.ts` (zero colliding injected `<style>` overrides on `.ap-btn-primary`,
+ *   `.ap-nav-volt-active`, `.ap-header-bar`, or `.ap-brand-hairline`).
+ * - Dynamically re-themes the browser tab's 32x32 MeetReady Velocity Chevron M SVG favicon
+ *   to the school's contrast-clamped primary color while strictly preserving physiological
+ *   effort zones (`Z1–Z6`) and Readiness signals.
  */
 export function applyTeamBrandToDocument(brand: TeamBrandConfig | null | undefined): void {
   if (typeof document === 'undefined') return;
 
-  const existing = document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null;
+  // Clean up any legacy injected override tag so only the unified CSS token engine applies
+  const legacyStyle = document.getElementById(LEGACY_STYLE_ELEMENT_ID);
+  if (legacyStyle) {
+    legacyStyle.remove();
+  }
+
   const faviconEl = document.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
 
   if (!brand) {
-    if (existing) existing.remove();
+    applyTeamSchoolTheme(null);
     if (faviconEl && faviconEl.getAttribute('href') !== '/icon.svg?v=7') {
       faviconEl.setAttribute('href', '/icon.svg?v=7');
     }
     return;
   }
 
-  const palette = computeAccessibleTeamPalette(brand.primaryHex, brand.secondaryHex);
-  const css = `
-    :root {
-      --ap-brand-volt: ${palette.primaryOnLight};
-      --ap-brand-primary: ${palette.primaryOnLight};
-      --ap-action-cobalt: ${palette.primaryOnLight};
-      --ap-thresh-vermilion: ${palette.primaryOnLight};
-      --ap-content-border: ${palette.primaryOnLight};
-      --ap-team-primary: ${palette.primaryOnLight};
-      --ap-team-secondary: ${palette.secondaryOnLight};
-    }
-    .dark {
-      --ap-brand-volt: ${palette.primaryOnDark};
-      --ap-brand-primary: ${palette.primaryOnDark};
-      --ap-action-cobalt: ${palette.primaryOnDark};
-      --ap-thresh-vermilion: ${palette.primaryOnDark};
-      --ap-content-border: ${palette.primaryOnDark};
-      --ap-team-primary: ${palette.primaryOnDark};
-      --ap-team-secondary: ${palette.secondaryOnDark};
-    }
-    .ap-brand-hairline {
-      background: ${palette.hairlineGradientLight};
-    }
-    .dark .ap-brand-hairline {
-      background: ${palette.hairlineGradientDark};
-    }
-    .ap-header-bar,
-    .liquid-glass-header {
-      border-bottom-color: ${palette.primaryOnLight};
-    }
-    .dark .ap-header-bar,
-    .dark .liquid-glass-header {
-      border-bottom-color: ${palette.primaryOnDark};
-    }
-    .ap-btn-primary,
-    .ap-nav-volt-active:not(header nav .ap-nav-volt-active) {
-      background-color: ${palette.primaryOnLight};
-      color: ${palette.textOnPrimaryLight};
-      border-color: transparent;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-    }
-    header nav .ap-nav-volt-active {
-      border-bottom-color: ${palette.primaryOnLight};
-    }
-    .dark .ap-btn-primary,
-    .dark .ap-nav-volt-active:not(header nav .ap-nav-volt-active) {
-      background-color: ${palette.primaryOnDark};
-      color: ${palette.textOnPrimaryDark};
-      border-color: transparent;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
-    }
-    .dark header nav .ap-nav-volt-active {
-      border-bottom-color: ${palette.primaryOnDark};
-    }
-    .ap-btn-primary:hover {
-      background-color: ${palette.primaryOnLight};
-      filter: brightness(0.92);
-    }
-    .dark .ap-btn-primary:hover {
-      background-color: ${palette.primaryOnDark};
-      filter: brightness(0.92);
-    }
-  `;
-
-  if (existing) {
-    existing.textContent = css;
-  } else {
-    const styleEl = document.createElement('style');
-    styleEl.id = STYLE_ELEMENT_ID;
-    styleEl.textContent = css;
-    document.head.appendChild(styleEl);
-  }
+  applyTeamSchoolTheme(brand.primaryHex);
 
   if (faviconEl) {
+    const palette = computeAccessibleTeamPalette(brand.primaryHex, brand.secondaryHex);
     faviconEl.setAttribute(
       'href',
       buildTeamFaviconDataUri(
         palette.primaryOnLight,
         palette.textOnPrimaryLight,
         palette.secondaryOnLight
-      ),
+      )
     );
   }
 }

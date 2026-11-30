@@ -3,6 +3,8 @@ import { AeroPulseLogo } from '../AeroPulseLogo';
 import { MeetDayTrackInstrument } from '../coach/MeetDayTrackInstrument';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
+import type { PublicTeamHubPayload } from '../../types';
+import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
 import {
   formatTrackSplitTime,
   getRaceEventSplitConfig,
@@ -10,9 +12,12 @@ import {
 } from '../../utils/splitTimeFormat';
 import {
   ArrowLeft,
+  Calendar,
   Check,
   Copy,
+  ExternalLink,
   Flag,
+  MapPin,
   Moon,
   Plus,
   Sun,
@@ -86,21 +91,21 @@ function buildDefaultFanRunners(isRelay: boolean): FanRunner[] {
   ];
 }
 
-const PUBLIC_MEET_SCHEDULE = [
-  { time: '3:30 PM', eventCode: '4x800m', label: 'Varsity 4×800m Relay', status: 'Completed' },
-  { time: '3:55 PM', eventCode: '100mH', label: 'Girls 100m Hurdles', status: 'Completed' },
-  { time: '4:05 PM', eventCode: '110mH', label: 'Boys 110m Hurdles', status: 'Completed' },
-  { time: '4:15 PM', eventCode: '100m', label: 'Varsity 100m Dash', status: 'Up Next' },
-  { time: '4:30 PM', eventCode: '1600m', label: 'Varsity 1600m Run', status: 'Checking In' },
-  { time: '4:45 PM', eventCode: 'Mile', label: 'Varsity 1 Mile Run', status: 'Scheduled' },
-  { time: '5:00 PM', eventCode: '4x100m', label: 'Varsity 4×100m Relay', status: 'Scheduled' },
-  { time: '5:15 PM', eventCode: '400m', label: 'Varsity 400m Dash', status: 'Scheduled' },
-  { time: '5:30 PM', eventCode: '800m', label: 'Varsity 800m Run', status: 'Scheduled' },
-  { time: '5:45 PM', eventCode: '200m', label: 'Varsity 200m Dash', status: 'Scheduled' },
-  { time: '6:05 PM', eventCode: '3200m', label: 'Varsity 3200m Run', status: 'Scheduled' },
-  { time: '6:25 PM', eventCode: 'SMR', label: 'Sprint Medley Relay (SMR)', status: 'Scheduled' },
-  { time: '6:40 PM', eventCode: 'DMR', label: 'Distance Medley Relay (DMR)', status: 'Scheduled' },
-  { time: '7:00 PM', eventCode: '4x400m', label: 'Varsity 4×400m Relay', status: 'Scheduled' },
+const STANDARD_ORDER_OF_EVENTS = [
+  { eventCode: '4x800m', label: 'Varsity 4×800m Relay' },
+  { eventCode: '100mH', label: 'Girls 100m Hurdles' },
+  { eventCode: '110mH', label: 'Boys 110m Hurdles' },
+  { eventCode: '100m', label: 'Varsity 100m Dash' },
+  { eventCode: '1600m', label: 'Varsity 1600m Run' },
+  { eventCode: 'Mile', label: 'Varsity 1 Mile Run' },
+  { eventCode: '4x100m', label: 'Varsity 4×100m Relay' },
+  { eventCode: '400m', label: 'Varsity 400m Dash' },
+  { eventCode: '800m', label: 'Varsity 800m Run' },
+  { eventCode: '200m', label: 'Varsity 200m Dash' },
+  { eventCode: '3200m', label: 'Varsity 3200m Run' },
+  { eventCode: 'SMR', label: 'Sprint Medley Relay (SMR)' },
+  { eventCode: 'DMR', label: 'Distance Medley Relay (DMR)' },
+  { eventCode: '4x400m', label: 'Varsity 4×400m Relay' },
 ] as const;
 
 export interface FanMeetStopwatchPageProps {
@@ -123,6 +128,27 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   const [savedHeats, setSavedHeats] = useState<FanSavedUnofficialHeat[]>(() =>
     loadSavedFanHeats()
   );
+  const [linkedTeamHub, setLinkedTeamHub] = useState<PublicTeamHubPayload | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const slug = new URLSearchParams(window.location.search).get('team')?.trim();
+    if (!slug) return;
+    let cancelled = false;
+    fetch(`/api/teams/public/${encodeURIComponent(slug)}`, { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: PublicTeamHubPayload | null) => {
+        if (!cancelled && data?.found && data.brand) {
+          setLinkedTeamHub(data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback when offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Live stopwatch + Finish Chute state
   const [running, setRunning] = useState(false);
@@ -238,13 +264,30 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   const handleAssignChuteToRunner = (chuteId: string, runnerId: string) => {
     const entry = chuteQueue.find((c) => c.id === chuteId);
     if (!entry) return;
+    const previousRunnerId = entry.assignedRunnerId;
+    const nextRunnerId = runnerId || undefined;
+    if (previousRunnerId === nextRunnerId) return;
+
     setChuteQueue((prev) =>
-      prev.map((c) => (c.id === chuteId ? { ...c, assignedRunnerId: runnerId } : c))
+      prev.map((c) => (c.id === chuteId ? { ...c, assignedRunnerId: nextRunnerId } : c))
     );
     setSplitsByRunner((prev) => {
-      const list = prev[runnerId] || [];
-      if (list.length >= eventConfig.maxSplits) return prev;
-      return { ...prev, [runnerId]: [...list, entry.timeSecs] };
+      const next = { ...prev };
+      if (previousRunnerId && next[previousRunnerId]) {
+        const prevList = [...next[previousRunnerId]];
+        const removeIdx = prevList.lastIndexOf(entry.timeSecs);
+        if (removeIdx >= 0) {
+          prevList.splice(removeIdx, 1);
+          next[previousRunnerId] = prevList;
+        }
+      }
+      if (nextRunnerId) {
+        const targetList = next[nextRunnerId] || [];
+        if (targetList.length < eventConfig.maxSplits) {
+          next[nextRunnerId] = [...targetList, entry.timeSecs];
+        }
+      }
+      return next;
     });
   };
 
@@ -313,7 +356,13 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       `MeetReady Unofficial Fan Splits — ${evLabel}`,
       ...heatRunners.map((r) => {
         const formatted = r.splitsSecs
-          .map((s, i) => `${r.splitLabels[i] || `L${i + 1}`} ${formatTrackSplitTime(s)}`)
+          .map((s, i) => {
+            const label = r.splitLabels[i] || `L${i + 1}`;
+            const cumulative = formatTrackSplitTime(s);
+            if (i === 0) return `${label} ${cumulative}`;
+            const lapDelta = Math.max(0.01, s - r.splitsSecs[i - 1]);
+            return `${label} ${cumulative} (${formatTrackSplitTime(lapDelta)} lap)`;
+          })
           .join(' · ');
         return `${r.name}: ${formatted}`;
       }),
@@ -329,8 +378,23 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
         splitsSecs: splitsByRunner[r.id] || [],
         splitLabels: eventConfig.splitLabels,
       }));
+    const text = buildHeatSummaryText(eventConfig.label, heatRunners);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `MeetReady Unofficial Splits — ${eventConfig.label}`,
+          text,
+        });
+        setCopiedSummary(true);
+        window.setTimeout(() => setCopiedSummary(false), 2000);
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        // Fall through to clipboard copy when native share is unavailable
+      }
+    }
     try {
-      await navigator.clipboard.writeText(buildHeatSummaryText(eventConfig.label, heatRunners));
+      await navigator.clipboard.writeText(text);
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2000);
     } catch {
@@ -388,7 +452,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   type="button"
                   onClick={onToggleDark}
                   aria-label="Toggle color theme"
-                  className="min-h-[38px] w-[38px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
                 >
                   {isDark ? (
                     <Sun className="w-4 h-4 ap-text-brand" weight="fill" />
@@ -402,7 +466,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               type="button"
               data-testid="fan-view-back-btn"
               onClick={onBackToSignIn}
-              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Sign In / Team Hub</span>
@@ -412,6 +476,72 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       </header>
 
       <main className="max-w-[1040px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 flex-1">
+        {/* Live Linked Team Banner (when launched via ?team=<slug>) */}
+        {linkedTeamHub?.found && linkedTeamHub.brand && (() => {
+          const nextTeamMeet = linkedTeamHub.upcomingMeets?.[0] || null;
+          const safeLiveUrl =
+            nextTeamMeet?.liveResultsUrl && /^https:\/\//i.test(nextTeamMeet.liveResultsUrl.trim())
+              ? nextTeamMeet.liveResultsUrl.trim()
+              : null;
+          return (
+            <section
+              data-testid="fan-linked-team-banner"
+              className="rounded-2xl liquid-glass border border-ap-cobalt/25 dark:border-ap-volt/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
+                    {linkedTeamHub.brand.shortName || linkedTeamHub.brand.name}
+                  </span>
+                  {typeof nextTeamMeet?.meetDelayMinutes === 'number' &&
+                    nextTeamMeet.meetDelayMinutes > 0 && (
+                      <span
+                        data-testid="fan-team-meet-delay-badge"
+                        className="px-2 py-0.5 rounded-md ap-status-caution font-mono text-2xs font-bold"
+                      >
+                        +{nextTeamMeet.meetDelayMinutes}m Meet Delay
+                      </span>
+                    )}
+                </div>
+                <div className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                  {nextTeamMeet
+                    ? `${nextTeamMeet.name} · ${nextTeamMeet.date}`
+                    : linkedTeamHub.brand.name}
+                </div>
+                {nextTeamMeet?.locationName && (
+                  <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{nextTeamMeet.locationName}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {safeLiveUrl && (
+                  <a
+                    href={safeLiveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="fan-team-live-timing-link"
+                    className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <span>
+                      {formatLiveTimingDisplayLabel(safeLiveUrl, nextTeamMeet?.liveResultsLabel)}
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                )}
+                <a
+                  href={`/team/${encodeURIComponent(linkedTeamHub.brand.slug)}`}
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <span>Team Hub</span>
+                </a>
+              </div>
+            </section>
+          );
+        })()}
+
         {/* Clean Editorial Sub-Tabs + Privacy Notice */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ap-frame/15 dark:border-white/15 pb-0.5">
           <div role="tablist" aria-label="Fan View modes" className="flex items-center gap-5">
@@ -421,7 +551,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               data-testid="fan-tab-stopwatch"
               aria-selected={fanTab === 'STOPWATCH'}
               onClick={() => setFanTab('STOPWATCH')}
-              className={`min-h-[42px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[40px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
                 fanTab === 'STOPWATCH'
                   ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
                   : 'border-transparent text-ap-muted dark:text-ap-muted-dark'
@@ -436,7 +566,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               data-testid="fan-tab-schedule"
               aria-selected={fanTab === 'SCHEDULE'}
               onClick={() => setFanTab('SCHEDULE')}
-              className={`min-h-[42px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[40px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
                 fanTab === 'SCHEDULE'
                   ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
                   : 'border-transparent text-ap-muted dark:text-ap-muted-dark'
@@ -465,7 +595,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     data-testid="fan-event-select"
                     value={selectedEventCode}
                     onChange={(e) => handleSelectEvent(e.target.value)}
-                    className="min-h-[40px] rounded-xl ap-card-inset px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     {STANDARD_TRACK_EVENT_CONFIGS.map((ev) => (
                       <option key={ev.eventCode} value={ev.eventCode}>
@@ -476,6 +606,18 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* Compact Docked Chute Tap Trigger — reachable without scrolling during a live finish */}
+                  <button
+                    type="button"
+                    data-testid="fan-quick-chute-tap-btn"
+                    onClick={handleTapChute}
+                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                    title="Quick-tap a runner crossing the finish line into the Finish Chute queue"
+                  >
+                    <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                    <span>Chute Tap ({chuteQueue.length})</span>
+                  </button>
+
                   {totalRecordedRunners > 0 && (
                     <>
                       <ActionTooltip tip="Save these unofficial hand-timed splits privately on this device (visible only to you, even alongside official FAT times).">
@@ -483,23 +625,23 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           type="button"
                           data-testid="fan-save-unofficial-btn"
                           onClick={handleSaveUnofficialToDevice}
-                          className="ap-btn-primary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save Unofficial Splits (My Device)</span>
                         </button>
                       </ActionTooltip>
-                      <ActionTooltip tip="Copy all recorded times and splits from this heat to share with runners via text message.">
+                      <ActionTooltip tip="Copy or share all recorded times and lap-by-lap splits from this heat via text message.">
                         <button
                           type="button"
                           data-testid="fan-copy-results-btn"
                           onClick={() => void handleCopySummary()}
-                          className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           {copiedSummary ? (
                             <>
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Copied Splits!</span>
+                              <span>Copied / Shared!</span>
                             </>
                           ) : (
                             <>
@@ -544,14 +686,14 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           )
                         )
                       }
-                      className="w-24 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
+                      className="w-24 min-h-[36px] sm:min-h-0 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
                     />
                     {runners.length > 1 && (
                       <button
                         type="button"
                         aria-label={`Remove ${r.name}`}
                         onClick={() => handleRemoveRunner(r.id)}
-                        className="text-ap-muted hover:text-rose-600 cursor-pointer p-0.5"
+                        className="min-h-[36px] min-w-[32px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-ap-muted hover:text-rose-600 cursor-pointer p-0.5"
                       >
                         <Trash className="w-3 h-3" />
                       </button>
@@ -567,12 +709,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                       value={newRunnerName}
                       onChange={(e) => setNewRunnerName(e.target.value)}
                       placeholder="Add athlete name…"
-                      className="min-h-[34px] w-36 rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs"
+                      className="min-h-[44px] sm:min-h-[36px] w-36 rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs"
                     />
                     <button
                       type="submit"
                       data-testid="fan-add-runner-btn"
-                      className="ap-btn-secondary !min-h-[34px] px-2.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add</span>
@@ -585,7 +727,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
             {/* Bespoke Oval + Radial Chronometer + Finish Tape + Lane Tap Strips */}
             <MeetDayTrackInstrument
               item={queueItem}
-              schoolMonogram="FAN"
+              schoolMonogram={linkedTeamHub?.brand?.shortName?.slice(0, 4) || 'FAN'}
               running={running}
               elapsedMs={elapsedMs}
               splitsByRunner={splitsByRunner}
@@ -616,7 +758,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   type="button"
                   data-testid="fan-chute-tap-btn"
                   onClick={handleTapChute}
-                  className="ap-btn-primary !min-h-[42px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[40px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" />
                   <span>Record Chute Finish ({chuteQueue.length})</span>
@@ -643,11 +785,9 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                         aria-label={`Assign chute place #${entry.place}`}
                         value={entry.assignedRunnerId || ''}
                         onChange={(e) => {
-                          if (e.target.value) {
-                            handleAssignChuteToRunner(entry.id, e.target.value);
-                          }
+                          handleAssignChuteToRunner(entry.id, e.target.value);
                         }}
-                        className="min-h-[30px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs font-semibold"
+                        className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs font-semibold"
                       >
                         <option value="">Assign runner…</option>
                         {runners.map((r) => (
@@ -701,14 +841,14 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                                 buildHeatSummaryText(heat.eventLabel, heat.runners)
                               )
                             }
-                            className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
                           >
                             Copy
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteSavedHeat(heat.id)}
-                            className="text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                           >
                             Delete
                           </button>
@@ -719,7 +859,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           <div key={`${heat.id}-${i}`}>
                             <strong className="text-ap-ink dark:text-ap-chalk">{r.name}:</strong>{' '}
                             {r.splitsSecs
-                              .map((s, si) => `${r.splitLabels[si] || `L${si + 1}`} ${formatTrackSplitTime(s)}`)
+                              .map((s, si) => {
+                                const label = r.splitLabels[si] || `L${si + 1}`;
+                                if (si === 0) return `${label} ${formatTrackSplitTime(s)}`;
+                                const delta = Math.max(0.01, s - r.splitsSecs[si - 1]);
+                                return `${label} ${formatTrackSplitTime(s)} (${formatTrackSplitTime(delta)} lap)`;
+                              })
                               .join(' · ')}
                           </div>
                         ))}
@@ -731,58 +876,128 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
             )}
           </div>
         ) : (
-          <section
-            data-testid="fan-meet-schedule"
-            className="rounded-2xl liquid-glass overflow-hidden"
-          >
-            <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-white/15 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-                  Standard Track Meet Order of Events
-                </h2>
-                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                  Tap any event to jump straight into the multi-athlete stopwatch with exact lap splits.
-                </p>
-              </div>
-            </div>
-            <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
-              {PUBLIC_MEET_SCHEDULE.map((row) => (
-                <div
-                  key={row.eventCode}
-                  className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-bold text-ap-muted dark:text-ap-muted-dark w-16">
-                      {row.time}
-                    </span>
+          <div className="space-y-4">
+            {/* Real Team Upcoming Meets (when launched via ?team=<slug>) */}
+            {linkedTeamHub?.found && linkedTeamHub.brand && (
+              <section
+                data-testid="fan-team-upcoming-meets"
+                className="rounded-2xl liquid-glass overflow-hidden"
+              >
+                <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 ap-text-brand shrink-0" />
                     <div>
-                      <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
-                        {row.label}
-                      </div>
-                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                        {getRaceEventSplitConfig(row.eventCode).splitLabels.join(' · ')}
-                      </div>
+                      <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                        {linkedTeamHub.brand.name} · Upcoming Meets
+                      </h2>
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                        Live meet schedule, delay alerts, and official timing links from the team hub.
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold">
-                      {row.status}
-                    </span>
+                </div>
+                {(linkedTeamHub.upcomingMeets || []).length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-ap-muted dark:text-ap-muted-dark">
+                    No upcoming meets published on this team hub yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+                    {linkedTeamHub.upcomingMeets.map((meet) => {
+                      const liveUrl =
+                        meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim())
+                          ? meet.liveResultsUrl.trim()
+                          : null;
+                      return (
+                        <div
+                          key={meet.id}
+                          className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                                {meet.name}
+                              </span>
+                              {typeof meet.meetDelayMinutes === 'number' &&
+                                meet.meetDelayMinutes > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded ap-status-caution font-mono text-2xs font-bold">
+                                    +{meet.meetDelayMinutes}m Delay
+                                  </span>
+                                )}
+                            </div>
+                            <div className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                              {meet.date}
+                              {meet.locationName ? ` · ${meet.locationName}` : ''}
+                            </div>
+                          </div>
+                          {liveUrl && (
+                            <a
+                              href={liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                            >
+                              <span>
+                                {formatLiveTimingDisplayLabel(liveUrl, meet.liveResultsLabel)}
+                              </span>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section
+              data-testid="fan-meet-schedule"
+              className="rounded-2xl liquid-glass overflow-hidden"
+            >
+              <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-white/15 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                    Standard Track Order of Events — Tap to Load Splits
+                  </h2>
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                    Tap any event to load its exact lap split preset into the multi-athlete stopwatch.
+                  </p>
+                </div>
+              </div>
+              <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+                {STANDARD_ORDER_OF_EVENTS.map((row, idx) => (
+                  <div
+                    key={row.eventCode}
+                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono tabular-nums text-2xs font-bold text-ap-muted dark:text-ap-muted-dark w-6">
+                        #{idx + 1}
+                      </span>
+                      <div>
+                        <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                          {row.label}
+                        </div>
+                        <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                          {getRaceEventSplitConfig(row.eventCode).splitLabels.join(' · ')}
+                        </div>
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         handleSelectEvent(row.eventCode);
                         setFanTab('STOPWATCH');
                       }}
-                      className="ap-btn-primary !min-h-[34px] px-3 text-xs font-bold cursor-pointer"
+                      className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer"
                     >
                       Time Event →
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          </div>
         )}
       </main>
     </div>

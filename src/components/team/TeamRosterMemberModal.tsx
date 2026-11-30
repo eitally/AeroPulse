@@ -69,7 +69,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
     member.role === 'ORG_ADMIN';
 
   const [eventGroup, setEventGroup] = useState<string>(member.eventGroup || '');
-  const [podChoice, setPodChoice] = useState<string>(member.squadGroup || 'Pod A — Varsity');
+  const [podChoice, setPodChoice] = useState<string>(member.squadGroup || '');
   const [customPodInput, setCustomPodInput] = useState<string>('');
   const [status, setStatus] = useState<string>(
     member.status === 'INVITED' || member.status === 'OPENED' ? '' : member.status
@@ -122,7 +122,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
     e.preventDefault();
     const resolvedPod =
       podChoice === '__CUSTOM__'
-        ? customPodInput.trim() || member.squadGroup || 'General'
+        ? customPodInput.trim() || member.squadGroup || ''
         : podChoice;
 
     const guardians = [
@@ -246,6 +246,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                 onChange={(e) => setPodChoice(e.target.value)}
                 className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs font-semibold"
               >
+                <option value="">Unassigned</option>
                 {podOptions.map((pod) => (
                   <option key={pod} value={pod}>
                     {pod}

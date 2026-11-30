@@ -1,4 +1,3 @@
-import { deflateSync, inflateSync } from 'fflate';
 import type {
   DelegatedHandSplitCaptureSummary,
   DelegatedSplitSubmissionEntry,
@@ -16,6 +15,88 @@ import {
   synthesizeOfficialRaceActivity,
 } from './officialRaceSynthesizer';
 import { TeamLifecycleApiError, buildThreshSessionHeaders } from './teamLifecycleApi';
+
+type FflateCodec = {
+  deflateSync: (data: Uint8Array, opts?: { level?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }) => Uint8Array;
+  inflateSync: (data: Uint8Array) => Uint8Array;
+};
+
+let cachedFflateCodec: FflateCodec | null = null;
+let fflateLoadPromise: Promise<FflateCodec | null> | null = null;
+
+/**
+ * Lazily loads `fflate` on demand so `vendor-zip-*` stays excluded from the PWA precache
+ * without breaking synchronous RFC-1951 `MRDS1:` QR/text split handoff encoding/decoding.
+ */
+export function preloadDelegatedSplitCodec(): Promise<FflateCodec | null> {
+  if (cachedFflateCodec) return Promise.resolve(cachedFflateCodec);
+  if (!fflateLoadPromise) {
+    fflateLoadPromise = import('fflate')
+      .then((mod) => {
+        cachedFflateCodec = {
+          deflateSync: mod.deflateSync,
+          inflateSync: mod.inflateSync,
+        };
+        return cachedFflateCodec;
+      })
+      .catch(() => null);
+  }
+  return fflateLoadPromise;
+}
+
+function encodeRfc1951StoredDeflate(bytes: Uint8Array): Uint8Array {
+  const maxBlock = 65535;
+  const blockCount = Math.max(1, Math.ceil(bytes.length / maxBlock));
+  const out = new Uint8Array(bytes.length + blockCount * 5);
+  let srcOff = 0;
+  let dstOff = 0;
+  for (let i = 0; i < blockCount; i += 1) {
+    const chunkLen = Math.min(maxBlock, bytes.length - srcOff);
+    const isFinal = i === blockCount - 1;
+    const nlen = ~chunkLen & 0xffff;
+    out[dstOff] = isFinal ? 0x01 : 0x00;
+    out[dstOff + 1] = chunkLen & 0xff;
+    out[dstOff + 2] = (chunkLen >> 8) & 0xff;
+    out[dstOff + 3] = nlen & 0xff;
+    out[dstOff + 4] = (nlen >> 8) & 0xff;
+    out.set(bytes.subarray(srcOff, srcOff + chunkLen), dstOff + 5);
+    srcOff += chunkLen;
+    dstOff += 5 + chunkLen;
+  }
+  return out;
+}
+
+function tryDecodeRfc1951StoredDeflate(bytes: Uint8Array): Uint8Array | null {
+  if (bytes.length < 5) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let off = 0;
+  while (off < bytes.length) {
+    if (off + 5 > bytes.length) return null;
+    const header = bytes[off];
+    // BTYPE must be 00 (uncompressed stored block) and reserved bits must be 0
+    if ((header & 0xfe) !== 0) return null;
+    const len = bytes[off + 1] | (bytes[off + 2] << 8);
+    const nlen = bytes[off + 3] | (bytes[off + 4] << 8);
+    if (((len ^ nlen) & 0xffff) !== 0xffff) return null;
+    if (off + 5 + len > bytes.length) return null;
+    const slice = bytes.subarray(off + 5, off + 5 + len);
+    chunks.push(slice);
+    total += len;
+    off += 5 + len;
+    if ((header & 0x01) === 1) {
+      if (off !== bytes.length) return null;
+      const merged = new Uint8Array(total);
+      let cursor = 0;
+      for (const c of chunks) {
+        merged.set(c, cursor);
+        cursor += c.length;
+      }
+      return merged;
+    }
+  }
+  return null;
+}
 
 export const DELEGATED_TIMING_QUEUE_STORAGE_KEY = 'thresh_delegated_timing_outbox_v1';
 export const DELEGATED_PASS_CACHE_PREFIX = 'thresh_delegated_pass_cache_v1:';
@@ -624,7 +705,13 @@ export function encodeDelegatedSplitHandoffPayload(payload: DelegatedSplitHandof
   ] as CompactHandoffTuple;
 
   const jsonBytes = new TextEncoder().encode(JSON.stringify(packed));
-  const compressed = deflateSync(jsonBytes, { level: 9 });
+  let compressed: Uint8Array;
+  if (cachedFflateCodec) {
+    compressed = cachedFflateCodec.deflateSync(jsonBytes, { level: 9 });
+  } else {
+    void preloadDelegatedSplitCodec();
+    compressed = encodeRfc1951StoredDeflate(jsonBytes);
+  }
   return `MRDS1:${uint8ToBase64Url(compressed)}`;
 }
 
@@ -773,7 +860,15 @@ export function decodeDelegatedSplitHandoffPayload(
     if (trimmed.startsWith('MRDS1:')) {
       const token = trimmed.slice('MRDS1:'.length).trim();
       const compressed = base64UrlToUint8(token);
-      const decompressed = inflateSync(compressed);
+      let decompressed: Uint8Array | null = tryDecodeRfc1951StoredDeflate(compressed);
+      if (!decompressed) {
+        if (cachedFflateCodec) {
+          decompressed = cachedFflateCodec.inflateSync(compressed);
+        } else {
+          void preloadDelegatedSplitCodec();
+          return null;
+        }
+      }
       const jsonStr = new TextDecoder().decode(decompressed);
       return sanitizeDecodedHandoffObject(JSON.parse(jsonStr));
     }

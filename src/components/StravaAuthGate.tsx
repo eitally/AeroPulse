@@ -794,7 +794,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
         });
       }
 
-      if (status.stravaConnected) {
+      if (status.stravaConnected || Boolean(activeBrand)) {
         await submitCalibrationEntry(
           onboardingRole === 'COACH' && !activeBrand ? 'COACH_MODE' : 'WORKSPACE',
           savedPolicy,
@@ -1044,7 +1044,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
             <nav
               aria-label="Onboarding steps"
               className={`grid ${
-                onboardingRole === 'COACH' ? 'grid-cols-2' : 'grid-cols-3'
+                onboardingRole === 'COACH' || Boolean(activeBrand) ? 'grid-cols-2' : 'grid-cols-3'
               } gap-1.5 sm:gap-2 px-0.5 py-0.5 text-xs relative z-10`}
             >
               {(
@@ -1057,11 +1057,19 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
                   },
                   {
                     id: 2 as const,
-                    label: onboardingRole === 'COACH' ? '2. Coach Quick-Start' : '2. Sync Choice',
-                    mobileLabel: onboardingRole === 'COACH' ? '2. Quick-Start' : '2. Sync',
+                    label: activeBrand
+                      ? `2. Join ${activeBrand.shortName}`
+                      : onboardingRole === 'COACH'
+                        ? '2. Coach Quick-Start'
+                        : '2. Sync Choice',
+                    mobileLabel: activeBrand
+                      ? '2. Team Setup'
+                      : onboardingRole === 'COACH'
+                        ? '2. Quick-Start'
+                        : '2. Sync',
                     locked: !isUserAuthenticated,
                   },
-                  ...(onboardingRole === 'COACH'
+                  ...(onboardingRole === 'COACH' || Boolean(activeBrand)
                     ? []
                     : [
                         {
@@ -1304,3 +1312,5 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
     </div>
   );
 };
+
+export default StravaAuthGate;
