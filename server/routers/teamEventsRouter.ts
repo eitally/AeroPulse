@@ -11,6 +11,7 @@ import {
   listTeamEventsForCaller,
   rotatePrivateCalendarToken,
   submitTeamEventRsvp,
+  updateTeamEventLiveTimingUrl,
   upsertTeamEvent,
 } from '../teamEventsService.ts';
 
@@ -79,6 +80,46 @@ teamEventsRouter.post('/api/teams/:teamId/events', async (req: Request, res: Res
     });
   }
 });
+
+teamEventsRouter.patch(
+  '/api/teams/:teamId/events/:eventId/live-timing',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const body = (req.body || {}) as Record<string, unknown>;
+      const result = await updateTeamEventLiveTimingUrl({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        eventId: String(req.params.eventId || ''),
+        liveResultsUrl:
+          body.liveResultsUrl === null
+            ? null
+            : typeof body.liveResultsUrl === 'string'
+              ? body.liveResultsUrl
+              : '',
+        liveResultsLabel:
+          typeof body.liveResultsLabel === 'string' ? body.liveResultsLabel : undefined,
+      });
+      if (!result.ok || !result.event) {
+        res.status(result.status || 403).json({
+          ok: false,
+          error: result.error || 'Unable to update live timing link.',
+        });
+        return;
+      }
+      res.json({ ok: true, event: result.event });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed updating live timing link.',
+      });
+    }
+  }
+);
 
 teamEventsRouter.delete(
   '/api/teams/:teamId/events/:eventId',

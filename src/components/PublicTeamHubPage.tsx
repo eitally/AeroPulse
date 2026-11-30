@@ -28,6 +28,7 @@ import { getFieldEventSpec } from '../physiology/fieldEventsEngine';
 import { buildPresetExternalTeamSummary } from '../utils/athleticNetAndTfrrsEngine';
 import { buildCleanRoomPublicHubFromTeamSummary } from '../utils/publicTeamHubRoute';
 import { formatPracticeTime12h } from '../utils/workoutScheduleUtils';
+import { formatLiveTimingDisplayLabel } from '../utils/liveTimingUrl';
 import { getSavedIntervalsHeaders } from '../utils/telemetryStorage';
 import { markSessionActiveHint } from '../utils/sessionHint';
 import { AeroPulseLogo } from './AeroPulseLogo';
@@ -580,6 +581,47 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               </div>
             </section>
 
+            {(() => {
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const todayLiveMeet = (payload.upcomingMeets || []).find((m) => {
+                const rawUrl = m.liveResultsUrl;
+                return Boolean(
+                  rawUrl &&
+                    /^https:\/\//i.test(rawUrl.trim()) &&
+                    String(m.date || '').slice(0, 10) === todayIso
+                );
+              });
+              if (!todayLiveMeet || !todayLiveMeet.liveResultsUrl) return null;
+              const liveUrl = todayLiveMeet.liveResultsUrl.trim();
+              const label = formatLiveTimingDisplayLabel(liveUrl, todayLiveMeet.liveResultsLabel);
+              return (
+                <section
+                  data-testid="public-hub-today-live-banner"
+                  className="rounded-2xl border border-ap-cobalt/35 dark:border-ap-volt/45 bg-ap-cobalt/10 dark:bg-ap-volt/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="inline-flex items-center gap-1.5 text-2xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
+                      <Timer className="w-3.5 h-3.5 shrink-0" />
+                      <span>Meet Day Live Timing</span>
+                    </div>
+                    <p className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                      {todayLiveMeet.name}
+                    </p>
+                  </div>
+                  <a
+                    href={liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="public-hub-today-live-link"
+                    className="min-h-[44px] px-4 rounded-xl ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <span>Open {label} Live Results</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </section>
+              );
+            })()}
+
             {(payload.announcements || []).length > 0 && (
               <section
                 data-testid="public-hub-announcements"
@@ -764,7 +806,12 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                   data-testid="public-hub-live-results-link"
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold hover:underline"
                                 >
-                                  <span>{meet.liveResultsLabel || 'Live Results'}</span>
+                                  <span>
+                                    {formatLiveTimingDisplayLabel(
+                                      meet.liveResultsUrl,
+                                      meet.liveResultsLabel
+                                    )}
+                                  </span>
                                   <ExternalLink className="w-3 h-3" />
                                 </a>
                               )}

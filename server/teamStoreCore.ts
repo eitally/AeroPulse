@@ -495,7 +495,13 @@ function buildOwnMeetDaySchedule(params: {
         ...(shiftedCall ? { checkInCallTime: shiftedCall } : {}),
         ...(entry.bibNumber ? { bibNumber: entry.bibNumber } : {}),
         ...(entry.assignmentSource ? { assignmentSource: entry.assignmentSource } : {}),
-        ...(pkt.athleticLiveUrl ? { athleticLiveUrl: pkt.athleticLiveUrl } : {}),
+        ...(pkt.liveResultsUrl || pkt.athleticLiveUrl
+          ? {
+              athleticLiveUrl: pkt.liveResultsUrl || pkt.athleticLiveUrl,
+              liveResultsUrl: pkt.liveResultsUrl || pkt.athleticLiveUrl,
+            }
+          : {}),
+        ...(pkt.liveResultsLabel ? { liveResultsLabel: pkt.liveResultsLabel } : {}),
         ...(delayMins !== undefined ? { meetDelayMinutes: delayMins } : {}),
         athleteName: entry.athleteName,
         membershipId: entry.membershipId,

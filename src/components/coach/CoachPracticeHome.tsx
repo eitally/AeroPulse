@@ -4,11 +4,13 @@ import type {
   CoachEventGroup,
   ConnectedAthleteRecord,
   TeamAnnouncementRecord,
+  TeamEventRecord,
   TeamEventRsvpRecord,
   TeamMessageChannelScope,
   TeamSummaryWithRole,
 } from '../../types';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { computeCoachMeetSyncNudges } from '../../utils/meetSyncNudges';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import {
   AlertTriangle,
@@ -39,6 +41,7 @@ export interface CoachPracticeHomeProps {
   flaggedTriageCount: number;
   effectivePendingTimingCount: number;
   upcomingConflictCount?: number;
+  teamEvents?: TeamEventRecord[];
   todayRsvpsByMemberId?: Record<string, TeamEventRsvpRecord>;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
   onOpenStopwatch: (mode: 'STOPWATCH' | 'FIELD') => void;
@@ -50,6 +53,13 @@ export interface CoachPracticeHomeProps {
   onOpenSetupWizard: () => void;
   onOpenCreateTeamStudio: () => void;
   onOpenTeamMessages?: (scope?: TeamMessageChannelScope) => void;
+  onOpenExternalSyncWithContext?: (ctx?: {
+    initialTab?: 'PASTE_IMPORT' | 'CONNECT_ICS' | 'BOOKMARKLET';
+    initialPasteMode?: 'ROSTER' | 'SCHEDULE' | 'MEET_RESULTS';
+    meetTitle?: string;
+    meetDate?: string;
+    resultsUrl?: string;
+  }) => void;
 }
 
 function formatMessageScopeLabel(scope: TeamMessageChannelScope): string {
@@ -82,6 +92,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   flaggedTriageCount,
   effectivePendingTimingCount,
   upcomingConflictCount = 0,
+  teamEvents = [],
   todayRsvpsByMemberId,
   onTeamsUpdated,
   onOpenStopwatch,
@@ -93,8 +104,16 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   onOpenSetupWizard,
   onOpenCreateTeamStudio,
   onOpenTeamMessages,
+  onOpenExternalSyncWithContext,
 }) => {
   const [homePane, setHomePane] = useState<'OVERVIEW' | 'ROLL_CALL'>('OVERVIEW');
+  const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
+  const meetSyncNudges = computeCoachMeetSyncNudges({
+    activeTeam,
+    teamEvents,
+    todayIso,
+    dismissedIds: dismissedNudgeIds,
+  });
 
   const recentAnnouncements: TeamAnnouncementRecord[] = (activeTeam?.announcements || []).slice(0, 2);
   const recentMessages = [...(activeTeam?.teamMessages || [])]
@@ -360,6 +379,72 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               <span className="font-mono text-2xs shrink-0 underline">Meet &amp; Relays →</span>
             </button>
           )}
+
+          {meetSyncNudges.map((nudge) => (
+            <div
+              key={nudge.id}
+              data-testid={`coach-meet-sync-nudge-${nudge.kind.toLowerCase()}`}
+              className="rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border border-ap-frame/20 dark:border-ap-edge"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                  {nudge.title}
+                </div>
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                  {nudge.subtitle}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                {nudge.externalTeamUrl && (
+                  <a
+                    href={nudge.externalTeamUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-bold inline-flex items-center"
+                  >
+                    Open Athletic.net ↗
+                  </a>
+                )}
+                {nudge.kind === 'MISSING_LIVE_TIMING_URL' ? (
+                  <button
+                    type="button"
+                    onClick={onOpenMeetDayTab}
+                    className="min-h-[36px] px-3 py-1 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer"
+                  >
+                    Attach Timing Link →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenExternalSyncWithContext?.({
+                        initialTab:
+                          nudge.kind === 'CONNECT_ATHLETIC_NET' ? 'CONNECT_ICS' : 'PASTE_IMPORT',
+                        initialPasteMode:
+                          nudge.kind === 'SYNC_OFFICIAL_RESULTS' ? 'MEET_RESULTS' : undefined,
+                        meetTitle: nudge.meetTitle,
+                        meetDate: nudge.meetDate,
+                        resultsUrl: nudge.resultsUrl,
+                      })
+                    }
+                    className="min-h-[36px] px-3 py-1 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer"
+                  >
+                    {nudge.kind === 'CONNECT_ATHLETIC_NET'
+                      ? 'Connect Page →'
+                      : 'Sync Official Results →'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss nudge"
+                  onClick={() => setDismissedNudgeIds((prev) => [...prev, nudge.id])}
+                  className="min-h-[36px] px-2 text-2xs font-mono text-ap-muted hover:underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ))}
 
           {recentAnnouncements.map((ann) => (
             <div

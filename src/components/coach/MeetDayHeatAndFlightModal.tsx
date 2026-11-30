@@ -1327,8 +1327,8 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   setAthleticLiveUrl(e.target.value);
                   setHasUnsavedChanges(true);
                 }}
-                aria-label="AthleticLIVE URL"
-                placeholder="https://live.athletic.net/meets/..."
+                aria-label="Live Timing System URL"
+                placeholder="Live Timing URL (AthleticLIVE, MileSplit, Finished Results…)"
                 className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-2xs font-mono"
               />
               {/^https:\/\//i.test(athleticLiveUrl.trim()) && (
@@ -1336,7 +1336,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   href={athleticLiveUrl.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Open AthleticLIVE meet link"
+                  aria-label="Open live timing meet link"
                   className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-clay dark:text-ap-volt"
                 >
                   <ArrowSquareOut className="w-3.5 h-3.5" />

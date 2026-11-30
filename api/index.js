@@ -10,6 +10,105 @@ import crypto from "crypto";
 import dns from "dns";
 import fs from "fs";
 import net from "net";
+
+// src/utils/liveTimingUrl.ts
+var KNOWN_PROVIDERS = [
+  {
+    hostPatterns: [/(^|\.)live\.athletic\.net$/i, /(^|\.)anet\.live$/i, /(^|\.)athletic\.net$/i],
+    provider: "ATHLETIC_LIVE",
+    label: "AthleticLIVE"
+  },
+  {
+    hostPatterns: [/(^|\.)milesplit\.live$/i, /(^|\.)live\.milesplit\.com$/i, /(^|\.)milesplit\.com$/i],
+    provider: "MILESPLIT_LIVE",
+    label: "MileSplit Live"
+  },
+  {
+    hostPatterns: [/(^|\.)finishedresults\.com$/i],
+    provider: "FINISHED_RESULTS",
+    label: "Finished Results"
+  },
+  {
+    hostPatterns: [/(^|\.)flashresults\.com$/i],
+    provider: "FLASH_RESULTS",
+    label: "Flash Results"
+  },
+  {
+    hostPatterns: [/(^|\.)pttiming\.com$/i],
+    provider: "PT_TIMING",
+    label: "PT Timing"
+  },
+  {
+    hostPatterns: [/(^|\.)directathletics\.com$/i, /(^|\.)tfrrs\.org$/i],
+    provider: "DIRECT_ATHLETICS",
+    label: "DirectAthletics / TFRRS"
+  },
+  {
+    hostPatterns: [/(^|\.)liverunningresults\.com$/i, /(^|\.)rtspt\.com$/i, /(^|\.)lancertiming\.com$/i, /(^|\.)adkinstrak\.com$/i, /(^|\.)timinginc\.com$/i],
+    provider: "LIVE_RUNNING_RESULTS",
+    label: "Live Timing"
+  }
+];
+function isBlockedLocalOrPrivateHost(hostname) {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) {
+    return true;
+  }
+  if (h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80:")) {
+    return true;
+  }
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (a === 0 || a === 10 || a === 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 100 && b >= 64 && b <= 127) {
+      return true;
+    }
+  }
+  return false;
+}
+function isSafePublicHttpsUrl(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    if (!parsed.hostname || !parsed.hostname.includes(".")) return false;
+    if (isBlockedLocalOrPrivateHost(parsed.hostname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function resolveLiveTimingProvider(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) {
+    return { provider: "CUSTOM", label: "Live Timing", isRecognized: false };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    for (const entry of KNOWN_PROVIDERS) {
+      if (entry.hostPatterns.some((re) => re.test(host))) {
+        return {
+          provider: entry.provider,
+          label: entry.label,
+          isRecognized: true
+        };
+      }
+    }
+  } catch {
+  }
+  return { provider: "CUSTOM", label: "Live Timing", isRecognized: false };
+}
+function formatLiveTimingDisplayLabel(rawUrl, customLabel) {
+  const cleanCustom = String(customLabel || "").trim();
+  if (cleanCustom) return cleanCustom;
+  return resolveLiveTimingProvider(rawUrl).label;
+}
+
+// server/securityUtils.ts
 var SESSION_SECRET_FILE = "/tmp/thresh-session-secret.key";
 var SESSION_COOKIE_NAME = "thresh_session";
 var LEGACY_SESSION_COOKIE_NAME = "aeropulse_session";
@@ -75,14 +174,7 @@ function getPasskeyChallengeSecret() {
 }
 function isSafeHttpsUrl(rawUrl) {
   if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol !== "https:") return false;
-    if (parsed.username || parsed.password) return false;
-    return Boolean(parsed.hostname);
-  } catch {
-    return false;
-  }
+  return isSafePublicHttpsUrl(rawUrl);
 }
 function deriveStravaSessionSid(stravaAthleteId) {
   const cleanId = String(stravaAthleteId || "").trim().replace(/[^0-9a-zA-Z_-]/g, "");
@@ -11410,7 +11502,11 @@ function buildOwnMeetDaySchedule(params) {
         ...shiftedCall ? { checkInCallTime: shiftedCall } : {},
         ...entry.bibNumber ? { bibNumber: entry.bibNumber } : {},
         ...entry.assignmentSource ? { assignmentSource: entry.assignmentSource } : {},
-        ...pkt.athleticLiveUrl ? { athleticLiveUrl: pkt.athleticLiveUrl } : {},
+        ...pkt.liveResultsUrl || pkt.athleticLiveUrl ? {
+          athleticLiveUrl: pkt.liveResultsUrl || pkt.athleticLiveUrl,
+          liveResultsUrl: pkt.liveResultsUrl || pkt.athleticLiveUrl
+        } : {},
+        ...pkt.liveResultsLabel ? { liveResultsLabel: pkt.liveResultsLabel } : {},
         ...delayMins !== void 0 ? { meetDelayMinutes: delayMins } : {},
         athleteName: entry.athleteName,
         membershipId: entry.membershipId
@@ -16864,6 +16960,114 @@ async function upsertTeamEvent(params) {
     ...photoReleaseOptOutNames.length > 0 ? { photoReleaseOptOutNames } : {}
   };
 }
+async function updateTeamEventLiveTimingUrl(params) {
+  const doc = await loadTeamDocRaw(params.teamId);
+  if (!doc) return { ok: false, status: 404, error: "Team not found." };
+  const callerMem = doc.memberships.find(
+    (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+  );
+  if (!callerMem) {
+    return { ok: false, status: 403, error: "Team membership required." };
+  }
+  const nowMs = Date.now();
+  const hasActiveDelegatedSession = (doc.delegatedTimingSessions || []).some(
+    (s) => !s.revokedAt && (!s.expiresAt || Date.parse(s.expiresAt) > nowMs) && (s.assignedMembershipId === callerMem.membershipId || s.createdBySid === params.callerSid)
+  );
+  const canUpdateLiveLink = canViewSafeguardingMedicalRole(callerMem.role) || Boolean(callerMem.canManageMeetLinks) || hasActiveDelegatedSession;
+  if (!canUpdateLiveLink) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Coach, staff, or designated Team Affiliate permissions are required to update meet live timing links."
+    };
+  }
+  const trimmedUrl = params.liveResultsUrl ? params.liveResultsUrl.trim().slice(0, 500) : "";
+  if (trimmedUrl && !isSafeHttpsUrl(trimmedUrl)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Live timing link must be a valid public https:// URL."
+    };
+  }
+  const existingStored = await loadStoredEvents(params.teamId);
+  const targetEventId = String(params.eventId || "").trim();
+  const merged = projectSyntheticEventsFromTeamDoc({
+    teamId: params.teamId,
+    storedEvents: existingStored,
+    broadcastWorkouts: doc.broadcastWorkouts,
+    meetDayPackets: doc.meetDayPackets
+  });
+  const target = merged.find((e) => e.eventId === targetEventId);
+  if (!target) {
+    return { ok: false, status: 404, error: "Team event not found." };
+  }
+  const actorName = callerMem.invitedName || doc.brand.coachDisplayName || "Team Affiliate";
+  const resolvedLabel = trimmedUrl ? formatLiveTimingDisplayLabel(trimmedUrl, params.liveResultsLabel).slice(0, 60) : void 0;
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const updatedEvent = {
+    ...target,
+    ...trimmedUrl ? {
+      liveResultsUrl: trimmedUrl,
+      liveResultsLabel: resolvedLabel,
+      liveResultsUpdatedByName: actorName
+    } : {
+      liveResultsUrl: void 0,
+      liveResultsLabel: void 0,
+      liveResultsUpdatedByName: actorName
+    },
+    updatedAt: nowIso
+  };
+  const savedToPg = await upsertTeamEventPostgresAsync({
+    teamId: params.teamId,
+    eventId: updatedEvent.eventId,
+    dateIso: updatedEvent.date,
+    eventType: updatedEvent.eventType,
+    eventPayload: updatedEvent
+  });
+  if (savedToPg === null) {
+    await withVaultLock(`events_${sanitizeTenantId(params.teamId)}`, async () => {
+      const existingList = await loadTenantVaultAsync(
+        teamEventsVaultKey(params.teamId),
+        []
+      );
+      const nextList = [
+        ...existingList.filter((e) => e.eventId !== updatedEvent.eventId),
+        updatedEvent
+      ].sort((a, b) => a.date.localeCompare(b.date));
+      await saveTenantVaultAsync(teamEventsVaultKey(params.teamId), nextList);
+    });
+  }
+  await withTeamRowLock(params.teamId, async () => {
+    const freshDoc = await loadTeamDocRaw(params.teamId);
+    if (!freshDoc || !Array.isArray(freshDoc.meetDayPackets)) return;
+    let touched = false;
+    for (const pkt of freshDoc.meetDayPackets) {
+      if (pkt.packetId === updatedEvent.packetId || pkt.eventId === updatedEvent.eventId || pkt.meetDate === updatedEvent.date && pkt.meetTitle.trim().toLowerCase() === updatedEvent.title.trim().toLowerCase()) {
+        pkt.liveResultsUrl = trimmedUrl || void 0;
+        pkt.athleticLiveUrl = trimmedUrl || void 0;
+        pkt.liveResultsLabel = resolvedLabel;
+        pkt.updatedAt = nowIso;
+        touched = true;
+      }
+    }
+    if (touched) {
+      freshDoc.updatedAt = nowIso;
+      await saveTeamDocRaw(params.teamId, freshDoc);
+    }
+  });
+  await appendAuditLogAsync({
+    teamId: params.teamId,
+    actorSid: params.callerSid,
+    action: "EVENT_LIVE_TIMING_UPDATED",
+    targetId: updatedEvent.eventId,
+    metadata: {
+      actorRole: callerMem.role,
+      hasUrl: Boolean(trimmedUrl),
+      label: resolvedLabel || ""
+    }
+  });
+  return { ok: true, event: updatedEvent };
+}
 async function deleteTeamEvent(params) {
   const doc = await loadTeamDocRaw(params.teamId);
   if (!doc) return { ok: false, status: 404, error: "Team not found." };
@@ -17769,6 +17973,23 @@ async function getPublicTeamHubBySlugOrCode(slugOrCode) {
       ...safeAlbums.length > 0 ? { curatedAlbumLinks: safeAlbums } : {}
     });
   }
+  for (const pkt of doc.meetDayPackets || []) {
+    const rawPktLive = (pkt.liveResultsUrl || pkt.athleticLiveUrl || "").trim();
+    const safePktLive = rawPktLive && isSafeHttpsUrl(rawPktLive) ? rawPktLive : void 0;
+    if (!safePktLive && !(pkt.meetDelayMinutes && pkt.meetDelayMinutes > 0)) continue;
+    const match = Array.from(meetItemMap.values()).find(
+      (item) => item.date === pkt.meetDate && (item.id === pkt.eventId || item.name.trim().toLowerCase() === pkt.meetTitle.trim().toLowerCase())
+    );
+    if (match) {
+      if (!match.liveResultsUrl && safePktLive) {
+        match.liveResultsUrl = safePktLive;
+        if (pkt.liveResultsLabel) match.liveResultsLabel = pkt.liveResultsLabel;
+      }
+      if (!match.meetDelayMinutes && pkt.meetDelayMinutes && pkt.meetDelayMinutes > 0) {
+        match.meetDelayMinutes = pkt.meetDelayMinutes;
+      }
+    }
+  }
   const meetItems = Array.from(meetItemMap.values()).sort(
     (a, b) => a.date.localeCompare(b.date)
   );
@@ -18250,6 +18471,85 @@ Unsubscribe: ${unsubUrl}`
     }
   }
   return { sentCount };
+}
+var ALLOWED_EXTERNAL_RESULTS_HOSTS = [
+  /(^|\.)athletic\.net$/i,
+  /(^|\.)tfrrs\.org$/i,
+  /(^|\.)flashresults\.com$/i,
+  /(^|\.)finishedresults\.com$/i,
+  /(^|\.)pttiming\.com$/i,
+  /(^|\.)milesplit\.com$/i,
+  /(^|\.)directathletics\.com$/i
+];
+async function fetchExternalMeetPageBestEffort(params) {
+  const doc = await loadTeamDocRaw(params.teamId);
+  if (!doc) return { ok: false, status: 404, error: "Team not found." };
+  const caller = doc.memberships.find(
+    (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+  );
+  if (!caller || caller.role !== "HEAD_COACH" && caller.role !== "ASSISTANT_COACH" && caller.role !== "ORG_ADMIN") {
+    return {
+      ok: false,
+      status: 403,
+      error: "Coach or Admin permissions required to fetch external meet results."
+    };
+  }
+  const cleanUrl = String(params.targetUrl || "").trim().slice(0, 500);
+  if (!isSafeHttpsUrl(cleanUrl)) {
+    return { ok: false, status: 400, error: "Provide a valid public https:// results URL." };
+  }
+  const parsed = new URL(cleanUrl);
+  const hostAllowed = ALLOWED_EXTERNAL_RESULTS_HOSTS.some((re) => re.test(parsed.hostname));
+  if (!hostAllowed) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Direct URL fetch supports Athletic.net, TFRRS, FlashResults, FinishedResults, PT Timing, MileSplit, and DirectAthletics. For other hosts, copy/paste the results table directly."
+    };
+  }
+  try {
+    const resp = await assertSafeExternalFetch(cleanUrl, {
+      signal: AbortSignal.timeout(7e3),
+      headers: {
+        Accept: "text/html,text/plain,application/json;q=0.9,*/*;q=0.8",
+        "User-Agent": "MeetReady-CoachSync/2.1 (+https://meetready.app)"
+      }
+    });
+    if (!resp) {
+      return {
+        ok: false,
+        status: 200,
+        error: "External host blocked or unreachable. Paste the results table manually below."
+      };
+    }
+    const rawBody = await readBoundedResponseText(resp, 512 * 1024);
+    const cfBlocked = resp.status === 403 || resp.status === 503 || /just a moment|cf-browser-verification|challenges\.cloudflare\.com/i.test(rawBody);
+    if (cfBlocked) {
+      return {
+        ok: false,
+        status: 200,
+        cloudflareBlocked: true,
+        error: "This site uses browser bot protection (Cloudflare). Open the page in your browser and use the 1-Click Bookmarklet or Cmd+A / Cmd+C paste below."
+      };
+    }
+    if (!resp.ok) {
+      return {
+        ok: false,
+        status: 200,
+        error: `External host returned HTTP ${resp.status}. Paste the results text manually below.`
+      };
+    }
+    const titleMatch = rawBody.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim().slice(0, 140) : void 0;
+    const plainText = rawBody.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<(?:\/tr|\/p|\/div|\/li|br\s*\/?)>/gi, "\n").replace(/<\/t[dh]>/gi, "	").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/[ \f\r\v]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 45e3);
+    return { ok: true, text: plainText, title };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 200,
+      error: err instanceof Error ? `Could not fetch results URL (${err.message}). Paste results text manually below.` : "Could not fetch results URL. Paste results text manually below."
+    };
+  }
 }
 
 // server/teamFieldAndDailyOpsService.ts
@@ -22425,6 +22725,39 @@ teamEventsRouter.post("/api/teams/:teamId/events", async (req, res) => {
     });
   }
 });
+teamEventsRouter.patch(
+  "/api/teams/:teamId/events/:eventId/live-timing",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const body = req.body || {};
+      const result = await updateTeamEventLiveTimingUrl({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        eventId: String(req.params.eventId || ""),
+        liveResultsUrl: body.liveResultsUrl === null ? null : typeof body.liveResultsUrl === "string" ? body.liveResultsUrl : "",
+        liveResultsLabel: typeof body.liveResultsLabel === "string" ? body.liveResultsLabel : void 0
+      });
+      if (!result.ok || !result.event) {
+        res.status(result.status || 403).json({
+          ok: false,
+          error: result.error || "Unable to update live timing link."
+        });
+        return;
+      }
+      res.json({ ok: true, event: result.event });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed updating live timing link."
+      });
+    }
+  }
+);
 teamEventsRouter.delete(
   "/api/teams/:teamId/events/:eventId",
   async (req, res) => {
@@ -22694,8 +23027,10 @@ async function saveMeetDayPacket(params) {
   const flightSize = Number.isFinite(rawFlightSize) ? Math.max(4, Math.min(24, Math.round(rawFlightSize))) : 12;
   const partitionByDivision = params.packet?.partitionByDivision !== false;
   const seedingAuthority = params.packet?.seedingAuthority === "HOST_DUAL_MEET" ? "HOST_DUAL_MEET" : "EXTERNAL_MEET";
-  const rawLiveUrl = typeof params.packet?.athleticLiveUrl === "string" ? params.packet.athleticLiveUrl.trim().slice(0, 500) : "";
+  const rawLiveUrl = typeof params.packet?.liveResultsUrl === "string" && params.packet.liveResultsUrl.trim() ? params.packet.liveResultsUrl.trim().slice(0, 500) : typeof params.packet?.athleticLiveUrl === "string" ? params.packet.athleticLiveUrl.trim().slice(0, 500) : "";
   const athleticLiveUrl = rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : void 0;
+  const rawLiveLabel = typeof params.packet?.liveResultsLabel === "string" ? params.packet.liveResultsLabel.trim().slice(0, 60) : "";
+  const liveResultsLabel = rawLiveLabel || void 0;
   const rawDelay = Number(params.packet?.meetDelayMinutes);
   const meetDelayMinutes = Number.isFinite(rawDelay) ? Math.max(0, Math.min(240, Math.round(rawDelay))) : 0;
   const rawEntries = Array.isArray(params.packet?.entries) ? params.packet.entries : [];
@@ -22730,7 +23065,8 @@ async function saveMeetDayPacket(params) {
       flightSize,
       partitionByDivision,
       seedingAuthority,
-      ...athleticLiveUrl ? { athleticLiveUrl } : {},
+      ...athleticLiveUrl ? { athleticLiveUrl, liveResultsUrl: athleticLiveUrl } : {},
+      ...liveResultsLabel ? { liveResultsLabel } : {},
       meetDelayMinutes,
       entries,
       updatedAt: nowIso,
@@ -24451,6 +24787,45 @@ teamSyncRouter.post(
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : "Failed to apply team sync."
+      });
+    }
+  }
+);
+teamSyncRouter.post(
+  "/api/teams/:teamId/external-sync/fetch-meet-url",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `ext_meet_fetch:${claims.sid}:${getClientRateLimitIp(req)}`,
+        15,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).json({
+          ok: false,
+          error: "Too many URL fetch requests. Wait a moment or paste results directly."
+        });
+        return;
+      }
+      const result = await fetchExternalMeetPageBestEffort({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        targetUrl: String(req.body?.url || "")
+      });
+      if (!result.ok && result.status && result.status >= 400) {
+        res.status(result.status).json(result);
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed fetching meet URL."
       });
     }
   }
@@ -34555,7 +34930,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-11-30T00:57:31Z" ? "2026-11-30T00:57:31Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-11-30T01:07:50Z" ? "2026-11-30T01:07:50Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

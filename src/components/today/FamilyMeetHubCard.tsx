@@ -13,6 +13,8 @@ import { useTeamEvents } from '../../hooks/useTeamEvents';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { formatRaceTimingBadgeLabel, isHandTimedRaceData } from '../../utils/raceTimingBadge';
 import { formatPracticeTime12h } from '../../utils/workoutScheduleUtils';
+import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
+import { updateTeamEventLiveTimingApi } from '../../utils/teamEventsApi';
 import type {
   TeamEventRecord,
   TeamEventRsvpRecord,
@@ -205,6 +207,43 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         </div>
       )}
 
+      {(() => {
+        const todayLiveEvent = upcomingEvents.find(
+          (ev) =>
+            ev.date === todayIso &&
+            Boolean(ev.liveResultsUrl && /^https:\/\//i.test(ev.liveResultsUrl.trim()))
+        );
+        if (!todayLiveEvent || !todayLiveEvent.liveResultsUrl) return null;
+        const liveUrl = todayLiveEvent.liveResultsUrl.trim();
+        const label = formatLiveTimingDisplayLabel(liveUrl, todayLiveEvent.liveResultsLabel);
+        return (
+          <div
+            data-testid="family-hub-today-live-banner"
+            className="rounded-xl border border-ap-cobalt/35 dark:border-ap-volt/45 bg-ap-cobalt/10 dark:bg-ap-volt/12 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          >
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1 text-2xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
+                <Timer className="w-3.5 h-3.5 shrink-0" />
+                <span>Live Today</span>
+              </div>
+              <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                {todayLiveEvent.title}
+              </div>
+            </div>
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="family-hub-today-live-link"
+              className="min-h-[44px] px-3.5 rounded-xl ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+            >
+              <span>Open {label}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        );
+      })()}
+
       {/* Upcoming Team Events & 1-Tap RSVP */}
       <div className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
@@ -281,11 +320,40 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         href={safeLiveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-mono text-2xs font-bold hover:underline"
+                        data-testid={`family-live-timing-${ev.eventId}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-clay text-ap-chalk dark:bg-ap-volt dark:text-ap-obsidian font-mono text-2xs font-bold hover:opacity-90"
                       >
-                        <span>{ev.liveResultsLabel || 'Live Results'}</span>
+                        <span>
+                          {formatLiveTimingDisplayLabel(safeLiveUrl, ev.liveResultsLabel)}
+                        </span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
+                    )}
+                    {!safeLiveUrl && activeTeam.myCanManageMeetLinks && ev.eventType === 'MEET' && (
+                      <button
+                        type="button"
+                        data-testid={`family-attach-live-url-${ev.eventId}`}
+                        onClick={() => {
+                          const pasted = window.prompt(
+                            `Paste Live Timing URL for ${ev.title} (AthleticLIVE, MileSplit Live, Finished Results, etc.):`
+                          );
+                          if (!pasted || !pasted.trim()) return;
+                          void updateTeamEventLiveTimingApi(activeTeam.brand.teamId, ev.eventId, {
+                            liveResultsUrl: pasted.trim(),
+                          })
+                            .then(() => {
+                              setFeedback('Live timing link attached for families & athletes ✓');
+                            })
+                            .catch((err) => {
+                              setFeedback(
+                                err instanceof Error ? err.message : 'Invalid live timing URL.'
+                              );
+                            });
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg ap-btn-secondary font-mono text-2xs font-bold cursor-pointer"
+                      >
+                        <span>+ Live Timing Link</span>
+                      </button>
                     )}
                   </div>
 

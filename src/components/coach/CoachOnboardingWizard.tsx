@@ -52,6 +52,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [teamName, setTeamName] = useState<string>('');
   const [districtName, setDistrictName] = useState<string>('');
+  const [externalTeamUrl, setExternalTeamUrl] = useState<string>('');
   const [orgType, setOrgType] = useState<TeamOrgType>('HIGH_SCHOOL');
   const [colorPresetId, setColorPresetId] = useState<string>('mondo');
   const [preferredTier, setPreferredTier] = useState<CoachComplexityTier>('ESSENTIALS');
@@ -99,8 +100,29 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
     onSetComplexityTier(orgType === 'COLLEGIATE' && preferredTier === 'PRO' ? 'PRO' : preferredTier);
 
     try {
+      const trimmedExternalUrl = externalTeamUrl.trim();
       if (isSampleDemoMode) {
         const nowIso = new Date().toISOString();
+        let externalSync: TeamSummaryWithRole['brand']['externalSync'] | undefined;
+        if (trimmedExternalUrl) {
+          try {
+            const { parseExternalTeamUrl } = await import('../../utils/athleticNetAndTfrrsEngine');
+            const parsed = parseExternalTeamUrl(trimmedExternalUrl);
+            if (parsed) {
+              externalSync = {
+                platform: parsed.platform,
+                athleticNetSchoolId: parsed.athleticNetSchoolId,
+                athleticNetSportSlug: parsed.athleticNetSportSlug,
+                athleticNetUrl: parsed.platform === 'ATHLETIC_NET' ? parsed.canonicalUrl : undefined,
+                tfrrsTeamUrl: parsed.platform === 'TFRRS' ? parsed.canonicalUrl : undefined,
+                tfrrsTeamCode: parsed.tfrrsTeamCode,
+                enablePublicParentHub: true,
+              };
+            }
+          } catch {
+            // Optional best-effort parse
+          }
+        }
         const demoTeamId = `demo-team-${Date.now()}`;
         const slugBase =
           trimmed
@@ -125,6 +147,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
             defaultSafeSportShield,
             enableParentGuardianCc: orgType === 'HIGH_SCHOOL',
             coachDisplayName: resolvedCoach,
+            ...(externalSync ? { externalSync } : {}),
             createdAt: nowIso,
           },
           myMembershipId: 'mem_demo_coach',
@@ -179,7 +202,26 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
       const data = await resp.json().catch(() => ({}));
       if (resp.ok && data?.ok && data.team) {
         markSessionActiveHint();
-        const created = data.team as TeamSummaryWithRole;
+        let created = data.team as TeamSummaryWithRole;
+        if (trimmedExternalUrl) {
+          try {
+            const syncResp = await fetch(
+              `/api/teams/${encodeURIComponent(created.brand.teamId)}/external-sync/config`,
+              {
+                method: 'POST',
+                credentials: 'include',
+                headers: buildThreshSessionHeaders(),
+                body: JSON.stringify({ teamUrl: trimmedExternalUrl }),
+              }
+            );
+            const syncData = await syncResp.json().catch(() => ({}));
+            if (syncResp.ok && syncData?.ok && syncData.team) {
+              created = syncData.team as TeamSummaryWithRole;
+            }
+          } catch {
+            // Optional link connect; coach can retry from Team Settings
+          }
+        }
         const telemetryTier: FunnelEventTier =
           orgType === 'CYCLING_CLUB' ? 'RUNNING_CLUB' : orgType;
         emitFunnelEvent('team_created', {
@@ -270,6 +312,24 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                 placeholder="e.g. San Jose Unified School District"
                 className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
               />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                Athletic.net or TFRRS Team URL{' '}
+                <span className="font-normal text-ap-muted dark:text-ap-muted-dark">(optional)</span>
+              </span>
+              <input
+                type="url"
+                data-testid="wizard-external-team-url-input"
+                value={externalTeamUrl}
+                onChange={(e) => setExternalTeamUrl(e.target.value)}
+                placeholder="https://www.athletic.net/team/1073/track-and-field-outdoor"
+                className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+              />
+              <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
+                Connects your official meet schedule &amp; automatic post-meet results reminders.
+              </span>
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

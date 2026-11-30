@@ -196,6 +196,8 @@ export interface AthleteOwnMeetScheduleItem {
   bibNumber?: string;
   assignmentSource?: MeetAssignmentSource;
   athleticLiveUrl?: string;
+  liveResultsUrl?: string;
+  liveResultsLabel?: string;
   meetDelayMinutes?: number;
   athleteName?: string;
   membershipId?: string;

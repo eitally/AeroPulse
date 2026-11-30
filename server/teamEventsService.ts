@@ -25,6 +25,7 @@ import {
   type StoredTeamDocument,
 } from './teamStoreCore.ts';
 import { isSafeHttpsUrl, timingSafeStringEqual } from './securityUtils.ts';
+import { formatLiveTimingDisplayLabel } from '../src/utils/liveTimingUrl.ts';
 import { buildTimedTeamCalendarIcs, type TimedTeamCalendarEventInput } from './teamCalendarIcs.ts';
 import {
   appendAuditLogAsync,
@@ -480,6 +481,153 @@ export async function upsertTeamEvent(params: {
     event: nextEvent,
     ...(photoReleaseOptOutNames.length > 0 ? { photoReleaseOptOutNames } : {}),
   };
+}
+
+export async function updateTeamEventLiveTimingUrl(params: {
+  callerSid: string;
+  teamId: string;
+  eventId: string;
+  liveResultsUrl: string | null;
+  liveResultsLabel?: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  event?: TeamEventRecord;
+  error?: string;
+}> {
+  const doc = await loadTeamDocRaw(params.teamId);
+  if (!doc) return { ok: false, status: 404, error: 'Team not found.' };
+
+  const callerMem = doc.memberships.find(
+    (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+  );
+  if (!callerMem) {
+    return { ok: false, status: 403, error: 'Team membership required.' };
+  }
+
+  const nowMs = Date.now();
+  const hasActiveDelegatedSession = (doc.delegatedTimingSessions || []).some(
+    (s) =>
+      !s.revokedAt &&
+      (!s.expiresAt || Date.parse(s.expiresAt) > nowMs) &&
+      (s.assignedMembershipId === callerMem.membershipId || s.createdBySid === params.callerSid)
+  );
+  const canUpdateLiveLink =
+    canViewSafeguardingMedicalRole(callerMem.role) ||
+    Boolean(callerMem.canManageMeetLinks) ||
+    hasActiveDelegatedSession;
+  if (!canUpdateLiveLink) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Coach, staff, or designated Team Affiliate permissions are required to update meet live timing links.',
+    };
+  }
+
+  const trimmedUrl = params.liveResultsUrl ? params.liveResultsUrl.trim().slice(0, 500) : '';
+  if (trimmedUrl && !isSafeHttpsUrl(trimmedUrl)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Live timing link must be a valid public https:// URL.',
+    };
+  }
+
+  const existingStored = await loadStoredEvents(params.teamId);
+  const targetEventId = String(params.eventId || '').trim();
+  const merged = projectSyntheticEventsFromTeamDoc({
+    teamId: params.teamId,
+    storedEvents: existingStored,
+    broadcastWorkouts: doc.broadcastWorkouts,
+    meetDayPackets: doc.meetDayPackets,
+  });
+  const target = merged.find((e) => e.eventId === targetEventId);
+  if (!target) {
+    return { ok: false, status: 404, error: 'Team event not found.' };
+  }
+
+  const actorName = callerMem.invitedName || doc.brand.coachDisplayName || 'Team Affiliate';
+  const resolvedLabel = trimmedUrl
+    ? formatLiveTimingDisplayLabel(trimmedUrl, params.liveResultsLabel).slice(0, 60)
+    : undefined;
+  const nowIso = new Date().toISOString();
+
+  const updatedEvent: TeamEventRecord = {
+    ...target,
+    ...(trimmedUrl
+      ? {
+          liveResultsUrl: trimmedUrl,
+          liveResultsLabel: resolvedLabel,
+          liveResultsUpdatedByName: actorName,
+        }
+      : {
+          liveResultsUrl: undefined,
+          liveResultsLabel: undefined,
+          liveResultsUpdatedByName: actorName,
+        }),
+    updatedAt: nowIso,
+  };
+
+  const savedToPg = await upsertTeamEventPostgresAsync({
+    teamId: params.teamId,
+    eventId: updatedEvent.eventId,
+    dateIso: updatedEvent.date,
+    eventType: updatedEvent.eventType,
+    eventPayload: updatedEvent,
+  });
+
+  if (savedToPg === null) {
+    await withVaultLock(`events_${sanitizeTenantId(params.teamId)}`, async () => {
+      const existingList = await loadTenantVaultAsync<TeamEventRecord[]>(
+        teamEventsVaultKey(params.teamId),
+        []
+      );
+      const nextList = [
+        ...existingList.filter((e) => e.eventId !== updatedEvent.eventId),
+        updatedEvent,
+      ].sort((a, b) => a.date.localeCompare(b.date));
+      await saveTenantVaultAsync(teamEventsVaultKey(params.teamId), nextList);
+    });
+  }
+
+  // Sync matching MeetDayPacket so Athlete/Coach Meet-Day Packet reflects the updated live link
+  await withTeamRowLock(params.teamId, async () => {
+    const freshDoc = await loadTeamDocRaw(params.teamId);
+    if (!freshDoc || !Array.isArray(freshDoc.meetDayPackets)) return;
+    let touched = false;
+    for (const pkt of freshDoc.meetDayPackets) {
+      if (
+        pkt.packetId === updatedEvent.packetId ||
+        pkt.eventId === updatedEvent.eventId ||
+        (pkt.meetDate === updatedEvent.date &&
+          pkt.meetTitle.trim().toLowerCase() === updatedEvent.title.trim().toLowerCase())
+      ) {
+        pkt.liveResultsUrl = trimmedUrl || undefined;
+        pkt.athleticLiveUrl = trimmedUrl || undefined;
+        pkt.liveResultsLabel = resolvedLabel;
+        pkt.updatedAt = nowIso;
+        touched = true;
+      }
+    }
+    if (touched) {
+      freshDoc.updatedAt = nowIso;
+      await saveTeamDocRaw(params.teamId, freshDoc);
+    }
+  });
+
+  await appendAuditLogAsync({
+    teamId: params.teamId,
+    actorSid: params.callerSid,
+    action: 'EVENT_LIVE_TIMING_UPDATED',
+    targetId: updatedEvent.eventId,
+    metadata: {
+      actorRole: callerMem.role,
+      hasUrl: Boolean(trimmedUrl),
+      label: resolvedLabel || '',
+    },
+  });
+
+  return { ok: true, event: updatedEvent };
 }
 
 export async function deleteTeamEvent(params: {

@@ -81,6 +81,31 @@ export async function saveTeamEventApi(
   };
 }
 
+export async function updateTeamEventLiveTimingApi(
+  teamId: string,
+  eventId: string,
+  input: { liveResultsUrl: string | null; liveResultsLabel?: string }
+): Promise<{ event: TeamEventRecord }> {
+  const res = await fetch(
+    `/api/teams/${encodeURIComponent(teamId)}/events/${encodeURIComponent(eventId)}/live-timing`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }
+  );
+  const payload = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    event?: TeamEventRecord;
+    error?: string;
+  };
+  if (!res.ok || !payload.ok || !payload.event) {
+    throw new Error(payload.error || 'Failed to update live timing link.');
+  }
+  return { event: payload.event };
+}
+
 export async function deleteTeamEventApi(
   teamId: string,
   eventId: string

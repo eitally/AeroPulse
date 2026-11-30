@@ -11,6 +11,7 @@ import {
   applyExternalTeamSyncBatch,
   buildPublicTeamCalendarIcs,
   confirmParentEmailSubscription,
+  fetchExternalMeetPageBestEffort,
   followTeamAsParentOrFan,
   getPublicTeamHubBySlugOrCode,
   previewParentEmailSubscriptionConfirm,
@@ -143,6 +144,46 @@ teamSyncRouter.post(
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : 'Failed to apply team sync.',
+      });
+    }
+  }
+);
+
+teamSyncRouter.post(
+  '/api/teams/:teamId/external-sync/fetch-meet-url',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `ext_meet_fetch:${claims.sid}:${getClientRateLimitIp(req)}`,
+        15,
+        60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).json({
+          ok: false,
+          error: 'Too many URL fetch requests. Wait a moment or paste results directly.',
+        });
+        return;
+      }
+      const result = await fetchExternalMeetPageBestEffort({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        targetUrl: String(req.body?.url || ''),
+      });
+      if (!result.ok && result.status && result.status >= 400) {
+        res.status(result.status).json(result);
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed fetching meet URL.',
       });
     }
   }

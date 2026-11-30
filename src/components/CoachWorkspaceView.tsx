@@ -287,6 +287,13 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       return false;
     }
   });
+  const [externalSyncLaunchCtx, setExternalSyncLaunchCtx] = useState<{
+    initialTab?: 'PASTE_IMPORT' | 'CONNECT_ICS' | 'BOOKMARKLET';
+    initialPasteMode?: 'ROSTER' | 'SCHEDULE' | 'MEET_RESULTS';
+    meetTitle?: string;
+    meetDate?: string;
+    resultsUrl?: string;
+  } | null>(null);
 
   useEffect(() => {
     const handleHashSync = () => {
@@ -756,6 +763,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               flaggedTriageCount={flaggedTriageCount}
               effectivePendingTimingCount={effectivePendingTimingCount}
               upcomingConflictCount={teamEventsState.upcomingConflictCount}
+              teamEvents={teamEventsState.events}
               todayRsvpsByMemberId={teamEventsState.todayRsvpsByMemberId}
               onTeamsUpdated={onTeamsUpdated}
               onOpenStopwatch={(mode) => {
@@ -788,6 +796,10 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setSubTab('ROSTER');
               }}
               onOpenTeamMessages={onOpenTeamMessages}
+              onOpenExternalSyncWithContext={(ctx) => {
+                setExternalSyncLaunchCtx(ctx || null);
+                setIsExternalSyncOpen(true);
+              }}
             />
           </Suspense>
         </WorkspaceErrorBoundary>
@@ -1083,12 +1095,26 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
           <Suspense fallback={null}>
             <AthleticNetTfrrsSyncModal
               isOpen={isExternalSyncOpen}
-              onClose={handleCloseExternalSync}
+              onClose={() => {
+                setExternalSyncLaunchCtx(null);
+                handleCloseExternalSync();
+              }}
               activeTeam={activeTeam}
               myTeams={myTeams}
               selfName={primaryAthleteDisplayName}
               onTeamsUpdated={onTeamsUpdated}
               onOpenPublicHub={onOpenPublicTeamHub}
+              initialTab={externalSyncLaunchCtx?.initialTab}
+              initialPasteMode={externalSyncLaunchCtx?.initialPasteMode}
+              prefillMeetContext={
+                externalSyncLaunchCtx
+                  ? {
+                      meetTitle: externalSyncLaunchCtx.meetTitle,
+                      meetDate: externalSyncLaunchCtx.meetDate,
+                      resultsUrl: externalSyncLaunchCtx.resultsUrl,
+                    }
+                  : null
+              }
             />
           </Suspense>
         </WorkspaceErrorBoundary>

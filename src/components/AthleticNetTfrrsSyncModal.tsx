@@ -47,6 +47,13 @@ export interface AthleticNetTfrrsSyncModalProps {
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string) => void;
   onOpenPublicHub?: (slugOrCode: string) => void;
   inlineRenderForTest?: boolean;
+  initialTab?: SyncModalTab;
+  initialPasteMode?: ExternalPasteKind;
+  prefillMeetContext?: {
+    meetTitle?: string;
+    meetDate?: string;
+    resultsUrl?: string;
+  } | null;
 }
 
 type SyncModalTab = 'PASTE_IMPORT' | 'CONNECT_ICS' | 'BOOKMARKLET';
@@ -60,6 +67,9 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
   onTeamsUpdated,
   onOpenPublicHub,
   inlineRenderForTest = false,
+  initialTab,
+  initialPasteMode,
+  prefillMeetContext = null,
 }) => {
   const formId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -94,8 +104,62 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
         : '')
   );
   const [coursePresetId, setCoursePresetId] = useState<string>('AUTO');
-  const [pasteMode, setPasteMode] = useState<ExternalPasteKind>('ROSTER');
+  const [pasteMode, setPasteMode] = useState<ExternalPasteKind>(initialPasteMode || 'ROSTER');
+  const [meetFetchUrlInput, setMeetFetchUrlInput] = useState<string>(
+    prefillMeetContext?.resultsUrl || ''
+  );
+  const [isFetchingMeetUrl, setIsFetchingMeetUrl] = useState<boolean>(false);
   const [rawPasteText, setRawPasteText] = useState<string>('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialTab) setTab(initialTab);
+    if (initialPasteMode) setPasteMode(initialPasteMode);
+    if (prefillMeetContext?.resultsUrl) {
+      setMeetFetchUrlInput(prefillMeetContext.resultsUrl);
+    }
+  }, [isOpen, initialTab, initialPasteMode, prefillMeetContext?.resultsUrl]);
+
+  const handleFetchMeetUrl = async () => {
+    const cleanUrl = meetFetchUrlInput.trim();
+    if (!activeTeam || !cleanUrl) return;
+    setIsFetchingMeetUrl(true);
+    setStatusBanner(null);
+    try {
+      const resp = await fetch(
+        `/api/teams/${encodeURIComponent(activeTeam.brand.teamId)}/external-sync/fetch-meet-url`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...getSavedIntervalsHeaders() },
+          body: JSON.stringify({ url: cleanUrl }),
+        }
+      );
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.ok && typeof data.text === 'string' && data.text.trim()) {
+        setRawPasteText(data.text);
+        setPasteMode('MEET_RESULTS');
+        setStatusBanner({
+          tone: 'success',
+          text: `Fetched results text from ${data.title || cleanUrl}. Review matched athletes below and click Sync to Team.`,
+        });
+      } else {
+        setStatusBanner({
+          tone: 'warning',
+          text:
+            data.error ||
+            'Could not auto-fetch that page (bot protection). Open the meet page in your browser and paste (Cmd+A / Cmd+C) or use the 1-Click Bookmarklet.',
+        });
+      }
+    } catch {
+      setStatusBanner({
+        tone: 'warning',
+        text: 'Network error fetching results URL. Copy/paste the results table below instead.',
+      });
+    } finally {
+      setIsFetchingMeetUrl(false);
+    }
+  };
   const [statusBanner, setStatusBanner] = useState<{
     tone: 'success' | 'warning';
     text: string;
@@ -850,7 +914,38 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
             </div>
 
             {pasteMode === 'MEET_RESULTS' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="space-y-2.5 text-xs">
+                {prefillMeetContext?.meetTitle && (
+                  <div
+                    data-testid="sync-prefill-meet-banner"
+                    className="rounded-lg ap-status-info px-3 py-2 text-2xs font-semibold flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span>
+                      Syncing official results for <strong>{prefillMeetContext.meetTitle}</strong>
+                      {prefillMeetContext.meetDate ? ` (${prefillMeetContext.meetDate})` : ''}
+                    </span>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="url"
+                    data-testid="sync-fetch-meet-url-input"
+                    value={meetFetchUrlInput}
+                    onChange={(e) => setMeetFetchUrlInput(e.target.value)}
+                    placeholder="Optional: Paste Athletic.net / TFRRS / FlashResults / PT Timing URL to fetch"
+                    className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                  />
+                  <button
+                    type="button"
+                    data-testid="sync-fetch-meet-url-btn"
+                    disabled={isFetchingMeetUrl || !meetFetchUrlInput.trim()}
+                    onClick={() => void handleFetchMeetUrl()}
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isFetchingMeetUrl ? 'Fetching…' : 'Try Direct URL Fetch'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label
                     htmlFor={`${formId}-team-filter`}
@@ -888,6 +983,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                       </option>
                     ))}
                   </select>
+                </div>
                 </div>
               </div>
             )}

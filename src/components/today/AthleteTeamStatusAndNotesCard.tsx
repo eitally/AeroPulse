@@ -17,6 +17,7 @@ import { useTeamEvents } from '../../hooks/useTeamEvents';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { formatRaceTimingBadgeLabel, isHandTimedRaceData } from '../../utils/raceTimingBadge';
 import { formatPracticeTime12h } from '../../utils/workoutScheduleUtils';
+import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
 import { postTeamWorkoutCommentApi } from '../../utils/teamLifecycleApi';
 import type {
   AthleteOwnMeetScheduleItem,
@@ -571,7 +572,9 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-bold text-ap-cobalt dark:text-ap-volt hover:underline min-h-[32px]"
                         >
-                          <span>AthleticLIVE</span>
+                          <span>
+                            {formatLiveTimingDisplayLabel(safeLiveUrl, item.liveResultsLabel)}
+                          </span>
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
                       )}

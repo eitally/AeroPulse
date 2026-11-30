@@ -814,6 +814,28 @@ export async function getPublicTeamHubBySlugOrCode(
     });
   }
 
+  // Merge live timing links from MeetDayPackets so coach packet updates appear immediately on Public Hub
+  for (const pkt of doc.meetDayPackets || []) {
+    const rawPktLive = (pkt.liveResultsUrl || pkt.athleticLiveUrl || '').trim();
+    const safePktLive = rawPktLive && isSafeHttpsUrl(rawPktLive) ? rawPktLive : undefined;
+    if (!safePktLive && !(pkt.meetDelayMinutes && pkt.meetDelayMinutes > 0)) continue;
+    const match = Array.from(meetItemMap.values()).find(
+      (item) =>
+        item.date === pkt.meetDate &&
+        (item.id === pkt.eventId ||
+          item.name.trim().toLowerCase() === pkt.meetTitle.trim().toLowerCase())
+    );
+    if (match) {
+      if (!match.liveResultsUrl && safePktLive) {
+        match.liveResultsUrl = safePktLive;
+        if (pkt.liveResultsLabel) match.liveResultsLabel = pkt.liveResultsLabel;
+      }
+      if (!match.meetDelayMinutes && pkt.meetDelayMinutes && pkt.meetDelayMinutes > 0) {
+        match.meetDelayMinutes = pkt.meetDelayMinutes;
+      }
+    }
+  }
+
   const meetItems: PublicTeamHubMeetItem[] = Array.from(meetItemMap.values()).sort((a, b) =>
     a.date.localeCompare(b.date)
   );
@@ -1453,5 +1475,123 @@ export async function dispatchParentHubAnnouncementEmails(params: {
     }
   }
   return { sentCount };
+}
+
+const ALLOWED_EXTERNAL_RESULTS_HOSTS = [
+  /(^|\.)athletic\.net$/i,
+  /(^|\.)tfrrs\.org$/i,
+  /(^|\.)flashresults\.com$/i,
+  /(^|\.)finishedresults\.com$/i,
+  /(^|\.)pttiming\.com$/i,
+  /(^|\.)milesplit\.com$/i,
+  /(^|\.)directathletics\.com$/i,
+];
+
+export async function fetchExternalMeetPageBestEffort(params: {
+  callerSid: string;
+  teamId: string;
+  targetUrl: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  text?: string;
+  title?: string;
+  cloudflareBlocked?: boolean;
+  error?: string;
+}> {
+  const doc = await loadTeamDocRaw(params.teamId);
+  if (!doc) return { ok: false, status: 404, error: 'Team not found.' };
+  const caller = doc.memberships.find(
+    (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+  );
+  if (
+    !caller ||
+    (caller.role !== 'HEAD_COACH' &&
+      caller.role !== 'ASSISTANT_COACH' &&
+      caller.role !== 'ORG_ADMIN')
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Coach or Admin permissions required to fetch external meet results.',
+    };
+  }
+
+  const cleanUrl = String(params.targetUrl || '').trim().slice(0, 500);
+  if (!isSafeHttpsUrl(cleanUrl)) {
+    return { ok: false, status: 400, error: 'Provide a valid public https:// results URL.' };
+  }
+  const parsed = new URL(cleanUrl);
+  const hostAllowed = ALLOWED_EXTERNAL_RESULTS_HOSTS.some((re) => re.test(parsed.hostname));
+  if (!hostAllowed) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        'Direct URL fetch supports Athletic.net, TFRRS, FlashResults, FinishedResults, PT Timing, MileSplit, and DirectAthletics. For other hosts, copy/paste the results table directly.',
+    };
+  }
+
+  try {
+    const resp = await assertSafeExternalFetch(cleanUrl, {
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        Accept: 'text/html,text/plain,application/json;q=0.9,*/*;q=0.8',
+        'User-Agent': 'MeetReady-CoachSync/2.1 (+https://meetready.app)',
+      },
+    });
+    if (!resp) {
+      return {
+        ok: false,
+        status: 200,
+        error: 'External host blocked or unreachable. Paste the results table manually below.',
+      };
+    }
+    const rawBody = await readBoundedResponseText(resp, 512 * 1024);
+    const cfBlocked =
+      resp.status === 403 ||
+      resp.status === 503 ||
+      /just a moment|cf-browser-verification|challenges\.cloudflare\.com/i.test(rawBody);
+    if (cfBlocked) {
+      return {
+        ok: false,
+        status: 200,
+        cloudflareBlocked: true,
+        error:
+          'This site uses browser bot protection (Cloudflare). Open the page in your browser and use the 1-Click Bookmarklet or Cmd+A / Cmd+C paste below.',
+      };
+    }
+    if (!resp.ok) {
+      return {
+        ok: false,
+        status: 200,
+        error: `External host returned HTTP ${resp.status}. Paste the results text manually below.`,
+      };
+    }
+    const titleMatch = rawBody.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 140) : undefined;
+    const plainText = rawBody
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<(?:\/tr|\/p|\/div|\/li|br\s*\/?)>/gi, '\n')
+      .replace(/<\/t[dh]>/gi, '\t')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/[ \f\r\v]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, 45_000);
+    return { ok: true, text: plainText, title };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 200,
+      error:
+        err instanceof Error
+          ? `Could not fetch results URL (${err.message}). Paste results text manually below.`
+          : 'Could not fetch results URL. Paste results text manually below.',
+    };
+  }
 }
 

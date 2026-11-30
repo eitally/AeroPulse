@@ -169,6 +169,8 @@ export async function saveMeetDayPacket(params: {
     partitionByDivision?: unknown;
     seedingAuthority?: unknown;
     athleticLiveUrl?: unknown;
+    liveResultsUrl?: unknown;
+    liveResultsLabel?: unknown;
     meetDelayMinutes?: unknown;
     entries?: unknown;
   };
@@ -208,11 +210,18 @@ export async function saveMeetDayPacket(params: {
       : 'EXTERNAL_MEET';
 
   const rawLiveUrl =
-    typeof params.packet?.athleticLiveUrl === 'string'
-      ? params.packet.athleticLiveUrl.trim().slice(0, 500)
-      : '';
+    typeof params.packet?.liveResultsUrl === 'string' && params.packet.liveResultsUrl.trim()
+      ? params.packet.liveResultsUrl.trim().slice(0, 500)
+      : typeof params.packet?.athleticLiveUrl === 'string'
+        ? params.packet.athleticLiveUrl.trim().slice(0, 500)
+        : '';
   const athleticLiveUrl =
     rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : undefined;
+  const rawLiveLabel =
+    typeof params.packet?.liveResultsLabel === 'string'
+      ? params.packet.liveResultsLabel.trim().slice(0, 60)
+      : '';
+  const liveResultsLabel = rawLiveLabel || undefined;
 
   const rawDelay = Number(params.packet?.meetDelayMinutes);
   const meetDelayMinutes = Number.isFinite(rawDelay)
@@ -261,7 +270,8 @@ export async function saveMeetDayPacket(params: {
       flightSize,
       partitionByDivision,
       seedingAuthority,
-      ...(athleticLiveUrl ? { athleticLiveUrl } : {}),
+      ...(athleticLiveUrl ? { athleticLiveUrl, liveResultsUrl: athleticLiveUrl } : {}),
+      ...(liveResultsLabel ? { liveResultsLabel } : {}),
       meetDelayMinutes,
       entries,
       updatedAt: nowIso,

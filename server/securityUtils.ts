@@ -3,6 +3,7 @@ import dns from 'dns';
 import fs from 'fs';
 import net from 'net';
 import type { NextFunction, Request, Response } from 'express';
+import { isSafePublicHttpsUrl } from '../src/utils/liveTimingUrl.ts';
 
 const SESSION_SECRET_FILE = '/tmp/thresh-session-secret.key';
 export const SESSION_COOKIE_NAME = 'thresh_session';
@@ -115,14 +116,7 @@ export function getPasskeyChallengeSecret(): Buffer {
 
 export function isSafeHttpsUrl(rawUrl?: unknown): boolean {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol !== 'https:') return false;
-    if (parsed.username || parsed.password) return false;
-    return Boolean(parsed.hostname);
-  } catch {
-    return false;
-  }
+  return isSafePublicHttpsUrl(rawUrl);
 }
 
 /**
