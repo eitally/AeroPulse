@@ -248,7 +248,7 @@
   .dark textarea:focus-visible,
   .dark summary:focus-visible,
   .dark [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline-color: var(--ap-school-accent);
+    outline-color: var(--ap-school-accent-dark);
   }
 
   html.dark.ap-midnight-slate a:focus-visible,
@@ -258,7 +258,7 @@
   html.dark.ap-midnight-slate textarea:focus-visible,
   html.dark.ap-midnight-slate summary:focus-visible,
   html.dark.ap-midnight-slate [tabindex]:not([tabindex="-1"]):focus-visible {
-    outline-color: var(--ap-school-accent);
+    outline-color: var(--ap-school-accent-dark);
   }
 
   html.dark.ap-dusk a:focus-visible,
@@ -1032,5 +1032,29 @@ html.dark.ap-midnight-slate .ap-pill-active {
   .animate-spin,
   .animate-ping {
     animation: none !important;
+  }
+}
+
+/* WCAG 2.1 AA Semantic Brand-Text & Dark-Instrument Token Remap (MEE-34) */
+@layer utilities {
+  .text-ap-clay,
+  .text-ap-cobalt {
+    color: var(--ap-school-accent-text);
+  }
+  .hover\:text-ap-clay:hover,
+  .hover\:text-ap-cobalt:hover {
+    color: var(--ap-school-accent-text);
+  }
+  .text-ap-volt {
+    color: var(--ap-school-accent-dark);
+  }
+  .hover\:text-ap-volt:hover {
+    color: var(--ap-school-accent-dark);
+  }
+  .dark\:text-ap-volt:where(.dark, .dark *) {
+    color: var(--ap-school-accent-dark);
+  }
+  .dark\:hover\:text-ap-volt:where(.dark, .dark *):hover {
+    color: var(--ap-school-accent-dark);
   }
 }

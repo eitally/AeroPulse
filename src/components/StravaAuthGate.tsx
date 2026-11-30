@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useId, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -613,6 +613,8 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
     await onCompleteCalibrationEntry({
       athleteName:
         athleteName.trim() ||
+        localUser?.name ||
+        currentUser?.name ||
         status.stravaAthleteName ||
         status.garminAthleteName ||
         'Athlete',
@@ -638,6 +640,72 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
       entryTarget,
     });
   };
+
+  const submitCalibrationEntryRef = useRef(submitCalibrationEntry);
+  submitCalibrationEntryRef.current = submitCalibrationEntry;
+  const checkedExistingParentTeamsRef = useRef<string | null>(null);
+  const signedInIdentityKey =
+    localUser?.id ||
+    localUser?.email ||
+    currentUser?.id ||
+    currentUser?.email ||
+    (status.stravaConnected ? 'strava' : '');
+
+  useEffect(() => {
+    if (!signedInIdentityKey) {
+      checkedExistingParentTeamsRef.current = null;
+      return;
+    }
+    if (
+      step !== 2 ||
+      Boolean(activeBrand) ||
+      Boolean(initialJoin.codeOrSlug) ||
+      Boolean(invitePreview?.found) ||
+      !onCompleteCalibrationEntry
+    ) {
+      return;
+    }
+    if (checkedExistingParentTeamsRef.current === signedInIdentityKey) return;
+    checkedExistingParentTeamsRef.current = signedInIdentityKey;
+    let cancelled = false;
+    const origin =
+      typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : '';
+    fetch(`/api/teams/mine?origin=${origin}`, {
+      credentials: 'include',
+      headers: getSavedIntervalsHeaders(),
+    })
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data: { teams?: TeamSummaryWithRole[] } | null) => {
+        if (cancelled || !Array.isArray(data?.teams) || data.teams.length === 0) return;
+        const staffRoles = new Set([
+          'HEAD_COACH',
+          'ASSISTANT_COACH',
+          'ORG_ADMIN',
+          'ATHLETIC_TRAINER',
+        ]);
+        const hasStaffMembership = data.teams.some((t) => staffRoles.has(t.myRole));
+        const parentTeam = data.teams.find((t) => t.myRole === 'PARENT_FOLLOWER');
+        if (!hasStaffMembership && parentTeam) {
+          void submitCalibrationEntryRef.current('WORKSPACE', undefined, {
+            teams: data.teams,
+            activeTeamId: parentTeam.brand.teamId,
+          });
+        }
+      })
+      .catch(() => {
+        // Ignore offline/network errors and allow manual onboarding
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    step,
+    signedInIdentityKey,
+    activeBrand,
+    initialJoin.codeOrSlug,
+    invitePreview?.found,
+    onCompleteCalibrationEntry,
+  ]);
 
   // Step 2 Confirmation: Save Sync Policy + Claim Team Invite (if present) + Kick off Background Sync
   const handleConfirmStep2 = async () => {

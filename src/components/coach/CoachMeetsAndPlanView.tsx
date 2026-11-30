@@ -1132,6 +1132,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       }
                     >
                       <MeetDayHeatAndFlightModal
+                        key={selectedMeet.id}
                         isOpen={true}
                         inline={true}
                         hideBackButton={true}

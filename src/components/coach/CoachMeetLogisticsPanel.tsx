@@ -225,14 +225,42 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
 </body>
 </html>`;
 
-    const win = window.open('', '_blank', 'noopener,noreferrer');
+    const win = window.open('', '_blank', 'width=960,height=720');
     if (win) {
-      win.document.open();
+      win.document.open?.();
       win.document.write(html);
       win.document.close();
-      win.focus();
-    } else {
-      window.print();
+      try {
+        win.opener = null;
+      } catch {
+        // ignore read-only opener implementations
+      }
+      try {
+        win.focus?.();
+        win.print?.();
+      } catch {
+        // ignore focus/print errors in headless contexts
+      }
+    } else if (
+      typeof document !== 'undefined' &&
+      typeof Blob !== 'undefined' &&
+      typeof URL !== 'undefined' &&
+      typeof URL.createObjectURL === 'function'
+    ) {
+      const slug = (title || 'meet')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slug || 'meet'}-bus-ice-sheet.html`;
+      if (a.style) a.style.display = 'none';
+      document.body?.appendChild?.(a);
+      a.click();
+      document.body?.removeChild?.(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   };
 

@@ -17,6 +17,7 @@ export interface MobileDockProps {
   lastProgressTab?: ActiveTab;
   coachSubTab?: CoachWorkspaceSubTab;
   onSelectCoachSubTab?: (subTab: CoachWorkspaceSubTab) => void;
+  isParentMode?: boolean;
   isSchoolAthleteMode?: boolean;
 }
 
@@ -25,6 +26,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
   onSelectTab,
   coachSubTab = 'CLIPBOARD',
   onSelectCoachSubTab,
+  isParentMode = false,
   isSchoolAthleteMode = false,
 }) => {
   // Suppress bottom navigation during Stopwatch so a dedicated thumb-zone timing bar owns the bottom edge (RT-25)
@@ -61,6 +63,54 @@ export const MobileDock: React.FC<MobileDockProps> = ({
               data-testid={`mobile-dock-coach-${tab.id.toLowerCase()}`}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectCoachSubTab(tab.id)}
+              className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
+                isActive
+                  ? 'ap-nav-volt-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />
+              <span className="text-2xs tracking-tight mt-0.5 whitespace-nowrap">
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  if (isParentMode) {
+    const parentTabs = [
+      {
+        id: 'fitness' as const,
+        label: 'Family Hub',
+        icon: Users,
+        match: ['fitness', 'school_workouts', 'school_meets'],
+      },
+      {
+        id: 'calendar' as const,
+        label: 'Calendar',
+        icon: Calendar,
+        match: ['calendar'],
+      },
+    ] as const;
+
+    return (
+      <nav
+        aria-label="Mobile primary workspaces"
+        className="md:hidden fixed bottom-2 left-3 right-3 z-40 rounded-2xl liquid-glass-header grid grid-cols-2 items-center min-h-[58px] px-1.5 py-1 ap-mobile-dock"
+      >
+        {parentTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = (tab.match as readonly string[]).includes(activeTab);
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              data-testid={`mobile-dock-parent-${tab.id}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => onSelectTab(tab.id)}
               className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
                 isActive
                   ? 'ap-nav-volt-active'

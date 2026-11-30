@@ -128,6 +128,7 @@ export interface CockpitHeaderProps {
   distanceUnit: DistanceUnit;
   setDistanceUnit: (unit: DistanceUnit) => void;
   isSampleDemoMode?: boolean;
+  isParentMode?: boolean;
   isSchoolAthleteMode?: boolean;
   onToggleAthleteViewMode?: () => void;
   plainLanguageMode?: boolean;
@@ -184,6 +185,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   distanceUnit,
   setDistanceUnit,
   isSampleDemoMode = false,
+  isParentMode = false,
   isSchoolAthleteMode = false,
   onToggleAthleteViewMode,
   plainLanguageMode = false,
@@ -218,8 +220,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   })();
   const hasStaffTeam = myTeams.some((t) => STAFF_TEAM_ROLES.has(t.myRole));
   const isCoachRoleView = activeTab === 'coach';
-  const isSchoolAthleteView = !isCoachRoleView && isSchoolAthleteMode;
-  const isIndependentAthleteView = !isCoachRoleView && !isSchoolAthleteMode;
+  const isParentView = !isCoachRoleView && isParentMode;
+  const isSchoolAthleteView = !isCoachRoleView && !isParentView && isSchoolAthleteMode;
+  const isIndependentAthleteView = !isCoachRoleView && !isParentView && !isSchoolAthleteMode;
   const showCoachSwitchInHeader = shouldShowCoachWorkspaceSwitch({
     activeTab,
     myTeams,
@@ -360,7 +363,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               )}
             </a>
 
-            {showCoachSwitchInHeader && (!isSchoolAthleteMode || hasStaffTeam) && (
+            {showCoachSwitchInHeader && ((!isSchoolAthleteMode && !isParentMode) || hasStaffTeam) && (
               <button
                 type="button"
                 data-testid="toggle-coach-workspace"
@@ -503,6 +506,51 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       <span>{item.label}</span>
                     </span>
                   </button>
+                );
+              })
+            ) : isParentMode ? (
+              (
+                [
+                  {
+                    id: 'fitness',
+                    label: 'Family Hub',
+                    icon: Users,
+                    href: '#today',
+                    match: ['fitness', 'school_workouts', 'school_meets'],
+                  },
+                  {
+                    id: 'calendar',
+                    label: 'Calendar',
+                    icon: Calendar,
+                    href: '#calendar',
+                    match: ['calendar'],
+                  },
+                ] as const
+              ).map((item) => {
+                const NavIcon = item.icon;
+                const isActive = (item.match as readonly string[]).includes(activeTab);
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    data-testid={`parent-nav-${item.id}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab(item.id);
+                    }}
+                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                      isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
+                    }`}
+                  >
+                    <span className="ap-track-tab-inner">
+                      <NavIcon
+                        className="w-4 h-4 shrink-0"
+                        weight={isActive ? 'fill' : 'duotone'}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                  </a>
                 );
               })
             ) : isSchoolAthleteMode ? (
@@ -749,9 +797,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           <span className="truncate">
                             {isCoachRoleView
                               ? `Coach · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Workspace'}`
-                              : isSchoolAthleteView
-                                ? `${activeTeam?.brand.shortName || activeTeam?.brand.name || 'School'} Athlete`
-                                : `${effectiveActivities.length.toLocaleString()} workouts synced`}
+                              : isParentView
+                                ? `Parent & Family · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Team'}`
+                                : isSchoolAthleteView
+                                  ? `${activeTeam?.brand.shortName || activeTeam?.brand.name || 'School'} Athlete`
+                                  : `${effectiveActivities.length.toLocaleString()} workouts synced`}
                           </span>
                         </div>
                       </div>
@@ -780,9 +830,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     <div className="px-2 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       {isCoachRoleView
                         ? 'Coach Controls'
-                        : isSchoolAthleteView
-                          ? 'Team Athlete Account'
-                          : 'Athlete & Connections'}
+                        : isParentView
+                          ? 'Parent & Family Account'
+                          : isSchoolAthleteView
+                            ? 'Team Athlete Account'
+                            : 'Athlete & Connections'}
                     </div>
                     {isIndependentAthleteView && (
                       <button
@@ -834,7 +886,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       </button>
                     )}
 
-                    {onToggleAthleteViewMode && !isCoachRoleView && (
+                    {onToggleAthleteViewMode && !isCoachRoleView && !isParentView && (
                       <button
                         type="button"
                         role="menuitem"

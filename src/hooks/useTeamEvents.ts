@@ -356,6 +356,7 @@ export function useTeamEvents(
       note?: string;
     }): Promise<boolean> => {
       if (!activeTeam) return false;
+      setError(null);
       if (isDemoTeam) {
         const targetMemId =
           params.membershipId ||
@@ -516,6 +517,7 @@ export function useTeamEvents(
   const deleteEvent = useCallback(
     async (eventId: string): Promise<boolean> => {
       if (!activeTeam) return false;
+      setError(null);
       if (isDemoTeam) {
         setEvents((prev) => prev.filter((e) => e.eventId !== eventId));
         return true;

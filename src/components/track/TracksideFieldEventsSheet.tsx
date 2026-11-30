@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -446,6 +446,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   const [multiByAthleteId, setMultiByAthleteId] = useState<
     Record<string, Record<string, string>>
   >({});
+  const scopedAthleteKey = useCallback(
+    (athId: string, code: FieldEventCode = eventCode) => `${code}::${athId}`,
+    [eventCode]
+  );
   const [barHeightRaw, setBarHeightRaw] = useState<string>(() =>
     defaultBarRaw(defaultEventGroup === 'POLE_VAULT' ? 'PV' : 'HJ', distanceUnit)
   );
@@ -520,9 +524,6 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     setIsFinalsMode(false);
     setFinalistIds(new Set());
     setFlightOrderOverride(null);
-    setTrialsByAthleteId({});
-    setVerticalByAthleteId({});
-    setMultiByAthleteId({});
     setPoleSpec('');
     setApproachSteps('');
     const nextSpec = getFieldEventSpec(next);
@@ -538,18 +539,18 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
 
   const activeTrials = useMemo<HorizontalTrialDraft[]>(() => {
     return (
-      trialsByAthleteId[resolvedActiveAthlete.id] ||
+      trialsByAthleteId[scopedAthleteKey(resolvedActiveAthlete.id)] ||
       createEmptyTrials(isFinalsMode ? 6 : 3)
     );
-  }, [trialsByAthleteId, resolvedActiveAthlete.id, isFinalsMode]);
+  }, [trialsByAthleteId, scopedAthleteKey, resolvedActiveAthlete.id, isFinalsMode]);
 
   const activeVerticalAttempts = useMemo<FieldTrialEntry[]>(() => {
-    return verticalByAthleteId[resolvedActiveAthlete.id] || [];
-  }, [verticalByAthleteId, resolvedActiveAthlete.id]);
+    return verticalByAthleteId[scopedAthleteKey(resolvedActiveAthlete.id)] || [];
+  }, [verticalByAthleteId, scopedAthleteKey, resolvedActiveAthlete.id]);
 
   const activeMultiRaw = useMemo<Record<string, string>>(() => {
-    return multiByAthleteId[resolvedActiveAthlete.id] || {};
-  }, [multiByAthleteId, resolvedActiveAthlete.id]);
+    return multiByAthleteId[scopedAthleteKey(resolvedActiveAthlete.id)] || {};
+  }, [multiByAthleteId, scopedAthleteKey, resolvedActiveAthlete.id]);
 
   const activeBuiltAttempts = useMemo<FieldTrialEntry[]>(() => {
     if (spec.mode === 'VERTICAL') return activeVerticalAttempts;
@@ -581,7 +582,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         athleteName: ath.name,
         eventCode,
         attempts: buildAttemptsFromDrafts(
-          trialsByAthleteId[ath.id] || createEmptyTrials(3)
+          trialsByAthleteId[scopedAthleteKey(ath.id)] || createEmptyTrials(3)
         ),
       }))
     );
@@ -589,7 +590,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       ...s,
       advancedToFinals: finalistIds.has(s.athleteId) || s.advancedToFinals,
     }));
-  }, [spec.mode, flightRoster, eventCode, trialsByAthleteId, finalistIds]);
+  }, [spec.mode, flightRoster, eventCode, trialsByAthleteId, scopedAthleteKey, finalistIds]);
 
   const verticalStandings = useMemo(() => {
     if (spec.mode !== 'VERTICAL') return [];
@@ -598,10 +599,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         athleteId: ath.id,
         membershipId: ath.membershipId,
         athleteName: ath.name,
-        attempts: verticalByAthleteId[ath.id] || [],
+        attempts: verticalByAthleteId[scopedAthleteKey(ath.id)] || [],
       }))
     );
-  }, [spec.mode, flightRoster, verticalByAthleteId]);
+  }, [spec.mode, flightRoster, verticalByAthleteId, scopedAthleteKey]);
 
   const athleteSummariesById = useMemo(() => {
     const map = new Map<string, AthleteFlightSummaryView>();
@@ -609,9 +610,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     const vLookup = new Map(verticalStandings.map((s) => [s.athleteId, s]));
 
     for (const ath of flightRoster) {
+      const athKey = scopedAthleteKey(ath.id);
       if (spec.mode === 'VERTICAL') {
         const v = vLookup.get(ath.id);
-        const attempts = verticalByAthleteId[ath.id] || [];
+        const attempts = verticalByAthleteId[athKey] || [];
         map.set(ath.id, {
           athleteId: ath.id,
           bestMarkMeters: v?.bestClearedHeightMeters ?? null,
@@ -627,7 +629,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         const score = computeMultiScoreForMap(
           eventCode,
           multiGender,
-          multiByAthleteId[ath.id] || {}
+          multiByAthleteId[athKey] || {}
         );
         map.set(ath.id, {
           athleteId: ath.id,
@@ -641,7 +643,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         });
       } else {
         const h = hLookup.get(ath.id);
-        const drafts = trialsByAthleteId[ath.id] || [];
+        const drafts = trialsByAthleteId[athKey] || [];
         const built = buildAttemptsFromDrafts(drafts).filter(
           (a) => a.outcome !== 'MARK' || (a.markMeters ?? 0) > 0
         );
@@ -669,6 +671,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     multiGender,
     multiByAthleteId,
     trialsByAthleteId,
+    scopedAthleteKey,
     finalistIds,
   ]);
 
@@ -685,11 +688,12 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       return;
     }
     setErrorMessage(null);
+    const athKey = scopedAthleteKey(resolvedActiveAthlete.id);
     setVerticalByAthleteId((prev) => {
-      const existing = prev[resolvedActiveAthlete.id] || [];
+      const existing = prev[athKey] || [];
       return {
         ...prev,
-        [resolvedActiveAthlete.id]: [
+        [athKey]: [
           ...existing,
           {
             attemptNumber: existing.length + 1,
@@ -767,13 +771,14 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     setTrialsByAthleteId((prev) => {
       const updated = { ...prev };
       for (const id of qualifiedIds) {
-        const cur = updated[id] || createEmptyTrials(3);
+        const athKey = scopedAthleteKey(id);
+        const cur = updated[athKey] || createEmptyTrials(3);
         if (cur.length < 6) {
           const extras: HorizontalTrialDraft[] = [];
           for (let i = cur.length; i < 6; i += 1) {
             extras.push({ raw: '', windRaw: '', outcome: 'MARK', round: 'FINAL' });
           }
-          updated[id] = [...cur, ...extras];
+          updated[athKey] = [...cur, ...extras];
         }
       }
       return updated;
@@ -786,24 +791,24 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   };
 
   const handleChangeTrial = (idx: number, patch: Partial<HorizontalTrialDraft>) => {
-    const athId = resolvedActiveAthlete.id;
+    const athKey = scopedAthleteKey(resolvedActiveAthlete.id);
     setTrialsByAthleteId((prev) => {
-      const existing = prev[athId] || createEmptyTrials(isFinalsMode ? 6 : 3);
+      const existing = prev[athKey] || createEmptyTrials(isFinalsMode ? 6 : 3);
       return {
         ...prev,
-        [athId]: existing.map((row, i) => (i === idx ? { ...row, ...patch } : row)),
+        [athKey]: existing.map((row, i) => (i === idx ? { ...row, ...patch } : row)),
       };
     });
   };
 
   const handleAddTrial = () => {
-    const athId = resolvedActiveAthlete.id;
+    const athKey = scopedAthleteKey(resolvedActiveAthlete.id);
     setTrialsByAthleteId((prev) => {
-      const existing = prev[athId] || createEmptyTrials(3);
+      const existing = prev[athKey] || createEmptyTrials(3);
       if (existing.length >= 6) return prev;
       return {
         ...prev,
-        [athId]: [
+        [athKey]: [
           ...existing,
           {
             raw: '',
@@ -848,7 +853,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     }
 
     // Horizontal Jumps & Throws: directly fill active athlete's next empty trial!
-    const athId = resolvedActiveAthlete.id;
+    const athKey = scopedAthleteKey(resolvedActiveAthlete.id);
     const patch: Partial<HorizontalTrialDraft> =
       parsed.kind === 'FOUL'
         ? { outcome: 'FOUL', raw: '' }
@@ -858,7 +863,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
 
     let filledTrialNumber = 1;
     setTrialsByAthleteId((prev) => {
-      const existing = [...(prev[athId] || createEmptyTrials(isFinalsMode ? 6 : 3))];
+      const existing = [...(prev[athKey] || createEmptyTrials(isFinalsMode ? 6 : 3))];
       const emptyIdx = existing.findIndex(
         (t) => t.outcome === 'MARK' && t.raw.trim() === ''
       );
@@ -877,7 +882,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         filledTrialNumber = existing.length;
         existing[existing.length - 1] = { ...existing[existing.length - 1], ...patch };
       }
-      return { ...prev, [athId]: existing };
+      return { ...prev, [athKey]: existing };
     });
 
     const displayVal = parsed.kind === 'MARK' ? parsed.value : parsed.kind;
@@ -979,11 +984,12 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
 
     const entries: RecordTeamFieldMarkEntryInput[] = [];
     for (const ath of flightRoster) {
+      const athKey = scopedAthleteKey(ath.id);
       if (spec.mode === 'MULTI') {
         const score = computeMultiScoreForMap(
           eventCode,
           multiGender,
-          multiByAthleteId[ath.id] || {}
+          multiByAthleteId[athKey] || {}
         );
         if (score.totalPoints <= 0) continue;
         entries.push({
@@ -1004,7 +1010,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       }
 
       if (spec.mode === 'VERTICAL') {
-        const attempts = verticalByAthleteId[ath.id] || [];
+        const attempts = verticalByAthleteId[athKey] || [];
         if (attempts.length === 0) continue;
         const vStat = vRankLookup.get(ath.id);
         const sum = summarizeFieldSeries(eventCode, attempts, rpe);
@@ -1032,7 +1038,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
         continue;
       }
 
-      const drafts = trialsByAthleteId[ath.id] || [];
+      const drafts = trialsByAthleteId[athKey] || [];
       const built = buildAttemptsFromDrafts(drafts).filter(
         (a) =>
           a.outcome === 'FOUL' ||
@@ -1748,7 +1754,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
           onResetActiveAttempts={() =>
             setVerticalByAthleteId((prev) => ({
               ...prev,
-              [resolvedActiveAthlete.id]: [],
+              [scopedAthleteKey(resolvedActiveAthlete.id)]: [],
             }))
           }
           onSelectAthlete={setActiveAthleteId}
@@ -1794,15 +1800,16 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                   type="text"
                   data-testid={`multi-input-${d.key}`}
                   value={activeMultiRaw[d.key] || ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const athKey = scopedAthleteKey(resolvedActiveAthlete.id);
                     setMultiByAthleteId((prev) => ({
                       ...prev,
-                      [resolvedActiveAthlete.id]: {
-                        ...(prev[resolvedActiveAthlete.id] || {}),
+                      [athKey]: {
+                        ...(prev[athKey] || {}),
                         [d.key]: e.target.value,
                       },
-                    }))
-                  }
+                    }));
+                  }}
                   placeholder={d.placeholder}
                   className="w-full min-h-[44px] rounded-lg bg-ap-obsidian border border-ap-edge px-2.5 font-mono text-xs font-bold text-ap-chalk"
                 />

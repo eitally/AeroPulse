@@ -492,7 +492,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                   onClick={() => onSelectMeet(m.id)}
                   className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer space-y-1 ${
                     isSelected
-                      ? 'bg-ap-asphalt text-ap-chalk border-ap-asphalt dark:bg-ap-carbon dark:border-ap-volt'
+                      ? 'bg-ap-obsidian text-ap-chalk border-ap-obsidian dark:bg-ap-carbon dark:border-ap-volt'
                       : 'ap-card-inset border-transparent hover:border-ap-clay/40'
                   }`}
                 >
@@ -501,7 +501,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                     <span
                       className={`shrink-0 px-2 py-0.5 rounded-md font-mono text-[11px] font-bold ${
                         isSelected
-                          ? 'bg-ap-volt text-ap-asphalt'
+                          ? 'bg-ap-volt text-ap-volt-ink'
                           : 'bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/15 dark:text-ap-volt'
                       }`}
                     >

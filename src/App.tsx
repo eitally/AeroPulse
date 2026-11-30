@@ -1290,12 +1290,18 @@ export default function App() {
         currentUser.authProviders?.some((p) => p.provider !== 'strava'))
   );
 
-  const isSchoolAthleteMode = Boolean(
+  const isParentMode = Boolean(
     activeTab !== 'coach' &&
+      effectiveActiveTeam &&
+      effectiveActiveTeam.myRole === 'PARENT_FOLLOWER'
+  );
+
+  const isSchoolAthleteMode = Boolean(
+    !isParentMode &&
+      activeTab !== 'coach' &&
       !preferProAnalyticsView &&
       effectiveActiveTeam &&
       (effectiveActiveTeam.myRole === 'ATHLETE' ||
-        effectiveActiveTeam.myRole === 'PARENT_FOLLOWER' ||
         (isSampleDemoMode && sampleDemoPersona === 'SCHOOL_ATHLETE'))
   );
 
@@ -1318,6 +1324,7 @@ export default function App() {
       persistedWorkoutCount: activities.length,
       stravaSyncWindow: connectionStatus.stravaSyncPolicy?.window,
       isSampleDemoMode,
+      isParentMode,
       isSchoolAthleteMode,
       onSwitchToAnalyticsView: () => {
         setPreferProAnalyticsView(true);
@@ -1802,6 +1809,7 @@ export default function App() {
           distanceUnit={distanceUnit}
           setDistanceUnit={setDistanceUnit}
           isSampleDemoMode={isSampleDemoMode}
+          isParentMode={isParentMode}
           isSchoolAthleteMode={isSchoolAthleteMode}
           onToggleAthleteViewMode={
             effectiveActiveTeam
@@ -1901,7 +1909,7 @@ export default function App() {
             </main>
             </div>
 
-            {!isStopwatchFullscreen && !isSchoolAthleteMode && (
+            {!isStopwatchFullscreen && !isSchoolAthleteMode && !isParentMode && (
               <CockpitFooter
                 athleteFtp={effectiveAthleteProfile.ftp}
                 hideCyclingFtpLabel={
@@ -1921,6 +1929,7 @@ export default function App() {
           lastProgressTab={lastLabTabRef.current}
           coachSubTab={coachSubTab}
           onSelectCoachSubTab={setCoachSubTab}
+          isParentMode={isParentMode}
           isSchoolAthleteMode={isSchoolAthleteMode}
           onSelectTab={(tab) => setActiveTab(tab)}
         />

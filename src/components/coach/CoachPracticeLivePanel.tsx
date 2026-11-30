@@ -854,6 +854,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
           }
         >
           <TracksideFieldEventsSheet
+            key={selectedFieldCode}
             activeTeam={activeTeam}
             myTeams={myTeams}
             rosterAthletes={filteredAthletes}

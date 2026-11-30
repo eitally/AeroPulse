@@ -620,6 +620,8 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         ? deserializePacketEntriesToMeetEntries(initialInlinePacket.entries)
         : buildInitialMeetEntries(activeTeam, connectedAthletes)
   );
+  const entriesRef = useRef<MeetEntryRecord[]>(entries);
+  entriesRef.current = entries;
   const externalEntriesRef = useRef<MeetEntryRecord[] | undefined>(externalEntries);
   externalEntriesRef.current = externalEntries;
   const onExternalEntriesChangeRef = useRef(onExternalEntriesChange);
@@ -627,19 +629,17 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
 
   const setEntries = React.useCallback(
     (updater: MeetEntryRecord[] | ((prev: MeetEntryRecord[]) => MeetEntryRecord[])) => {
-      setEntriesState((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
-        if (onExternalEntriesChangeRef.current) {
-          onExternalEntriesChangeRef.current(next);
-        }
-        return next;
-      });
+      const next = typeof updater === 'function' ? updater(entriesRef.current) : updater;
+      entriesRef.current = next;
+      setEntriesState(next);
+      onExternalEntriesChangeRef.current?.(next);
     },
     []
   );
 
   useEffect(() => {
     if (externalEntries !== undefined) {
+      entriesRef.current = externalEntries;
       setEntriesState(externalEntries);
     }
   }, [externalEntries]);
@@ -799,7 +799,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   }, [isOpen, anchoredKey, teamScopeKey, isLiveServerTeam, activeTeam, connectedAthletes, anchoredMeet]);
 
   useEffect(() => {
-    if (!onEntriesSnapshotChange) return;
+    if (!onEntriesSnapshotChange || hydratedOpenRef.current !== anchoredKey) return;
     onEntriesSnapshotChange({
       meetKey: anchoredMeet?.id || activePacketId || `${meetDate}::${meetTitle}`,
       entries,
@@ -809,6 +809,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
     });
   }, [
     onEntriesSnapshotChange,
+    anchoredKey,
     anchoredMeet?.id,
     activePacketId,
     meetDate,

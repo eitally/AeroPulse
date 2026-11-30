@@ -445,7 +445,7 @@ export function buildMeetDayOrderOfEvents(params: {
             .map((l) => l.athleteName.split(' ')[0])
             .join('/')})`,
           laneOrHip: sq.officialLaneOrHip
-            ? formatOfficialLaneOrHip(sq.officialLaneOrHip, group.eventCode)
+            ? formatOfficialLaneOrHip(group.eventCode, sq.officialLaneOrHip)
             : `Ln ${idx + 1}`,
           seedMark: sq.seedMark,
           division: sq.division,
@@ -483,7 +483,7 @@ export function buildMeetDayOrderOfEvents(params: {
             membershipId: l.athleteId,
             name: l.athleteName,
             laneOrHip: l.officialLaneOrHip
-              ? formatOfficialLaneOrHip(l.officialLaneOrHip, group.eventCode)
+              ? formatOfficialLaneOrHip(group.eventCode, l.officialLaneOrHip)
               : l.positionLabel || `Ln ${l.lane}`,
             seedMark: l.seedMark,
             division: l.division,
@@ -516,7 +516,7 @@ export function buildMeetDayOrderOfEvents(params: {
             membershipId: e.athleteId,
             name: e.athleteName,
             laneOrHip: e.officialLaneOrHip
-              ? formatOfficialLaneOrHip(e.officialLaneOrHip, group.eventCode)
+              ? formatOfficialLaneOrHip(group.eventCode, e.officialLaneOrHip)
               : `Pos ${idx + 1}`,
             seedMark: e.seedMark,
             division: e.division,

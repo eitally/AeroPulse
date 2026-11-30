@@ -861,6 +861,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                   }
                 >
                   <TracksideFieldEventsSheet
+                    key={activeItem.id}
                     activeTeam={activeTeam}
                     myTeams={myTeams}
                     rosterAthletes={connectedAthletes}

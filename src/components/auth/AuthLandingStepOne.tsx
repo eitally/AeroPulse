@@ -523,7 +523,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                         : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
                     }`}
                   >
-                    Athlete
+                    Athlete / Parent
                   </button>
                 </div>
                 <p
@@ -531,8 +531,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   className="text-2xs sm:text-xs leading-tight text-center text-ap-muted dark:text-ap-muted-dark"
                 >
                   {onboardingRole === 'COACH'
-                    ? 'First visit? Sign in below to create your account and start Team Setup.'
-                    : 'First visit? Sign in below to sync workouts or join your team.'}
+                    ? 'First visit? Sign in below to create your account and start Team Setup. Returning parents go straight to Family Hub.'
+                    : 'Athletes & parents: sign in below to sync workouts, open Family Hub, or join your team.'}
                 </p>
               </div>
             )}

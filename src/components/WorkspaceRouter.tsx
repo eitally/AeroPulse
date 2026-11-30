@@ -259,9 +259,8 @@ export const WorkspaceRouter: React.FC = () => {
       )}
 
       {activeTeam?.myRole === 'PARENT_FOLLOWER' &&
-        (activeTab === 'fitness' ||
-          activeTab === 'school_workouts' ||
-          activeTab === 'school_meets') && (
+        activeTab !== 'calendar' &&
+        activeTab !== 'coach' && (
           <ParentFamilyWorkspace
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -367,7 +366,8 @@ export const WorkspaceRouter: React.FC = () => {
         </div>
       )}
 
-      {(activeTab === 'curves' || activeTab === 'trends' || activeTab === 'charts') && (
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' &&
+        (activeTab === 'curves' || activeTab === 'trends' || activeTab === 'charts') && (
         <TodayPhysiologyDeepDive
           activities={effectiveActivities}
           wellnessDays={effectiveWellnessDays}
@@ -397,7 +397,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTab === 'activities' && (
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'activities' && (
         <ActivitiesView
           activities={effectiveActivities}
           plannedEvents={effectivePlannedEvents}
@@ -424,7 +424,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTab === 'totals' && (
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'totals' && (
         <GoalsView
           annualMileageGoals={effectiveAnnualMileageGoals}
           onUpdateAnnualMileageGoal={handleUpdateAnnualMileageGoal}
@@ -460,7 +460,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTab === 'stopwatch' && (
+      {activeTeam?.myRole !== 'PARENT_FOLLOWER' && activeTab === 'stopwatch' && (
         <TracksideStopwatchView
           selfName={primaryAthleteDisplayName}
           selfProfile={effectiveAthleteProfile}

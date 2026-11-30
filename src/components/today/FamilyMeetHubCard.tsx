@@ -61,10 +61,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
     activeTeam.brand.teamId.startsWith('demo_team_') ||
     activeTeam.brand.teamId.startsWith('demo-team-');
 
-  const { events, myRsvps, rsvpsByEventId, submitRsvp, loading } = useTeamEvents(
-    activeTeam,
-    isDemoTeam
-  );
+  const { events, myRsvps, rsvpsByEventId, error: eventsError, submitRsvp, loading } =
+    useTeamEvents(activeTeam, isDemoTeam);
 
   const [savingRsvp, setSavingRsvp] = useState<boolean>(false);
 
@@ -124,6 +122,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
 
   const [noteDraftByEvent, setNoteDraftByEvent] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const canSubmitRsvp = isAthleteView || Boolean(activeSubject);
 
   const upcomingEvents = useMemo<TeamEventRecord[]>(
     () =>
@@ -165,16 +165,31 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
     status: TeamEventRsvpStatus,
     travelMode?: TeamEventTravelMode
   ) => {
+    if (!canSubmitRsvp) {
+      setFeedback(null);
+      setRsvpError(
+        'Your coach needs to link your student-athlete on the roster before you can submit RSVPs or bus pickup sign-outs.'
+      );
+      return;
+    }
     const membershipId = activeSubject?.membershipId || activeTeam.myMembershipId;
     const note = noteDraftByEvent[eventId];
     setSavingRsvp(true);
+    setFeedback(null);
+    setRsvpError(null);
     try {
-      await submitRsvp({ eventId, membershipId, status, travelMode, note });
-      setFeedback(
-        `Saved RSVP (${status.replace('_', ' ')}) for ${
-          activeSubject?.invitedName || (isAthleteView ? 'you' : 'student-athlete')
-        }.`
-      );
+      const ok = await submitRsvp({ eventId, membershipId, status, travelMode, note });
+      if (ok) {
+        setFeedback(
+          `Saved RSVP (${status.replace('_', ' ')}) for ${
+            activeSubject?.invitedName || (isAthleteView ? 'you' : 'student-athlete')
+          }.`
+        );
+      } else {
+        setRsvpError(
+          'Could not save RSVP or bus sign-out. Check your connection or confirm your parent-athlete link with your coach before relying on bus pickup.'
+        );
+      }
     } finally {
       setSavingRsvp(false);
     }
@@ -254,6 +269,26 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         >
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           <span>{feedback}</span>
+        </div>
+      )}
+
+      {(rsvpError || eventsError) && (
+        <div
+          role="alert"
+          data-testid="family-rsvp-error"
+          className="rounded-xl ap-status-strained px-3 py-1.5 text-2xs font-semibold flex items-center gap-1.5"
+        >
+          <span>{eventsError || rsvpError}</span>
+        </div>
+      )}
+
+      {!canSubmitRsvp && (
+        <div
+          role="status"
+          data-testid="family-unlinked-rsvp-notice"
+          className="rounded-xl ap-status-caution px-3 py-2 text-2xs font-semibold"
+        >
+          Student-athlete link pending: RSVPs and 1-Tap Parent Pickup Sign-Out unlock once your coach links your child on the team roster.
         </div>
       )}
 
@@ -447,10 +482,12 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                             liveResultsUrl: pasted.trim(),
                           })
                             .then(() => {
+                              setRsvpError(null);
                               setFeedback('Live timing link attached for families & athletes ✓');
                             })
                             .catch((err) => {
-                              setFeedback(
+                              setFeedback(null);
+                              setRsvpError(
                                 err instanceof Error ? err.message : 'Invalid live timing URL.'
                               );
                             });
@@ -490,13 +527,13 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         <button
                           key={btn.status}
                           type="button"
-                          disabled={loading || savingRsvp}
+                          disabled={loading || savingRsvp || !canSubmitRsvp}
                           data-testid={`family-rsvp-${ev.eventId}-${btn.status.toLowerCase()}`}
                           aria-pressed={active}
                           onClick={() =>
                             void handleRsvp(ev.eventId, btn.status, currentRsvp?.travelMode)
                           }
-                          className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                          className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
                             active
                               ? btn.status === 'GOING'
                                 ? 'bg-emerald-600 text-white'
@@ -516,6 +553,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         <select
                           aria-label={`Travel mode for ${ev.title}`}
                           data-testid={`family-travel-${ev.eventId}`}
+                          disabled={loading || savingRsvp || !canSubmitRsvp}
                           value={currentRsvp?.travelMode || 'TEAM_BUS'}
                           onChange={(e) =>
                             void handleRsvp(
@@ -524,7 +562,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                               e.target.value as TeamEventTravelMode
                             )
                           }
-                          className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                          className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {TRAVEL_MODES.map((m) => (
                             <option key={m.mode} value={m.mode}>
@@ -534,14 +572,15 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         </select>
                       )}
 
-                    {ev.eventType === 'MEET' && activeTeam.myRole === 'PARENT_FOLLOWER' && (
+                    {canSubmitRsvp && ev.eventType === 'MEET' && activeTeam.myRole === 'PARENT_FOLLOWER' && (
                       <button
                         type="button"
+                        disabled={loading || savingRsvp}
                         data-testid={`family-parent-signout-${ev.eventId}`}
                         onClick={() =>
                           void handleRsvp(ev.eventId, 'GOING', 'PARENT_PICKUP')
                         }
-                        className="min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
+                        className="min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {currentRsvp?.travelMode === 'PARENT_PICKUP'
                           ? '✓ Signed Out w/ Parent'
@@ -552,13 +591,14 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     <input
                       type="text"
                       maxLength={100}
+                      disabled={loading || savingRsvp || !canSubmitRsvp}
                       value={noteDraftByEvent[ev.eventId] ?? currentRsvp?.note ?? ''}
                       onChange={(e) =>
                         setNoteDraftByEvent((prev) => ({ ...prev, [ev.eventId]: e.target.value }))
                       }
                       placeholder="Travel / arrival note..."
                       aria-label={`Note for ${ev.title}`}
-                      className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs"
+                      className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs disabled:opacity-50"
                     />
                   </div>
                 </div>
