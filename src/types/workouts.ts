@@ -340,7 +340,13 @@ export type ActiveTab =
   | 'stopwatch'
   | 'coach';
 
-export type CoachWorkspaceSubTab = 'CLIPBOARD' | 'WORKOUTS' | 'TEAM_PLAN' | 'STOPWATCH' | 'ROSTER';
+export type CoachWorkspaceSubTab =
+  | 'CLIPBOARD'
+  | 'WORKOUTS'
+  | 'TRAINING_PLAN'
+  | 'TEAM_PLAN'
+  | 'STOPWATCH'
+  | 'ROSTER';
 
 export interface SessionCheckInRecord {
   id: string;

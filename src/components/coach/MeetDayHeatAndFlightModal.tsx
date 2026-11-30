@@ -70,8 +70,27 @@ import { ExternalHeatSheetImportPanel, MeetDayEntryRow } from './ExternalHeatShe
 export interface MeetDayHeatAndFlightModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Renders full-width inline inside Meets & Plan Hub instead of a fixed modal overlay */
+  /** Renders full-width inline inside Meet Planning instead of a fixed modal overlay */
   inline?: boolean;
+  /** Hide inline "Back to Calendar" button when embedded inside the Blend 1 Meet Planning shell */
+  hideBackButton?: boolean;
+  /** Real scheduled meet to anchor this editor to — prevents phantom today-date fallback */
+  anchoredMeet?: {
+    id: string;
+    meetTitle: string;
+    meetDate: string;
+    packetId?: string;
+    liveResultsUrl?: string;
+    meetDelayMinutes?: number;
+  } | null;
+  /** Live callback notifying the parent Meets workspace whenever entries/heats/delay change */
+  onEntriesSnapshotChange?: (snapshot: {
+    meetKey: string;
+    entries: MeetEntryRecord[];
+    partitionByDivision: boolean;
+    meetDelayMinutes: number;
+    seedingAuthority: MeetSeedingAuthority;
+  }) => void;
   /** Optional starting sub-tab (defaults to ENTRIES) */
   initialSubTab?: 'ENTRIES' | 'SCHEDULE' | 'HEATS' | 'FLIGHTS';
   activeTeam: TeamSummaryWithRole | null;
@@ -525,6 +544,9 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   isOpen,
   onClose,
   inline = false,
+  hideBackButton = false,
+  anchoredMeet = null,
+  onEntriesSnapshotChange,
   initialSubTab = 'ENTRIES',
   activeTeam,
   connectedAthletes,
@@ -543,27 +565,39 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
     activeTeam && !isDemoMeetTeamId(activeTeam.brand.teamId)
   );
 
-  const initialInlinePacket = activeTeam?.meetDayPackets?.[0] || null;
+  const initialInlinePacket =
+    (anchoredMeet?.packetId
+      ? activeTeam?.meetDayPackets?.find((p) => p.packetId === anchoredMeet.packetId)
+      : anchoredMeet
+        ? activeTeam?.meetDayPackets?.find(
+            (p) =>
+              p.meetDate === anchoredMeet.meetDate &&
+              p.meetTitle.trim().toLowerCase() === anchoredMeet.meetTitle.trim().toLowerCase()
+          )
+        : activeTeam?.meetDayPackets?.[0]) || null;
   const [activePacketId, setActivePacketId] = useState<string>(
-    () => initialInlinePacket?.packetId || ''
+    () => initialInlinePacket?.packetId || anchoredMeet?.packetId || ''
   );
   const [savedPackets, setSavedPackets] = useState<MeetDayPacketRecord[]>(
     () => activeTeam?.meetDayPackets || []
   );
   const [meetTitle, setMeetTitle] = useState<string>(
-    () => initialInlinePacket?.meetTitle || 'League Dual / Saturday Invitational'
+    () =>
+      anchoredMeet?.meetTitle ||
+      initialInlinePacket?.meetTitle ||
+      'League Dual / Saturday Invitational'
   );
   const [meetDate, setMeetDate] = useState<string>(
-    () => initialInlinePacket?.meetDate || getLocalDateIso()
+    () => anchoredMeet?.meetDate || initialInlinePacket?.meetDate || getLocalDateIso()
   );
   const [seedingAuthority, setSeedingAuthority] = useState<MeetSeedingAuthority>(
     () => initialInlinePacket?.seedingAuthority || 'EXTERNAL_MEET'
   );
   const [athleticLiveUrl, setAthleticLiveUrl] = useState<string>(
-    () => initialInlinePacket?.athleticLiveUrl || ''
+    () => anchoredMeet?.liveResultsUrl || initialInlinePacket?.athleticLiveUrl || ''
   );
   const [meetDelayMinutes, setMeetDelayMinutes] = useState<number>(
-    () => initialInlinePacket?.meetDelayMinutes || 0
+    () => anchoredMeet?.meetDelayMinutes ?? initialInlinePacket?.meetDelayMinutes ?? 0
   );
   const [hostSlowToFast, setHostSlowToFast] = useState<boolean>(false);
   const [subTab, setSubTab] = useState<'ENTRIES' | 'SCHEDULE' | 'HEATS' | 'FLIGHTS'>(initialSubTab);
@@ -626,14 +660,18 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
     setShowUnsavedCloseGuard(false);
   };
 
+  const anchoredKey = anchoredMeet
+    ? `${teamScopeKey}::${anchoredMeet.id}::${anchoredMeet.meetDate}::${anchoredMeet.meetTitle}`
+    : teamScopeKey;
+
   useEffect(() => {
     if (!isOpen) {
       hydratedOpenRef.current = null;
       setShowUnsavedCloseGuard(false);
       return;
     }
-    if (hydratedOpenRef.current === teamScopeKey) return;
-    hydratedOpenRef.current = teamScopeKey;
+    if (hydratedOpenRef.current === anchoredKey) return;
+    hydratedOpenRef.current = anchoredKey;
     setPacketFeedback(null);
     setPrintPopupBlocked(false);
     setHasUnsavedChanges(false);
@@ -644,8 +682,34 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
     const initialList = serverInline.length > 0 ? serverInline : localList;
     setSavedPackets(initialList);
 
-    if (initialList.length > 0) {
-      applyPacketToEditor(initialList[0]);
+    const matchedPacket = anchoredMeet
+      ? initialList.find(
+          (p) =>
+            (anchoredMeet.packetId && p.packetId === anchoredMeet.packetId) ||
+            (p.meetDate === anchoredMeet.meetDate &&
+              p.meetTitle.trim().toLowerCase() === anchoredMeet.meetTitle.trim().toLowerCase())
+        )
+      : initialList[0];
+
+    if (matchedPacket) {
+      applyPacketToEditor(matchedPacket);
+      if (anchoredMeet?.liveResultsUrl && !matchedPacket.athleticLiveUrl) {
+        setAthleticLiveUrl(anchoredMeet.liveResultsUrl);
+      }
+      if (typeof anchoredMeet?.meetDelayMinutes === 'number' && !matchedPacket.meetDelayMinutes) {
+        setMeetDelayMinutes(anchoredMeet.meetDelayMinutes);
+      }
+    } else if (anchoredMeet) {
+      setActivePacketId(anchoredMeet.packetId || '');
+      setMeetTitle(anchoredMeet.meetTitle);
+      setMeetDate(anchoredMeet.meetDate);
+      setPartitionByDivision(true);
+      setSeedingAuthority('EXTERNAL_MEET');
+      setAthleticLiveUrl(anchoredMeet.liveResultsUrl || '');
+      setMeetDelayMinutes(anchoredMeet.meetDelayMinutes || 0);
+      setEntries(buildInitialMeetEntries(activeTeam, connectedAthletes));
+      setHasUnsavedChanges(false);
+      setShowUnsavedCloseGuard(false);
     } else {
       setActivePacketId('');
       setMeetTitle('League Dual / Saturday Invitational');
@@ -665,8 +729,19 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         .then((res) => {
           if (cancelled || !Array.isArray(res.packets)) return;
           setSavedPackets(res.packets);
-          if (res.packets.length > 0 && initialList.length === 0) {
-            applyPacketToEditor(res.packets[0]);
+          if (res.packets.length > 0 && !matchedPacket) {
+            const fetchedMatch = anchoredMeet
+              ? res.packets.find(
+                  (p) =>
+                    (anchoredMeet.packetId && p.packetId === anchoredMeet.packetId) ||
+                    (p.meetDate === anchoredMeet.meetDate &&
+                      p.meetTitle.trim().toLowerCase() ===
+                        anchoredMeet.meetTitle.trim().toLowerCase())
+                )
+              : res.packets[0];
+            if (fetchedMatch) {
+              applyPacketToEditor(fetchedMatch);
+            }
           }
         })
         .catch(() => {
@@ -676,7 +751,28 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
         cancelled = true;
       };
     }
-  }, [isOpen, teamScopeKey, isLiveServerTeam, activeTeam, connectedAthletes]);
+  }, [isOpen, anchoredKey, teamScopeKey, isLiveServerTeam, activeTeam, connectedAthletes, anchoredMeet]);
+
+  useEffect(() => {
+    if (!onEntriesSnapshotChange) return;
+    onEntriesSnapshotChange({
+      meetKey: anchoredMeet?.id || activePacketId || `${meetDate}::${meetTitle}`,
+      entries,
+      partitionByDivision,
+      meetDelayMinutes,
+      seedingAuthority,
+    });
+  }, [
+    onEntriesSnapshotChange,
+    anchoredMeet?.id,
+    activePacketId,
+    meetDate,
+    meetTitle,
+    entries,
+    partitionByDivision,
+    meetDelayMinutes,
+    seedingAuthority,
+  ]);
 
   const injuredMemberIds = useMemo(() => {
     const ids = new Set<string>();
@@ -1401,15 +1497,17 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           )}
         </div>
         {inline ? (
-          <button
-            type="button"
-            aria-label="Back to Calendar"
-            onClick={onClose}
-            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl ap-card-inset inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Calendar</span>
-          </button>
+          hideBackButton ? null : (
+            <button
+              type="button"
+              aria-label="Back to Calendar"
+              onClick={onClose}
+              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl ap-card-inset inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Calendar</span>
+            </button>
+          )
         ) : (
           <button
             type="button"

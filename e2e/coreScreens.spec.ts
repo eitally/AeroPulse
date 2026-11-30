@@ -182,7 +182,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await expect(coachView).toBeVisible({ timeout: 15000 });
 
       const nav = page.locator('nav[aria-label="Primary workspaces"]');
-      for (const label of ['Home', 'Workouts', 'Meets & Plan', 'Timing', 'Team']) {
+      for (const label of ['Home', 'Workouts', 'Training Plan', 'Meets', 'Timing', 'Team']) {
         await expect(nav.getByRole('button', { name: label })).toBeVisible();
       }
 

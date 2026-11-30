@@ -111,8 +111,11 @@ export function parseWorkspaceHash(rawHash: string): {
   if (hash === 'coach-sync' || hash === 'coach') return { tab: 'coach' };
   if (hash.startsWith('coach/')) {
     const sub = hash.slice('coach/'.length).toUpperCase();
-    if (sub === 'PLAN' || sub === 'TEAM_PLAN') {
+    if (sub === 'PLAN' || sub === 'TEAM_PLAN' || sub === 'MEETS') {
       return { tab: 'coach', coachSubTab: 'TEAM_PLAN' };
+    }
+    if (sub === 'TRAINING_PLAN' || sub === 'TRAINING-PLAN') {
+      return { tab: 'coach', coachSubTab: 'TRAINING_PLAN' };
     }
     if (sub === 'ROSTER' || sub === 'CLIPBOARD' || sub === 'WORKOUTS' || sub === 'STOPWATCH') {
       return { tab: 'coach', coachSubTab: sub as CoachWorkspaceSubTab };
@@ -129,7 +132,12 @@ function buildWorkspaceHash(tab: ActiveTab, coachSubTab: CoachWorkspaceSubTab): 
   if (tab === 'fitness') return '#today';
   if (tab === 'totals') return '#plan-builder';
   if (tab === 'coach') {
-    const sub = coachSubTab === 'TEAM_PLAN' ? 'plan' : coachSubTab.toLowerCase();
+    const sub =
+      coachSubTab === 'TEAM_PLAN'
+        ? 'meets'
+        : coachSubTab === 'TRAINING_PLAN'
+          ? 'training-plan'
+          : coachSubTab.toLowerCase();
     return `#coach/${sub}`;
   }
   return `#${tab}`;

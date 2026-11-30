@@ -44,8 +44,14 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await page.getByTestId('coach-back-to-home-btn').click();
     await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
 
-    // 4. Open Meets & Plan -> Coach Team Events Bar & Calendar Subscribe Popover
+    // 4. Open Training Plan tab (dedicated, completely separate from Meets)
+    await page.getByTestId('coach-subtab-training_plan').click();
+    await expect(page.getByTestId('coach-training-plan-view')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('meet-day-packet-modal')).toHaveCount(0);
+
+    // 5. Open Meets -> Blend 1 Meet-Only Calendar Rail & Calendar Subscribe Popover
     await page.getByTestId('coach-subtab-team_plan').click();
+    await expect(page.getByTestId('coach-meet-calendar-rail')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('coach-team-events-bar')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('coach-events-calendar-subscribe-btn').click();
     await expect(page.getByTestId('ics-apple-webcal-link')).toBeVisible();
@@ -57,20 +63,33 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     const afterRotateHref = await page.getByTestId('ics-apple-webcal-link').getAttribute('href');
     expect(afterRotateHref).not.toBe(beforeCopyHref);
 
-    // 5. Meet Day Hub RSVP conflict banner + Scratch Conflicted button
+    // 6. Entries & Heats RSVP conflict banner + Scratch Conflicted button
     await page.getByTestId('meets-subview-meetday').click();
     const conflictBanner = page.getByTestId('meet-rsvp-conflict-banner');
     await expect(conflictBanner).toBeVisible({ timeout: 15000 });
     await page.getByTestId('meet-scratch-conflict-btn').click();
     await expect(conflictBanner).toHaveCount(0);
 
-    // 6. Relays & Top Times RSVP exclusion toggle
+    // 7. Relays RSVP exclusion toggle
     await page.getByTestId('meets-subview-relays').click();
     const relayToggle = page.getByTestId('relay-exclude-rsvp-out-toggle');
     await expect(relayToggle).toBeVisible({ timeout: 15000 });
     await expect(relayToggle).toBeChecked();
 
-    // 7. Return Home -> launch Messaging Drawer from Coach Home card
+    // 8. Switch to Meet Day Console -> verify calendar is gone, Blend 1 Order of Events shows athlete names, and Blend 2 Live Timer records + saves a split
+    await page.getByTestId('open-meet-day-cta-btn').click();
+    await expect(page.getByTestId('coach-meet-day-console')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('coach-meet-calendar-rail')).toHaveCount(0);
+    await expect(page.getByTestId('meet-day-order-of-events')).toBeVisible();
+    await expect(page.getByTestId('meet-day-queue-athletes-0')).not.toBeEmpty();
+    await page.getByTestId('meet-day-gun-btn').click();
+    await page.waitForTimeout(180);
+    await page.getByTestId('meet-day-runner-card-0').click();
+    await expect(page.getByTestId('meet-day-recorded-splits-table')).toContainText('L1:');
+    await page.getByTestId('meet-day-save-next-btn').click();
+    await expect(page.getByTestId('meet-day-save-feedback')).toContainText(/Saved 1 .* race mark/i);
+
+    // 9. Return Home -> launch Messaging Drawer from Coach Home card
     await page.getByTestId('coach-subtab-clipboard').click();
     await page.getByTestId('coach-home-open-messaging-btn').click();
     await expect(page.getByTestId('team-messaging-drawer')).toBeVisible({ timeout: 10000 });

@@ -40,18 +40,20 @@ describe('MEE-28: Radical Coach UI Simplification Invariants', () => {
     );
   });
 
-  it('keeps Meets & Plans focused: schedule bar only on Calendar, 4-field event form, streamlined Meet Day header', () => {
+  it('keeps Meets focused: calendar rail absent on Meet Day, 4-field event form, streamlined Meet Entries header', () => {
     const meetsPlanSrc = fs.readFileSync(
       path.join(root, 'src/components/coach/CoachMeetsAndPlanView.tsx'),
       'utf8'
     );
-    expect(meetsPlanSrc).toContain("subView === 'CALENDAR' && activeTeam");
+    expect(meetsPlanSrc).toContain('isMeetDayScreen ?');
+    expect(meetsPlanSrc).toContain('<CoachMeetOnlyCalendarRail');
+    expect(meetsPlanSrc).toContain('<CoachMeetDayConsole');
 
-    const eventsBarSrc = fs.readFileSync(
-      path.join(root, 'src/components/coach/CoachTeamEventsBar.tsx'),
+    const railSrc = fs.readFileSync(
+      path.join(root, 'src/components/coach/CoachMeetOnlyCalendarRail.tsx'),
       'utf8'
     );
-    expect(eventsBarSrc).toContain('data-testid="coach-event-more-options-btn"');
+    expect(railSrc).toContain('data-testid="coach-event-more-options-btn"');
 
     const meetModalSrc = fs.readFileSync(
       path.join(root, 'src/components/coach/MeetDayHeatAndFlightModal.tsx'),

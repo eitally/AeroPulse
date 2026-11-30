@@ -61,12 +61,14 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
 
     expect(headerHtml).toContain('data-testid="coach-subtab-clipboard"');
     expect(headerHtml).toContain('data-testid="coach-subtab-workouts"');
+    expect(headerHtml).toContain('data-testid="coach-subtab-training_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-team_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-stopwatch"');
     expect(headerHtml).toContain('data-testid="coach-subtab-roster"');
     expect(headerHtml).toContain('>Home<');
     expect(headerHtml).toContain('>Workouts<');
-    expect(headerHtml).toContain('>Meets &amp; Plan<');
+    expect(headerHtml).toContain('>Training Plan<');
+    expect(headerHtml).toContain('>Meets<');
 
     const dockHtml = renderToStaticMarkup(
       React.createElement(MobileDock, {
@@ -76,9 +78,10 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
         onSelectCoachSubTab: () => {},
       })
     );
-    expect(dockHtml).toContain('grid-cols-5');
+    expect(dockHtml).toContain('grid-cols-6');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-clipboard"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-workouts"');
+    expect(dockHtml).toContain('data-testid="mobile-dock-coach-training_plan"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-team_plan"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-stopwatch"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-roster"');

@@ -68,6 +68,13 @@ const CoachMeetsAndPlanView = lazyWithRetry(
     })),
   { chunkKey: 'CoachMeetsAndPlanView', restoreTab: 'coach' }
 );
+const CoachTrainingPlanView = lazyWithRetry(
+  () =>
+    import('./coach/CoachTrainingPlanView').then((m) => ({
+      default: m.CoachTrainingPlanView,
+    })),
+  { chunkKey: 'CoachTrainingPlanView', restoreTab: 'coach' }
+);
 const CoachTeamHubView = lazyWithRetry(
   () => import('./coach/CoachTeamHubView').then((m) => ({ default: m.CoachTeamHubView })),
   { chunkKey: 'CoachTeamHubView', restoreTab: 'coach' }
@@ -647,14 +654,14 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         ).length;
 
   return (
-    <div className="space-y-3 max-w-full" data-testid="coach-workspace-view">
-      {/* Compact 1-Line Coach Field Header — omitted on Stopwatch so timing sits at 0px scroll */}
+    <div className="space-y-3 max-w-[1200px] mx-auto w-full" data-testid="coach-workspace-view">
+      {/* Compact 1-Line Coach Field Header — clustered left on wide monitors; omitted on Stopwatch */}
       {subTab !== 'STOPWATCH' && (
         <section
           data-testid="coach-compact-header"
           className="rounded-2xl liquid-glass px-3.5 py-2 sm:px-4 max-w-full"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 max-w-full">
+          <div className="flex flex-wrap items-center gap-3 max-w-full">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk tracking-tight truncate">
                 {activeTeam ? `${activeTeam.brand.shortName || activeTeam.brand.name} · Coach` : 'Coach Workspace'}
@@ -693,12 +700,12 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 data-testid="coach-open-meet-packet-btn"
                 onClick={() => {
-                  setMeetsPlanSubView('MEET_DAY');
+                  setMeetsPlanSubView('LIVE_MEET_DAY');
                   setSubTab('TEAM_PLAN');
                 }}
                 className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
@@ -773,7 +780,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               }}
               onOpenWorkoutsTab={() => setSubTab('WORKOUTS')}
               onOpenMeetDayTab={() => {
-                setMeetsPlanSubView('MEET_DAY');
+                setMeetsPlanSubView('LIVE_MEET_DAY');
                 setSubTab('TEAM_PLAN');
               }}
               onOpenDelegateModal={(tab) => {
@@ -837,27 +844,19 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         </div>
       )}
 
-      {/* 2. MEETS & PLAN */}
-      {subTab === 'TEAM_PLAN' && (
-        <WorkspaceErrorBoundary fallbackTitle="Meets and Plan" restoreTab="coach">
+      {/* 3. DEDICATED TRAINING PLAN TAB (Workouts & Weekly Schedule Only) */}
+      {subTab === 'TRAINING_PLAN' && (
+        <WorkspaceErrorBoundary fallbackTitle="Training Plan" restoreTab="coach">
           <Suspense
             fallback={
               <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                Loading Meets &amp; Plan…
+                Loading Training Plan…
               </div>
             }
           >
-            <CoachMeetsAndPlanView
-              subView={meetsPlanSubView}
-              onSelectSubView={setMeetsPlanSubView}
-              showRelayOptimizer={workspaceScope.showRelayOptimizer}
+            <CoachTrainingPlanView
               teamPlanError={teamPlanError}
               activeTeam={activeTeam}
-              myTeams={myTeams}
-              connectedAthletesOnly={connectedAthletesOnly}
-              scopedConnectedAthletes={scopedConnectedAthletes}
-              podRoster={podRoster}
-              primaryAthleteDisplayName={primaryAthleteDisplayName}
               selfProfile={selfProfile}
               athleteFtp={athleteFtp}
               teamPlanEvents={teamPlanEvents}
@@ -869,7 +868,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onSelectSport={onSelectSport}
               distanceUnit={distanceUnit}
               isDemoTeam={isDemoTeam}
-              onTeamsUpdated={onTeamsUpdated}
               onSelectActivityAndOpenTab={onSelectActivityAndOpenTab}
               onCreateTeamEvent={handleTeamPlanCreate}
               onUpdateTeamEvent={handleTeamPlanUpdate}
@@ -881,12 +879,43 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onOpenGoalsTab={onOpenGoalsTab}
               onOpenOfficialRaceModal={onOpenOfficialRaceModal}
               onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+              onOpenStopwatchDirect={() => setSubTab('STOPWATCH')}
+              onOpenWorkoutsTab={() => setSubTab('WORKOUTS')}
+            />
+          </Suspense>
+        </WorkspaceErrorBoundary>
+      )}
+
+      {/* 4. MEETS (Blend 1 Meet Planning + Blend 1 Queue / Blend 2 Timer Meet Day) */}
+      {subTab === 'TEAM_PLAN' && (
+        <WorkspaceErrorBoundary fallbackTitle="Meets" restoreTab="coach">
+          <Suspense
+            fallback={
+              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                Loading Meets…
+              </div>
+            }
+          >
+            <CoachMeetsAndPlanView
+              subView={meetsPlanSubView}
+              onSelectSubView={setMeetsPlanSubView}
+              showRelayOptimizer={workspaceScope.showRelayOptimizer}
+              activeTeam={activeTeam}
+              myTeams={myTeams}
+              connectedAthletesOnly={connectedAthletesOnly}
+              scopedConnectedAthletes={scopedConnectedAthletes}
+              podRoster={podRoster}
+              selfProfile={selfProfile}
+              distanceUnit={distanceUnit}
+              complexityTier={complexityTier}
+              isDemoTeam={isDemoTeam}
+              onTeamsUpdated={onTeamsUpdated}
+              onSaveStopwatchActivities={onSaveStopwatchActivities}
               onLaunchStopwatchPreset={(preset) => {
                 setStopwatchLaunchPreset(preset);
                 setTracksideMode('STOPWATCH');
                 setSubTab('STOPWATCH');
               }}
-              onOpenStopwatchDirect={() => setSubTab('STOPWATCH')}
               onDelegateEventTimer={(preset) => {
                 setDelegatePreset(preset);
                 setDelegateModalTab('CREATE');
@@ -899,9 +928,12 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               isSavingTeamEvent={teamEventsState.loading}
               onSaveTeamEvent={async (input) => {
                 const res = await teamEventsState.saveEvent(input);
-                return res.photoReleaseOptOutNames?.length
-                  ? { photoReleaseOptOutNames: res.photoReleaseOptOutNames }
-                  : undefined;
+                return {
+                  ...(res.photoReleaseOptOutNames?.length
+                    ? { photoReleaseOptOutNames: res.photoReleaseOptOutNames }
+                    : {}),
+                  ...(res.event ? { event: res.event } : {}),
+                };
               }}
               onDeleteScheduleEvent={async (eventId) => {
                 await teamEventsState.deleteEvent(eventId);
@@ -970,8 +1002,8 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                   activeTeamId={activeTeamId}
                   onSaveStopwatchActivities={onSaveStopwatchActivities}
                   onFlushStopwatchOutbox={onFlushStopwatchOutbox}
-                  onOpenActivitiesTab={() => setSubTab('TEAM_PLAN')}
-                  postSaveActionLabel="View Meets & Plan"
+                  onOpenActivitiesTab={() => setSubTab('TRAINING_PLAN')}
+                  postSaveActionLabel="View Training Plan"
                   onOpenRosterModal={() => setSubTab('ROSTER')}
                   onOpenDelegateTiming={() => {
                     setDelegatePreset(null);
@@ -1048,7 +1080,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 onSelectAthleteViewport(athId);
                 onOpenAthleteToday();
               }}
-              onOpenTeamPlan={() => setSubTab('TEAM_PLAN')}
+              onOpenTeamPlan={() => setSubTab('TRAINING_PLAN')}
               onOpenClipboard={() => setSubTab('CLIPBOARD')}
               onOpenExternalSync={() => setIsExternalSyncOpen(true)}
               onOpenPublicTeamHub={onOpenPublicTeamHub}

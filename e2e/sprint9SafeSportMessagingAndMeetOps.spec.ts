@@ -58,8 +58,8 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await expect(policyToggle).toContainText('Broadcast Only');
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
 
-    // Open Meet-Day Heat & Flight Modal and trigger NFHS Rule 4-2 5th-event alert
-    await page.getByTestId('coach-open-meet-packet-btn').click();
+    // Open Meets -> Meet Planning (Entries & Heats) and trigger NFHS Rule 4-2 5th-event alert
+    await page.getByTestId('coach-subtab-team_plan').click();
     const meetModal = page.getByTestId('meet-day-packet-modal');
     await expect(meetModal).toBeVisible();
 
@@ -108,7 +108,7 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
 
     await page.getByTestId('toggle-coach-workspace').click();
     await page.getByTestId('coach-open-meet-packet-btn').click();
-    await expect(page.getByTestId('meet-day-packet-modal')).toBeVisible();
+    await expect(page.getByTestId('coach-meet-day-console')).toBeVisible();
 
     const overflowCoach = await page.evaluate(() => ({
       scrollW: document.documentElement.scrollWidth,

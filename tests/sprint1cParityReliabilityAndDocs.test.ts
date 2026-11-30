@@ -273,9 +273,9 @@ describe('Sprint 1 Track 1C: Shoe & Spike Closet, Calendar DnD/Copy, Sync Reliab
     const coachSrc = readRel('src/components/CoachWorkspaceView.tsx');
     expect(coachSrc).toContain('onUpdateTeamEvent={handleTeamPlanUpdate}');
     expect(coachSrc).toContain('onBatchCreateTeamEvents={handleTeamPlanBatchCreate}');
-    const meetsPlanSrc = readRel('src/components/coach/CoachMeetsAndPlanView.tsx');
-    expect(meetsPlanSrc).toContain('onUpdatePlannedEvent={onUpdateTeamEvent}');
-    expect(meetsPlanSrc).toContain('onBatchCreatePlannedEvents={onBatchCreateTeamEvents}');
+    const trainingPlanSrc = readRel('src/components/coach/CoachTrainingPlanView.tsx');
+    expect(trainingPlanSrc).toContain('onUpdatePlannedEvent={onUpdateTeamEvent}');
+    expect(trainingPlanSrc).toContain('onBatchCreatePlannedEvents={onBatchCreateTeamEvents}');
     expect(readRel('src/hooks/useCoachTeamPlanActions.ts')).toContain('/workouts/broadcast-batch');
     expect(readRel('src/components/CalendarView.tsx')).toContain('calendar-edit-planned-workout');
   });

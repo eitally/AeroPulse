@@ -30,6 +30,7 @@ import {
   Sliders,
   Timer,
   TrendingUp,
+  Trophy,
   HelpCircle,
   LogOut,
   MessageSquare,
@@ -489,7 +490,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 [
                   { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText },
                   { id: 'WORKOUTS', label: 'Workouts', icon: Target },
-                  { id: 'TEAM_PLAN', label: 'Meets & Plan', icon: Calendar },
+                  { id: 'TRAINING_PLAN', label: 'Training Plan', icon: Calendar },
+                  { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy },
                   { id: 'STOPWATCH', label: 'Timing', icon: Timer },
                   { id: 'ROSTER', label: 'Team', icon: Users },
                 ] as const

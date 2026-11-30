@@ -110,8 +110,8 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.getByRole('button', { name: /Close Delegated Timing/i }).click();
     await expect(delegateModal).toHaveCount(0);
 
-    // 4. Open Inline Full-Screen Meet Day Hub -> verify Schedule / Now, Entries Search, EXTERNAL_MEET default, Hy-Tek paste & Export Guard
-    await page.getByTestId('coach-open-meet-packet-btn').click();
+    // 4. Open Meets -> Meet Planning (Entries & Heats) -> verify Schedule / Now, Entries Search, EXTERNAL_MEET default, Hy-Tek paste & Export Guard
+    await page.getByTestId('coach-subtab-team_plan').click();
     const meetModal = page.getByTestId('meet-day-packet-modal');
     await expect(meetModal).toBeVisible({ timeout: 10000 });
 

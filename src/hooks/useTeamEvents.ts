@@ -50,8 +50,12 @@ export function buildDemoTeamEventsState(
     (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
   );
   const meetDate = shiftIsoDate(todayIso, 5);
+  const dualMeetDate = shiftIsoDate(todayIso, 12);
+  const qualifierMeetDate = shiftIsoDate(todayIso, 19);
   const packet = activeTeam.meetDayPackets?.[0];
   const meetId = packet ? `pkt_${packet.packetId}` : `demo_meet_${teamId}`;
+  const dualMeetId = `demo_meet_dual_${teamId}`;
+  const qualifierMeetId = `demo_meet_qual_${teamId}`;
   const practiceId = `demo_prac_${teamId}_${todayIso}`;
 
   const events: TeamEventRecord[] = [
@@ -84,6 +88,38 @@ export function buildDemoTeamEventsState(
       liveResultsLabel: 'AthleticLIVE Timing',
       visibilityScope: 'PUBLIC_HUB',
       ...(packet ? { packetId: packet.packetId } : {}),
+      createdAt: `${todayIso}T08:00:00Z`,
+      updatedAt: `${todayIso}T08:00:00Z`,
+    },
+    {
+      eventId: dualMeetId,
+      teamId,
+      eventType: 'MEET',
+      title: 'Central League Dual @ Lincoln',
+      date: dualMeetDate,
+      startTime: '15:30',
+      endTime: '18:30',
+      locationName: 'Lincoln High Track',
+      busDepartureTime: '02:00 PM',
+      busReturnTime: '07:00 PM',
+      meetDelayMinutes: 0,
+      visibilityScope: 'PUBLIC_HUB',
+      createdAt: `${todayIso}T08:00:00Z`,
+      updatedAt: `${todayIso}T08:00:00Z`,
+    },
+    {
+      eventId: qualifierMeetId,
+      teamId,
+      eventType: 'MEET',
+      title: 'Regional Qualifier Invite',
+      date: qualifierMeetDate,
+      startTime: '08:30',
+      endTime: '15:00',
+      locationName: 'Northside Athletic Complex',
+      busDepartureTime: '06:45 AM',
+      busReturnTime: '03:45 PM',
+      meetDelayMinutes: 0,
+      visibilityScope: 'PUBLIC_HUB',
       createdAt: `${todayIso}T08:00:00Z`,
       updatedAt: `${todayIso}T08:00:00Z`,
     },
