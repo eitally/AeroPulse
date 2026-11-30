@@ -44,7 +44,8 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     const checkInCard = page.getByTestId('athlete-session-checkin-card');
     await expect(checkInCard).toBeVisible({ timeout: 15000 });
 
-    // 1. Athlete logs RPE 7 + SHIN Pain Flag with Safety Swap
+    // 1. Athlete clicks "I Did Today's Workout" to reveal RPE, then logs RPE 7 + SHIN Pain Flag with Safety Swap
+    await page.getByTestId('watchless-did-workout-btn').click();
     await page.getByTestId('checkin-rpe-7').click();
     await page.getByTestId('checkin-toggle-pain').click();
     await page.getByTestId('checkin-pain-SHIN').click();
@@ -70,8 +71,8 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     await expect(digest).toBeVisible();
     await toggleDarkMode(page, false);
 
-    // 3. Open Cohort Plan Builder via Coach Desk drawer -> Rolling 2W -> 800m / Mile Cohort
-    await page.getByTestId('coach-desk-menu-btn').click();
+    // 3. Open Cohort Plan Builder via top-level Coach Desk tab -> Rolling 2W -> 800m / Mile Cohort
+    await page.getByTestId('coach-subtab-desk').click();
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     await page.getByTestId('coach-open-cohort-plan-builder').click();
     const publishBar = page.getByTestId('plan-builder-publish-bar');
@@ -100,6 +101,7 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     await page.goto('/?demo=1');
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible({ timeout: 15000 });
 
+    await page.getByTestId('watchless-did-workout-btn').click();
     const rpeBox = await page.getByTestId('checkin-rpe-5').boundingBox();
     expect(rpeBox?.height).toBeGreaterThanOrEqual(44);
     const painBtnBox = await page.getByTestId('checkin-toggle-pain').boundingBox();
@@ -122,8 +124,8 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     );
     expect(overflowCoach).toBeLessThanOrEqual(2);
 
-    // Open Plan Builder via Coach Desk drawer and verify mobile touch target & overflow
-    await page.getByTestId('coach-desk-menu-btn').click();
+    // Open Plan Builder via top-level Coach Desk mobile dock tab and verify touch target & overflow
+    await page.getByTestId('mobile-dock-coach-desk').click();
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     await page.getByTestId('coach-open-cohort-plan-builder').click();
     const publishBar = page.getByTestId('plan-builder-publish-bar');

@@ -1600,13 +1600,38 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               label: '4×60m Blocks',
               text: '4x60m blocks (4m rest)',
             },
+            {
+              label: 'Park Threshold (Off-Track)',
+              text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
+              presetLocation: 'Bramhall Park',
+              presetCategory: 'XC_COURSE' as PracticeVenueCategory,
+              presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
+            },
+            {
+              label: 'Road Easy + Strides',
+              text: '4mi easy run, 6x100m strides (60s jog)',
+              presetLocation: 'Campus Loop',
+              presetCategory: 'ROAD_CAMPUS' as PracticeVenueCategory,
+              presetTitle: 'Easy Road Run + 6×100m Strides',
+            },
           ].map((tpl) => (
             <button
               key={tpl.label}
               type="button"
+              data-testid={
+                tpl.label.includes('Off-Track')
+                  ? 'clipboard-offtrack-preset-btn'
+                  : undefined
+              }
               onClick={() => {
                 setShorthandInput(tpl.text);
                 applyShorthandText(tpl.text);
+                if ('presetLocation' in tpl && tpl.presetLocation) {
+                  setLocationName(tpl.presetLocation);
+                  setLocationCategory(tpl.presetCategory);
+                  setWorkoutTitle(tpl.presetTitle);
+                  setTitleManuallyEdited(true);
+                }
               }}
               className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE] font-semibold hover:underline cursor-pointer"
             >
@@ -1645,6 +1670,48 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             </button>
           </div>
         )}
+      </div>
+
+      {/* Always-Visible Practice Location Bar (Track, Park, Trail, Road) */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl ap-card-inset px-3 py-2 text-xs">
+        <label className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark shrink-0">
+          <MapPin className="w-3.5 h-3.5 ap-text-brand" />
+          <span>Location</span>
+        </label>
+        <input
+          type="text"
+          data-testid="clipboard-quick-location-input"
+          aria-label="Practice Location Quick Field"
+          value={locationName}
+          onChange={(e) => setLocationName(e.target.value)}
+          placeholder="e.g. Home Track, Bramhall Park, Campus Loop"
+          className="flex-1 min-w-[180px] min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+        />
+        <div className="flex flex-wrap items-center gap-1">
+          {(['Home Track', 'Bramhall Park', 'Campus Loop', 'XC Trail'] as const).map((place) => (
+            <button
+              key={place}
+              type="button"
+              onClick={() => {
+                setLocationName(place);
+                setLocationCategory(
+                  place === 'Home Track'
+                    ? 'TRACK'
+                    : place === 'Campus Loop'
+                      ? 'ROAD_CAMPUS'
+                      : 'XC_COURSE'
+                );
+              }}
+              className={`min-h-[30px] px-2 rounded-md text-2xs font-semibold cursor-pointer ${
+                locationName.trim().toLowerCase() === place.toLowerCase()
+                  ? 'ap-nav-volt-active'
+                  : 'bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+              }`}
+            >
+              {place}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Title, Date, Time, Practice Location & Warm-up / Cooldown */}

@@ -30,11 +30,12 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
 
     await expect(page.getByTestId('watchless-did-workout-btn')).toBeVisible();
     await page.getByTestId('watchless-did-workout-btn').click();
+    await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toBeVisible({ timeout: 10000 });
 
-    // Switch to Coach Workspace -> defaults to Simple (Essentials) inside Desk drawer, supports Pro toggle
+    // Switch to Coach Workspace -> defaults to Simple (Essentials) inside top-level Desk tab, supports Pro toggle
     await page.getByTestId('toggle-coach-workspace').click();
-    await page.getByTestId('coach-desk-menu-btn').click();
+    await page.getByTestId('coach-subtab-desk').click();
     const simpleBtn = page.getByTestId('coach-complexity-essentials');
     const proBtn = page.getByTestId('coach-complexity-pro');
     await expect(simpleBtn).toBeVisible({ timeout: 15000 });
@@ -43,7 +44,7 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     await expect(proBtn).toHaveAttribute('aria-pressed', 'true');
     await simpleBtn.click();
     await expect(simpleBtn).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Close Coach Desk' }).click();
+    await page.getByTestId('coach-subtab-clipboard').click();
 
     // Open Roll Call pane via Quick Ops, then return to Home to launch Field & Multi Sheet cleanly
     await page.getByTestId('quick-ops-roll-call-btn').click();
@@ -98,13 +99,13 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     expect(watchlessBox!.height).toBeGreaterThanOrEqual(44);
 
     await page.getByTestId('toggle-coach-workspace').click();
-    await page.getByTestId('coach-desk-menu-btn').click();
+    await page.getByTestId('mobile-dock-coach-desk').click();
     const simpleBtn = page.getByTestId('coach-complexity-essentials');
     await expect(simpleBtn).toBeVisible({ timeout: 15000 });
     const simpleBox = await simpleBtn.boundingBox();
     expect(simpleBox).not.toBeNull();
     expect(simpleBox!.height).toBeGreaterThanOrEqual(44);
-    await page.getByRole('button', { name: 'Close Coach Desk' }).click();
+    await page.getByTestId('mobile-dock-coach-clipboard').click();
 
     const launchPracticeBtn = page.getByTestId('quick-ops-workouts-btn');
     await expect(launchPracticeBtn).toBeVisible({ timeout: 10000 });

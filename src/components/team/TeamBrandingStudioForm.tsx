@@ -323,11 +323,11 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
         {showAdvancedBranding && (
           <div className="px-3.5 pb-4 pt-2 border-t border-stone-200/80 dark:border-ap-edge grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-7 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
                   <label
                     htmlFor={`${formId}-short-name`}
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap"
                   >
                     Header Short Name
                   </label>
@@ -349,9 +349,9 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                 <div>
                   <label
                     htmlFor={`${formId}-district-name`}
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap"
                   >
-                    District Name (Optional — Multi-School AD Rollup)
+                    District Name (Optional)
                   </label>
                   <input
                     id={`${formId}-district-name`}
@@ -363,6 +363,9 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     maxLength={80}
                     className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
                   />
+                  <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    Used for Multi-School AD Rollup &amp; district billing
+                  </p>
                 </div>
               </div>
 

@@ -58,9 +58,9 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
       await page.keyboard.press('Escape');
     });
 
-    // 3. Coach Workspace: District AD Overview modal (via Desk) + Clipboard Watch Push Menu (Garmin, COROS, Wahoo, Intervals)
+    // 3. Coach Workspace: District AD Overview modal (via top-level Desk tab) + Clipboard Watch Push Menu
     await page.goto('/?demo=1&sample=coach');
-    const deskBtn = page.getByTestId('coach-desk-menu-btn');
+    const deskBtn = page.getByTestId('coach-subtab-desk');
     await expect(deskBtn).toBeVisible({ timeout: 15000 });
     await deskBtn.click();
     const districtBtn = page.getByTestId('coach-open-district-ad-btn');
@@ -80,7 +80,7 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
     await expect(districtModal).not.toBeVisible({ timeout: 5000 });
 
     // Clipboard Export / Print watch push menu lives inside unified Training -> Build Workout
-    await page.getByTestId('quick-ops-workouts-btn').click();
+    await page.getByTestId('coach-subtab-workouts').click();
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /Export \/ Print/i }).click();

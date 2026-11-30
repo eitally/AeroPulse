@@ -25,6 +25,7 @@ import type { CoachComplexityTier, TeamSummaryWithRole } from '../../types';
 
 export interface CoachDeskDrawerProps {
   isOpen: boolean;
+  inline?: boolean;
   onClose: () => void;
   activeTeam: TeamSummaryWithRole | null;
   myTeams: TeamSummaryWithRole[];
@@ -43,6 +44,7 @@ export interface CoachDeskDrawerProps {
 
 export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   isOpen,
+  inline = false,
   onClose,
   activeTeam,
   myTeams,
@@ -76,7 +78,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   };
 
   useModalDialog({
-    isOpen,
+    isOpen: isOpen && !inline,
     onClose,
     dialogRef,
   });
@@ -88,40 +90,30 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
       myTeams.some((t) => t.myRole === 'HEAD_COACH' || t.myRole === 'ORG_ADMIN')
   );
 
-  return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={headingId}
-      tabIndex={-1}
-      data-testid="coach-desk-drawer"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
-    >
-      <div className="w-full max-w-md h-full bg-ap-chalk dark:bg-ap-obsidian text-ap-ink dark:text-ap-chalk border-l border-ap-frame/20 dark:border-ap-edge-dark shadow-2xl flex flex-col overflow-hidden">
+  const deskContent = (
+    <>
         <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-ap-edge-dark flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 id={headingId} className="text-sm sm:text-base font-extrabold tracking-tight truncate">
               Coach Desk &amp; Team Admin
             </h2>
             <p className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-              Setup, imports, season blocks, and governance tucked off your live track screen
+              Setup, imports, school colors, season blocks, and governance
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Close Coach Desk"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!inline && (
+            <button
+              type="button"
+              aria-label="Close Coach Desk"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <div className={inline ? 'p-4 space-y-4 text-xs max-w-3xl' : 'flex-1 overflow-y-auto p-4 space-y-4 text-xs'}>
           {myTeams.length > 0 && (
             <div className="rounded-xl ap-card-inset p-3 space-y-1.5">
               <label className="block text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold">
@@ -424,6 +416,36 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             )}
           </div>
         </div>
+    </>
+  );
+
+  if (inline) {
+    return (
+      <section
+        data-testid="coach-desk-drawer"
+        aria-labelledby={headingId}
+        className="rounded-2xl liquid-glass text-ap-ink dark:text-ap-chalk overflow-hidden"
+      >
+        {deskContent}
+      </section>
+    );
+  }
+
+  return (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={headingId}
+      tabIndex={-1}
+      data-testid="coach-desk-drawer"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-md h-full bg-ap-chalk dark:bg-ap-obsidian text-ap-ink dark:text-ap-chalk border-l border-ap-frame/20 dark:border-ap-edge-dark shadow-2xl flex flex-col overflow-hidden">
+        {deskContent}
       </div>
     </div>
   );

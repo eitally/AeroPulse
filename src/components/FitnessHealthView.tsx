@@ -1038,6 +1038,22 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* Independent Athlete Performance Analytics Bar — AI Coach lives exclusively here */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <span className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+          Performance Analytics · Today
+        </span>
+        <button
+          type="button"
+          data-testid="analytics-open-ai-coach-btn"
+          onClick={() => onOpenCoachWithPrompt('Review my current readiness, load balance, and today’s workout prescription.')}
+          className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <Sparkles className="w-3.5 h-3.5" weight="fill" />
+          <span>Ask AI Coach</span>
+        </button>
+      </div>
+
       {promoteTeamCardAboveHero && teamStatusCard}
 
       {/* ==========================================================================
@@ -1114,6 +1130,14 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               activities={activities}
               plannedEvents={plannedEvents}
               sessionCheckIns={sessionCheckIns}
+              activeTeam={activeTeam}
+              myTeams={myTeams}
+              isDemoTeam={Boolean(
+                isSampleDemoMode ||
+                  activeTeam?.brand.teamId.startsWith('demo_team_') ||
+                  activeTeam?.brand.teamId.startsWith('demo-team-')
+              )}
+              onTeamsUpdated={onTeamsUpdated}
               onRecordCheckIn={onRecordSessionCheckIn}
               onLogWatchlessCompletion={onLogWatchlessCompletion}
             />

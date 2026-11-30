@@ -27,12 +27,22 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     await expect(runner0).toContainText('Done (2/2)');
     await expect(runner0).toContainText(/:\d{2}\.\d/);
 
+    // Verify Fan Chute Mode & Save Unofficial Splits (My Device)
+    await page.getByTestId('fan-chute-tap-btn').click();
+    await expect(page.getByTestId('fan-chute-entry-1')).toBeVisible();
+    await page.getByTestId('fan-save-unofficial-btn').click();
+    await expect(page.getByTestId('fan-saved-unofficial-list')).toBeVisible();
+
+    // Selecting a relay (SMR) defaults to 4 legs automatically
+    await page.getByTestId('fan-event-select').selectOption('SMR');
+    await expect(page.getByTestId('fan-runner-chip-3')).toBeVisible();
+
     // Meet Schedule tab loads cleanly
     await page.getByTestId('fan-tab-schedule').click();
     await expect(page.getByTestId('fan-meet-schedule')).toBeVisible();
   });
 
-  test('School Athlete (No Watch) sample shows simple 4-tab nav, Sleep+RPE check-in, bus RSVP, and guardian contact', async ({
+  test('School Athlete (No Watch) sample shows simple 4-tab nav, Sleep+RPE check-in, multi-guardian, and injury update on Home only', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop flow');
@@ -45,20 +55,35 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     await expect(page.getByTestId('school-athlete-nav-school_meets')).toBeVisible();
     await expect(page.getByTestId('school-athlete-nav-calendar')).toBeVisible();
 
-    // Log Sleep Quality + RPE check-in right on Home
+    // Injury status update lives in Daily Check-In on Home
+    await expect(page.getByTestId('checkin-injury-update-toggle')).toBeVisible();
+
+    // Multi-guardian editor supports >1 parent/guardian
+    await page.getByTestId('school-home-edit-guardian-btn').click();
+    await page.getByTestId('school-home-add-guardian-btn').click();
+    await expect(page.getByTestId('school-home-guardian-row-1')).toBeVisible();
+    await page.getByTestId('school-home-edit-guardian-btn').click();
+
+    // Log Sleep Quality (<6h option available) + click "I Did Today's Workout" to reveal RPE right on Home
+    await expect(page.getByTestId('checkin-sleep-hours-lt6')).toBeVisible();
+    await expect(page.getByTestId('checkin-rpe-5')).toHaveCount(0);
     await page.getByTestId('checkin-sleep-quality-5').click();
+    await page.getByTestId('watchless-did-workout-btn').click();
     await page.getByTestId('checkin-rpe-5').click();
     await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toContainText('Sleep 5/5');
 
-    // Navigate to Workouts and Meets cleanly
+    // Navigate to Workouts (with expand/collapse toggle) and Meets (no duplicate injury form)
     await page.getByTestId('school-athlete-nav-school_workouts').click();
     await expect(page.getByTestId('school-athlete-workouts-page')).toBeVisible();
+    await page.getByTestId('school-workout-expand-toggle').click();
+    await expect(page.getByTestId('school-workout-expand-toggle')).toHaveAttribute('aria-expanded', 'false');
     await page.getByTestId('school-athlete-nav-school_meets').click();
     await expect(page.getByTestId('school-athlete-meets-page')).toBeVisible();
+    await expect(page.getByTestId('family-report-injury-toggle')).toHaveCount(0);
   });
 
-  test('Coach Roster opens centered Edit Modal with Training Pod & Contacts instead of bottom-of-page form', async ({
+  test('Coach Roster opens centered Edit Modal and Meet Planning exposes Roster x Event Matrix + Sign-Off Gate', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop flow');
@@ -76,5 +101,14 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     await modal.getByTestId('modal-training-pod-select').selectOption('Pod A — Varsity');
     await modal.getByTestId('roster-contacts-save-btn').click();
     await expect(modal).toHaveCount(0);
+
+    // Meet Planning: Roster x Event Matrix + Strict Sign-Off Gate with Head Coach Override
+    await page.getByTestId('coach-subtab-team_plan').click();
+    await expect(page.getByTestId('meet-publish-plan-btn')).toBeDisabled();
+    await page.getByTestId('meet-head-coach-override-btn').click();
+    await expect(page.getByTestId('meet-publish-plan-btn')).toBeEnabled();
+    await page.getByTestId('meets-subview-matrix').click();
+    await expect(page.getByTestId('meet-lineup-matrix-panel')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('meet-lineup-carryover-btn')).toBeVisible();
   });
 });

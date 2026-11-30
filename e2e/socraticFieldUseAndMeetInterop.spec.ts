@@ -67,15 +67,15 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.goto('/?demo=1&sample=coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
-    // 0. 1-Line Compact Coach Header & Coach Desk Drawer
+    // 0. 1-Line Compact Coach Header & Top-Level Coach Desk Tab
     const compactHeader = page.getByTestId('coach-compact-header');
     await expect(compactHeader).toBeVisible();
-    await expect(page.getByTestId('coach-desk-menu-btn')).toBeVisible();
+    await expect(page.getByTestId('coach-subtab-desk')).toBeVisible();
     await expect(page.getByTestId('coach-open-wizard-btn')).toHaveCount(0);
-    await page.getByTestId('coach-desk-menu-btn').click();
+    await page.getByTestId('coach-subtab-desk').click();
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     await expect(page.getByTestId('coach-open-wizard-btn')).toBeVisible();
-    await page.getByRole('button', { name: 'Close Coach Desk' }).click();
+    await page.getByTestId('coach-subtab-clipboard').click();
     await expect(page.getByTestId('coach-desk-drawer')).toHaveCount(0);
 
     // 1. Streamlined 4-card Quick Ops strip sits immediately at top of Coach Home (no oversized stopwatch CTA)

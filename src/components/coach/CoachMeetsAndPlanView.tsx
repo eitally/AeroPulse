@@ -32,6 +32,10 @@ import {
   pickDefaultScheduledMeet,
   type ScheduledMeetItem,
 } from '../../utils/meetDayScheduleHelpers';
+import {
+  buildCarryOverMeetEntries,
+  canCoachSignOffArea,
+} from '../../utils/meetLineupMatrixHelpers';
 import type { CoachDelegateTimingPreset } from '../stopwatch/CoachDelegateTimingModal';
 import type {
   SavedStopwatchEntry,
@@ -79,6 +83,14 @@ const MeetDayHeatAndFlightModal = lazyWithRetry(
   { chunkKey: 'MeetDayHeatAndFlightModal', restoreTab: 'coach' }
 );
 
+const MeetLineupMatrixPanel = lazyWithRetry(
+  () =>
+    import('./MeetLineupMatrixPanel').then((m) => ({
+      default: m.MeetLineupMatrixPanel,
+    })),
+  { chunkKey: 'MeetLineupMatrixPanel', restoreTab: 'coach' }
+);
+
 const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
   () =>
     import('../track/ScholasticRelayAndTopTimesPanel').then((m) => ({
@@ -88,7 +100,7 @@ const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
 );
 
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
-type PlanningDetailTab = 'ENTRIES' | 'RELAYS' | 'LOGISTICS';
+type PlanningDetailTab = 'MATRIX' | 'ENTRIES' | 'RELAYS' | 'LOGISTICS';
 
 const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
   { id: 'ALL', label: 'All Event Groups' },
@@ -266,6 +278,27 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     []
   );
 
+  const [headCoachOverrideByMeet, setHeadCoachOverrideByMeet] = useState<Record<string, boolean>>({});
+  const [publishedNoticeByMeet, setPublishedNoticeByMeet] = useState<Record<string, string>>({});
+
+  const previousMeet = useMemo(() => {
+    if (!selectedMeet || seasonMeets.length < 2) return null;
+    const sorted = [...seasonMeets].sort((a, b) => a.date.localeCompare(b.date));
+    const idx = sorted.findIndex((m) => m.id === selectedMeet.id);
+    if (idx > 0) return sorted[idx - 1];
+    return sorted.find((m) => m.id !== selectedMeet.id) || null;
+  }, [seasonMeets, selectedMeet]);
+
+  const previousMeetEntries = useMemo(() => {
+    if (!previousMeet) return [] as MeetEntryRecord[];
+    const cached = entriesSnapshotsByMeet[previousMeet.id];
+    if (cached?.entries?.length) return cached.entries;
+    if (previousMeet.packet) {
+      return deserializePacketEntriesToMeetEntries(previousMeet.packet.entries);
+    }
+    return buildDemoInitialMeetEntries(activeTeam, connectedAthletesOnly);
+  }, [previousMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly]);
+
   const activeMeetSnapshot = useMemo(() => {
     if (!selectedMeet) {
       return {
@@ -285,8 +318,17 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
         seedingAuthority: selectedMeet.packet.seedingAuthority || 'EXTERNAL_MEET',
       };
     }
+    // Auto-carryover eligible non-injured entries from previous meet when starting a new meet
+    const carried =
+      previousMeetEntries.length > 0
+        ? buildCarryOverMeetEntries({
+            previousEntries: previousMeetEntries,
+            activeTeam,
+            connectedAthletes: connectedAthletesOnly,
+          }).entries
+        : buildDemoInitialMeetEntries(activeTeam, connectedAthletesOnly);
     return {
-      entries: buildDemoInitialMeetEntries(activeTeam, connectedAthletesOnly),
+      entries: carried,
       partitionByDivision: true,
       meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
       seedingAuthority:
@@ -294,7 +336,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           ? ('HOST_DUAL_MEET' as MeetSeedingAuthority)
           : ('EXTERNAL_MEET' as MeetSeedingAuthority),
     };
-  }, [selectedMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly]);
+  }, [selectedMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly, previousMeetEntries]);
 
   const selectedMeetRsvps = useMemo(() => {
     if (!selectedMeet?.eventId) return [];
@@ -337,8 +379,19 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     [scopedConnectedAthletes]
   );
 
+  const isHeadCoachOrAdmin =
+    !activeTeam ||
+    activeTeam.myRole === 'HEAD_COACH' ||
+    activeTeam.myRole === 'ORG_ADMIN';
+
   const handleToggleAreaSignOff = async (areaId: string) => {
     if (!selectedMeet || !onSaveTeamEvent) return;
+    const allowed = canCoachSignOffArea({
+      areaId,
+      myRole: activeTeam?.myRole || 'HEAD_COACH',
+      myEventGroups: allowedEventGroups,
+    });
+    if (!allowed) return;
     const current = { ...(selectedMeet.coachAreaSignOffs || {}) };
     if (current[areaId]) {
       delete current[areaId];
@@ -377,6 +430,15 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const signOffCount = selectedMeet
     ? MEET_READINESS_AREAS.filter((a) => Boolean(selectedMeet.coachAreaSignOffs?.[a.id])).length
     : 0;
+  const missingSignOffAreas = selectedMeet
+    ? MEET_READINESS_AREAS.filter((a) => !selectedMeet.coachAreaSignOffs?.[a.id])
+    : [];
+  const allAreasSignedOff =
+    Boolean(selectedMeet) && signOffCount === MEET_READINESS_AREAS.length;
+  const hasHeadCoachOverride = Boolean(
+    selectedMeet && headCoachOverrideByMeet[selectedMeet.id]
+  );
+  const canPublishMeetPlan = allAreasSignedOff || (isHeadCoachOrAdmin && hasHeadCoachOverride);
 
   return (
     <div data-testid="coach-meets-workspace" className="space-y-4">
@@ -593,38 +655,127 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       )}
                   </div>
 
-                  {/* Multi-Coach Area Readiness Sign-Off Checkboxes */}
+                  {/* Strict Multi-Coach Area Readiness Sign-Off Gate + Head Coach Override */}
                   <div
                     data-testid="meet-coach-readiness-strip"
-                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-1.5"
+                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-2"
                   >
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-bold uppercase tracking-wider text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        Coach Sign-Off:
-                      </span>
-                      <span
-                        data-testid="meet-readiness-summary"
-                        className="font-bold text-ap-ink dark:text-ap-chalk"
-                      >
-                        {signOffCount === MEET_READINESS_AREAS.length
-                          ? 'Meet Ready ✓ (All areas complete)'
-                          : `${signOffCount} of ${MEET_READINESS_AREAS.length} areas complete`}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold uppercase tracking-wider text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                          Required Coach Sign-Off:
+                        </span>
+                        <span
+                          data-testid="meet-readiness-summary"
+                          className={`font-bold ${
+                            canPublishMeetPlan
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-ap-ink dark:text-ap-chalk'
+                          }`}
+                        >
+                          {allAreasSignedOff
+                            ? 'Meet Ready ✓ (All areas signed off)'
+                            : hasHeadCoachOverride
+                              ? `Head Coach Override Active (${signOffCount}/${MEET_READINESS_AREAS.length} signed)`
+                              : `${signOffCount} of ${MEET_READINESS_AREAS.length} areas complete · Waiting on ${missingSignOffAreas
+                                  .slice(0, 3)
+                                  .map((a) => a.label)
+                                  .join(', ')}${missingSignOffAreas.length > 3 ? ` +${missingSignOffAreas.length - 3}` : ''}`}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {!allAreasSignedOff && isHeadCoachOrAdmin && (
+                          <button
+                            type="button"
+                            data-testid="meet-head-coach-override-btn"
+                            aria-pressed={hasHeadCoachOverride}
+                            onClick={() =>
+                              setHeadCoachOverrideByMeet((prev) => ({
+                                ...prev,
+                                [selectedMeet.id]: !prev[selectedMeet.id],
+                              }))
+                            }
+                            className={`min-h-[30px] px-2.5 rounded-lg text-2xs font-bold cursor-pointer ${
+                              hasHeadCoachOverride
+                                ? 'ap-status-caution border border-amber-500/40'
+                                : 'ap-btn-secondary !min-h-[30px]'
+                            }`}
+                          >
+                            {hasHeadCoachOverride
+                              ? 'Override Active (Click to Lock)'
+                              : 'Head Coach Override'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="meet-publish-plan-btn"
+                          disabled={!canPublishMeetPlan}
+                          title={
+                            canPublishMeetPlan
+                              ? 'Publish final meet lineup to athletes, families & Meet Day console'
+                              : 'All event coaches (or Head Coach Override) must sign off before publishing'
+                          }
+                          onClick={() => {
+                            if (!canPublishMeetPlan) return;
+                            setPublishedNoticeByMeet((prev) => ({
+                              ...prev,
+                              [selectedMeet.id]: allAreasSignedOff
+                                ? 'Meet plan published — all event areas signed off ✓'
+                                : 'Meet plan published via Head Coach Override ✓',
+                            }));
+                          }}
+                          className={`min-h-[30px] px-3 rounded-lg text-2xs font-bold transition-colors ${
+                            canPublishMeetPlan
+                              ? 'ap-btn-primary !min-h-[30px] cursor-pointer'
+                              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark opacity-60 cursor-not-allowed'
+                          }`}
+                        >
+                          {canPublishMeetPlan ? 'Publish Meet Plan ✓' : 'Publish Locked'}
+                        </button>
+                      </div>
                     </div>
+
+                    {publishedNoticeByMeet[selectedMeet.id] && (
+                      <div
+                        role="status"
+                        data-testid="meet-publish-feedback"
+                        className="rounded-lg ap-status-prime px-2.5 py-1 text-2xs font-semibold"
+                      >
+                        {publishedNoticeByMeet[selectedMeet.id]}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       {MEET_READINESS_AREAS.map((area) => {
-                        const signed = Boolean(selectedMeet.coachAreaSignOffs?.[area.id]);
+                        const signOffInfo = selectedMeet.coachAreaSignOffs?.[area.id];
+                        const signed = Boolean(signOffInfo);
+                        const canToggle = canCoachSignOffArea({
+                          areaId: area.id,
+                          myRole: activeTeam?.myRole || 'HEAD_COACH',
+                          myEventGroups: allowedEventGroups,
+                        });
                         return (
                           <button
                             key={area.id}
                             type="button"
+                            disabled={!canToggle}
                             data-testid={`meet-readiness-area-${area.id.toLowerCase()}`}
                             aria-pressed={signed}
+                            title={
+                              !canToggle
+                                ? `Only the ${area.label} coach or Head Coach can sign off ${area.label}`
+                                : signed
+                                  ? `Signed off by ${signOffInfo?.coachName || 'Coach'} — click to revoke`
+                                  : `Mark ${area.label} entries & seeds complete`
+                            }
                             onClick={() => void handleToggleAreaSignOff(area.id)}
-                            className={`min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
-                              signed
-                                ? 'text-ap-ink dark:text-ap-chalk'
-                                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                            className={`min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold ${
+                              !canToggle
+                                ? 'opacity-55 cursor-not-allowed text-ap-muted dark:text-ap-muted-dark'
+                                : signed
+                                  ? 'text-ap-ink dark:text-ap-chalk cursor-pointer'
+                                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer'
                             }`}
                           >
                             <span
@@ -634,7 +785,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                                   : 'border-ap-frame/35 dark:border-white/30'
                               }`}
                             >
-                              {signed ? '✓' : ''}
+                              {signed ? '✓' : canToggle ? '' : '🔒'}
                             </span>
                             <span>{area.label}</span>
                           </button>
@@ -643,7 +794,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Clean Underline Sub-Tabs (`Entries & Heats | Relays | Transport & Live Link`) */}
+                  {/* Clean Underline Sub-Tabs (`Entries & Heats | Lineup Matrix | Relays | Transport & Live Link`) */}
                   <div
                     role="tablist"
                     aria-label="Selected Meet Planning Sections"
@@ -662,6 +813,21 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       }`}
                     >
                       Entries &amp; Heats
+                    </button>
+
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="meets-subview-matrix"
+                      aria-selected={planningDetailTab === 'MATRIX'}
+                      onClick={() => setPlanningDetailTab('MATRIX')}
+                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                        planningDetailTab === 'MATRIX'
+                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
+                    >
+                      Roster × Event Matrix
                     </button>
 
                     {showRelayOptimizer && (
@@ -697,6 +863,38 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {planningDetailTab === 'MATRIX' && (
+                  <WorkspaceErrorBoundary fallbackTitle="Roster × Event Matrix" restoreTab="coach">
+                    <Suspense
+                      fallback={
+                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                          Loading Roster × Event Matrix…
+                        </div>
+                      }
+                    >
+                      <MeetLineupMatrixPanel
+                        meetTitle={selectedMeet.title}
+                        activeTeam={activeTeam}
+                        connectedAthletes={connectedAthletesOnly}
+                        entries={activeMeetSnapshot.entries}
+                        previousMeetTitle={previousMeet?.title}
+                        previousMeetEntries={previousMeetEntries}
+                        allowedEventGroups={effectiveMeetGroups}
+                        meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
+                        onEntriesChange={(nextEntries) => {
+                          handleEntriesSnapshotChange({
+                            meetKey: selectedMeet.id,
+                            entries: nextEntries,
+                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
+                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
+                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
+                          });
+                        }}
+                      />
+                    </Suspense>
+                  </WorkspaceErrorBoundary>
+                )}
 
                 {planningDetailTab === 'ENTRIES' && (
                   <WorkspaceErrorBoundary fallbackTitle="Meet Entries & Heats" restoreTab="coach">

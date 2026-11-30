@@ -62,16 +62,13 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
 
   useModalDialog({ isOpen, onClose, dialogRef });
 
-  const defaultPlan: Exclude<TeamBillingPlanCode, 'FREE_FOUNDING'> =
+  const defaultPlan: TeamBillingPlanCode =
     initialPlanCode ||
-    (activeTeam?.billing?.planCode && activeTeam.billing.planCode !== 'FREE_FOUNDING'
+    (activeTeam?.billing?.planCode
       ? activeTeam.billing.planCode
-      : activeTeam?.brand.orgType === 'COLLEGIATE'
-        ? 'COLLEGIATE_1200'
-        : 'HS_250');
+      : 'FREE_FOUNDING');
 
-  const [selectedPlan, setSelectedPlan] =
-    useState<Exclude<TeamBillingPlanCode, 'FREE_FOUNDING'>>(defaultPlan);
+  const [selectedPlan, setSelectedPlan] = useState<TeamBillingPlanCode>(defaultPlan);
   const [schoolName, setSchoolName] = useState<string>(
     activeTeam?.billing?.schoolOrDistrictName || activeTeam?.brand.name || ''
   );
@@ -105,12 +102,10 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
     );
     if (initialPlanCode) {
       setSelectedPlan(initialPlanCode);
-    } else if (activeTeam.billing?.planCode && activeTeam.billing.planCode !== 'FREE_FOUNDING') {
+    } else if (activeTeam.billing?.planCode) {
       setSelectedPlan(activeTeam.billing.planCode);
     } else {
-      setSelectedPlan(
-        activeTeam.brand.orgType === 'COLLEGIATE' ? 'COLLEGIATE_1200' : 'HS_250'
-      );
+      setSelectedPlan('FREE_FOUNDING');
     }
 
     if (isSampleDemoMode) return;
@@ -137,8 +132,32 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
   const activePlanSpec =
     SCHOOL_BILLING_PLANS.find((p) => p.planCode === selectedPlan) || SCHOOL_BILLING_PLANS[0];
 
+  const handleActivateFreeInaugural = () => {
+    const nextBilling: TeamBillingSummary = {
+      ...(billingState || { poInvoices: [] }),
+      planCode: 'FREE_FOUNDING',
+      status: 'PILOT',
+      schoolOrDistrictName: schoolName.trim() || activeTeam.brand.name,
+      poInvoices: billingState?.poInvoices || [],
+    };
+    setBillingState(nextBilling);
+    const updatedTeam: TeamSummaryWithRole = { ...activeTeam, billing: nextBilling };
+    onTeamsUpdated(
+      myTeams.map((t) => (t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t)),
+      updatedTeam.brand.teamId
+    );
+    setNotice({
+      tone: 'ok',
+      text: 'Free Inaugural Season ($0) confirmed — every MeetReady team feature is unlocked with no card or PO required.',
+    });
+  };
+
   const handleIssuePo = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (selectedPlan === 'FREE_FOUNDING') {
+      handleActivateFreeInaugural();
+      return;
+    }
     const cleanSchool = schoolName.trim();
     const cleanEmail = billingEmail.trim();
     if (!cleanSchool || !cleanEmail) {
@@ -233,6 +252,10 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
   };
 
   const handleStripeCheckout = async () => {
+    if (selectedPlan === 'FREE_FOUNDING') {
+      handleActivateFreeInaugural();
+      return;
+    }
     if (isSampleDemoMode) {
       setNotice({
         tone: 'ok',
@@ -370,12 +393,37 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
           </div>
         )}
 
-        {/* Plan Tiers */}
+        {/* Plan Tiers (including selectable Free Inaugural Season $0 option) */}
         <div
           role="group"
           aria-label="Select annual program plan"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
         >
+          <button
+            type="button"
+            data-testid="billing-plan-FREE_FOUNDING"
+            aria-pressed={selectedPlan === 'FREE_FOUNDING'}
+            onClick={() => setSelectedPlan('FREE_FOUNDING')}
+            className={`min-h-[44px] text-left rounded-xl p-3 border transition-all cursor-pointer space-y-1 ${
+              selectedPlan === 'FREE_FOUNDING'
+                ? 'liquid-capsule-active border-ap-clay dark:border-ap-volt'
+                : 'ap-card-inset border-ap-frame/20 dark:border-ap-edge'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs font-bold">Inaugural Season</span>
+              <span className="px-1.5 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+                Free
+              </span>
+            </div>
+            <div className="text-lg font-extrabold font-mono text-ap-cobalt dark:text-ap-volt">
+              $0 / season
+            </div>
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+              Full MeetReady access free for your first season. Unlimited athletes, stopwatch, field sheet &amp; Family Hub.
+            </p>
+          </button>
+
           {SCHOOL_BILLING_PLANS.map((plan) => {
             const selected = selectedPlan === plan.planCode;
             return (
@@ -410,6 +458,30 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
           })}
         </div>
 
+        {selectedPlan === 'FREE_FOUNDING' && (
+          <div
+            data-testid="billing-free-season-confirm-box"
+            className="rounded-2xl ap-card p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                Free Inaugural Season ($0) Selected
+              </div>
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                No credit card, purchase order, or district paperwork required. Select a paid tier above anytime to generate a Net-30 PO for next year.
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="billing-confirm-free-season-btn"
+              onClick={handleActivateFreeInaugural}
+              className="ap-btn-primary !min-h-[42px] px-4 text-xs font-extrabold cursor-pointer shrink-0"
+            >
+              Confirm Free Inaugural Season ($0)
+            </button>
+          </div>
+        )}
+
         {(selectedPlan === 'DISTRICT_2000' || billingState?.planCode === 'DISTRICT_2000') && (
           <div
             data-testid="billing-district-rollup-note"
@@ -422,7 +494,8 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
           </div>
         )}
 
-        {/* Net-30 School PO Form */}
+        {/* Net-30 School PO Form (shown when a paid annual tier is selected) */}
+        {selectedPlan !== 'FREE_FOUNDING' && (
         <form
           onSubmit={(e) => void handleIssuePo(e)}
           className="rounded-2xl ap-card p-4 space-y-3"
@@ -532,6 +605,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
             </button>
           </div>
         </form>
+        )}
 
         {/* Issued Invoices List */}
         {invoices.length > 0 && (

@@ -348,7 +348,8 @@ export type CoachWorkspaceSubTab =
   | 'TRAINING_PLAN'
   | 'TEAM_PLAN'
   | 'STOPWATCH'
-  | 'ROSTER';
+  | 'ROSTER'
+  | 'DESK';
 
 export interface SessionCheckInRecord {
   id: string;

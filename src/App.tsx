@@ -118,7 +118,7 @@ export function parseWorkspaceHash(rawHash: string): {
     if (sub === 'TRAINING_PLAN' || sub === 'TRAINING-PLAN') {
       return { tab: 'coach', coachSubTab: 'TRAINING_PLAN' };
     }
-    if (sub === 'ROSTER' || sub === 'CLIPBOARD' || sub === 'WORKOUTS' || sub === 'STOPWATCH') {
+    if (sub === 'ROSTER' || sub === 'CLIPBOARD' || sub === 'WORKOUTS' || sub === 'STOPWATCH' || sub === 'DESK') {
       return { tab: 'coach', coachSubTab: sub as CoachWorkspaceSubTab };
     }
     return { tab: 'coach' };

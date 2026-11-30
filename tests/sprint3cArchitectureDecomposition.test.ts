@@ -157,7 +157,8 @@ describe('Sprint 3C Architecture Decomposition: Team, Auth & App Hook Modularity
         onErrorMessage: () => {},
       })
     );
-    expect(studioExpandedHtml).toContain('District Name (Optional — Multi-School AD Rollup)');
+    expect(studioExpandedHtml).toContain('District Name (Optional)');
+    expect(studioExpandedHtml).toContain('Multi-School AD Rollup');
     expect(studioExpandedHtml).toContain('data-testid="team-district-name-input"');
     expect(studioExpandedHtml).toContain('maxLength="80"');
     expect(studioExpandedHtml).toContain('San Jose Unified School District');

@@ -224,7 +224,19 @@ describe('Launch-Readiness Coach & Athlete End-to-End Loops', () => {
       })
     );
     expect(daytimeHtml).toContain('athlete-session-checkin-card');
-    expect(daytimeHtml).toContain('checkin-rpe-5');
+    expect(daytimeHtml).toContain('watchless-did-workout-btn');
+    expect(daytimeHtml).not.toContain('checkin-rpe-5');
+
+    const daytimeSyncedHtml = renderToStaticMarkup(
+      React.createElement(AthleteSessionCheckInCard, {
+        todayIso,
+        activities: [completedActivity],
+        plannedEvents: [],
+        sessionCheckIns: [],
+        onRecordCheckIn: () => {},
+      })
+    );
+    expect(daytimeSyncedHtml).toContain('checkin-rpe-5');
   });
 
   it('3. MeetDay real-team safety: starts empty, seeds real marks only, excludes ALUMNI, badges INJURED, maps F hurdles -> 100mH, and uses event defaultLanes + win.print()', () => {

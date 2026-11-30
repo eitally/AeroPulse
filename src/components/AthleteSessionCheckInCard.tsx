@@ -13,9 +13,13 @@ import {
   type SafetySwapEventInput,
 } from '../physiology/sessionCheckInAndDigestEngine';
 import { parseStructuredTrackWorkout } from '../utils/workoutParser';
+import { upsertTeamInjuryCaseApi } from '../utils/injuryHubApi';
 import type {
   PlannedWorkoutEvent,
   SessionCheckInRecord,
+  TeamInjuryRtpStage,
+  TeamInjurySourceRole,
+  TeamSummaryWithRole,
   UnifiedActivity,
 } from '../types';
 
@@ -25,6 +29,7 @@ export interface WatchlessCompletionInput {
   distanceKm: number;
   rpe: number;
   dateIso: string;
+  locationName?: string;
 }
 
 export function deriveWatchlessCompletionPayload(params: {
@@ -85,6 +90,10 @@ export interface AthleteSessionCheckInCardProps {
   activities?: UnifiedActivity[];
   plannedEvents: PlannedWorkoutEvent[];
   sessionCheckIns: SessionCheckInRecord[];
+  activeTeam?: TeamSummaryWithRole | null;
+  myTeams?: TeamSummaryWithRole[];
+  isDemoTeam?: boolean;
+  onTeamsUpdated?: (teams: TeamSummaryWithRole[], activeId?: string) => void;
   onRecordCheckIn: (
     input: Omit<SessionCheckInRecord, 'id' | 'createdAt'>,
     safetySwapEvent?: SafetySwapEventInput | null
@@ -107,7 +116,13 @@ const SLEEP_QUALITY_OPTIONS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> 
   { value: 5, label: '5 · Great' },
 ];
 
-const SLEEP_HOURS_OPTIONS = [6, 7, 8, 9] as const;
+export const SLEEP_HOURS_CHOICES: ReadonlyArray<{ value: number; label: string; testId: string }> = [
+  { value: 5, label: '<6h', testId: 'checkin-sleep-hours-lt6' },
+  { value: 6, label: '6h', testId: 'checkin-sleep-hours-6' },
+  { value: 7, label: '7h', testId: 'checkin-sleep-hours-7' },
+  { value: 8, label: '8h', testId: 'checkin-sleep-hours-8' },
+  { value: 9, label: '9h+', testId: 'checkin-sleep-hours-9' },
+];
 
 const PAIN_AREAS: Array<{
   id: NonNullable<SessionCheckInRecord['painArea']>;
@@ -133,6 +148,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   activities = [],
   plannedEvents,
   sessionCheckIns,
+  activeTeam = null,
+  myTeams = [],
+  isDemoTeam = false,
+  onTeamsUpdated,
   onRecordCheckIn,
   onLogWatchlessCompletion,
 }) => {
@@ -150,6 +169,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   );
 
   const [isEditing, setIsEditing] = useState(false);
+  // RPE values stay hidden until the athlete confirms they completed today's workout (or a watch synced today)
+  const [didTodayWorkout, setDidTodayWorkout] = useState<boolean>(
+    () => hasSyncedToday || Boolean(existingToday && existingToday.rpe > 0)
+  );
   const [selectedRpe, setSelectedRpe] = useState<number>(existingToday?.rpe ?? 5);
   const [sleepQuality, setSleepQuality] = useState<1 | 2 | 3 | 4 | 5>(
     existingToday?.sleepQuality ?? 4
@@ -162,9 +185,21 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
     existingToday?.painArea || 'SHIN'
   );
   const [sorenessNote, setSorenessNote] = useState<string>(existingToday?.sorenessNote || '');
+  const [customLocationNote, setCustomLocationNote] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
   const [lastSwapFeedback, setLastSwapFeedback] = useState<string | null>(null);
   const [justLoggedWatchless, setJustLoggedWatchless] = useState<boolean>(false);
+
+  // Embedded MD / PT / Injury Status Update (lives inside Daily Check-In on Athlete Home, NOT on Meets)
+  const [showInjuryUpdate, setShowInjuryUpdate] = useState(false);
+  const [injurySource, setInjurySource] = useState<TeamInjurySourceRole>('ATHLETE');
+  const [injuryRegion, setInjuryRegion] = useState<
+    'SHIN' | 'KNEE' | 'HAMSTRING' | 'ANKLE' | 'ACHILLES' | 'FOOT' | 'HIP' | 'OTHER'
+  >('SHIN');
+  const [injuryStage, setInjuryStage] = useState<TeamInjuryRtpStage>('MODIFIED');
+  const [injuryNote, setInjuryNote] = useState('');
+  const [savingInjury, setSavingInjury] = useState(false);
+  const [injuryFeedback, setInjuryFeedback] = useState<string | null>(null);
 
   const todayPlanned = useMemo(
     () => plannedEvents.find((ev) => (ev.date || '').slice(0, 10) === todayIso) || null,
@@ -196,13 +231,14 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
     try {
       const swapInput = opts.applySwap ? swapEval.replacementEventInput : null;
       if (opts.logWatchless && onLogWatchlessCompletion && !hasSyncedToday) {
-        await onLogWatchlessCompletion(
-          deriveWatchlessCompletionPayload({
+        await onLogWatchlessCompletion({
+          ...deriveWatchlessCompletionPayload({
             todayPlanned,
             rpe: selectedRpe,
             dateIso: todayIso,
-          })
-        );
+          }),
+          locationName: customLocationNote.trim() || todayPlanned?.locationName || undefined,
+        });
         setJustLoggedWatchless(true);
       } else {
         setJustLoggedWatchless(false);
@@ -212,7 +248,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
           date: todayIso,
           plannedEventId: todayPlanned?.id,
           workoutName: todayPlanned?.name || 'Daily Session',
-          rpe: selectedRpe,
+          rpe: didTodayWorkout || opts.logWatchless ? selectedRpe : 0,
           sleepQuality,
           sleepHours,
           painFlag: opts.painFlag,
@@ -256,12 +292,16 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
           >
             {existingToday.painFlag
               ? `Pain · ${existingToday.painArea || 'Flagged'}`
-              : `RPE ${existingToday.rpe}/10`}
+              : existingToday.rpe > 0
+                ? `Today's RPE ${existingToday.rpe}/10`
+                : 'Daily Check-In'}
           </span>
           {existingToday.sleepQuality && (
             <span className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
               Sleep {existingToday.sleepQuality}/5
-              {existingToday.sleepHours ? ` · ${existingToday.sleepHours}h` : ''}
+              {existingToday.sleepHours
+                ? ` · ${existingToday.sleepHours <= 5 ? '<6h' : existingToday.sleepHours >= 9 ? '9h+' : `${existingToday.sleepHours}h`}`
+                : ''}
             </span>
           )}
           {justLoggedWatchless && (
@@ -307,7 +347,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Daily Check-In (RPE &amp; Sleep Quality)
+            Daily Check-In (Sleep, Workout &amp; Health)
           </h2>
           {streakDays > 0 && (
             <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
@@ -357,103 +397,338 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
           <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mr-0.5">
             Hours:
           </span>
-          {SLEEP_HOURS_OPTIONS.map((hrs) => (
+          {SLEEP_HOURS_CHOICES.map((opt) => (
             <button
-              key={hrs}
+              key={opt.value}
               type="button"
-              data-testid={`checkin-sleep-hours-${hrs}`}
-              aria-pressed={sleepHours === hrs}
-              onClick={() => setSleepHours(hrs)}
+              data-testid={opt.testId}
+              aria-pressed={sleepHours === opt.value}
+              onClick={() => setSleepHours(opt.value)}
               className={`min-h-[32px] px-2 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
-                sleepHours === hrs
+                sleepHours === opt.value
                   ? 'ap-nav-volt-active'
                   : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
-              {hrs === 9 ? '9h+' : `${hrs}h`}
+              {opt.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Tap 1: Effort RPE + Tap 2: Clear or Pain Toggle */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="Select session effort RPE"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 flex-1"
-        >
-          {RPE_PRESETS.map((preset) => {
-            const active = selectedRpe === preset.rpe;
-            return (
+      {/* Step 2: Confirm Today's Workout -> Reveals Today's Workout Effort (RPE) */}
+      <div className="space-y-2.5 pt-1 border-t border-ap-frame/10 dark:border-white/10">
+        {!didTodayWorkout && !hasSyncedToday ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="watchless-did-workout-btn"
+              onClick={() => setDidTodayWorkout(true)}
+              className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>I Did Today&apos;s Workout ✓</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={preset.rpe}
                 type="button"
-                data-testid={`checkin-rpe-${preset.rpe}`}
-                aria-pressed={active}
-                onClick={() => setSelectedRpe(preset.rpe)}
-                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
-                  active
-                    ? 'ap-nav-volt-active'
-                    : 'ap-card-inset text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
+                data-testid="checkin-toggle-pain"
+                aria-pressed={painDrawerOpen}
+                onClick={() => setPainDrawerOpen((prev) => !prev)}
+                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  painDrawerOpen
+                    ? 'ap-status-strained border border-rose-500/40'
+                    : 'ap-btn-secondary'
                 }`}
               >
-                <span>{preset.label}</span>
-                <span className="font-mono text-2xs opacity-80">{preset.hint}</span>
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain / Soreness'}</span>
               </button>
-            );
-          })}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="checkin-toggle-pain"
-            aria-pressed={painDrawerOpen}
-            onClick={() => setPainDrawerOpen((prev) => !prev)}
-            className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              painDrawerOpen
-                ? 'ap-status-strained border border-rose-500/40'
-                : 'ap-btn-secondary'
-            }`}
-          >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain / Tightness'}</span>
-          </button>
-
-          {!painDrawerOpen && (
-            <>
+              {!painDrawerOpen && (
+                <button
+                  type="button"
+                  data-testid="checkin-submit-clear"
+                  disabled={isSaving}
+                  onClick={() => void submitCheckIn({ painFlag: false, applySwap: false })}
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isSaving ? 'Saving...' : 'Save Sleep Check-In'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2.5" data-testid="checkin-rpe-section">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
+                Today&apos;s Workout Effort (RPE)
+                {todayPlanned?.locationName ? ` · ${todayPlanned.locationName}` : ''}
+              </span>
               {!hasSyncedToday && (
                 <button
                   type="button"
-                  data-testid="watchless-did-workout-btn"
-                  disabled={isSaving}
-                  onClick={() =>
-                    void submitCheckIn({
-                      painFlag: false,
-                      applySwap: false,
-                      logWatchless: true,
-                    })
-                  }
-                  className="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-ap-frame/30 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon text-xs font-bold text-ap-ink dark:text-ap-chalk hover:brightness-95 cursor-pointer disabled:opacity-50"
+                  onClick={() => setDidTodayWorkout(false)}
+                  className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
                 >
-                  I Did Today&apos;s Workout ✓
+                  Not completed yet
                 </button>
               )}
-              <button
-                type="button"
-                data-testid="checkin-submit-clear"
-                disabled={isSaving}
-                onClick={() => void submitCheckIn({ painFlag: false, applySwap: false })}
-                className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            </div>
+
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Select today's workout effort RPE"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 flex-1"
               >
-                <Zap className="w-3.5 h-3.5 shrink-0" />
-                <span>{isSaving ? 'Saving...' : 'Feeling Good · Log'}</span>
+                {RPE_PRESETS.map((preset) => {
+                  const active = selectedRpe === preset.rpe;
+                  return (
+                    <button
+                      key={preset.rpe}
+                      type="button"
+                      data-testid={`checkin-rpe-${preset.rpe}`}
+                      aria-pressed={active}
+                      onClick={() => setSelectedRpe(preset.rpe)}
+                      className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
+                        active
+                          ? 'ap-nav-volt-active'
+                          : 'ap-card-inset text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>{preset.label}</span>
+                      <span className="font-mono text-2xs opacity-80">{preset.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="checkin-toggle-pain"
+                  aria-pressed={painDrawerOpen}
+                  onClick={() => setPainDrawerOpen((prev) => !prev)}
+                  className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                    painDrawerOpen
+                      ? 'ap-status-strained border border-rose-500/40'
+                      : 'ap-btn-secondary'
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain'}</span>
+                </button>
+
+                {!painDrawerOpen && (
+                  <button
+                    type="button"
+                    data-testid="checkin-submit-clear"
+                    disabled={isSaving}
+                    onClick={() =>
+                      void submitCheckIn({
+                        painFlag: false,
+                        applySwap: false,
+                        logWatchless: !hasSyncedToday,
+                      })
+                    }
+                    className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Zap className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isSaving ? 'Saving...' : 'Save Workout & Check-In'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {!hasSyncedToday && (
+              <input
+                type="text"
+                data-testid="checkin-workout-location-input"
+                value={customLocationNote}
+                onChange={(e) => setCustomLocationNote(e.target.value)}
+                placeholder={
+                  todayPlanned?.locationName
+                    ? `Where you ran (default: ${todayPlanned.locationName})`
+                    : 'Optional run location or note (e.g. Bramhall Park · 6mi total)'
+                }
+                aria-label="Workout location or distance note"
+                className="w-full min-h-[38px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Embedded MD / PT / Injury Status Update (Lives inside Daily Check-In on Athlete Home) */}
+      {activeTeam && (
+        <div className="pt-2 border-t border-ap-frame/10 dark:border-white/10 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Need to update injury status or share an MD / PT clearance?
+            </span>
+            <button
+              type="button"
+              data-testid="checkin-injury-update-toggle"
+              aria-expanded={showInjuryUpdate}
+              onClick={() => setShowInjuryUpdate((v) => !v)}
+              className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-bold cursor-pointer"
+            >
+              {showInjuryUpdate ? 'Close Injury Update' : 'Update Injury / MD / PT Status'}
+            </button>
+          </div>
+
+          {injuryFeedback && (
+            <div
+              role="status"
+              data-testid="checkin-injury-feedback"
+              className="rounded-xl ap-status-prime px-3 py-1.5 text-2xs font-semibold"
+            >
+              {injuryFeedback}
+            </div>
+          )}
+
+          {showInjuryUpdate && (
+            <form
+              data-testid="checkin-injury-update-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const targetMemId =
+                  activeTeam.myMembershipId ||
+                  activeTeam.memberships.find((m) => m.role === 'ATHLETE')?.membershipId;
+                if (!targetMemId) return;
+                setSavingInjury(true);
+                setInjuryFeedback(null);
+                try {
+                  if (isDemoTeam) {
+                    const updatedTeam: TeamSummaryWithRole = {
+                      ...activeTeam,
+                      injuryCases: [
+                        {
+                          id: `inj-self-${Date.now()}`,
+                          teamId: activeTeam.brand.teamId,
+                          membershipId: targetMemId,
+                          athleteName:
+                            activeTeam.memberships.find((m) => m.membershipId === targetMemId)
+                              ?.invitedName || 'Athlete',
+                          bodyRegion: injuryRegion,
+                          severity: injuryStage === 'OUT' ? 'HIGH' : 'MODERATE',
+                          rtpStage: injuryStage,
+                          restrictions: injuryNote.trim() || 'Shared via Daily Check-In.',
+                          coachGuidance: `Reported via ${injurySource.replace(/_/g, ' ')}`,
+                          reportedBySource: injurySource,
+                          updatedAt: new Date().toISOString(),
+                          createdAt: new Date().toISOString(),
+                        },
+                        ...(activeTeam.injuryCases || []).filter(
+                          (c) => c.membershipId !== targetMemId
+                        ),
+                      ],
+                    };
+                    onTeamsUpdated?.(
+                      myTeams.map((t) =>
+                        t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+                      ),
+                      updatedTeam.brand.teamId
+                    );
+                  } else {
+                    await upsertTeamInjuryCaseApi(activeTeam.brand.teamId, {
+                      membershipId: targetMemId,
+                      bodyRegion: injuryRegion,
+                      severity: injuryStage === 'OUT' ? 'HIGH' : 'MODERATE',
+                      rtpStage: injuryStage,
+                      restrictions: injuryNote.trim() || 'Shared via Daily Check-In.',
+                      coachGuidance: `Reported via ${injurySource.replace(/_/g, ' ')}`,
+                      reportedBySource: injurySource,
+                    });
+                  }
+                  setInjuryFeedback('Injury / MD / PT status update shared with coaches ✓');
+                  setInjuryNote('');
+                  setShowInjuryUpdate(false);
+                } catch (err) {
+                  setInjuryFeedback(
+                    err instanceof Error ? err.message : 'Unable to save injury update.'
+                  );
+                } finally {
+                  setSavingInjury(false);
+                }
+              }}
+              className="rounded-xl ap-card-inset p-3 space-y-2 text-xs"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select
+                  aria-label="Injury update source"
+                  data-testid="checkin-injury-source-select"
+                  value={injurySource}
+                  onChange={(e) => setInjurySource(e.target.value as TeamInjurySourceRole)}
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                >
+                  <option value="ATHLETE">Athlete Self-Report</option>
+                  <option value="PARENT_GUARDIAN">Parent / Guardian</option>
+                  <option value="MD_DOCTOR">MD / Doctor Consult</option>
+                  <option value="PHYSICAL_THERAPIST">Physical Therapist (PT)</option>
+                </select>
+                <select
+                  aria-label="Injury body area"
+                  value={injuryRegion}
+                  onChange={(e) =>
+                    setInjuryRegion(
+                      e.target.value as
+                        | 'SHIN'
+                        | 'KNEE'
+                        | 'HAMSTRING'
+                        | 'ANKLE'
+                        | 'ACHILLES'
+                        | 'FOOT'
+                        | 'HIP'
+                        | 'OTHER'
+                    )
+                  }
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                >
+                  <option value="SHIN">Shin</option>
+                  <option value="KNEE">Knee</option>
+                  <option value="HAMSTRING">Hamstring</option>
+                  <option value="ANKLE">Ankle</option>
+                  <option value="ACHILLES">Achilles</option>
+                  <option value="FOOT">Foot</option>
+                  <option value="HIP">Hip</option>
+                  <option value="OTHER">Other</option>
+                </select>
+                <select
+                  aria-label="Activity status"
+                  value={injuryStage}
+                  onChange={(e) => setInjuryStage(e.target.value as TeamInjuryRtpStage)}
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold"
+                >
+                  <option value="OUT">Out (No Practice / Meets)</option>
+                  <option value="MODIFIED">Modified / Cross-Training</option>
+                  <option value="LIMITED">Limited Return</option>
+                  <option value="CLEARED">Cleared by MD / PT</option>
+                </select>
+              </div>
+              <input
+                type="text"
+                data-testid="checkin-injury-note-input"
+                value={injuryNote}
+                onChange={(e) => setInjuryNote(e.target.value)}
+                placeholder="MD / PT instructions or clearance note (e.g. Cleared for easy jogs only)"
+                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
+              />
+              <button
+                type="submit"
+                disabled={savingInjury}
+                data-testid="checkin-injury-submit-btn"
+                className="ap-btn-primary !min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {savingInjury ? 'Saving…' : 'Share Status with Coaches'}
               </button>
-            </>
+            </form>
           )}
         </div>
-      </div>
+      )}
 
       {/* Conditional Safe-Sport Body-Area Picker & Auto Safety Swap Drawer */}
       {showSafetyPanel && (

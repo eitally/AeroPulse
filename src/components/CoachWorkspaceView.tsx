@@ -44,8 +44,6 @@ import { getLocalDateIso } from '../physiology/trainingProductivityEngine';
 import type { MeetsPlanSubView } from './coach/CoachMeetsAndPlanView';
 import type { TeamHubSubView } from './coach/CoachTeamHubView';
 import {
-  HeartPulse,
-  SlidersHorizontal,
   Trophy,
 } from './icons/PhosphorIcons';
 
@@ -721,38 +719,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                   <span>Meet Day</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                data-testid="coach-open-injury-hub-btn"
-                onClick={() => {
-                  setTeamHubSubView('HEALTH');
-                  setSubTab('ROSTER');
-                }}
-                className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <HeartPulse className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt" />
-                <span>Health</span>
-                {activeInjuryBadgeCount > 0 && (
-                  <span
-                    data-testid="coach-injury-hub-badge"
-                    className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold bg-ap-clay text-white tabular-nums"
-                  >
-                    {activeInjuryBadgeCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                data-testid="coach-desk-menu-btn"
-                onClick={() => setShowDeskDrawer(true)}
-                aria-label="Open Coach Desk & Admin Drawer"
-                className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Desk</span>
-              </button>
             </div>
           </div>
         </section>
@@ -1109,12 +1075,16 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         </WorkspaceErrorBoundary>
       )}
 
-      {showDeskDrawer && (
+      {(subTab === 'DESK' || showDeskDrawer) && (
         <WorkspaceErrorBoundary fallbackTitle="Coach Desk" restoreTab="coach">
           <Suspense fallback={null}>
             <CoachDeskDrawer
-              isOpen={showDeskDrawer}
-              onClose={() => setShowDeskDrawer(false)}
+              isOpen={true}
+              inline={subTab === 'DESK'}
+              onClose={() => {
+                setShowDeskDrawer(false);
+                if (subTab === 'DESK') setSubTab('CLIPBOARD');
+              }}
               activeTeam={activeTeam}
               myTeams={myTeams}
               activeTeamId={activeTeamId}

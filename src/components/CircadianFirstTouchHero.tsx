@@ -497,7 +497,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
       title="Open full Skyline Interval Workbench, Garmin Push & .FIT/.ZWO Export"
     >
       <Sliders className="w-3.5 h-3.5" />
-      <span>Customize &amp; Export</span>
+      <span>{isWorkbenchExpanded ? 'Compact Workout' : 'Customize & Export'}</span>
       {isWorkbenchExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
     </button>
   );

@@ -1003,11 +1003,13 @@ ${dataLines.join('\n')}
         <div className="flex flex-wrap items-center gap-2 select-none">
           <button
             type="button"
+            data-testid="collapse-today-workout-btn"
+            aria-expanded={isExpanded}
             onClick={handleToggleExpand}
             className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 !rounded-xl text-2xs font-bold tracking-wide uppercase cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{placementLabel}</span>
+            <span>{isExpanded ? `${placementLabel} · Compact` : placementLabel}</span>
             {isExpanded ? (
               <ChevronUp className="w-3.5 h-3.5 ml-0.5 opacity-85" />
             ) : (

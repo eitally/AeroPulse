@@ -19,7 +19,12 @@ import {
 import {
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Plus,
   Target,
+  Trash,
   TrendingUp,
   Trophy,
   Users,
@@ -82,15 +87,27 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     [activeTeam.memberships, activeTeam.myMembershipId]
   );
 
-  // Parent / Guardian Quick Contact Editor State
+  // Parent / Guardian Multi-Contact Editor State (supports >1 parent/guardian)
+  const initialGuardians = useMemo(() => {
+    const existing = (myMembership?.guardians || []).map((g) => ({
+      name: g.name || '',
+      email: g.email || '',
+      phone: g.phone || '',
+    }));
+    if (existing.length > 0) return existing;
+    if (myMembership?.parentGuardianEmail) {
+      return [{ name: '', email: myMembership.parentGuardianEmail, phone: '' }];
+    }
+    return [{ name: '', email: '', phone: '' }];
+  }, [myMembership]);
+
   const [editingGuardian, setEditingGuardian] = useState(false);
-  const [guardianName, setGuardianName] = useState(myMembership?.guardians?.[0]?.name || '');
-  const [guardianEmail, setGuardianEmail] = useState(
-    myMembership?.guardians?.[0]?.email || myMembership?.parentGuardianEmail || ''
+  const [guardianRows, setGuardianRows] = useState<Array<{ name: string; email: string; phone: string }>>(
+    initialGuardians
   );
-  const [guardianPhone, setGuardianPhone] = useState(myMembership?.guardians?.[0]?.phone || '');
   const [guardianSavedMsg, setGuardianSavedMsg] = useState<string | null>(null);
   const [savingGuardian, setSavingGuardian] = useState(false);
+  const [isTodayWorkoutExpanded, setIsTodayWorkoutExpanded] = useState(true);
 
   const todayWorkout = useMemo(() => {
     const plannedToday = plannedEvents.find((ev) => (ev.date || '').slice(0, 10) === todayIso);
@@ -107,6 +124,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         plannedLoad: broadcast.plannedLoad || 55,
         workoutSyntax: broadcast.workoutSyntax || '',
         description: broadcast.description || '',
+        locationName: broadcast.locationName,
       };
     }
     return plannedEvents[0] || null;
@@ -138,13 +156,14 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     if (!myMembership) return;
     setSavingGuardian(true);
     setGuardianSavedMsg(null);
-    const guardians = [
-      {
-        name: guardianName.trim() || undefined,
-        email: guardianEmail.trim() || undefined,
-        phone: guardianPhone.trim() || undefined,
-      },
-    ].filter((g) => Boolean(g.name || g.email || g.phone));
+    const guardians = guardianRows
+      .map((row) => ({
+        name: row.name.trim() || undefined,
+        email: row.email.trim() || undefined,
+        phone: row.phone.trim() || undefined,
+      }))
+      .filter((g) => Boolean(g.name || g.email || g.phone));
+    const primaryEmail = guardians.find((g) => g.email)?.email;
 
     try {
       if (isDemoTeam) {
@@ -154,7 +173,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             m.membershipId === myMembership.membershipId
               ? {
                   ...m,
-                  parentGuardianEmail: guardianEmail.trim() || undefined,
+                  parentGuardianEmail: primaryEmail,
                   guardians: guardians.length > 0 ? guardians : undefined,
                 }
               : m
@@ -169,7 +188,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           activeTeam.brand.teamId,
           myMembership.membershipId,
           {
-            parentGuardianEmail: guardianEmail.trim() || null,
+            parentGuardianEmail: primaryEmail || null,
             guardians,
           }
         );
@@ -180,7 +199,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           );
         }
       }
-      setGuardianSavedMsg('Saved parent / guardian contact info.');
+      setGuardianSavedMsg(
+        `Saved ${guardians.length} parent / guardian contact${guardians.length === 1 ? '' : 's'}.`
+      );
       setEditingGuardian(false);
     } finally {
       setSavingGuardian(false);
@@ -204,23 +225,52 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 {todayWorkout?.name || 'Team Practice Session'}
               </h1>
             </div>
-            {myMembership?.squadGroup && (
-              <span className="px-2.5 py-1 rounded-full ap-card-inset font-mono text-xs font-bold text-ap-ink dark:text-ap-chalk">
-                Pod: {myMembership.squadGroup}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {todayWorkout?.locationName && (
+                <span
+                  data-testid="school-workout-location-badge"
+                  className="px-2.5 py-1 rounded-full ap-status-info font-mono text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{todayWorkout.locationName}</span>
+                </span>
+              )}
+              {myMembership?.squadGroup && (
+                <span className="px-2.5 py-1 rounded-full ap-card-inset font-mono text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                  Pod: {myMembership.squadGroup}
+                </span>
+              )}
+              <button
+                type="button"
+                data-testid="school-workout-expand-toggle"
+                aria-expanded={isTodayWorkoutExpanded}
+                onClick={() => setIsTodayWorkoutExpanded((v) => !v)}
+                className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>{isTodayWorkoutExpanded ? 'Compact' : 'Expand Details'}</span>
+                {isTodayWorkoutExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
           </div>
 
-          {todayWorkout?.description && (
-            <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-              {todayWorkout.description}
-            </p>
-          )}
+          {isTodayWorkoutExpanded && (
+            <>
+              {todayWorkout?.description && (
+                <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+                  {todayWorkout.description}
+                </p>
+              )}
 
-          {todayWorkout?.workoutSyntax && (
-            <pre className="rounded-xl ap-card-inset p-3.5 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
-              {todayWorkout.workoutSyntax}
-            </pre>
+              {todayWorkout?.workoutSyntax && (
+                <pre className="rounded-xl ap-card-inset p-3.5 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
+                  {todayWorkout.workoutSyntax}
+                </pre>
+              )}
+            </>
           )}
         </div>
 
@@ -431,12 +481,16 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         </button>
       </div>
 
-      {/* Front-and-Center Daily Check-In (RPE + Sleep Quality + Watchless Completion) */}
+      {/* Front-and-Center Daily Check-In (Sleep, Workout RPE & Injury Status Update) */}
       <AthleteSessionCheckInCard
         todayIso={todayIso}
         activities={activities}
         plannedEvents={plannedEvents}
         sessionCheckIns={sessionCheckIns}
+        activeTeam={activeTeam}
+        myTeams={myTeams}
+        isDemoTeam={isDemoTeam}
+        onTeamsUpdated={onTeamsUpdated}
         onRecordCheckIn={onRecordSessionCheckIn}
         onLogWatchlessCompletion={onLogWatchlessCompletion}
       />
@@ -561,7 +615,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           )}
         </section>
 
-        {/* Parent / Guardian Contact Card */}
+        {/* Parent / Guardian Multi-Contact Card (Supports >1 Parent/Guardian) */}
         <section
           data-testid="school-home-guardian-card"
           className="rounded-2xl liquid-glass p-4 space-y-3"
@@ -569,15 +623,20 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
               <Users className="w-4 h-4 ap-text-brand" />
-              <span>Parent / Guardian Contact</span>
+              <span>Parents / Guardians</span>
             </h2>
             <button
               type="button"
               data-testid="school-home-edit-guardian-btn"
-              onClick={() => setEditingGuardian((v) => !v)}
+              onClick={() => {
+                if (!editingGuardian) {
+                  setGuardianRows(initialGuardians);
+                }
+                setEditingGuardian((v) => !v);
+              }}
               className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
             >
-              {editingGuardian ? 'Cancel' : 'Edit Contact'}
+              {editingGuardian ? 'Cancel' : 'Edit / Add Parent'}
             </button>
           </div>
 
@@ -589,52 +648,124 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           )}
 
           {editingGuardian ? (
-            <form onSubmit={(e) => void handleSaveGuardianContact(e)} className="space-y-2 text-xs">
-              <input
-                type="text"
-                value={guardianName}
-                onChange={(e) => setGuardianName(e.target.value)}
-                placeholder="Parent / Guardian Full Name"
-                className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input
-                  type="email"
-                  value={guardianEmail}
-                  onChange={(e) => setGuardianEmail(e.target.value)}
-                  placeholder="Parent Email (gets meet & coach CC)"
-                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-                />
-                <input
-                  type="tel"
-                  value={guardianPhone}
-                  onChange={(e) => setGuardianPhone(e.target.value)}
-                  placeholder="Parent Mobile Phone"
-                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-                />
+            <form onSubmit={(e) => void handleSaveGuardianContact(e)} className="space-y-3 text-xs">
+              {guardianRows.map((row, idx) => (
+                <div
+                  key={idx}
+                  data-testid={`school-home-guardian-row-${idx}`}
+                  className="rounded-xl ap-card-inset p-2.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+                      Parent / Guardian #{idx + 1}
+                    </span>
+                    {guardianRows.length > 1 && (
+                      <button
+                        type="button"
+                        data-testid={`school-home-remove-guardian-${idx}`}
+                        onClick={() =>
+                          setGuardianRows((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        <Trash className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={row.name}
+                    onChange={(e) =>
+                      setGuardianRows((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
+                      )
+                    }
+                    placeholder="Parent / Guardian Full Name"
+                    className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="email"
+                      value={row.email}
+                      onChange={(e) =>
+                        setGuardianRows((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, email: e.target.value } : r))
+                        )
+                      }
+                      placeholder="Parent Email (gets meet & coach CC)"
+                      className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                    />
+                    <input
+                      type="tel"
+                      value={row.phone}
+                      onChange={(e) =>
+                        setGuardianRows((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, phone: e.target.value } : r))
+                        )
+                      }
+                      placeholder="Parent Mobile Phone"
+                      className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-testid="school-home-add-guardian-btn"
+                  onClick={() =>
+                    setGuardianRows((prev) => [...prev, { name: '', email: '', phone: '' }])
+                  }
+                  className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Another Parent / Guardian</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingGuardian}
+                  data-testid="school-home-save-guardian-btn"
+                  className="ap-btn-primary !min-h-[38px] px-4 text-xs font-bold cursor-pointer"
+                >
+                  {savingGuardian ? 'Saving…' : 'Save Contacts'}
+                </button>
               </div>
-              <button
-                type="submit"
-                disabled={savingGuardian}
-                data-testid="school-home-save-guardian-btn"
-                className="ap-btn-primary !min-h-[38px] px-4 text-xs font-bold cursor-pointer"
-              >
-                {savingGuardian ? 'Saving…' : 'Save Parent Contact'}
-              </button>
             </form>
           ) : (
-            <div className="rounded-xl ap-card-inset p-3 text-xs space-y-1">
-              <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                {myMembership?.guardians?.[0]?.name || 'Parent / Guardian on File'}
-              </div>
-              <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                {myMembership?.guardians?.[0]?.email ||
-                  myMembership?.parentGuardianEmail ||
-                  'No email added yet — tap Edit Contact to link your family'}
-              </div>
-              {myMembership?.guardians?.[0]?.phone && (
-                <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  {myMembership.guardians[0].phone}
+            <div className="space-y-2">
+              {myMembership?.guardians && myMembership.guardians.length > 0 ? (
+                myMembership.guardians.map((g, idx) => (
+                  <div
+                    key={`${g.email || g.name || idx}-${idx}`}
+                    data-testid={`school-home-guardian-display-${idx}`}
+                    className="rounded-xl ap-card-inset p-3 text-xs space-y-0.5"
+                  >
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk">
+                      {g.name || `Parent / Guardian #${idx + 1}`}
+                    </div>
+                    {g.email && (
+                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        {g.email}
+                      </div>
+                    )}
+                    {g.phone && (
+                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        {g.phone}
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-xl ap-card-inset p-3 text-xs space-y-1">
+                  <div className="font-bold text-ap-ink dark:text-ap-chalk">
+                    Parent / Guardian on File
+                  </div>
+                  <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    {myMembership?.parentGuardianEmail ||
+                      'No parent/guardian added yet — tap Edit / Add Parent to link your family'}
+                  </div>
                 </div>
               )}
             </div>

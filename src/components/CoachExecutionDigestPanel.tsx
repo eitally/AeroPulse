@@ -325,42 +325,57 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
         </div>
       </div>
 
-      {/* Athlete Digest List */}
+      {/* Athlete Digest List — Grouped by Event Group, Athlete Name First, Deduplicated Status & Clear Today's RPE */}
       {visibleDigestRows.length === 0 ? (
         <div className="rounded-xl ap-card-inset p-4 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
           <Users className="w-4 h-4 ap-text-brand shrink-0" />
           <span>No athletes match the selected filter right now.</span>
         </div>
       ) : (
-        <div className="space-y-2">
-          {visibleDigestRows.map((row) => {
-            const readiness = readinessByAthleteId.get(row.athleteId);
-            const hasWatchAlert =
-              readiness && readiness.watchLight !== 'GREEN_CLEAR';
-            const badgeClass =
-              row.attentionReason === 'PAIN_FLAG' ||
-              row.attentionReason === 'INJURED' ||
-              readiness?.watchLight === 'RED_MEDICAL_REVIEW'
-                ? 'ap-status-strained'
-                : row.attentionReason === 'HIGH_RPE_STRAIN' ||
-                    row.attentionReason === 'HIGH_LIFE_STRESS' ||
-                    row.attentionReason === 'MISSED_KEY_SESSIONS' ||
-                    hasWatchAlert
-                  ? 'ap-status-caution'
-                  : 'ap-status-prime';
+        <div className="space-y-4">
+          {(() => {
+            const grouped = new Map<string, typeof visibleDigestRows>();
+            for (const r of visibleDigestRows) {
+              const grpKey = r.eventGroup
+                ? r.eventGroup
+                    .replace(/_/g, ' ')
+                    .toLowerCase()
+                    .replace(/\b\w/g, (c) => c.toUpperCase())
+                : 'General Roster';
+              const list = grouped.get(grpKey) || [];
+              list.push(r);
+              grouped.set(grpKey, list);
+            }
+            return Array.from(grouped.entries()).map(([groupLabel, groupRows]) => (
+              <div key={groupLabel} data-testid={`digest-group-${groupLabel.toLowerCase().replace(/\s+/g, '-')}`} className="space-y-1.5">
+                <div className="flex items-center justify-between px-1 border-b border-ap-frame/15 dark:border-white/10 pb-1">
+                  <span className="text-2xs font-mono font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                    {groupLabel}
+                  </span>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    {groupRows.length} athlete{groupRows.length === 1 ? '' : 's'}
+                  </span>
+                </div>
 
-            return (
-              <div
-                key={row.athleteId}
-                data-testid={`digest-row-${row.athleteId}`}
-                className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${badgeClass}`}
-                    >
-                      {row.attentionReason === 'PAIN_FLAG'
+                <div className="space-y-1.5">
+                  {groupRows.map((row) => {
+                    const readiness = readinessByAthleteId.get(row.athleteId);
+                    const hasWatchAlert =
+                      readiness && readiness.watchLight !== 'GREEN_CLEAR';
+                    const badgeClass =
+                      row.attentionReason === 'PAIN_FLAG' ||
+                      row.attentionReason === 'INJURED' ||
+                      readiness?.watchLight === 'RED_MEDICAL_REVIEW'
+                        ? 'ap-status-strained'
+                        : row.attentionReason === 'HIGH_RPE_STRAIN' ||
+                            row.attentionReason === 'HIGH_LIFE_STRESS' ||
+                            row.attentionReason === 'MISSED_KEY_SESSIONS' ||
+                            hasWatchAlert
+                          ? 'ap-status-caution'
+                          : 'ap-status-prime';
+
+                    const statusLabel =
+                      row.attentionReason === 'PAIN_FLAG'
                         ? 'Pain Flag'
                         : row.attentionReason === 'INJURED'
                           ? 'Injured'
@@ -374,82 +389,122 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                                   ? 'Medical Check'
                                   : readiness?.watchLight === 'AMBER_WATCH'
                                     ? 'Needs Review'
-                                    : 'On Track'}
-                    </span>
-                    <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
-                      {row.name}
-                    </span>
-                    {row.checkInStreakDays > 0 && (
-                      <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
-                        {row.checkInStreakDays}d streak
-                      </span>
-                    )}
-                    {complexityTier !== 'ESSENTIALS' &&
-                      readiness &&
-                      (readiness.hrv > 0 || readiness.tsb !== 0) && (
-                      <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                        {readiness.hrv > 0 ? `HRV ${Math.round(readiness.hrv)}ms · ` : ''}
-                        Form {readiness.tsb >= 0 ? `+${Math.round(readiness.tsb)}` : Math.round(readiness.tsb)}
-                      </span>
-                    )}
-                    {row.eventGroup && (
-                      <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-[#1F3528] dark:text-[#C8D8CE]">
-                        {row.eventGroup}
-                      </span>
-                    )}
-                    {row.isSelfFallback && (
-                      <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark">
-                        Coach Preview
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-2xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                    {row.attentionReason === 'ON_TRACK' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    ) : (
-                      <Shield className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                    )}
-                    <span>{row.attentionSummary}</span>
-                    {row.latestCheckIn?.sorenessNote && (
-                      <span className="text-slate-500 dark:text-slate-400 truncate">
-                        · {row.latestCheckIn.sorenessNote}
-                      </span>
-                    )}
-                  </div>
-                </div>
+                                    : 'On Track';
 
-                <div className="flex items-center gap-2 shrink-0 font-mono">
-                  <Adherence7dDots
-                    completedCount={row.completedCount7d}
-                    hasPainFlag={row.attentionReason === 'PAIN_FLAG'}
-                  />
-                  <div className="text-right tabular-nums">
-                    <div className="font-bold text-slate-900 dark:text-white">
-                      {row.completedCount7d}/{row.plannedCount7d} ({row.compliancePct}%)
-                    </div>
-                    <div className="text-2xs text-slate-600 dark:text-slate-400">
-                      {row.latestCheckIn ? `RPE ${row.latestCheckIn.rpe}/10` : 'No check-in yet'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (row.isSelfFallback) {
-                        onOpenTeamPlan();
-                      } else if (complexityTier === 'ESSENTIALS' && onQuickInspectDrawer) {
-                        onQuickInspectDrawer(row.athleteId);
-                      } else {
-                        onInspectAthlete(row.athleteId);
-                      }
-                    }}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt text-2xs font-semibold cursor-pointer"
-                  >
-                    {row.isSelfFallback ? 'Team Plan' : complexityTier === 'ESSENTIALS' ? 'Summary' : 'Inspect'}
-                  </button>
+                    // Only show sub-note when it adds distinct actionable info (eliminates duplicate status text)
+                    const normSummary = (row.attentionSummary || '').trim();
+                    const isRedundantSummary =
+                      !normSummary ||
+                      row.attentionReason === 'ON_TRACK' ||
+                      normSummary.toLowerCase() === statusLabel.toLowerCase() ||
+                      normSummary.toLowerCase().startsWith('on track');
+                    const distinctNote = !isRedundantSummary
+                      ? normSummary
+                      : row.latestCheckIn?.sorenessNote || '';
+
+                    const checkInDate = row.latestCheckIn?.date?.slice(0, 10);
+                    const hasRpeVal = Boolean(row.latestCheckIn && row.latestCheckIn.rpe > 0);
+                    const rpeLabel = hasRpeVal
+                      ? checkInDate === todayIso
+                        ? `Today's RPE ${row.latestCheckIn!.rpe}/10`
+                        : `Prior RPE ${row.latestCheckIn!.rpe}/10 (${checkInDate?.slice(5, 10) || 'prev'})`
+                      : 'No RPE today';
+
+                    return (
+                      <div
+                        key={row.athleteId}
+                        data-testid={`digest-row-${row.athleteId}`}
+                        className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Athlete Name FIRST */}
+                            <span
+                              data-testid={`digest-athlete-name-${row.athleteId}`}
+                              className="font-bold text-ap-ink dark:text-ap-chalk truncate"
+                            >
+                              {row.name}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${badgeClass}`}
+                            >
+                              {statusLabel}
+                            </span>
+                            {row.checkInStreakDays > 0 && (
+                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
+                                {row.checkInStreakDays}d streak
+                              </span>
+                            )}
+                            {complexityTier !== 'ESSENTIALS' &&
+                              readiness &&
+                              (readiness.hrv > 0 || readiness.tsb !== 0) && (
+                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                                {readiness.hrv > 0 ? `HRV ${Math.round(readiness.hrv)}ms · ` : ''}
+                                Form {readiness.tsb >= 0 ? `+${Math.round(readiness.tsb)}` : Math.round(readiness.tsb)}
+                              </span>
+                            )}
+                            {row.isSelfFallback && (
+                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark">
+                                Coach Preview
+                              </span>
+                            )}
+                          </div>
+                          {distinctNote && (
+                            <div className="text-2xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                              {row.attentionReason === 'ON_TRACK' ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              ) : (
+                                <Shield className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                              )}
+                              <span className="truncate">{distinctNote}</span>
+                              {!isRedundantSummary && row.latestCheckIn?.sorenessNote && (
+                                <span className="text-slate-500 dark:text-slate-400 truncate">
+                                  · {row.latestCheckIn.sorenessNote}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 font-mono">
+                          <Adherence7dDots
+                            completedCount={row.completedCount7d}
+                            hasPainFlag={row.attentionReason === 'PAIN_FLAG'}
+                          />
+                          <div className="text-right tabular-nums">
+                            <div className="font-bold text-slate-900 dark:text-white">
+                              {row.completedCount7d}/{row.plannedCount7d} ({row.compliancePct}%)
+                            </div>
+                            <div
+                              data-testid={`digest-rpe-label-${row.athleteId}`}
+                              className="text-2xs text-slate-600 dark:text-slate-400"
+                            >
+                              {rpeLabel}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (row.isSelfFallback) {
+                                onOpenTeamPlan();
+                              } else if (complexityTier === 'ESSENTIALS' && onQuickInspectDrawer) {
+                                onQuickInspectDrawer(row.athleteId);
+                              } else {
+                                onInspectAthlete(row.athleteId);
+                              }
+                            }}
+                            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt text-2xs font-semibold cursor-pointer"
+                          >
+                            {row.isSelfFallback ? 'Team Plan' : complexityTier === 'ESSENTIALS' ? 'Summary' : 'Inspect'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            );
-          })}
+            ));
+          })()}
         </div>
       )}
 

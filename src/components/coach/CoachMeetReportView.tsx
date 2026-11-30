@@ -8,6 +8,7 @@ import {
 } from '../icons/PhosphorIcons';
 import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
 import { formatMeetShortDate, type ScheduledMeetItem } from '../../utils/meetDayScheduleHelpers';
+import { formatTrackSplitTime } from '../../utils/splitTimeFormat';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import type {
   ConnectedAthleteRecord,
@@ -27,7 +28,7 @@ export interface CoachMeetReportViewProps {
   onOpenImportOfficialResults?: (meet: ScheduledMeetItem) => void;
 }
 
-interface MeetReportRow {
+export interface MeetReportRow {
   id: string;
   eventLabel: string;
   kind: 'TRACK' | 'FIELD';
@@ -37,7 +38,41 @@ interface MeetReportRow {
   isOfficialFat: boolean;
   timingLabel: string;
   detailText: string;
+  /** Coach/delegate hand-timed splits merged onto an Official FAT finish row */
+  augmentedHandSplitsText?: string;
   isPr?: boolean;
+}
+
+/**
+ * Merges Coach/Delegate hand-timed splits onto Official FAT finish rows for the same
+ * athlete + event so Official FAT finish times are augmented with unofficial hand-timed
+ * lap splits in one unified report row.
+ */
+export function mergeOfficialAndHandTimedRows(rawRows: MeetReportRow[]): MeetReportRow[] {
+  const byAthleteEvent = new Map<string, MeetReportRow[]>();
+  for (const r of rawRows) {
+    const key = `${r.kind}::${r.athleteName.trim().toLowerCase()}::${r.eventLabel.trim().toLowerCase()}`;
+    const list = byAthleteEvent.get(key) || [];
+    list.push(r);
+    byAthleteEvent.set(key, list);
+  }
+
+  const merged: MeetReportRow[] = [];
+  for (const list of byAthleteEvent.values()) {
+    const official = list.find((r) => r.isOfficialFat);
+    const handTimed = list.find((r) => !r.isOfficialFat);
+    if (official && handTimed && official.kind === 'TRACK') {
+      const splitInfo =
+        handTimed.detailText || `Hand Finish: ${handTimed.markDisplay}`;
+      merged.push({
+        ...official,
+        augmentedHandSplitsText: splitInfo,
+      });
+    } else {
+      merged.push(...list);
+    }
+  }
+  return merged;
 }
 
 export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
@@ -99,7 +134,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
           race.platform !== 'MeetReady Stopwatch' && race.platform !== undefined;
         const splitsText =
           race.lapSplitsSecs && race.lapSplitsSecs.length > 0
-            ? `Splits: ${race.lapSplitsSecs.map((s) => `${s.toFixed(1)}s`).join(' · ')}`
+            ? `Splits: ${race.lapSplitsSecs.map((s) => formatTrackSplitTime(s)).join(' · ')}`
             : race.placeFinish
               ? `Place: ${race.placeFinish}`
               : '';
@@ -168,8 +203,9 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
       });
     }
 
+    const mergedRows = mergeOfficialAndHandTimedRows(rows);
     const byEvent = new Map<string, { eventLabel: string; kind: 'TRACK' | 'FIELD'; rows: MeetReportRow[] }>();
-    for (const r of rows) {
+    for (const r of mergedRows) {
       const existing = byEvent.get(r.eventLabel);
       if (existing) {
         existing.rows.push(r);
@@ -409,6 +445,17 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                     {r.detailText && (
                       <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
                         {r.detailText}
+                      </span>
+                    )}
+                    {r.augmentedHandSplitsText && (
+                      <span
+                        data-testid="meet-report-augmented-splits"
+                        className="w-full pl-9 text-xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-1.5"
+                      >
+                        <span className="px-1.5 py-0.5 rounded ap-card-inset text-[10px] font-bold text-ap-ink dark:text-ap-chalk">
+                          Coach Hand-Timed Splits (Unofficial)
+                        </span>
+                        <span>{r.augmentedHandSplitsText}</span>
                       </span>
                     )}
                   </div>

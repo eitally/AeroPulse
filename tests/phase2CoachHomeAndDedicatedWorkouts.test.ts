@@ -63,10 +63,12 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
     expect(headerHtml).toContain('data-testid="coach-subtab-workouts"');
     expect(headerHtml).toContain('data-testid="coach-subtab-team_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-roster"');
+    expect(headerHtml).toContain('data-testid="coach-subtab-desk"');
     expect(headerHtml).toContain('>Home<');
     expect(headerHtml).toContain('>Training<');
     expect(headerHtml).toContain('>Meets<');
     expect(headerHtml).toContain('>Team<');
+    expect(headerHtml).toContain('>Desk<');
 
     const dockHtml = renderToStaticMarkup(
       React.createElement(MobileDock, {
@@ -76,11 +78,12 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
         onSelectCoachSubTab: () => {},
       })
     );
-    expect(dockHtml).toContain('grid-cols-4');
+    expect(dockHtml).toContain('grid-cols-5');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-clipboard"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-workouts"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-team_plan"');
     expect(dockHtml).toContain('data-testid="mobile-dock-coach-roster"');
+    expect(dockHtml).toContain('data-testid="mobile-dock-coach-desk"');
   });
 
   it('keeps Coach Home first glance strictly scoped to (1) panel links, (2) alerts, and (3) messaging without Roll Call or Workout Builder', () => {
