@@ -24,6 +24,10 @@ async function toggleDarkMode(page: Page, enableDark: boolean) {
 
 test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Digest & Cohort Plan Publishing', () => {
   test.beforeEach(async ({ page }) => {
+    const now = new Date();
+    await page.clock.install({
+      time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0, 0),
+    });
     await page.route('https://fonts.googleapis.com/**', (route) =>
       route.fulfill({ status: 200, contentType: 'text/css', body: '/* mock */' })
     );

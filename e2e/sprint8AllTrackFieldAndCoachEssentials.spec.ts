@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trackside Field Sheet', () => {
   test.beforeEach(async ({ page }) => {
+    const now = new Date();
+    await page.clock.install({
+      time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0, 0),
+    });
     await page.route('https://fonts.googleapis.com/**', (route) =>
       route.fulfill({ status: 200, contentType: 'text/css', body: '/* mock */' })
     );
