@@ -684,6 +684,87 @@ html.dark.ap-midnight-slate .ap-pill-active {
 }
 
 @layer components {
+  .mr-bracket-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #121413;
+    background: transparent;
+    padding: 0.25rem 0.375rem;
+    cursor: pointer;
+  }
+  .dark .mr-bracket-action {
+    color: #f6f3ec;
+  }
+  .mr-bracket-action:hover {
+    color: var(--ap-school-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .mr-ink-stamp {
+    background-color: var(--ap-school-accent);
+    color: var(--ap-school-accent-ink);
+    border-radius: 2px;
+    border: 1px solid transparent;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .mr-ink-stamp:hover:not(:disabled) {
+    background-color: var(--ap-school-accent-hover);
+  }
+
+  .mr-detent-bank {
+    display: inline-grid;
+    grid-auto-flow: column;
+    border: 1px solid var(--ap-content-border);
+    background: var(--ap-inset-bg);
+    border-radius: 2px;
+  }
+  .mr-detent-btn {
+    background: transparent;
+    color: #121413;
+    border-right: 1px solid var(--ap-content-border);
+    transition: background-color 120ms ease, color 120ms ease;
+    cursor: pointer;
+  }
+  .dark .mr-detent-btn {
+    color: #f6f3ec;
+  }
+  .mr-detent-btn:last-child {
+    border-right: none;
+  }
+  .mr-detent-btn:hover {
+    background: rgba(18, 20, 19, 0.06);
+  }
+  .dark .mr-detent-btn:hover {
+    background: rgba(246, 243, 236, 0.08);
+  }
+
+  .mr-bib-token {
+    border-radius: 2px;
+    border: 1px solid var(--ap-content-border);
+    border-left: 3px solid var(--ap-school-accent);
+    background: var(--ap-card-bg);
+    cursor: pointer;
+  }
+  .mr-bib-injured {
+    border-left-color: #b83a24;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(184, 58, 36, 0.07),
+      rgba(184, 58, 36, 0.07) 4px,
+      transparent 4px,
+      transparent 8px
+    );
+  }
+
   /* Single-Accent Primary Action Button (Driven by School Identity Engine) */
   .ap-btn-primary {
     min-height: 2.75rem; /* 44px Apple HIG / WCAG touch target */
@@ -1033,6 +1114,12 @@ html.dark.ap-midnight-slate .ap-pill-active {
   .animate-ping {
     animation: none !important;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* WCAG 2.1 AA Semantic Brand-Text & Dark-Instrument Token Remap (MEE-34) */
@@ -1056,5 +1143,104 @@ html.dark.ap-midnight-slate .ap-pill-active {
   }
   .dark\:hover\:text-ap-volt:where(.dark, .dark *):hover {
     color: var(--ap-school-accent-dark);
+  }
+}
+
+/* ==========================================================================
+   Option E: MeetReady Signature Desktop Primitives (>= 1024px Broadsheet)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .mr-broadsheet-canvas {
+    position: relative;
+    overflow-x: clip;
+  }
+  .mr-watermark-sprints {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='140' fill='none'%3E%3Cg stroke='%23b83a24' stroke-opacity='0.065' stroke-width='1'%3E%3Cpath d='M0 24h340M0 44h340M0 64h340M0 84h340'/%3E%3Cpath d='M70 16v76M155 16v76M240 16v76M325 16v76' stroke-dasharray='3 4'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px top 4px;
+  }
+  .mr-watermark-distance {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='140' fill='none'%3E%3Cg stroke='%231e4d36' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M0 95c70-36 120 12 190-26 60-32 100 10 150-18M0 112c75-30 130 10 198-22 56-26 92 8 142-14'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px top 4px;
+  }
+  .mr-watermark-field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='140' fill='none'%3E%3Cg stroke='%2357544d' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M320 120L120 20M320 120L80 95'/%3E%3Cpath d='M165 42a160 160 0 0 0-38 56M225 72a100 100 0 0 0-24 35' stroke-dasharray='3 4'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px top 4px;
+  }
+
+  .mr-masthead {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    border-top: 1px solid var(--ap-content-border);
+    border-bottom: 2px solid #121413;
+    padding-inline: 0;
+  }
+  .dark .mr-masthead {
+    background: transparent;
+    border-top-color: var(--ap-content-border);
+    border-bottom-color: rgba(246, 243, 236, 0.36);
+  }
+
+  .mr-section-rule {
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--ap-content-border);
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  .dark .mr-section-rule {
+    background: transparent;
+    border-color: var(--ap-content-border);
+    box-shadow: none;
+  }
+
+  .mr-signoff-keyway {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    border: 1px solid var(--ap-content-border);
+    border-radius: 2px;
+    background: var(--ap-inset-bg);
+  }
+
+  .mr-sticky-rail {
+    position: sticky;
+    top: 1rem;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(18, 20, 19, 0.72);
+}
+dialog.mr-command-dialog:not([open]) {
+  display: none;
+}
+
+@media print {
+  header,
+  .ap-mobile-dock,
+  .mr-no-print {
+    display: none !important;
+  }
+  body,
+  .ap-shell,
+  .ap-content-stage {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .mr-masthead,
+  .mr-section-rule {
+    border-color: #000000 !important;
   }
 }

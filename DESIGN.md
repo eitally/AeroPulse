@@ -406,6 +406,11 @@ Components feel **tactile, glare-resistant, and trackside-immediate**: `44px+` t
 - **Master Clock Console:** `.ap-card.ap-card-clay-top` housing an opaque `#121413` Track Asphalt digital clock (`#D8FF2A` `tabular-nums`, `text-xl sm:text-3xl`), Starter Volt `Start Gun` / `Resume` CTA (shifting to `.ap-status-caution` `Pause` while ticking), `Undo`, `#121413` `Chute` capture pill with Mondo Clay queue badge, preset/pod/search filters, `Cards | Matrix` `.ap-pill-track` switcher, and `200m–1600m` rep quick-chips.
 - **Tap-Split Runner Card (`TracksideRunnerCardsAndMatrix`):** `>= 92px` tall 2–3 column card displaying flat `.ap-lane-badge` (`L1`), athlete name + pod target, live rest/race pill, and `tabular-nums` last split with `.ap-status-prime` / `.ap-status-caution` target delta—flashing a `2px` Mondo Clay / Starter Volt ring (`ring-2`) on tap.
 
+### Desktop Signature Broadsheet & Spatial Staging (`>= 1024px`, Option E)
+- **Broadsheet Ground & Hairlines:** On desktop (`lg:`), `.mr-masthead` (`2px/1px` ink double rules) and `.mr-section-rule` (`1px` ink hairlines) dissolve nested `rounded-2xl` card chrome into open Stadium Chalk / Track Asphalt columns anchored by subtle discipline watermarks (`.mr-watermark-sprints`, `.mr-watermark-distance`, `.mr-watermark-field`).
+- **Typographic & Mechanical Primitives:** `.mr-bracket-action` (`[ ⌘K ]`, `[ + SCHEDULE MEET ]`), `.mr-ink-stamp` (`2px`-radius solid primary CTA), `.mr-detent-bank`, `.mr-signoff-keyway`, `.mr-bib-token` race bibs with turnaround Bezier arcs inside `StadiumStagingCanvas`, and native `<dialog>` `CoachStarterCommandPalette` (`#121413` asphalt + `#B83A24` top rule).
+- **Chrono-Deck & Boarding Ribbon:** `MeetDayTrackInstrument` pairs `1–8` keyboard split punching (WCAG 2.1.4 toggleable) with FinishLynx tape-scrub replay across the 400m oval SVG; `BoardingRibbon` unifies Athlete & Parent RSVP + transport selection into one continuous horizontal station rail.
+
 ## Do's and Don'ts
 
 ### Do:

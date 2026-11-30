@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   CoachComplexityTier,
   CoachEventGroup,
@@ -29,6 +29,13 @@ const CoachDailyOpsPanel = lazyWithRetry(
   () => import('./CoachDailyOpsPanel').then((m) => ({ default: m.CoachDailyOpsPanel })),
   { chunkKey: 'CoachDailyOpsPanel', restoreTab: 'coach' }
 );
+const DesktopLiveDossierRail = lazyWithRetry(
+  () =>
+    import('./DesktopLiveDossierRail').then((m) => ({
+      default: m.DesktopLiveDossierRail,
+    })),
+  { chunkKey: 'DesktopLiveDossierRail', restoreTab: 'coach' }
+);
 
 export interface CoachPracticeHomeProps {
   todayIso: string;
@@ -53,6 +60,8 @@ export interface CoachPracticeHomeProps {
   onOpenSetupWizard: () => void;
   onOpenCreateTeamStudio: () => void;
   onOpenTeamMessages?: (scope?: TeamMessageChannelScope) => void;
+  onInspectAthlete?: (athleteId: string) => void;
+  openRollCallSignal?: number;
   onOpenExternalSyncWithContext?: (ctx?: {
     initialTab?: 'PASTE_IMPORT' | 'CONNECT_ICS' | 'BOOKMARKLET';
     initialPasteMode?: 'ROSTER' | 'SCHEDULE' | 'MEET_RESULTS';
@@ -104,10 +113,43 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   onOpenSetupWizard,
   onOpenCreateTeamStudio,
   onOpenTeamMessages,
+  onInspectAthlete,
+  openRollCallSignal = 0,
   onOpenExternalSyncWithContext,
 }) => {
   const [homePane, setHomePane] = useState<'OVERVIEW' | 'ROLL_CALL'>('OVERVIEW');
   const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
+  const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
+  const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (openRollCallSignal > 0) {
+      setHomePane('ROLL_CALL');
+    }
+  }, [openRollCallSignal]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleHoverAthlete = useCallback((athleteId: string) => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredAthleteId(athleteId);
+      hoverTimerRef.current = null;
+    }, 140);
+  }, []);
+
+  const handleTogglePin = useCallback((athleteId: string) => {
+    setPinnedAthleteId((prev) => (prev === athleteId ? null : athleteId));
+  }, []);
   const meetSyncNudges = computeCoachMeetSyncNudges({
     activeTeam,
     teamEvents,
@@ -164,11 +206,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
+      <div className="lg:col-span-8 space-y-3 min-w-0">
       {/* 1. LINKS TO FUNCTIONAL PANELS */}
       <section
         data-testid="coach-quick-ops-strip"
-        className="rounded-2xl liquid-glass p-3 sm:p-4 space-y-2.5"
+        className="rounded-2xl liquid-glass mr-section-rule p-3 sm:p-4 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -189,7 +232,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-workouts-btn"
             onClick={onOpenWorkoutsTab}
-            className="min-h-[64px] rounded-xl ap-btn-primary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-primary mr-ink-stamp px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <Target className="w-5 h-5 shrink-0" weight="bold" />
@@ -255,10 +298,52 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         </div>
       </section>
 
+      {/* Desktop Squad Dossier Selector Strip (feeds Live Dossier Rail on hover/pin) */}
+      {scopedConnectedAthletes.length > 0 && (
+        <section
+          data-testid="desktop-squad-hover-strip"
+          className="hidden lg:block rounded-2xl liquid-glass mr-section-rule px-3.5 py-2.5 space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+              Live Squad Dossier · Hover or click to pin (P)
+            </span>
+            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+              {scopedConnectedAthletes.length} athletes
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {scopedConnectedAthletes.slice(0, 12).map((ath) => {
+              const isPinned = pinnedAthleteId === ath.id;
+              const isHovered = hoveredAthleteId === ath.id;
+              return (
+                <button
+                  key={ath.id}
+                  type="button"
+                  data-testid={`squad-hover-chip-${ath.id}`}
+                  onMouseEnter={() => scheduleHoverAthlete(ath.id)}
+                  onFocus={() => scheduleHoverAthlete(ath.id)}
+                  onClick={() => handleTogglePin(ath.id)}
+                  className={`mr-bracket-action cursor-pointer transition-colors ${
+                    isPinned
+                      ? '!border-ap-clay !bg-ap-clay/10 !text-ap-clay dark:!border-ap-volt dark:!text-ap-volt'
+                      : isHovered
+                        ? 'border-ap-ink/35 dark:border-white/35'
+                        : ''
+                  }`}
+                >
+                  {isPinned ? `[ Pinned · ${ath.name} ]` : `[ ${ath.name} ]`}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* 2. ALERTS (HEALTH FLAGS, PENDING SPLITS, RSVP CONFLICTS, WEATHER/SCHEDULE) */}
       <section
         data-testid="coach-home-alerts"
-        className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-2.5"
+        className="rounded-2xl liquid-glass mr-section-rule p-3.5 sm:p-4 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -464,11 +549,30 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           )}
         </div>
       </section>
+      </div>
+
+      {/* RIGHT STICKY DESKTOP RAIL: LIVE DOSSIER + MESSAGING */}
+      <aside className="lg:col-span-4 space-y-3 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+        <div className="hidden lg:block">
+          <WorkspaceErrorBoundary fallbackTitle="Live Athlete Dossier" restoreTab="coach">
+            <Suspense fallback={null}>
+              <DesktopLiveDossierRail
+                athletes={scopedConnectedAthletes}
+                activeTeam={activeTeam}
+                hoveredAthleteId={hoveredAthleteId}
+                pinnedAthleteId={pinnedAthleteId}
+                onTogglePin={handleTogglePin}
+                onInspectAthlete={onInspectAthlete}
+                onOpenMessaging={onOpenTeamMessages ? () => onOpenTeamMessages('ALL_TEAM') : undefined}
+              />
+            </Suspense>
+          </WorkspaceErrorBoundary>
+        </div>
 
       {/* 3. MESSAGING PREVIEW & CHANNEL LAUNCH */}
       <section
         data-testid="coach-home-messaging"
-        className="rounded-2xl liquid-glass p-3 sm:p-4 space-y-2.5"
+        className="rounded-2xl liquid-glass mr-section-rule p-3 sm:p-4 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -546,6 +650,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           </div>
         )}
       </section>
+      </aside>
     </div>
   );
 };

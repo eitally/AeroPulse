@@ -31,19 +31,16 @@ const TeamCalendarSubscribeButton = lazyWithRetry(
     })),
   { chunkKey: 'TeamCalendarSubscribeButton', restoreTab: 'fitness' }
 );
+const BoardingRibbon = lazyWithRetry(
+  () => import('../ui/BoardingRibbon').then((m) => ({ default: m.BoardingRibbon })),
+  { chunkKey: 'BoardingRibbon', restoreTab: 'fitness' }
+);
 
 export interface FamilyMeetHubCardProps {
   activeTeam: TeamSummaryWithRole;
   todayIso: string;
   isSampleDemoMode?: boolean;
 }
-
-const RSVP_BUTTONS: ReadonlyArray<{ status: TeamEventRsvpStatus; label: string }> = [
-  { status: 'GOING', label: 'Going' },
-  { status: 'LATE', label: 'Late' },
-  { status: 'MEET_CONFLICT', label: 'Conflict' },
-  { status: 'OUT', label: 'Out' },
-];
 
 const TRAVEL_MODES: ReadonlyArray<{ mode: TeamEventTravelMode; label: string }> = [
   { mode: 'TEAM_BUS', label: 'Team Bus' },
@@ -520,86 +517,63 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       </div>
                     )}
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {RSVP_BUTTONS.map((btn) => {
-                      const active = currentRsvp?.status === btn.status;
-                      return (
-                        <button
-                          key={btn.status}
-                          type="button"
-                          disabled={loading || savingRsvp || !canSubmitRsvp}
-                          data-testid={`family-rsvp-${ev.eventId}-${btn.status.toLowerCase()}`}
-                          aria-pressed={active}
-                          onClick={() =>
-                            void handleRsvp(ev.eventId, btn.status, currentRsvp?.travelMode)
-                          }
-                          className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
-                            active
-                              ? btn.status === 'GOING'
-                                ? 'bg-emerald-600 text-white'
-                                : btn.status === 'OUT' || btn.status === 'MEET_CONFLICT'
-                                  ? 'bg-rose-600 text-white'
-                                  : 'bg-amber-500 text-ap-obsidian'
-                              : 'bg-white dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge text-ap-ink dark:text-ap-chalk'
-                          }`}
-                        >
-                          {btn.label}
-                        </button>
-                      );
-                    })}
-
-                    {(ev.eventType === 'MEET' || ev.eventType === 'BUS_TRAVEL') &&
-                      ev.busMode !== 'NONE' && (
-                        <select
-                          aria-label={`Travel mode for ${ev.title}`}
-                          data-testid={`family-travel-${ev.eventId}`}
-                          disabled={loading || savingRsvp || !canSubmitRsvp}
-                          value={currentRsvp?.travelMode || 'TEAM_BUS'}
-                          onChange={(e) =>
-                            void handleRsvp(
-                              ev.eventId,
-                              currentRsvp?.status || 'GOING',
-                              e.target.value as TeamEventTravelMode
-                            )
-                          }
-                          className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {TRAVEL_MODES.map((m) => (
-                            <option key={m.mode} value={m.mode}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                    {canSubmitRsvp && ev.eventType === 'MEET' && activeTeam.myRole === 'PARENT_FOLLOWER' && (
-                      <button
-                        type="button"
-                        disabled={loading || savingRsvp}
-                        data-testid={`family-parent-signout-${ev.eventId}`}
-                        onClick={() =>
-                          void handleRsvp(ev.eventId, 'GOING', 'PARENT_PICKUP')
+                  <div className="space-y-2">
+                    <Suspense fallback={null}>
+                      <BoardingRibbon
+                        variant="family-hub"
+                        eventId={ev.eventId}
+                        status={currentRsvp?.status}
+                        travelMode={currentRsvp?.travelMode}
+                        hasBus={ev.busMode !== 'NONE'}
+                        isParentRole={activeTeam.myRole === 'PARENT_FOLLOWER'}
+                        allowParentPickup={
+                          canSubmitRsvp && ev.eventType === 'MEET' && activeTeam.myRole === 'PARENT_FOLLOWER'
                         }
-                        className="min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer disabled:opacity-50"
-                      >
-                        {currentRsvp?.travelMode === 'PARENT_PICKUP'
-                          ? '✓ Signed Out w/ Parent'
-                          : '1-Tap Parent Pickup Sign-Out'}
-                      </button>
-                    )}
+                        disabled={loading || savingRsvp || !canSubmitRsvp}
+                        onSelect={(status, travelMode) =>
+                          void handleRsvp(ev.eventId, status, travelMode ?? currentRsvp?.travelMode)
+                        }
+                      />
+                    </Suspense>
 
-                    <input
-                      type="text"
-                      maxLength={100}
-                      disabled={loading || savingRsvp || !canSubmitRsvp}
-                      value={noteDraftByEvent[ev.eventId] ?? currentRsvp?.note ?? ''}
-                      onChange={(e) =>
-                        setNoteDraftByEvent((prev) => ({ ...prev, [ev.eventId]: e.target.value }))
-                      }
-                      placeholder="Travel / arrival note..."
-                      aria-label={`Note for ${ev.title}`}
-                      className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs disabled:opacity-50"
-                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(ev.eventType === 'MEET' || ev.eventType === 'BUS_TRAVEL') &&
+                        ev.busMode !== 'NONE' && (
+                          <select
+                            aria-label={`Travel mode for ${ev.title}`}
+                            data-testid={`family-travel-${ev.eventId}`}
+                            disabled={loading || savingRsvp || !canSubmitRsvp}
+                            value={currentRsvp?.travelMode || 'TEAM_BUS'}
+                            onChange={(e) =>
+                              void handleRsvp(
+                                ev.eventId,
+                                currentRsvp?.status || 'GOING',
+                                e.target.value as TeamEventTravelMode
+                              )
+                            }
+                            className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {TRAVEL_MODES.map((m) => (
+                              <option key={m.mode} value={m.mode}>
+                                {m.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+
+                      <input
+                        type="text"
+                        maxLength={100}
+                        disabled={loading || savingRsvp || !canSubmitRsvp}
+                        value={noteDraftByEvent[ev.eventId] ?? currentRsvp?.note ?? ''}
+                        onChange={(e) =>
+                          setNoteDraftByEvent((prev) => ({ ...prev, [ev.eventId]: e.target.value }))
+                        }
+                        placeholder="Travel / arrival note..."
+                        aria-label={`Note for ${ev.title}`}
+                        className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs disabled:opacity-50"
+                      />
+                    </div>
                   </div>
                 </div>
               );

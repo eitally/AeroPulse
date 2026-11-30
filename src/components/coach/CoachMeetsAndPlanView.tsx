@@ -104,9 +104,17 @@ const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
     })),
   { chunkKey: 'ScholasticRelayAndTopTimesPanel', restoreTab: 'coach' }
 );
+const SeasonHorizonBar = lazyWithRetry(
+  () => import('./SeasonHorizonBar').then((m) => ({ default: m.SeasonHorizonBar })),
+  { chunkKey: 'SeasonHorizonBar', restoreTab: 'coach' }
+);
+const StadiumStagingCanvas = lazyWithRetry(
+  () => import('./StadiumStagingCanvas').then((m) => ({ default: m.StadiumStagingCanvas })),
+  { chunkKey: 'StadiumStagingCanvas', restoreTab: 'coach' }
+);
 
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
-type PlanningDetailTab = 'MATRIX' | 'ENTRIES' | 'RELAYS' | 'LOGISTICS';
+type PlanningDetailTab = 'MATRIX' | 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
 
 const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
   { id: 'ALL', label: 'All Event Groups' },
@@ -154,6 +162,9 @@ export interface CoachMeetsAndPlanViewProps {
     travelMode?: TeamEventTravelMode;
   }) => Promise<boolean>;
   onDeleteScheduleEvent?: (eventId: string) => Promise<void>;
+  externalSelectMeetId?: string | null;
+  externalPlanningDetailTab?: PlanningDetailTab | null;
+  onConsumedExternalNavigation?: () => void;
 }
 
 export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
@@ -183,6 +194,9 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   onSaveTeamEvent,
   onSubmitAthleteRsvp,
   onDeleteScheduleEvent,
+  externalSelectMeetId = null,
+  externalPlanningDetailTab = null,
+  onConsumedExternalNavigation,
 }) => {
   const todayIso = getLocalDateIso();
   const teamScopeKey = activeTeam?.brand.teamId || 'local';
@@ -192,6 +206,25 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const [planningDetailTab, setPlanningDetailTab] = useState<PlanningDetailTab>(() =>
     subView === 'RELAYS' ? 'RELAYS' : 'ENTRIES'
   );
+  const [showDesktopMonthGrid, setShowDesktopMonthGrid] = useState<boolean>(false);
+  const [openComposerSignal, setOpenComposerSignal] = useState<number>(0);
+
+  const injuredMemberIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const c of activeTeam?.injuryCases || []) {
+      if (c.rtpStage === 'OUT' || c.rtpStage === 'MODIFIED') {
+        ids.add(c.membershipId);
+        ids.add(`team-mem-${c.membershipId}`);
+      }
+    }
+    for (const m of activeTeam?.memberships || []) {
+      if (m.status === 'INJURED') {
+        ids.add(m.membershipId);
+        ids.add(`team-mem-${m.membershipId}`);
+      }
+    }
+    return ids;
+  }, [activeTeam?.injuryCases, activeTeam?.memberships]);
 
   // Coach Domain Scoping: defaults to coach's own assigned group(s) when scoped, hiding other groups behind dropdown
   const hasAssignedScope = Boolean(allowedEventGroups && allowedEventGroups.length > 0);
@@ -258,6 +291,17 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       setSelectedMeetId(def?.id || seasonMeets[0].id);
     }
   }, [seasonMeets, selectedMeetId, todayIso]);
+
+  useEffect(() => {
+    if (!externalSelectMeetId && !externalPlanningDetailTab) return;
+    if (externalSelectMeetId) {
+      setSelectedMeetId(externalSelectMeetId);
+    }
+    if (externalPlanningDetailTab) {
+      setPlanningDetailTab(externalPlanningDetailTab);
+    }
+    onConsumedExternalNavigation?.();
+  }, [externalSelectMeetId, externalPlanningDetailTab, onConsumedExternalNavigation]);
 
   const selectedMeet = useMemo(
     () => seasonMeets.find((m) => m.id === selectedMeetId) || seasonMeets[0] || null,
@@ -769,55 +813,80 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       ) : (
-        /* SCREEN 1: MEET SCHEDULE & PLANNING (Blend 1 Left Calendar Rail + Right Meet Detail) */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-4">
-            <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
-              <Suspense
-                fallback={
-                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                    Loading Meet Calendar…
-                  </div>
-                }
-              >
-                <CoachMeetOnlyCalendarRail
-                  teamId={activeTeam?.brand.teamId}
-                  isDemoMode={isDemoTeam}
-                  todayIso={todayIso}
-                  meets={seasonMeets}
-                  selectedMeetId={selectedMeet?.id || null}
-                  rsvpCountsByEventId={teamEventRsvpCounts}
-                  photoOptOutAthleteNames={photoOptOutAthleteNames}
-                  isSaving={isSavingTeamEvent}
-                  onSelectMeet={setSelectedMeetId}
-                  onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
-                />
-              </Suspense>
-            </WorkspaceErrorBoundary>
-          </div>
+        /* SCREEN 1: MEET SCHEDULE & PLANNING (Horizon Studio Top Bar + Collapsible Calendar Rail + Right Meet Detail) */
+        <div className="space-y-4">
+          <WorkspaceErrorBoundary fallbackTitle="Season Horizon" restoreTab="coach">
+            <Suspense fallback={null}>
+              <SeasonHorizonBar
+                meets={seasonMeets}
+                selectedMeetId={selectedMeet?.id || null}
+                rsvpCountsByEventId={teamEventRsvpCounts}
+                todayIso={todayIso}
+                showMonthGrid={showDesktopMonthGrid}
+                onSelectMeet={setSelectedMeetId}
+                onToggleMonthGrid={() => setShowDesktopMonthGrid((v) => !v)}
+                onOpenScheduleMeet={() => {
+                  setShowDesktopMonthGrid(true);
+                  setOpenComposerSignal((n) => n + 1);
+                }}
+              />
+            </Suspense>
+          </WorkspaceErrorBoundary>
 
-          <section className="lg:col-span-8 space-y-4 min-w-0">
-            {!selectedMeet ? (
-              <div
-                data-testid="meet-planning-empty-state"
-                className="rounded-2xl liquid-glass p-6 text-center space-y-2.5"
-              >
-                <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
-                <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-                  No Meets Scheduled Yet
-                </h2>
-                <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
-                  Use <strong>Schedule Meet</strong> on the left to add your next dual meet or
-                  invitational.
-                </p>
-              </div>
-            ) : (
-              <>
-                {/* Editorial Selected-Meet Header (No duplicate Open Meet Day button!) */}
-                <div
-                  data-testid="selected-meet-planning-header"
-                  className="rounded-2xl liquid-glass p-4 space-y-3.5"
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className={showDesktopMonthGrid ? 'lg:col-span-4' : 'lg:hidden'}>
+              <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
+                <Suspense
+                  fallback={
+                    <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                      Loading Meet Calendar…
+                    </div>
+                  }
                 >
+                  <CoachMeetOnlyCalendarRail
+                    teamId={activeTeam?.brand.teamId}
+                    isDemoMode={isDemoTeam}
+                    todayIso={todayIso}
+                    meets={seasonMeets}
+                    selectedMeetId={selectedMeet?.id || null}
+                    rsvpCountsByEventId={teamEventRsvpCounts}
+                    photoOptOutAthleteNames={photoOptOutAthleteNames}
+                    isSaving={isSavingTeamEvent}
+                    openComposerSignal={openComposerSignal}
+                    onSelectMeet={setSelectedMeetId}
+                    onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
+                  />
+                </Suspense>
+              </WorkspaceErrorBoundary>
+            </div>
+
+            <section
+              className={
+                showDesktopMonthGrid
+                  ? 'lg:col-span-8 space-y-4 min-w-0'
+                  : 'lg:col-span-12 space-y-4 min-w-0'
+              }
+            >
+              {!selectedMeet ? (
+                <div
+                  data-testid="meet-planning-empty-state"
+                  className="rounded-2xl liquid-glass p-6 text-center space-y-2.5"
+                >
+                  <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
+                  <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                    No Meets Scheduled Yet
+                  </h2>
+                  <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
+                    Use <strong>Schedule Meet</strong> to add your next dual meet or invitational.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Editorial Selected-Meet Header (No duplicate Open Meet Day button!) */}
+                  <div
+                    data-testid="selected-meet-planning-header"
+                    className="rounded-2xl liquid-glass mr-masthead p-4 space-y-3.5"
+                  >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
                       {selectedMeet.title}
@@ -920,7 +989,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           onClick={() => void handlePublishMeetPlan()}
                           className={`min-h-[44px] sm:!min-h-[32px] px-3 rounded-lg text-2xs font-bold transition-colors ${
                             canPublishMeetPlan
-                              ? 'ap-btn-primary min-h-[44px] sm:!min-h-[32px] cursor-pointer disabled:opacity-50'
+                              ? 'ap-btn-primary mr-ink-stamp min-h-[44px] sm:!min-h-[32px] cursor-pointer disabled:opacity-50'
                               : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark opacity-60 cursor-not-allowed'
                           }`}
                         >
@@ -943,7 +1012,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mr-signoff-keyway px-2.5 py-1.5">
                       {MEET_READINESS_AREAS.map((area) => {
                         const signOffInfo = selectedMeet.coachAreaSignOffs?.[area.id];
                         const signed = Boolean(signOffInfo);
@@ -1033,6 +1102,21 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       Roster × Event Matrix
                     </button>
 
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="meets-subview-stadium"
+                      aria-selected={planningDetailTab === 'STADIUM'}
+                      onClick={() => setPlanningDetailTab('STADIUM')}
+                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                        planningDetailTab === 'STADIUM'
+                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
+                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      }`}
+                    >
+                      Stadium Staging
+                    </button>
+
                     {showRelayOptimizer && (
                       <button
                         type="button"
@@ -1113,6 +1197,44 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           });
                           setMatrixSaveFeedback(null);
                           // Auto-save on toggle so Matrix edits survive page reload and tab switching
+                          void persistActiveMeetPacket(selectedMeet, nextSnapshot, {
+                            syncServer: true,
+                          });
+                        }}
+                      />
+                    </Suspense>
+                  </WorkspaceErrorBoundary>
+                )}
+
+                {planningDetailTab === 'STADIUM' && (
+                  <WorkspaceErrorBoundary fallbackTitle="Stadium Staging Canvas" restoreTab="coach">
+                    <Suspense
+                      fallback={
+                        <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                          Loading Stadium Staging Canvas…
+                        </div>
+                      }
+                    >
+                      <StadiumStagingCanvas
+                        meetTitle={selectedMeet.title}
+                        entries={activeMeetSnapshot.entries}
+                        activeTeam={activeTeam}
+                        injuredMemberIds={injuredMemberIds}
+                        onJumpToEntries={() => setPlanningDetailTab('ENTRIES')}
+                        onScratchEntry={(entryId) => {
+                          const nextEntries = activeMeetSnapshot.entries.map((entry) =>
+                            entry.id === entryId ? { ...entry, scratched: true } : entry
+                          );
+                          const nextSnapshot = {
+                            entries: nextEntries,
+                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
+                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
+                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
+                          };
+                          handleEntriesSnapshotChange({
+                            meetKey: selectedMeet.id,
+                            ...nextSnapshot,
+                          });
                           void persistActiveMeetPacket(selectedMeet, nextSnapshot, {
                             syncServer: true,
                           });
@@ -1229,6 +1351,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               </>
             )}
           </section>
+          </div>
         </div>
       )}
     </div>

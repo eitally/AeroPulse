@@ -38,6 +38,10 @@ const FamilyMeetHubCard = lazyWithRetry(
   () => import('../today/FamilyMeetHubCard').then((m) => ({ default: m.FamilyMeetHubCard })),
   { chunkKey: 'SchoolAthleteFamilyMeetHubCard', restoreTab: 'fitness' }
 );
+const BoardingRibbon = lazyWithRetry(
+  () => import('../ui/BoardingRibbon').then((m) => ({ default: m.BoardingRibbon })),
+  { chunkKey: 'BoardingRibbon', restoreTab: 'fitness' }
+);
 
 export interface SchoolAthleteWorkspaceProps {
   activeTab: ActiveTab;
@@ -384,9 +388,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     return (
       <div
         data-testid="school-athlete-meets-page"
-        className="space-y-4 max-w-[980px] mx-auto w-full"
+        className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
       >
-        <div className="rounded-2xl liquid-glass p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
               {activeTeam.brand.name}
@@ -421,10 +425,10 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   return (
     <div
       data-testid="school-athlete-home"
-      className="space-y-4 max-w-[980px] mx-auto w-full"
+      className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
     >
       {/* Clean School Welcome Header (No watch required!) */}
-      <section className="rounded-2xl liquid-glass p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
@@ -481,10 +485,10 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
       )}
 
       {/* Logistics Card: Quick Next Meet Attendance RSVP + Bus Signup + Parent/Guardian Contact */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section
           data-testid="school-home-logistics-card"
-          className="rounded-2xl liquid-glass p-4 space-y-3"
+          className="rounded-2xl liquid-glass mr-section-rule p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -511,91 +515,27 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
 
               <div className="space-y-1.5">
                 <div className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                  Attendance
+                  Boarding &amp; Attendance Ribbon
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { status: 'GOING', label: 'Going ✓' },
-                      { status: 'LATE', label: 'Arriving Late' },
-                      { status: 'OUT', label: "Can't Make It" },
-                    ] as const
-                  ).map((opt) => {
-                    const active = nextMeetRsvp?.status === opt.status;
-                    return (
-                      <button
-                        key={opt.status}
-                        type="button"
-                        data-testid={`school-home-rsvp-${opt.status.toLowerCase()}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          void teamEventsState.submitRsvp({
-                            eventId: nextMeet.eventId,
-                            membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
-                            status: opt.status,
-                            travelMode: nextMeetRsvp?.travelMode,
-                          })
-                        }
-                        className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                          active ? 'ap-btn-primary' : 'ap-btn-secondary'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <Suspense fallback={null}>
+                  <BoardingRibbon
+                    variant="athlete-home"
+                    eventId={nextMeet.eventId}
+                    status={nextMeetRsvp?.status}
+                    travelMode={nextMeetRsvp?.travelMode}
+                    hasBus={nextMeet.busMode !== 'NONE'}
+                    disabled={teamEventsState.loading}
+                    onSelect={(status, travelMode) =>
+                      void teamEventsState.submitRsvp({
+                        eventId: nextMeet.eventId,
+                        membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
+                        status,
+                        travelMode: travelMode ?? nextMeetRsvp?.travelMode,
+                      })
+                    }
+                  />
+                </Suspense>
               </div>
-
-              {nextMeet.busMode !== 'NONE' && (
-                <div className="space-y-1.5">
-                  <div className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                    Team Bus Signup
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="school-home-bus-yes"
-                      aria-pressed={nextMeetRsvp?.travelMode === 'TEAM_BUS'}
-                      onClick={() =>
-                        void teamEventsState.submitRsvp({
-                          eventId: nextMeet.eventId,
-                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
-                          status: nextMeetRsvp?.status || 'GOING',
-                          travelMode: 'TEAM_BUS',
-                        })
-                      }
-                      className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                        nextMeetRsvp?.travelMode === 'TEAM_BUS'
-                          ? 'ap-btn-primary'
-                          : 'ap-btn-secondary'
-                      }`}
-                    >
-                      Riding Team Bus
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="school-home-bus-no"
-                      aria-pressed={nextMeetRsvp?.travelMode === 'PARENT_PICKUP'}
-                      onClick={() =>
-                        void teamEventsState.submitRsvp({
-                          eventId: nextMeet.eventId,
-                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
-                          status: nextMeetRsvp?.status || 'GOING',
-                          travelMode: 'PARENT_PICKUP',
-                        })
-                      }
-                      className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                        nextMeetRsvp?.travelMode === 'PARENT_PICKUP'
-                          ? 'ap-btn-primary'
-                          : 'ap-btn-secondary'
-                      }`}
-                    >
-                      Parent / Own Ride
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -607,7 +547,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         {/* Parent / Guardian Multi-Contact Card (Supports >1 Parent/Guardian) */}
         <section
           data-testid="school-home-guardian-card"
-          className="rounded-2xl liquid-glass p-4 space-y-3"
+          className="rounded-2xl liquid-glass mr-section-rule p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">

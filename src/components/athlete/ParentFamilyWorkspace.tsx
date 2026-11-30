@@ -64,10 +64,10 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
   return (
     <div
       data-testid="parent-family-workspace"
-      className="space-y-4 max-w-[980px] mx-auto w-full"
+      className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
     >
       {/* Clean Parent & Guardian Header */}
-      <section className="rounded-2xl liquid-glass p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
@@ -124,67 +124,70 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         </div>
       </section>
 
-      {/* Active Weather / Logistics Alerts */}
-      {recentAnnouncements.length > 0 && (
-        <section
-          data-testid="parent-family-announcements"
-          className="rounded-2xl liquid-glass border border-amber-500/35 p-4 space-y-2"
-        >
-          <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider font-mono text-ap-ink dark:text-ap-chalk">
-            <Bell className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>Team Alerts &amp; Meet Logistics</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {recentAnnouncements.map((ann) => (
-              <div
-                key={ann.id}
-                className="rounded-xl ap-card-inset px-3 py-2 text-xs space-y-0.5"
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-2xs">
-                  <span className="font-bold ap-text-brand truncate">{ann.title}</span>
-                  <span className="text-ap-muted dark:text-ap-muted-dark shrink-0">
-                    {ann.createdAt.slice(0, 10)}
-                  </span>
-                </div>
-                <p className="text-ap-ink dark:text-ap-chalk leading-snug">{ann.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Helpful notice when parent account is not yet linked to a student-athlete */}
-      {linkedChildren.length === 0 && !isSampleDemoMode && (
-        <section
-          data-testid="parent-unlinked-athlete-notice"
-          className="rounded-2xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/20 dark:border-white/15"
-        >
-          <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <div className="font-bold text-ap-ink dark:text-ap-chalk">
-              No student-athlete linked to this parent account yet
+      <div className={recentAnnouncements.length > 0 ? 'lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-4 lg:space-y-0' : 'space-y-4'}>
+        {recentAnnouncements.length > 0 && (
+          <section
+            data-testid="parent-family-announcements"
+            className="lg:col-span-4 rounded-2xl liquid-glass mr-section-rule border border-amber-500/35 p-4 space-y-2"
+          >
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider font-mono text-ap-ink dark:text-ap-chalk">
+              <Bell className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>Team Alerts &amp; Meet Logistics</span>
             </div>
-            <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-              You can view the public team meet schedule, bus times, and coaching staff directory below. Ask your coach or student-athlete to add your email under <strong>Parents / Guardians</strong> to unlock personalized heat sheets, bus RSVPs, and timed splits.
-            </p>
-          </div>
-        </section>
-      )}
+            <div className="space-y-2">
+              {recentAnnouncements.map((ann) => (
+                <div
+                  key={ann.id}
+                  className="rounded-xl ap-card-inset px-3 py-2 text-xs space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-2xs">
+                    <span className="font-bold ap-text-brand truncate">{ann.title}</span>
+                    <span className="text-ap-muted dark:text-ap-muted-dark shrink-0">
+                      {ann.createdAt.slice(0, 10)}
+                    </span>
+                  </div>
+                  <p className="text-ap-ink dark:text-ap-chalk leading-snug">{ann.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-      {/* FamilyMeetHubCard Front-and-Center */}
-      <Suspense
-        fallback={
-          <div className="h-44 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-            Loading Family Meet Hub…
-          </div>
-        }
-      >
-        <FamilyMeetHubCard
-          activeTeam={activeTeam}
-          todayIso={todayIso}
-          isSampleDemoMode={isSampleDemoMode}
-        />
-      </Suspense>
+        <div className={recentAnnouncements.length > 0 ? 'lg:col-span-8 space-y-4 min-w-0' : 'space-y-4'}>
+          {/* Helpful notice when parent account is not yet linked to a student-athlete */}
+          {linkedChildren.length === 0 && !isSampleDemoMode && (
+            <section
+              data-testid="parent-unlinked-athlete-notice"
+              className="rounded-2xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/20 dark:border-white/15"
+            >
+              <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <div className="font-bold text-ap-ink dark:text-ap-chalk">
+                  No student-athlete linked to this parent account yet
+                </div>
+                <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+                  You can view the public team meet schedule, bus times, and coaching staff directory below. Ask your coach or student-athlete to add your email under <strong>Parents / Guardians</strong> to unlock personalized heat sheets, bus RSVPs, and timed splits.
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* FamilyMeetHubCard Front-and-Center */}
+          <Suspense
+            fallback={
+              <div className="h-44 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                Loading Family Meet Hub…
+              </div>
+            }
+          >
+            <FamilyMeetHubCard
+              activeTeam={activeTeam}
+              todayIso={todayIso}
+              isSampleDemoMode={isSampleDemoMode}
+            />
+          </Suspense>
+        </div>
+      </div>
     </div>
   );
 };

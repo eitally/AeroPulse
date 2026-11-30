@@ -52,8 +52,10 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await expect(page.getByTestId('coach-training-plan-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('meet-day-packet-modal')).toHaveCount(0);
 
-    // 5. Open Meets -> Blend 1 Meet-Only Calendar Rail & Calendar Subscribe Popover
+    // 5. Open Meets -> Horizon Studio top bar -> expand Month Grid Rail & Calendar Subscribe Popover
     await page.getByTestId('coach-subtab-team_plan').click();
+    await expect(page.getByTestId('season-horizon-bar')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('horizon-toggle-month-grid').click();
     await expect(page.getByTestId('coach-meet-calendar-rail')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('coach-team-events-bar')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('coach-events-calendar-subscribe-btn').click();

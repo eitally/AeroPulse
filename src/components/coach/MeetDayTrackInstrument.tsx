@@ -62,6 +62,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const confirmResetTimerRef = useRef<number | null>(null);
   const lastTapTimeByRunnerRef = useRef<Record<string, number>>({});
+  const [keyboardShortcutsEnabled, setKeyboardShortcutsEnabled] = useState(true);
+  const [replayMs, setReplayMs] = useState<number | null>(null);
+  const [isReplaying, setIsReplaying] = useState(false);
+  const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
 
   useEffect(() => {
     return () => {
@@ -118,11 +122,6 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
       ? splitLabelsOverride
       : eventConfig.splitLabels;
 
-  const radius = 74;
-  const circumference = 2 * Math.PI * radius;
-  const secsFraction = (elapsedMs % 60_000) / 60_000;
-  const dashOffset = circumference * (1 - secsFraction);
-
   const tapePins = item.athletes
     .map((ath) => {
       const list = splitsByRunner[ath.entryId] || [];
@@ -143,6 +142,80 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     tapePins.length > 1
       ? Math.max(minSecs + 4, tapePins[tapePins.length - 1].secs + 1.5)
       : minSecs + 8;
+
+  const replayMaxMs = Math.max(
+    elapsedMs,
+    ...tapePins.map((p) => Math.round(p.secs * 1000)),
+    1000
+  );
+  const effectiveElapsedMs = replayMs !== null ? replayMs : elapsedMs;
+
+  useEffect(() => {
+    if (running) {
+      setReplayMs(null);
+      setIsReplaying(false);
+    }
+  }, [running, item.id]);
+
+  useEffect(() => {
+    if (!isReplaying || running || typeof window === 'undefined') return;
+    let rafId = 0;
+    let lastTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const step = (now: number) => {
+      const dt = Math.min(80, Math.max(0, now - lastTs));
+      lastTs = now;
+      setReplayMs((prev) => {
+        const next = (prev ?? 0) + dt;
+        if (next >= replayMaxMs) {
+          setIsReplaying(false);
+          return replayMaxMs;
+        }
+        return next;
+      });
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isReplaying, running, replayMaxMs]);
+
+  shortcutHandlerRef.current = (e: KeyboardEvent) => {
+    if (!keyboardShortcutsEnabled || e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      onToggleGun();
+      return;
+    }
+    if (/^[1-8]$/.test(e.key)) {
+      const ath = item.athletes[Number(e.key) - 1];
+      if (!ath) return;
+      const athSplits = splitsByRunner[ath.entryId] || [];
+      const athFinished = athSplits.length >= maxSplits;
+      e.preventDefault();
+      handleDebouncedRunnerTap(ath.entryId, athFinished);
+    }
+  };
+
+  useEffect(() => {
+    if (!keyboardShortcutsEnabled || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => shortcutHandlerRef.current(e);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [keyboardShortcutsEnabled]);
+
+  const radius = 74;
+  const circumference = 2 * Math.PI * radius;
+  const secsFraction = (effectiveElapsedMs % 60_000) / 60_000;
+  const dashOffset = circumference * (1 - secsFraction);
 
   return (
     <div className="space-y-4">
@@ -186,10 +259,16 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 data-testid="meet-day-live-clock"
                 className="font-mono tabular-nums text-3xl sm:text-[34px] font-extrabold tracking-tight leading-none text-[#F7F5F0]"
               >
-                {formatTrackClockDisplay(elapsedMs)}
+                {formatTrackClockDisplay(effectiveElapsedMs)}
               </div>
               <div className="mt-1.5 text-xs font-semibold uppercase tracking-widest text-stone-300">
-                {running ? 'Clock Live' : elapsedMs > 0 ? 'Paused' : 'Ready'}
+                {replayMs !== null
+                  ? 'Replay Scrub'
+                  : running
+                    ? 'Clock Live'
+                    : elapsedMs > 0
+                      ? 'Paused'
+                      : 'Ready'}
               </div>
               <div className="mt-0.5 text-[11px] font-mono text-stone-300">
                 {maxSplits === 1 ? '1 finish split' : `${maxSplits} splits max`}
@@ -383,7 +462,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 const laneIdx = parseLaneIndex(ath.laneOrHip, idx);
                 const pos = pointForTrackEvent({
                   eventCode: item.eventCode,
-                  elapsedMs,
+                  elapsedMs: effectiveElapsedMs,
                   runnerIndex: idx,
                   laneIndex: laneIdx,
                   splitsRecorded: splits.length,
@@ -469,6 +548,16 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   </button>
                 </ActionTooltip>
               )}
+
+              <button
+                type="button"
+                data-testid="chrono-kb-shortcuts-toggle"
+                aria-pressed={keyboardShortcutsEnabled}
+                onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
+                className="hidden lg:inline-flex items-center justify-center whitespace-nowrap min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/5 hover:bg-white/15 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer"
+              >
+                {keyboardShortcutsEnabled ? 'Keys 1–8 / Space: ON' : 'Keys 1–8: OFF'}
+              </button>
             </div>
           </div>
         </div>
@@ -511,6 +600,53 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               );
             })}
           </div>
+          {(tapePins.length > 0 || (!running && elapsedMs > 0)) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="chrono-replay-toggle-btn"
+                disabled={running}
+                onClick={() => {
+                  if (isReplaying) {
+                    setIsReplaying(false);
+                    return;
+                  }
+                  if (replayMs === null || replayMs >= replayMaxMs) {
+                    setReplayMs(0);
+                  }
+                  setIsReplaying(true);
+                }}
+                className="min-h-[34px] px-2.5 rounded border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer disabled:opacity-45"
+              >
+                {isReplaying ? '❚❚ Pause' : '▶ Replay'}
+              </button>
+              <input
+                type="range"
+                data-testid="chrono-tape-scrub-range"
+                aria-label="FinishLynx Replay Scrub"
+                disabled={running}
+                min={0}
+                max={replayMaxMs}
+                value={Math.min(replayMaxMs, Math.round(effectiveElapsedMs))}
+                onChange={(e) => {
+                  setIsReplaying(false);
+                  setReplayMs(Number(e.target.value));
+                }}
+                className="flex-1 min-w-[140px] accent-[#D8FF2A] cursor-pointer disabled:opacity-45"
+              />
+              <button
+                type="button"
+                data-testid="chrono-replay-live-btn"
+                onClick={() => {
+                  setIsReplaying(false);
+                  setReplayMs(null);
+                }}
+                className="min-h-[34px] px-2.5 rounded border border-white/20 bg-white/5 font-mono text-[11px] font-bold text-[#D8FF2A] cursor-pointer"
+              >
+                Live
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -579,6 +715,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     <div className="min-w-0">
                       <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-2">
                         <span>{ath.name}</span>
+                        {keyboardShortcutsEnabled && idx < 8 && !isFinished && (
+                          <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-[2px] border border-ap-frame/25 dark:border-white/25 font-mono text-[10px] font-bold text-ap-muted dark:text-stone-300">
+                            {idx + 1}
+                          </kbd>
+                        )}
                         {isFinished && (
                           <span
                             data-testid={`meet-day-runner-finished-${idx}`}

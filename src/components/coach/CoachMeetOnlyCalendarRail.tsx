@@ -40,6 +40,7 @@ export interface CoachMeetOnlyCalendarRailProps {
   rsvpCountsByEventId: Record<string, TeamEventRsvpCounts>;
   photoOptOutAthleteNames?: string[];
   isSaving?: boolean;
+  openComposerSignal?: number;
   onSelectMeet: (meetId: string) => void;
   onSaveMeetEvent: (
     input: SaveTeamEventInput
@@ -55,6 +56,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
   rsvpCountsByEventId,
   photoOptOutAthleteNames = [],
   isSaving = false,
+  openComposerSignal = 0,
   onSelectMeet,
   onSaveMeetEvent,
 }) => {
@@ -78,6 +80,12 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
   }, [selectedMeet?.date]);
 
   const [composerOpen, setComposerOpen] = useState(false);
+
+  useEffect(() => {
+    if (openComposerSignal > 0) {
+      setComposerOpen(true);
+    }
+  }, [openComposerSignal]);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(() => {
     // Default new meet date to next Saturday (or +7d), never accidentally implying today is a meet

@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   CoachComplexityTier,
   CoachEventGroup,
@@ -29,6 +29,13 @@ const AthleticTrainerInjuryHub = lazyWithRetry(
       default: m.AthleticTrainerInjuryHub,
     })),
   { chunkKey: 'AthleticTrainerInjuryHub', restoreTab: 'coach' }
+);
+const DesktopLiveDossierRail = lazyWithRetry(
+  () =>
+    import('./DesktopLiveDossierRail').then((m) => ({
+      default: m.DesktopLiveDossierRail,
+    })),
+  { chunkKey: 'DesktopLiveDossierRail', restoreTab: 'coach' }
 );
 
 export type TeamHubSubView = 'ROSTER' | 'HEALTH';
@@ -100,6 +107,35 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   const [caraStrengthHours, setCaraStrengthHours] = useState<number>(0);
   const [caraMeetingHours, setCaraMeetingHours] = useState<number>(0);
   const [caraVaraHours, setCaraVaraHours] = useState<number>(0);
+  const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
+  const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleHoverAthlete = useCallback((athleteId: string) => {
+    if (hoverTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(hoverTimerRef.current);
+    }
+    if (typeof window === 'undefined') {
+      setHoveredAthleteId(athleteId);
+      return;
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredAthleteId(athleteId);
+      hoverTimerRef.current = null;
+    }, 140);
+  }, []);
+
+  const handleTogglePin = useCallback((athleteId: string) => {
+    setPinnedAthleteId((prev) => (prev === athleteId ? null : athleteId));
+  }, []);
 
   return (
     <div className="space-y-3">
@@ -168,8 +204,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       ) : (
-        <div className="space-y-3">
-          <CoachExecutionDigestPanel
+        <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
+          <div className="lg:col-span-8 space-y-3 min-w-0">
+            <CoachExecutionDigestPanel
             roster={scopedConnectedAthletes}
             selfFallback={{
               id: 'SELF',
@@ -190,6 +227,35 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             onInspectAthlete={onInspectAthlete}
             onOpenTeamPlan={onOpenTeamPlan}
           />
+
+          {scopedConnectedAthletes.length > 0 && (
+            <div
+              data-testid="roster-dossier-chips"
+              className="hidden lg:flex flex-wrap items-center gap-1.5 rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-ap-surface-warm/70 dark:bg-ap-carbon/60 px-3 py-2"
+            >
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark mr-1">
+                Quick Dossier:
+              </span>
+              {scopedConnectedAthletes.slice(0, 12).map((ath) => {
+                const isPinned = pinnedAthleteId === ath.id;
+                return (
+                  <button
+                    key={ath.id}
+                    type="button"
+                    data-testid={`roster-hover-chip-${ath.id}`}
+                    onMouseEnter={() => scheduleHoverAthlete(ath.id)}
+                    onFocus={() => scheduleHoverAthlete(ath.id)}
+                    onClick={() => handleTogglePin(ath.id)}
+                    className={`mr-bracket-action ${
+                      isPinned ? '!text-ap-clay dark:!text-ap-volt underline' : ''
+                    }`}
+                  >
+                    {isPinned ? `[ Pinned · ${ath.name} ]` : `[ ${ath.name} ]`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <WorkspaceErrorBoundary fallbackTitle="Team Roster & Management" restoreTab="coach">
             <Suspense
@@ -432,6 +498,23 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
               )}
             </section>
           )}
+          </div>
+
+          <aside className="lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+            <WorkspaceErrorBoundary fallbackTitle="Roster Athlete Dossier" restoreTab="coach">
+              <Suspense fallback={null}>
+                <DesktopLiveDossierRail
+                  athletes={scopedConnectedAthletes}
+                  activeTeam={activeTeam}
+                  hoveredAthleteId={hoveredAthleteId}
+                  pinnedAthleteId={pinnedAthleteId}
+                  onTogglePin={handleTogglePin}
+                  onInspectAthlete={onQuickInspectDrawer}
+                  title="§ Roster Dossier"
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          </aside>
         </div>
       )}
     </div>
