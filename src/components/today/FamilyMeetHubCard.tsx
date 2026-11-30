@@ -153,11 +153,11 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
+          <div className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-ap-cobalt dark:text-ap-volt">
             <Users className="w-4 h-4 shrink-0" />
             <span>{activeTeam.brand.shortName || activeTeam.brand.name} · Family Hub</span>
           </div>
-          <p className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
+          <p className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark mt-0.5">
             Guardian view · Meet schedule, 1-tap attendance RSVPs &amp; latest timed splits
           </p>
         </div>

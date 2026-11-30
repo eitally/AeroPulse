@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
   NcaaTrackFacilityType,
   TrackFootwearClass,
@@ -571,62 +572,67 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
           aria-label="Start Wave Mode"
           className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl liquid-capsule-track"
         >
-          <button
-            type="button"
-            aria-pressed={waveMode === 'MASS'}
-            onClick={() => setWaveMode('MASS')}
-            className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-              waveMode === 'MASS'
-                ? 'liquid-capsule-active'
-                : 'text-ap-muted dark:text-ap-muted-dark'
-            }`}
-          >
-            Mass Gun
-          </button>
-          <button
-            type="button"
-            data-testid="stopwatch-wave-toggle"
-            aria-pressed={waveMode === 'POD_STAGGER'}
-            onClick={() => {
-              const nextMode = waveMode === 'POD_STAGGER' ? 'MASS' : 'POD_STAGGER';
-              setWaveMode(nextMode);
-              if (nextMode === 'POD_STAGGER') {
-                for (const [podKey, defOffset] of Object.entries(DEFAULT_POD_WAVE_OFFSETS)) {
-                  setPodWaveOffset(podKey, defOffset);
+          <ActionTooltip tip="Start every athlete simultaneously on one master gun.">
+            <button
+              type="button"
+              aria-pressed={waveMode === 'MASS'}
+              onClick={() => setWaveMode('MASS')}
+              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                waveMode === 'MASS'
+                  ? 'liquid-capsule-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              Mass Gun
+            </button>
+          </ActionTooltip>
+          <ActionTooltip tip="Stagger each pace pod 10 seconds apart so groups stay cleanly spaced on the track.">
+            <button
+              type="button"
+              data-testid="stopwatch-wave-toggle"
+              aria-pressed={waveMode === 'POD_STAGGER'}
+              onClick={() => {
+                const nextMode = waveMode === 'POD_STAGGER' ? 'MASS' : 'POD_STAGGER';
+                setWaveMode(nextMode);
+                if (nextMode === 'POD_STAGGER') {
+                  for (const [podKey, defOffset] of Object.entries(DEFAULT_POD_WAVE_OFFSETS)) {
+                    setPodWaveOffset(podKey, defOffset);
+                  }
                 }
-              }
-            }}
-            className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-              waveMode === 'POD_STAGGER'
-                ? 'liquid-capsule-active ap-status-caution font-bold'
-                : 'text-ap-muted dark:text-ap-muted-dark'
-            }`}
-          >
-            <Waves className="w-3.5 h-3.5" weight="bold" />
-            <span>Pod +10s</span>
-          </button>
-          <button
-            type="button"
-            data-testid="stopwatch-wave-pursuit"
-            aria-pressed={waveMode === 'PURSUIT'}
-            onClick={() => {
-              setWaveMode('PURSUIT');
-              for (const pod of vdotPods) {
-                const podKey = pod.podName.split(' — ')[0] || pod.podName;
-                if (typeof pod.pursuitStaggerOffsetSecs === 'number') {
-                  setPodWaveOffset(podKey, pod.pursuitStaggerOffsetSecs);
+              }}
+              className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                waveMode === 'POD_STAGGER'
+                  ? 'liquid-capsule-active ap-status-caution font-bold'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              <Waves className="w-3.5 h-3.5" weight="bold" />
+              <span>Pod +10s</span>
+            </button>
+          </ActionTooltip>
+          <ActionTooltip tip="Start slower pods first based on target pace so every pod finishes each rep together.">
+            <button
+              type="button"
+              data-testid="stopwatch-wave-pursuit"
+              aria-pressed={waveMode === 'PURSUIT'}
+              onClick={() => {
+                setWaveMode('PURSUIT');
+                for (const pod of vdotPods) {
+                  const podKey = pod.podName.split(' — ')[0] || pod.podName;
+                  if (typeof pod.pursuitStaggerOffsetSecs === 'number') {
+                    setPodWaveOffset(podKey, pod.pursuitStaggerOffsetSecs);
+                  }
                 }
-              }
-            }}
-            className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-              waveMode === 'PURSUIT'
-                ? 'liquid-capsule-active ap-status-prime font-bold'
-                : 'text-ap-muted dark:text-ap-muted-dark'
-            }`}
-            title="Offset faster pods so all pods finish each rep together"
-          >
-            Pursuit (Finish Together)
-          </button>
+              }}
+              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                waveMode === 'PURSUIT'
+                  ? 'liquid-capsule-active ap-status-prime font-bold'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              Pursuit (Finish Together)
+            </button>
+          </ActionTooltip>
         </div>
 
         {!confirmReset ? (

@@ -276,7 +276,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
       : calibratedCurves[3]; // 20 min default
 
   return (
-    <div className="space-y-6">
+    <div className="ap-dense-telemetry space-y-6">
       {/* 1. Critical Power & Running Pace Duration Curves (Outdoor vs. Indoor Smart Trainer / Treadmill) */}
       <section className="rounded-2xl liquid-glass p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">

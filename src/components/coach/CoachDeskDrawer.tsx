@@ -1,4 +1,4 @@
-import React, { useId, useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import {
   Activity,
   Calendar,
@@ -11,6 +11,12 @@ import {
   X,
 } from '../icons/PhosphorIcons';
 import { useModalDialog } from '../../hooks/useModalDialog';
+import {
+  getSavedTextScale,
+  setSavedTextScale,
+  type MeetReadyTextScale,
+} from '../../utils/textScale';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import type { CoachComplexityTier, TeamSummaryWithRole } from '../../types';
 
 export interface CoachDeskDrawerProps {
@@ -50,6 +56,12 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 }) => {
   const headingId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
+
+  const handleSelectTextScale = (next: MeetReadyTextScale) => {
+    setTextScale(next);
+    setSavedTextScale(next);
+  };
 
   useModalDialog({
     isOpen,
@@ -140,32 +152,86 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               aria-label="Coach Workspace Complexity"
               className="grid grid-cols-2 gap-1 p-1 rounded-xl liquid-capsule-track text-xs font-semibold"
             >
-              <button
-                type="button"
-                data-testid="coach-complexity-essentials"
-                aria-pressed={complexityTier === 'ESSENTIALS'}
-                onClick={() => onSetComplexityTier('ESSENTIALS')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                  complexityTier === 'ESSENTIALS'
-                    ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                    : 'text-ap-ink dark:text-ap-chalk'
-                }`}
-              >
-                Simple
-              </button>
-              <button
-                type="button"
-                data-testid="coach-complexity-pro"
-                aria-pressed={complexityTier === 'PRO'}
-                onClick={() => onSetComplexityTier('PRO')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                  complexityTier === 'PRO'
-                    ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                    : 'text-ap-ink dark:text-ap-chalk'
-                }`}
-              >
-                Pro Metrics
-              </button>
+              <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
+                <button
+                  type="button"
+                  data-testid="coach-complexity-essentials"
+                  aria-pressed={complexityTier === 'ESSENTIALS'}
+                  onClick={() => onSetComplexityTier('ESSENTIALS')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                    complexityTier === 'ESSENTIALS'
+                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
+                      : 'text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  Simple
+                </button>
+              </ActionTooltip>
+              <ActionTooltip tip="Full sports-science telemetry — displays CTL/TSB load badges, D' balance, CV pace zones, and TSS estimates.">
+                <button
+                  type="button"
+                  data-testid="coach-complexity-pro"
+                  aria-pressed={complexityTier === 'PRO'}
+                  onClick={() => onSetComplexityTier('PRO')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                    complexityTier === 'PRO'
+                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
+                      : 'text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  Pro Metrics
+                </button>
+              </ActionTooltip>
+            </div>
+          </div>
+
+          <div className="rounded-xl ap-card-inset p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                <span>Text Size (Trackside Readability)</span>
+              </span>
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                {textScale === 'large' ? 'Large (112%)' : 'Standard'}
+              </span>
+            </div>
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+              Scale all buttons, roster rows, and splits larger for quick reading in outdoor sunlight.
+            </p>
+            <div
+              role="group"
+              aria-label="Text Size Preference"
+              className="grid grid-cols-2 gap-1 p-1 rounded-xl liquid-capsule-track text-xs font-semibold"
+            >
+              <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
+                <button
+                  type="button"
+                  data-testid="text-scale-standard-btn"
+                  aria-pressed={textScale === 'standard'}
+                  onClick={() => handleSelectTextScale('standard')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                    textScale === 'standard'
+                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
+                      : 'text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  Standard
+                </button>
+              </ActionTooltip>
+              <ActionTooltip tip="Enlarges text across the entire workspace by 12.5% for easy arm's-length reading at the track.">
+                <button
+                  type="button"
+                  data-testid="text-scale-large-btn"
+                  aria-pressed={textScale === 'large'}
+                  onClick={() => handleSelectTextScale('large')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
+                    textScale === 'large'
+                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
+                      : 'text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  Large (Trackside)
+                </button>
+              </ActionTooltip>
             </div>
           </div>
 

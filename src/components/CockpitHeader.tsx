@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AeroPulseLogo } from './AeroPulseLogo';
 import { formatPace } from '../utils/formatters';
+import {
+  getSavedTextScale,
+  setSavedTextScale,
+  type MeetReadyTextScale,
+} from '../utils/textScale';
 import type {
   DaytimePalette,
   EffectiveThemeVariant,
@@ -188,8 +193,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   accountTriggerRef: controlledTriggerRef,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const internalMenuRef = useRef<HTMLDivElement>(null);
   const internalTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const handleSelectTextScale = (next: MeetReadyTextScale) => {
+    setTextScale(next);
+    setSavedTextScale(next);
+  };
 
   const hasCoachOnboardingRole = (() => {
     try {
@@ -492,13 +503,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     data-testid={`coach-subtab-${item.id.toLowerCase()}`}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => onSelectCoachSubTab(item.id)}
-                    className={`min-h-[38px] inline-flex items-center px-1.5 lg:px-2.5 xl:px-3 py-1 text-2xs lg:text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 xl:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner">
                       <NavIcon
-                        className="w-3.5 h-3.5"
+                        className="w-4 h-4"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -550,13 +561,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       e.preventDefault();
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[38px] inline-flex items-center px-1.5 lg:px-2 2xl:px-3 py-1 text-2xs lg:text-xs transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-2.5 2xl:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
                     <span className="ap-track-tab-inner">
                       <NavIcon
-                        className="w-3.5 h-3.5"
+                        className="w-4 h-4"
                         weight={isActive ? 'fill' : 'duotone'}
                       />
                       <span>{item.label}</span>
@@ -864,6 +875,38 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-white/10">
                     <div className="px-2 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                       Display Preferences
+                    </div>
+
+                    {/* Text Size (Trackside Readability) */}
+                    <div className="flex items-center justify-between px-2">
+                      <span className="text-slate-600 dark:text-slate-300 font-medium">
+                        Text Size
+                      </span>
+                      <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
+                        {(
+                          [
+                            { id: 'standard', label: 'Standard', tip: 'Default readable scale (100%)' },
+                            { id: 'large', label: 'Large', tip: 'Enlarge all text by 12.5% for outdoor trackside scanning' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={textScale === opt.id}
+                            title={opt.tip}
+                            data-testid={`header-text-scale-${opt.id}`}
+                            onClick={() => handleSelectTextScale(opt.id)}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                              textScale === opt.id
+                                ? 'liquid-capsule-active text-ap-ink dark:text-white'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     {/* Modality Filter */}

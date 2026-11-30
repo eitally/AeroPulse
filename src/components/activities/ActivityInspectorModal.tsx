@@ -302,7 +302,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="thresh-activity-inspector-title"
-            className="ap-modal-sheet max-w-5xl liquid-glass shadow-2xl"
+            className="ap-dense-telemetry ap-modal-sheet max-w-5xl liquid-glass shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sm:hidden w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3" />

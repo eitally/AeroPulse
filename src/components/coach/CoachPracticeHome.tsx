@@ -192,25 +192,25 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             className="min-h-[60px] rounded-xl ap-btn-primary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Timer className="w-4 h-4 shrink-0" weight="bold" />
-              <span className="text-2xs font-mono uppercase opacity-80">Timing</span>
+              <Timer className="w-5 h-5 shrink-0" weight="bold" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide opacity-85">Timing</span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold">Track Stopwatch</span>
+            <span className="text-sm sm:text-base font-extrabold">Track Stopwatch</span>
           </button>
 
           <button
             type="button"
             data-testid="quick-ops-workouts-btn"
             onClick={onOpenWorkoutsTab}
-            className="min-h-[60px] rounded-xl ap-btn-secondary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Target className="w-4 h-4 ap-text-brand shrink-0" />
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
+              <Target className="w-5 h-5 ap-text-brand shrink-0" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
                 Pods &amp; Presets
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Workout Builder
             </span>
           </button>
@@ -219,15 +219,15 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-roll-call-btn"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="min-h-[60px] rounded-xl ap-btn-secondary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
+              <ClipboardText className="w-5 h-5 ap-text-brand shrink-0" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
                 Attendance
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Take Roll Call
             </span>
           </button>
@@ -236,15 +236,15 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-field-marks-btn"
             onClick={() => onOpenStopwatch('FIELD')}
-            className="min-h-[60px] rounded-xl ap-btn-secondary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Target className="w-4 h-4 ap-text-brand shrink-0" />
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
+              <Target className="w-5 h-5 ap-text-brand shrink-0" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
                 Jumps &amp; Throws
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Field Marks
             </span>
           </button>
@@ -253,15 +253,15 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-meet-day-btn"
             onClick={onOpenMeetDayTab}
-            className="min-h-[60px] rounded-xl ap-btn-secondary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
+              <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
                 Heats &amp; RSVPs
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Meet Day Hub
             </span>
           </button>
@@ -270,15 +270,15 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-delegate-timing-btn"
             onClick={() => onOpenDelegateModal('CREATE')}
-            className="min-h-[60px] rounded-xl ap-btn-secondary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Users className="w-4 h-4 ap-text-brand shrink-0" />
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
+              <Users className="w-5 h-5 ap-text-brand shrink-0" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
                 Split Helper
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Delegate Timing
             </span>
           </button>
@@ -288,31 +288,31 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       {/* 2. ALERTS (HEALTH FLAGS, PENDING SPLITS, RSVP CONFLICTS, WEATHER/SCHEDULE) */}
       <section
         data-testid="coach-home-alerts"
-        className="rounded-2xl liquid-glass p-3 sm:p-4 space-y-2"
+        className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 ap-text-brand shrink-0" />
-            <h2 className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
               Team Alerts &amp; Attention
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="text-2xs font-mono font-bold ap-text-brand underline cursor-pointer min-h-[32px]"
+            className="text-xs font-sans font-bold ap-text-brand underline cursor-pointer min-h-[36px]"
           >
             + Post Weather / Schedule Alert
           </button>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {flaggedTriageCount > 0 ? (
             <button
               type="button"
               data-testid="clipboard-flagged-triage-btn"
               onClick={onOpenHealthAttention}
-              className="w-full min-h-[44px] rounded-xl ap-status-caution px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl ap-status-caution px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm font-bold cursor-pointer"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Shield className="w-4 h-4 shrink-0" weight="bold" />
@@ -384,13 +384,13 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             <div
               key={nudge.id}
               data-testid={`coach-meet-sync-nudge-${nudge.kind.toLowerCase()}`}
-              className="rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border border-ap-frame/20 dark:border-ap-edge"
+              className="rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-sm border border-ap-frame/20 dark:border-ap-edge"
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                   {nudge.title}
                 </div>
-                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
                   {nudge.subtitle}
                 </div>
               </div>
@@ -400,7 +400,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                     href={nudge.externalTeamUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-bold inline-flex items-center"
+                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-sans font-bold inline-flex items-center"
                   >
                     Open Athletic.net ↗
                   </a>
@@ -409,7 +409,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   <button
                     type="button"
                     onClick={onOpenMeetDayTab}
-                    className="min-h-[36px] px-3 py-1 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer"
+                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer"
                   >
                     Attach Timing Link →
                   </button>
@@ -427,7 +427,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                         resultsUrl: nudge.resultsUrl,
                       })
                     }
-                    className="min-h-[36px] px-3 py-1 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer"
+                    className="min-h-[38px] px-3 py-1 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer"
                   >
                     {nudge.kind === 'CONNECT_ATHLETIC_NET'
                       ? 'Connect Page →'
@@ -438,7 +438,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   aria-label="Dismiss nudge"
                   onClick={() => setDismissedNudgeIds((prev) => [...prev, nudge.id])}
-                  className="min-h-[36px] px-2 text-2xs font-mono text-ap-muted hover:underline cursor-pointer"
+                  className="min-h-[38px] px-2 text-xs font-sans text-ap-muted hover:underline cursor-pointer"
                 >
                   Dismiss
                 </button>

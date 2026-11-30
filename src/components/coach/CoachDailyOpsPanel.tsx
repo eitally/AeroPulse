@@ -879,7 +879,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
 
             <div
               data-testid="roll-call-legend"
-              className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark px-0.5"
+              className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark px-0.5"
             >
               P = Present · L = Late · A = Absent · E = Excused · MOD = Injured / Modified
             </div>
@@ -907,7 +907,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                       className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0 flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                        <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {m.invitedName}
                         </span>
                         {m.eventGroup && (
@@ -947,7 +947,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-1 font-mono text-2xs">
+                      <div className="flex flex-wrap gap-1 font-mono text-xs">
                         {(['PRESENT', 'LATE', 'ABSENT', 'EXCUSED', 'INJURED_MODIFIED'] as const).map((code) => {
                           const active = status === code;
                           const short = code === 'INJURED_MODIFIED' ? 'MOD' : code[0];

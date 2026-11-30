@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
   CoachEventGroup,
   TrackLaneNumber,
@@ -45,53 +46,57 @@ export const TracksideModeRadioGroup: React.FC<ModeRadioGroupProps> = ({
     aria-label="Session Mode"
     className="inline-flex items-center gap-1 p-0.5 sm:p-1 rounded-xl liquid-capsule-track shrink-0"
   >
-    <button
-      type="button"
-      role="radio"
-      aria-checked={sessionType === 'WORKOUT'}
-      data-testid="stopwatch-mode-workout"
-      onClick={() => {
-        setSessionType('WORKOUT');
-        onClearFeedback();
-      }}
-      className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
-        compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
-      } ${
-        sessionType === 'WORKOUT'
-          ? 'liquid-capsule-active'
-          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-      }`}
-    >
-      <Timer
-        className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
-        weight="duotone"
-      />
-      <span>WORKOUT</span>
-    </button>
+    <ActionTooltip tip="Time structured interval repeats with automatic rep counters, recovery countdowns, and pace-pod splits.">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={sessionType === 'WORKOUT'}
+        data-testid="stopwatch-mode-workout"
+        onClick={() => {
+          setSessionType('WORKOUT');
+          onClearFeedback();
+        }}
+        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
+          compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
+        } ${
+          sessionType === 'WORKOUT'
+            ? 'liquid-capsule-active'
+            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+        }`}
+      >
+        <Timer
+          className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
+          weight="duotone"
+        />
+        <span>WORKOUT</span>
+      </button>
+    </ActionTooltip>
 
-    <button
-      type="button"
-      role="radio"
-      aria-checked={sessionType === 'RACE'}
-      data-testid="stopwatch-mode-race"
-      onClick={() => {
-        setSessionType('RACE');
-        onClearFeedback();
-      }}
-      className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
-        compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
-      } ${
-        sessionType === 'RACE'
-          ? 'liquid-capsule-active'
-          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-      }`}
-    >
-      <FlagCheckered
-        className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
-        weight="duotone"
-      />
-      <span>RACE</span>
-    </button>
+    <ActionTooltip tip="Time a continuous meet race with lap splits, projected finish times, and hand-timed meet results.">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={sessionType === 'RACE'}
+        data-testid="stopwatch-mode-race"
+        onClick={() => {
+          setSessionType('RACE');
+          onClearFeedback();
+        }}
+        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
+          compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
+        } ${
+          sessionType === 'RACE'
+            ? 'liquid-capsule-active'
+            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+        }`}
+      >
+        <FlagCheckered
+          className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
+          weight="duotone"
+        />
+        <span>RACE</span>
+      </button>
+    </ActionTooltip>
   </div>
 );
 
@@ -146,39 +151,43 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
     </div>
     <div className="flex items-center gap-1.5 shrink-0">
       {onOpenDelegateTiming && (
+        <ActionTooltip tip="Generate a zero-login QR code or link so a parent or assistant can record splits and send them to your approval queue.">
+          <button
+            type="button"
+            data-testid="stopwatch-delegate-timing-btn"
+            onClick={onOpenDelegateTiming}
+            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg ap-card-inset hover:border-ap-frame/40 text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-white/15 cursor-pointer shrink-0"
+          >
+            <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
+            <span>Delegate</span>
+            {pendingTimingCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-[#121413] font-mono text-2xs leading-none">
+                {pendingTimingCount}
+              </span>
+            )}
+          </button>
+        </ActionTooltip>
+      )}
+      <ActionTooltip tip="Toggle audible start-gun, split-tap, and recovery countdown tones.">
         <button
           type="button"
-          data-testid="stopwatch-delegate-timing-btn"
-          onClick={onOpenDelegateTiming}
-          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg ap-card-inset hover:border-ap-frame/40 text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-white/15 cursor-pointer shrink-0"
+          data-testid="stopwatch-header-beep-toggle"
+          aria-pressed={soundEnabled}
+          onClick={() => setSoundEnabled(!soundEnabled)}
+          className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2 rounded-lg text-2xs font-mono font-bold border cursor-pointer shrink-0 ${
+            soundEnabled
+              ? 'ap-status-info'
+              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+          }`}
         >
-          <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
-          <span>Delegate</span>
-          {pendingTimingCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-[#121413] font-mono text-2xs leading-none">
-              {pendingTimingCount}
-            </span>
+          {soundEnabled ? (
+            <SpeakerHigh className="w-3.5 h-3.5 shrink-0" weight="bold" />
+          ) : (
+            <SpeakerSlash className="w-3.5 h-3.5 shrink-0" weight="bold" />
           )}
+          <span className="hidden sm:inline">{soundEnabled ? 'Beep ON' : 'Muted'}</span>
         </button>
-      )}
-      <button
-        type="button"
-        data-testid="stopwatch-header-beep-toggle"
-        aria-pressed={soundEnabled}
-        onClick={() => setSoundEnabled(!soundEnabled)}
-        className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2 rounded-lg text-2xs font-mono font-bold border cursor-pointer shrink-0 ${
-          soundEnabled
-            ? 'ap-status-info'
-            : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-        }`}
-      >
-        {soundEnabled ? (
-          <SpeakerHigh className="w-3.5 h-3.5 shrink-0" weight="bold" />
-        ) : (
-          <SpeakerSlash className="w-3.5 h-3.5 shrink-0" weight="bold" />
-        )}
-        <span className="hidden sm:inline">{soundEnabled ? 'Beep ON' : 'Muted'}</span>
-      </button>
+      </ActionTooltip>
       <TracksideModeRadioGroup
         compact
         sessionType={sessionType}
@@ -394,66 +403,73 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
     />
 
     <div className="inline-flex items-center gap-1 shrink-0">
-      <button
-        type="button"
-        data-testid="stopwatch-on-track-toggle"
-        aria-pressed={onlyOnTrack}
-        onClick={() => {
-          if (pinnedRunnerIds.length === 0) setShowPinStrip(true);
-          else setOnlyOnTrack((prev) => !prev);
-        }}
-        className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl text-2xs font-mono font-bold border cursor-pointer ${
-          onlyOnTrack && pinnedRunnerIds.length > 0
-            ? 'liquid-capsule-active border-ap-frame/30 dark:border-ap-volt/50'
-            : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-transparent'
-        }`}
-      >
-        On Track{pinnedRunnerIds.length > 0 ? ` (${pinnedRunnerIds.length})` : ''}
-      </button>
-      <button
-        type="button"
-        aria-expanded={showPinStrip}
-        onClick={() => setShowPinStrip((prev) => !prev)}
-        className="min-h-[44px] sm:min-h-[38px] px-2 rounded-xl ap-card-inset text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
-        title="Choose runners currently on the track"
-      >
-        {showPinStrip ? 'Hide Heat' : 'Pin Heat'}
-      </button>
+      <ActionTooltip tip="Filter the timing board to show only athletes pinned to the active heat.">
+        <button
+          type="button"
+          data-testid="stopwatch-on-track-toggle"
+          aria-pressed={onlyOnTrack}
+          onClick={() => {
+            if (pinnedRunnerIds.length === 0) setShowPinStrip(true);
+            else setOnlyOnTrack((prev) => !prev);
+          }}
+          className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl text-2xs font-mono font-bold border cursor-pointer ${
+            onlyOnTrack && pinnedRunnerIds.length > 0
+              ? 'liquid-capsule-active border-ap-frame/30 dark:border-ap-volt/50'
+              : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-transparent'
+          }`}
+        >
+          On Track{pinnedRunnerIds.length > 0 ? ` (${pinnedRunnerIds.length})` : ''}
+        </button>
+      </ActionTooltip>
+      <ActionTooltip tip="Choose which athletes are stepping to the line for the current heat.">
+        <button
+          type="button"
+          aria-expanded={showPinStrip}
+          onClick={() => setShowPinStrip((prev) => !prev)}
+          className="min-h-[44px] sm:min-h-[38px] px-2 rounded-xl ap-card-inset text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+        >
+          {showPinStrip ? 'Hide Heat' : 'Pin Heat'}
+        </button>
+      </ActionTooltip>
     </div>
 
     {sessionType === 'WORKOUT' && (
+      <ActionTooltip tip="Open a rapid finish-chute tapper to capture tightly packed finishers first, then assign athlete names.">
+        <button
+          type="button"
+          data-testid="stopwatch-toggle-chute"
+          aria-pressed={showChuteBar}
+          onClick={() => setShowChuteBar(!showChuteBar)}
+          className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-2xs font-semibold border cursor-pointer shrink-0 ${
+            showChuteBar
+              ? 'ap-status-info font-bold'
+              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+          }`}
+        >
+          <Lightning className="w-3.5 h-3.5" weight="bold" />
+          <span>{showChuteBar ? 'Chute Bar ON' : 'Show Chute'}</span>
+        </button>
+      </ActionTooltip>
+    )}
+
+    <ActionTooltip tip="Adjust outer-lane distance (e.g. Lane 4), indoor 200m oval, temperature, and heat/humidity alerts.">
       <button
         type="button"
-        data-testid="stopwatch-toggle-chute"
-        aria-pressed={showChuteBar}
-        onClick={() => setShowChuteBar(!showChuteBar)}
+        data-testid="stopwatch-toggle-env-physics"
+        aria-expanded={showEnvPhysicsPanel}
+        onClick={() => setShowEnvPhysicsPanel((prev) => !prev)}
         className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-2xs font-semibold border cursor-pointer shrink-0 ${
-          showChuteBar
-            ? 'ap-status-info font-bold'
+          hasCustomEnvOrLane
+            ? 'ap-status-caution font-bold'
             : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
         }`}
       >
-        <Lightning className="w-3.5 h-3.5" weight="bold" />
-        <span>{showChuteBar ? 'Chute Bar ON' : 'Show Chute'}</span>
+        <Waves className="w-3.5 h-3.5" weight="bold" />
+        <span>
+          {trackLane > 1 ? `L${trackLane} (${lapLengthMeters.toFixed(0)}m)` : 'Lane & Weather'}
+        </span>
       </button>
-    )}
-
-    <button
-      type="button"
-      data-testid="stopwatch-toggle-env-physics"
-      aria-expanded={showEnvPhysicsPanel}
-      onClick={() => setShowEnvPhysicsPanel((prev) => !prev)}
-      className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-2xs font-semibold border cursor-pointer shrink-0 ${
-        hasCustomEnvOrLane
-          ? 'ap-status-caution font-bold'
-          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-      }`}
-    >
-      <Waves className="w-3.5 h-3.5" weight="bold" />
-      <span>
-        {trackLane > 1 ? `L${trackLane} (${lapLengthMeters.toFixed(0)}m)` : 'Lane & Weather'}
-      </span>
-    </button>
+    </ActionTooltip>
   </>
 );
 

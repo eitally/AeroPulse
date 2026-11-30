@@ -19,6 +19,7 @@ import {
 } from '../icons/PhosphorIcons';
 import { useModalDialog } from '../../hooks/useModalDialog';
 import { getEventSeedMarkPlaceholder } from '../../utils/coachCopy';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
 import {
   ALL_MEET_DAY_EVENTS,
@@ -1216,30 +1217,34 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               </h2>
             </div>
             <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-2xs font-mono font-bold">
-              <button
-                type="button"
-                data-testid="meet-authority-external"
-                aria-pressed={seedingAuthority === 'EXTERNAL_MEET'}
-                onClick={() => {
-                  setSeedingAuthority('EXTERNAL_MEET');
-                  setHasUnsavedChanges(true);
-                }}
-                className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
-              >
-                External Meet (Athletic.net / Hy-Tek)
-              </button>
-              <button
-                type="button"
-                data-testid="meet-authority-host"
-                aria-pressed={seedingAuthority === 'HOST_DUAL_MEET'}
-                onClick={() => {
-                  setSeedingAuthority('HOST_DUAL_MEET');
-                  setHasUnsavedChanges(true);
-                }}
-                className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
-              >
-                Host / Dual Meet Seeding
-              </button>
+              <ActionTooltip tip="Import official heat, lane, and flight sheets published by the host meet director (Athletic.net / Hy-Tek).">
+                <button
+                  type="button"
+                  data-testid="meet-authority-external"
+                  aria-pressed={seedingAuthority === 'EXTERNAL_MEET'}
+                  onClick={() => {
+                    setSeedingAuthority('EXTERNAL_MEET');
+                    setHasUnsavedChanges(true);
+                  }}
+                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                >
+                  External Meet (Athletic.net / Hy-Tek)
+                </button>
+              </ActionTooltip>
+              <ActionTooltip tip="Auto-seed track heats, preferred lanes, and field flights right inside MeetReady for home dual meets.">
+                <button
+                  type="button"
+                  data-testid="meet-authority-host"
+                  aria-pressed={seedingAuthority === 'HOST_DUAL_MEET'}
+                  onClick={() => {
+                    setSeedingAuthority('HOST_DUAL_MEET');
+                    setHasUnsavedChanges(true);
+                  }}
+                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                >
+                  Host / Dual Meet Seeding
+                </button>
+              </ActionTooltip>
             </div>
           </div>
 

@@ -87,22 +87,22 @@ typography:
     letterSpacing: "-0.02em"
   title:
     fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "0.9375rem"
     fontWeight: 700
     lineHeight: 1.4
     letterSpacing: "-0.02em"
   body:
     fontFamily: "'Archivo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.5
     letterSpacing: "-0.01em"
   label:
     fontFamily: "'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace"
-    fontSize: "0.6875rem"
+    fontSize: "0.75rem"
     fontWeight: 600
-    lineHeight: 1.45
-    letterSpacing: "0.06em"
+    lineHeight: 1.4
+    letterSpacing: "0.05em"
     fontFeature: "\"tnum\" 1"
   kpi:
     fontFamily: "'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace"

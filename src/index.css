@@ -15,9 +15,13 @@
   --font-sans: 'Archivo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* 11px Floor Micro-Telemetry Scale Token (0.6875rem — scales with browser root rem) */
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
+  /* Readable Trackside Scale Tokens (all rem-based so browser zoom & Large Trackside mode scale cleanly) */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.0625rem;
+  --text-xs: 0.84375rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
 
   /* Mondo Clay & Stadium Chalk Brand Palette */
   --color-ap-volt: #d8ff2a;
@@ -140,6 +144,30 @@
   body {
     overflow-x: clip;
     max-width: 100%;
+  }
+
+  /* Optional 1-tap "Large (Trackside)" scaling mode for outdoor readability */
+  html.ap-text-large {
+    font-size: 112.5%;
+  }
+
+  /* Scoped compact typography for dense 1Hz physiology charts & Banister PMC labs */
+  .ap-dense-telemetry {
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1rem;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.25rem;
+  }
+
+  /* Prevent iOS Safari auto-zoom on mobile inputs while keeping readable tap ergonomics */
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+    select,
+    textarea {
+      font-size: max(1rem, 16px);
+    }
   }
 
   body {

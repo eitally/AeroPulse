@@ -448,7 +448,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     <section
       data-testid={standalone ? 'standalone-progress-view' : 'today-physiology-deep-dive'}
       aria-label="Physiology & Telemetry Deep-Dive"
-      className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-4"
+      className="ap-dense-telemetry rounded-2xl liquid-glass p-4 sm:p-5 space-y-4"
     >
       <div
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}

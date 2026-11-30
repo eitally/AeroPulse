@@ -61,6 +61,7 @@ import {
   normalizeCoachEventGroup,
 } from '../physiology/teamOnboardingEngine';
 import { resolveWorkspaceSportAndRoleScope } from '../utils/workspaceScope';
+import { ActionTooltip } from './ui/ActionTooltip';
 import {
   Bike,
   Check,
@@ -2144,24 +2145,37 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             >
               {(
                 [
-                  { id: 'MASS', label: 'Mass Gun' },
-                  { id: 'POD_10S', label: 'Pod +10s' },
-                  { id: 'PURSUIT', label: 'Pursuit' },
+                  {
+                    id: 'MASS',
+                    label: 'Mass Gun',
+                    tip: 'Start every athlete simultaneously on one master gun.',
+                  },
+                  {
+                    id: 'POD_10S',
+                    label: 'Pod +10s',
+                    tip: 'Stagger each pace pod 10 seconds apart so groups stay spaced on the track.',
+                  },
+                  {
+                    id: 'PURSUIT',
+                    label: 'Pursuit',
+                    tip: 'Start slower pods first based on target pace so all pods finish each rep together.',
+                  },
                 ] as const
               ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={stopwatchWaveMode === opt.id}
-                  onClick={() => setStopwatchWaveMode(opt.id)}
-                  className={`min-h-[44px] sm:min-h-[30px] px-2 rounded-md cursor-pointer ${
-                    stopwatchWaveMode === opt.id
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
-                >
-                  {opt.label}
-                </button>
+                <ActionTooltip key={opt.id} tip={opt.tip}>
+                  <button
+                    type="button"
+                    aria-pressed={stopwatchWaveMode === opt.id}
+                    onClick={() => setStopwatchWaveMode(opt.id)}
+                    className={`min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md cursor-pointer ${
+                      stopwatchWaveMode === opt.id
+                        ? 'ap-nav-volt-active'
+                        : 'text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                </ActionTooltip>
               ))}
             </div>
           </div>
@@ -2207,9 +2221,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             data-testid="clipboard-assign-workout-btn"
             disabled={isAssigning}
             onClick={() => void handleAssignWorkout()}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] px-4 py-2 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Send className="w-3.5 h-3.5" weight="bold" />
+            <Send className="w-4 h-4" weight="bold" />
             <span>{isAssigning ? 'Assigning…' : 'Assign Workout'}</span>
           </button>
 
@@ -2219,9 +2233,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 type="button"
                 data-testid="clipboard-launch-stopwatch-btn"
                 onClick={handleLaunchStopwatch}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Timer className="w-3.5 h-3.5 ap-text-brand" />
+                <Timer className="w-4 h-4 ap-text-brand" />
                 <span>Launch in Stopwatch</span>
               </button>
               <button
@@ -2241,9 +2255,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     teamName: activeTeam?.brand.name || 'MeetReady Squad',
                   });
                 }}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-3.5 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <ClipboardText className="w-3.5 h-3.5 ap-text-brand" />
+                <ClipboardText className="w-4 h-4 ap-text-brand" />
                 <span>Print Split Sheet</span>
               </button>
             </>
@@ -2254,9 +2268,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             data-testid="clipboard-save-library-btn"
             disabled={isSavingLibrary}
             onClick={() => void handleSaveToLibrary()}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-3.5 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 ap-text-brand" />
+            <Plus className="w-4 h-4 ap-text-brand" />
             <span>{isSavingLibrary ? 'Saving…' : 'Save to Library'}</span>
           </button>
         </div>

@@ -46,6 +46,7 @@ import type {
   TeamSummaryWithRole,
 } from '../../types';
 import { buildFieldFlightSheetCsv } from '../../utils/coachCopy';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import {
   FieldFlightCardsBoard,
   formatTrialChip,
@@ -1018,53 +1019,61 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             aria-label="Measurement unit"
             className="inline-flex rounded-xl bg-ap-turf border border-ap-edge p-0.5"
           >
-            <button
-              type="button"
-              data-testid="field-unit-mi"
-              aria-pressed={unit === 'mi'}
-              onClick={() => handleToggleUnit('mi')}
-              className={`min-h-[40px] sm:min-h-[30px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                unit === 'mi' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
-              }`}
-            >
-              Imperial (ft-in)
-            </button>
-            <button
-              type="button"
-              data-testid="field-unit-km"
-              aria-pressed={unit === 'km'}
-              onClick={() => handleToggleUnit('km')}
-              className={`min-h-[40px] sm:min-h-[30px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                unit === 'km' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
-              }`}
-            >
-              Metric (m)
-            </button>
+            <ActionTooltip tip="Enter and display jumps and throws in feet and inches (NFHS / high school format).">
+              <button
+                type="button"
+                data-testid="field-unit-mi"
+                aria-pressed={unit === 'mi'}
+                onClick={() => handleToggleUnit('mi')}
+                className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
+                  unit === 'mi' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
+                }`}
+              >
+                Imperial (ft-in)
+              </button>
+            </ActionTooltip>
+            <ActionTooltip tip="Enter and display jumps and throws in meters (NCAA / USATF format).">
+              <button
+                type="button"
+                data-testid="field-unit-km"
+                aria-pressed={unit === 'km'}
+                onClick={() => handleToggleUnit('km')}
+                className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
+                  unit === 'km' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
+                }`}
+              >
+                Metric (m)
+              </button>
+            </ActionTooltip>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsCompetition(true)}
-            aria-pressed={isCompetition}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
-              isCompetition
-                ? 'bg-ap-volt text-ap-obsidian'
-                : 'bg-ap-turf text-ap-chalk border border-ap-edge'
-            }`}
-          >
-            Meet Marks
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsCompetition(false)}
-            aria-pressed={!isCompetition}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
-              !isCompetition
-                ? 'bg-ap-volt text-ap-obsidian'
-                : 'bg-ap-turf text-ap-chalk border border-ap-edge'
-            }`}
-          >
-            Practice Contacts
-          </button>
+          <ActionTooltip tip="Record official competition attempts with wind-legal flags and finals cutdowns.">
+            <button
+              type="button"
+              onClick={() => setIsCompetition(true)}
+              aria-pressed={isCompetition}
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
+                isCompetition
+                  ? 'bg-ap-volt text-ap-obsidian'
+                  : 'bg-ap-turf text-ap-chalk border border-ap-edge'
+              }`}
+            >
+              Meet Marks
+            </button>
+          </ActionTooltip>
+          <ActionTooltip tip="Log daily practice jump/throw contacts and best marks without counting as official meet PRs.">
+            <button
+              type="button"
+              onClick={() => setIsCompetition(false)}
+              aria-pressed={!isCompetition}
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
+                !isCompetition
+                  ? 'bg-ap-volt text-ap-obsidian'
+                  : 'bg-ap-turf text-ap-chalk border border-ap-edge'
+              }`}
+            >
+              Practice Contacts
+            </button>
+          </ActionTooltip>
         </div>
       </div>
 

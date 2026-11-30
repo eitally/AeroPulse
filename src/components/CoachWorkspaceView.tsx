@@ -31,6 +31,7 @@ import { useTeamEvents } from '../hooks/useTeamEvents';
 import { hasSessionActiveHint } from '../utils/sessionHint';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from './WorkspaceErrorBoundary';
+import { ActionTooltip } from './ui/ActionTooltip';
 import type {
   SavedStopwatchEntry,
   TracksideStopwatchLaunchPreset,
@@ -919,32 +920,36 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             className="rounded-2xl liquid-glass px-3 py-2 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="inline-flex items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold">
-              <button
-                type="button"
-                data-testid="trackside-mode-stopwatch"
-                aria-pressed={tracksideMode === 'STOPWATCH'}
-                onClick={() => setTracksideMode('STOPWATCH')}
-                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
-                  tracksideMode === 'STOPWATCH'
-                    ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
-                    : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
-              >
-                Track Stopwatch
-              </button>
-              <button
-                type="button"
-                data-testid="trackside-mode-field"
-                aria-pressed={tracksideMode === 'FIELD'}
-                onClick={() => setTracksideMode('FIELD')}
-                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
-                  tracksideMode === 'FIELD'
-                    ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
-                    : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
-              >
-                Field Marks &amp; Multi
-              </button>
+              <ActionTooltip tip="Time running workouts and track races with live splits, pace pods, and wave starts.">
+                <button
+                  type="button"
+                  data-testid="trackside-mode-stopwatch"
+                  aria-pressed={tracksideMode === 'STOPWATCH'}
+                  onClick={() => setTracksideMode('STOPWATCH')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
+                    tracksideMode === 'STOPWATCH'
+                      ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
+                      : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  Track Stopwatch
+                </button>
+              </ActionTooltip>
+              <ActionTooltip tip="Record Long Jump, Triple Jump, High Jump, Pole Vault, Throws, and multi-event scores.">
+                <button
+                  type="button"
+                  data-testid="trackside-mode-field"
+                  aria-pressed={tracksideMode === 'FIELD'}
+                  onClick={() => setTracksideMode('FIELD')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
+                    tracksideMode === 'FIELD'
+                      ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
+                      : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  Field Marks &amp; Multi
+                </button>
+              </ActionTooltip>
             </div>
             <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               {tracksideMode === 'STOPWATCH'

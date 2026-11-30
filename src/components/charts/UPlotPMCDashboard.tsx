@@ -855,7 +855,13 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
     activeHoverDay || selectedDay || enrichedTimeline[enrichedTimeline.length - 1] || null;
 
   return (
-    <div className={embedded ? 'px-0.5 py-1 sm:px-1 sm:py-1.5' : 'rounded-2xl liquid-glass p-2 sm:p-4'}>
+    <div
+      className={
+        embedded
+          ? 'ap-dense-telemetry px-0.5 py-1 sm:px-1 sm:py-1.5'
+          : 'ap-dense-telemetry rounded-2xl liquid-glass p-2 sm:p-4'
+      }
+    >
       {/* Header bar with summary vitals, Load Focus legend, and toggles */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 px-1 sm:px-0 border-b border-emerald-900/15 dark:border-emerald-400/15">
         <div className="flex flex-wrap items-center gap-2 text-2xs font-mono">
