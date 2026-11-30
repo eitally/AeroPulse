@@ -96,7 +96,8 @@ interface StravaAuthGateProps {
   errorMessage: string | null;
   isDark?: boolean;
   onToggleDark?: () => void;
-  onEnterSampleDemo?: (preferredRole?: 'ATHLETE' | 'COACH') => void;
+  onEnterSampleDemo?: (preferredRole?: 'ATHLETE' | 'COACH' | 'SCHOOL_ATHLETE' | 'INDEPENDENT_ATHLETE') => void;
+  onOpenFanView?: () => void;
   onImportBatchActivities?: (activities: UnifiedActivity[]) => void;
   onBypassToLocalSession?: () => Promise<void>;
   onOpenBrandStudio?: () => void;
@@ -128,6 +129,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   isDark = false,
   onToggleDark,
   onEnterSampleDemo,
+  onOpenFanView,
   onImportBatchActivities,
   onBypassToLocalSession,
   onOpenBrandStudio,
@@ -953,6 +955,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
           isDark={isDark}
           onToggleDark={onToggleDark}
           onEnterSampleDemo={onEnterSampleDemo}
+          onOpenFanView={onOpenFanView}
           onOpenBrandStudio={onOpenBrandStudio}
           onOpenCoppaModal={() => setShowCoppaModal(true)}
           busy={busy}

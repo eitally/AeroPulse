@@ -57,9 +57,9 @@ test.describe('Plan Builder First-Click Resilience & Deploy Chunk-Skew Recovery'
     await expect(page.locator(navSelector)).toBeVisible({ timeout: 15000 });
 
     if (isMobile) {
-      await page.locator(navSelector).getByRole('button', { name: 'Plan Builder' }).click();
+      await page.locator(navSelector).getByRole('button', { name: 'Plans' }).click();
     } else {
-      await page.locator(navSelector).getByRole('link', { name: 'Plan Builder' }).click();
+      await page.locator(navSelector).getByRole('link', { name: 'Plans' }).click();
     }
 
     // Wait for guarded reload & tab restoration back onto Plan Builder without blanking out

@@ -551,14 +551,20 @@ rosterAndLifecycleRouter.patch(
         res.status(401).json({ ok: false, error: 'Authentication required.' });
         return;
       }
-      const eventGroup: CoachEventGroup | null = normalizeCoachEventGroup(req.body?.eventGroup);
+      const hasEventGroupUpdate = req.body && Object.prototype.hasOwnProperty.call(req.body, 'eventGroup');
+      const eventGroup: CoachEventGroup | null = hasEventGroupUpdate
+        ? normalizeCoachEventGroup(req.body?.eventGroup)
+        : null;
+      const squadGroup =
+        typeof req.body?.squadGroup === 'string' ? req.body.squadGroup.trim().slice(0, 64) : undefined;
       const originUrl = resolveTrustedRequestOrigin(req);
       const updated = await updateTeamMemberEventGroup({
         callerSid: claims.sid,
         teamId: String(req.params.teamId || ''),
         membershipId: String(req.params.membershipId || ''),
         originUrl,
-        eventGroup,
+        ...(hasEventGroupUpdate ? { eventGroup, hasEventGroupUpdate: true } : { hasEventGroupUpdate: false }),
+        ...(squadGroup ? { squadGroup } : {}),
       });
       if (!updated) {
         res.status(403).json({ ok: false, error: 'Coach permissions or roster member not found.' });

@@ -43,6 +43,13 @@ const DelegatedTimingPadPage = lazyWithRetry(
     })),
   { chunkKey: 'DelegatedTimingPadPage', restoreTab: 'fitness' }
 );
+const SchoolAthleteWorkspace = lazyWithRetry(
+  () =>
+    import('./athlete/SchoolAthleteWorkspace').then((m) => ({
+      default: m.SchoolAthleteWorkspace,
+    })),
+  { chunkKey: 'SchoolAthleteWorkspace', restoreTab: 'fitness' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -57,6 +64,8 @@ export const WorkspaceRouter: React.FC = () => {
     distanceUnit,
     resendConfigured,
     isSampleDemoMode,
+    isSchoolAthleteMode = false,
+    onSwitchToAnalyticsView,
     plainLanguageMode,
     stravaSyncWindow,
   } = useSessionAuth();
@@ -242,7 +251,39 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTab === 'fitness' && (
+      {isSchoolAthleteMode &&
+        activeTeam &&
+        (activeTab === 'fitness' ||
+          activeTab === 'school_workouts' ||
+          activeTab === 'school_meets') && (
+          <SchoolAthleteWorkspace
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            activeTeam={activeTeam}
+            myTeams={myTeams}
+            isSampleDemoMode={isSampleDemoMode}
+            selfName={primaryAthleteDisplayName}
+            athleteProfile={effectiveAthleteProfile}
+            plannedEvents={effectivePlannedEvents}
+            activities={effectiveActivities}
+            sessionCheckIns={effectiveSessionCheckIns}
+            onTeamsUpdated={onTeamsUpdated}
+            onRecordSessionCheckIn={(input, swap) => onRecordSessionCheckIn?.(input, swap)}
+            onLogWatchlessCompletion={(input) => {
+              handleImportSingleParsedActivity(buildWatchlessSelfLoggedActivity(input));
+            }}
+            onSwitchToAnalyticsView={() => onSwitchToAnalyticsView?.()}
+          />
+        )}
+
+      {!(
+        isSchoolAthleteMode &&
+        activeTeam &&
+        (activeTab === 'fitness' ||
+          activeTab === 'school_workouts' ||
+          activeTab === 'school_meets')
+      ) &&
+        activeTab === 'fitness' && (
         <div className="space-y-3.5">
           <FitnessHealthView
             wellnessDays={effectiveWellnessDays}
@@ -256,7 +297,7 @@ export const WorkspaceRouter: React.FC = () => {
             distanceUnit={distanceUnit}
             plainLanguageMode={plainLanguageMode}
             sessionCheckIns={effectiveSessionCheckIns}
-            onRecordSessionCheckIn={onRecordSessionCheckIn}
+            onRecordSessionCheckIn={(input, swap) => onRecordSessionCheckIn?.(input, swap)}
             selfName={primaryAthleteDisplayName}
             selfProfile={effectiveAthleteProfile}
             selfWellnessDays={effectiveWellnessDays}

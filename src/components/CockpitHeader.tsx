@@ -28,7 +28,6 @@ import {
   ChevronLeft,
   ClipboardText,
   Sliders,
-  Timer,
   TrendingUp,
   Trophy,
   HelpCircle,
@@ -130,6 +129,8 @@ export interface CockpitHeaderProps {
   distanceUnit: DistanceUnit;
   setDistanceUnit: (unit: DistanceUnit) => void;
   isSampleDemoMode?: boolean;
+  isSchoolAthleteMode?: boolean;
+  onToggleAthleteViewMode?: () => void;
   plainLanguageMode?: boolean;
   onTogglePlainLanguage?: () => void;
   onLogoutSession: () => void;
@@ -152,7 +153,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   onOpenRosterModalWithTab,
   syncLiveTelemetry,
   isSyncing,
-  latestWellness,
+  latestWellness: _latestWellness,
   envFilter,
   setEnvFilter,
   selectedSport,
@@ -184,6 +185,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   distanceUnit,
   setDistanceUnit,
   isSampleDemoMode = false,
+  isSchoolAthleteMode = false,
+  onToggleAthleteViewMode,
   plainLanguageMode = false,
   onTogglePlainLanguage,
   onLogoutSession,
@@ -314,8 +317,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     <header className="sticky top-0 z-40 w-full liquid-glass-header">
       <div className="ap-container py-1.5 sm:py-2">
         <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-          {/* 1. Brand Wordmark (Co-Branded when Team Active) + Multi-Team Switcher + Telemetry Sync Pill */}
-          <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
+          {/* 1. Brand Wordmark (Co-Branded when Team Active, cleanly constrained to prevent top-bar squishing) */}
+          <div className="flex items-center gap-1.5 lg:gap-2 min-w-0 shrink-0 max-w-[44%] md:max-w-[270px] xl:max-w-[320px]">
             <a
               href="#fitness"
               aria-label={
@@ -327,15 +330,18 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 e.preventDefault();
                 setActiveTab('fitness');
               }}
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center whitespace-nowrap min-w-0 shrink-0"
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center whitespace-nowrap min-w-0 overflow-hidden"
             >
               {activeTeam?.brand ? (
                 <>
-                  <span className="inline-flex xl:hidden">
+                  <span className="inline-flex xl:hidden shrink-0">
                     <AeroPulseLogo size="sm" mode="mark-only" teamBrand={activeTeam.brand} />
                   </span>
-                  <span className="hidden xl:inline-flex">
-                    <AeroPulseLogo size="sm" teamBrand={activeTeam.brand} />
+                  <span className="hidden xl:inline-flex items-center gap-1.5 min-w-0">
+                    <AeroPulseLogo size="sm" mode="mark-only" teamBrand={activeTeam.brand} />
+                    <span className="text-xs font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk truncate max-w-[145px]">
+                      {activeTeam.brand.shortName || activeTeam.brand.name}
+                    </span>
                   </span>
                 </>
               ) : (
@@ -350,7 +356,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               )}
             </a>
 
-            {showCoachSwitchInHeader && (
+            {showCoachSwitchInHeader && (!isSchoolAthleteMode || hasStaffTeam) && (
               <button
                 type="button"
                 data-testid="toggle-coach-workspace"
@@ -368,7 +374,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   }
                   setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
                 }}
-                className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   activeTab === 'coach'
                     ? 'ap-card-inset text-ap-ink dark:text-ap-chalk border border-ap-frame/20 dark:border-white/20'
                     : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:bg-[#e3dfd3] dark:hover:bg-[#242826]'
@@ -376,21 +382,19 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 title={
                   activeTab === 'coach'
                     ? 'Switch back to your personal Athlete view'
-                    : 'Open full-screen Coach Workspace (Clipboard, Team Plan, Stopwatch & Roster)'
+                    : 'Open Coach Workspace (Home, Training, Meets & Team)'
                 }
               >
                 {activeTab === 'coach' ? (
                   <>
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span className="lg:hidden">Exit</span>
-                    <span className="hidden lg:inline">My Training</span>
+                    <span className="hidden lg:inline">Athlete</span>
                   </>
                 ) : (
                   <>
                     <Users className="w-3.5 h-3.5 ap-text-brand" />
-                    <span className={activeViewedAthleteId !== 'SELF' ? 'hidden 2xl:inline' : undefined}>
-                      Coach
-                    </span>
+                    <span>Coach</span>
                   </>
                 )}
               </button>
@@ -402,7 +406,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor:
-                      activeTeam?.brand.primaryHex || 'var(--ap-thresh-vermilion)',
+                      activeTeam?.brand.primaryHex || 'var(--ap-school-accent)',
                   }}
                 />
                 <select
@@ -411,7 +415,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     onSelectActiveTeam(e.target.value ? e.target.value : null)
                   }
                   aria-label="Switch Active Team Workspace"
-                  className="bg-transparent text-2xs font-mono font-bold text-slate-800 dark:text-slate-100 cursor-pointer max-w-[110px] truncate rounded"
+                  className="bg-transparent text-2xs font-mono font-bold text-slate-800 dark:text-slate-100 cursor-pointer max-w-[96px] truncate rounded"
                 >
                   {myTeams.map((t) => (
                     <option
@@ -432,26 +436,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
 
-            {activeTab !== 'coach' && (
-              <button
-                type="button"
-                onClick={() => syncLiveTelemetry(true)}
-                disabled={isSyncing}
-                className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl liquid-capsule-track text-2xs font-mono text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
-                title="Sync connected telemetry sources in the background"
-              >
-                <RefreshCw
-                  weight="bold"
-                  className={`w-3 h-3 ap-text-brand ${isSyncing ? 'animate-spin' : ''}`}
-                />
-                <span className="ap-text-brand font-semibold">
-                  {isSyncing
-                    ? 'Syncing...'
-                    : `Fitness ${latestWellness ? latestWellness.ctl.toFixed(0) : '—'}`}
-                </span>
-              </button>
-            )}
-
             {(envFilter !== 'COMBINED' || selectedSport !== 'ALL') && (
               <button
                 type="button"
@@ -462,8 +446,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl ap-status-caution text-2xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer"
                 title="Active viewport filter — click to reset to All Sports & Environments"
               >
-                <span className="max-w-[140px] sm:max-w-none truncate">
-                  Filter:{' '}
+                <span className="max-w-[120px] truncate">
                   {[
                     envFilter === 'INDOOR'
                       ? 'Indoor'
@@ -480,24 +463,22 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
           </div>
 
-          {/* 2. Center: 4-Pillar Athlete Nav (Today | Training Calendar | Progress | Plan Builder) OR Coach Mode 4 Tabs */}
+          {/* 2. Center: Clean 4-Tab Nav (Coach: Home|Training|Meets|Team · School Athlete: Home|Workouts|Meets|Calendar · Independent: Today|Calendar|Progress|Plans) */}
           <nav
             aria-label="Primary workspaces"
-            className="hidden md:flex items-center justify-center gap-0.5 lg:gap-1 px-1 py-1 min-w-0"
+            className="hidden md:flex items-center justify-center gap-1 lg:gap-2 px-1 py-1 min-w-0 shrink"
           >
             {activeTab === 'coach' && onSelectCoachSubTab ? (
               (
                 [
-                  { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText },
-                  { id: 'WORKOUTS', label: 'Workouts', icon: Target },
-                  { id: 'TRAINING_PLAN', label: 'Training Plan', icon: Calendar },
-                  { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy },
-                  { id: 'STOPWATCH', label: 'Timing', icon: Timer },
-                  { id: 'ROSTER', label: 'Team', icon: Users },
+                  { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText, match: ['CLIPBOARD'] },
+                  { id: 'WORKOUTS', label: 'Training', icon: Target, match: ['WORKOUTS', 'TRAINING_PLAN', 'STOPWATCH'] },
+                  { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy, match: ['TEAM_PLAN'] },
+                  { id: 'ROSTER', label: 'Team', icon: Users, match: ['ROSTER'] },
                 ] as const
               ).map((item) => {
                 const NavIcon = item.icon;
-                const isActive = coachSubTab === item.id;
+                const isActive = (item.match as readonly string[]).includes(coachSubTab);
                 return (
                   <button
                     key={item.id}
@@ -505,7 +486,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     data-testid={`coach-subtab-${item.id.toLowerCase()}`}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => onSelectCoachSubTab(item.id)}
-                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 xl:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
@@ -517,6 +498,41 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       <span>{item.label}</span>
                     </span>
                   </button>
+                );
+              })
+            ) : isSchoolAthleteMode ? (
+              (
+                [
+                  { id: 'fitness', label: 'Home', icon: HeartPulse, href: '#today', match: ['fitness'] },
+                  { id: 'school_workouts', label: 'Workouts', icon: Target, href: '#workouts', match: ['school_workouts', 'activities'] },
+                  { id: 'school_meets', label: 'Meets', icon: Trophy, href: '#meets', match: ['school_meets'] },
+                  { id: 'calendar', label: 'Calendar', icon: Calendar, href: '#calendar', match: ['calendar'] },
+                ] as const
+              ).map((item) => {
+                const NavIcon = item.icon;
+                const isActive = (item.match as readonly string[]).includes(activeTab);
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    data-testid={`school-athlete-nav-${item.id}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab(item.id);
+                    }}
+                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                      isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
+                    }`}
+                  >
+                    <span className="ap-track-tab-inner">
+                      <NavIcon
+                        className="w-4 h-4"
+                        weight={isActive ? 'fill' : 'duotone'}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                  </a>
                 );
               })
             ) : (
@@ -531,7 +547,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   },
                   {
                     id: 'calendar',
-                    label: 'Training Calendar',
+                    label: 'Calendar',
                     icon: Calendar,
                     href: '#calendar',
                     match: ['calendar', 'activities', 'stopwatch'],
@@ -545,7 +561,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   },
                   {
                     id: 'totals',
-                    label: 'Plan Builder',
+                    label: 'Plans',
                     icon: Target,
                     href: '#plan-builder',
                     match: ['totals'],
@@ -563,7 +579,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       e.preventDefault();
                       setActiveTab(item.id);
                     }}
-                    className={`min-h-[40px] inline-flex items-center px-2 lg:px-2.5 2xl:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
+                    className={`min-h-[40px] inline-flex items-center px-2.5 lg:px-3.5 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
                   >
@@ -580,14 +596,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
           </nav>
 
-          {/* Right: Live Floating Stopwatch Pill + Athlete Switcher + Data Sources + AI Coach + Theme + Account */}
-          <div className="flex items-center gap-1 shrink-0">
+          {/* Right: Compact Utility Cluster (zero overlap/squishing at all widths) */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {activeTab !== 'stopwatch' && !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') && (
               <div className="hidden lg:inline-flex shrink-0">
                 <TracksideLiveHeaderPill
                   onOpenTracksidePad={() => {
                     if (activeTab === 'coach' && onSelectCoachSubTab) {
-                      onSelectCoachSubTab('STOPWATCH');
+                      onSelectCoachSubTab('WORKOUTS');
                     } else {
                       setActiveTab('stopwatch');
                     }
@@ -624,22 +640,21 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
 
-            {/* Right Utility Cluster: Floating Live Stopwatch (active only) + Athlete Switcher + Team Chat + AI Coach + Theme + Account */}
-
             {activeTeam && onOpenTeamMessages && (
               <button
                 type="button"
                 data-testid="open-team-messages-btn"
                 onClick={onOpenTeamMessages}
                 aria-label="Open Team Messaging"
-                className="relative min-h-[44px] w-[44px] lg:w-auto sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1 lg:px-2.5 xl:px-3 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                title="Open Team Chat & Announcements"
+                className="relative min-h-[44px] w-[44px] xl:w-auto sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1 xl:px-2.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
               >
                 <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" />
-                <span className="hidden lg:inline">Team Chat</span>
+                <span className="hidden xl:inline">Chat</span>
                 {(activeTeam.teamMessages?.length || 0) > 0 && (
                   <span
                     data-testid="header-team-chat-count"
-                    className="absolute -top-1 -right-1 lg:static px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-ap-clay text-white lg:bg-[#EDE9DF] lg:text-[#121413] dark:bg-ap-volt dark:text-[#121413] lg:dark:bg-[#242826] lg:dark:text-[#D8FF2A]"
+                    className="absolute -top-1 -right-1 xl:static px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-ap-clay text-white xl:bg-[#EDE9DF] xl:text-[#121413] dark:bg-ap-volt dark:text-ap-volt-ink xl:dark:bg-[#242826] xl:dark:text-[#F6F3EC]"
                   >
                     {activeTeam.teamMessages!.length}
                   </span>
@@ -647,16 +662,19 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {/* AI Coach Action Button — Track Asphalt Instrument Pill */}
-            <button
-              type="button"
-              onClick={onOpenCoach}
-              aria-label="Open AI Coach"
-              className="min-h-[44px] sm:min-h-[36px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 py-1 px-2 lg:px-2.5 2xl:px-3.5 rounded-lg bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#D8FF2A] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Bot className="w-4 h-4 sm:w-3.5 sm:h-3.5" weight="fill" />
-              <span className="hidden lg:inline">AI Coach</span>
-            </button>
+            {/* AI Coach Action Button — hidden on simple School Athlete header to keep surface calm */}
+            {!isSchoolAthleteMode && (
+              <button
+                type="button"
+                onClick={onOpenCoach}
+                aria-label="Open AI Coach"
+                title="Ask the MeetReady AI Coach"
+                className="min-h-[44px] sm:min-h-[36px] min-w-[44px] xl:min-w-0 inline-flex items-center justify-center gap-1.5 py-1 px-2 xl:px-3 rounded-lg bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Bot className="w-4 h-4 sm:w-3.5 sm:h-3.5" weight="fill" />
+                <span className="hidden xl:inline">AI Coach</span>
+              </button>
+            )}
 
             {/* 1-Click Theme Toggle */}
             <button
@@ -667,7 +685,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {isDark ? (
-                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-ap-volt" weight="fill" />
+                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" weight="fill" />
               ) : (
                 <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#121413]" weight="fill" />
               )}
@@ -808,6 +826,31 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                           : `${effectiveAthleteProfile.ftp}W`}
                       </span>
                     </button>
+
+                    {onToggleAthleteViewMode && activeTab !== 'coach' && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="toggle-athlete-view-mode-btn"
+                        onClick={() => {
+                          onToggleAthleteViewMode();
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 font-medium">
+                          <TrendingUp className="w-4 h-4 ap-text-brand" />
+                          <span>
+                            {isSchoolAthleteMode
+                              ? 'Switch to Performance Analytics'
+                              : 'Switch to Simple Team View'}
+                          </span>
+                        </span>
+                        <span className="font-mono text-2xs font-bold ap-text-brand">
+                          {isSchoolAthleteMode ? 'Pro' : 'Team'}
+                        </span>
+                      </button>
+                    )}
 
                     {onSelectCoachSubTab &&
                       (isSampleDemoMode || myTeams.length === 0 || hasStaffTeam) && (

@@ -232,7 +232,7 @@ export const BrandColorMapSection: React.FC<{ isDark: boolean }> = ({ isDark }) 
             <span className="sm:hidden">15%</span>
           </div>
           <div
-            className="h-full flex items-center justify-center font-mono text-2xs font-bold bg-ap-volt text-ap-obsidian whitespace-nowrap"
+            className="h-full flex items-center justify-center font-mono text-2xs font-bold bg-ap-volt text-ap-volt-ink whitespace-nowrap"
             style={{ width: '5%', minWidth: '42px' }}
             title="Starter Volt <= 5%"
           >

@@ -425,7 +425,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                           <span
                             className={`px-1.5 py-0.5 rounded text-2xs font-mono font-bold ${
                               showAutoZoneInsight
-                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                 : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -462,7 +462,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                       <div className="rounded-xl bg-indigo-500/8 dark:bg-indigo-500/12 border border-indigo-500/30 p-3.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian text-2xs font-mono font-bold uppercase tracking-wider">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-mono font-bold uppercase tracking-wider">
                               <Sparkles className="w-3 h-3" />
                               Auto-Zone Coach Overlay
                             </span>
@@ -742,7 +742,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                 );
                               }
                             }}
-                            className="min-h-[30px] px-3 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-xs font-semibold transition-colors whitespace-nowrap"
+                            className="min-h-[30px] px-3 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors whitespace-nowrap"
                           >
                             Recover Unstructured Reps (1Hz No-Lap Detector)
                           </button>
@@ -801,7 +801,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                   <span
                                     className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold mr-2 ${
                                       iv.type === 'WORK'
-                                        ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                        ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                         : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                                     }`}
                                   >
@@ -934,7 +934,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                   handleAssignToCompareSlot(sim, 'B');
                                   onSelectActivity(null);
                                 }}
-                                className="min-h-[28px] px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-xs font-semibold transition-colors whitespace-nowrap"
+                                className="min-h-[28px] px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors whitespace-nowrap"
                               >
                                 Overlay in Split-View
                               </button>

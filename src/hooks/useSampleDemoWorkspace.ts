@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AnnualMileageGoal,
   AthleteGearItem,
@@ -49,8 +49,11 @@ export function restoreRealStopwatchAfterDemo(): void {
   }
 }
 
+export type SampleDemoPersona = 'COACH' | 'SCHOOL_ATHLETE' | 'INDEPENDENT_ATHLETE';
+
 interface UseSampleDemoWorkspaceParams {
   initialIsSampleQuery: boolean;
+  initialSamplePersona?: SampleDemoPersona;
   setSelectedActivity: React.Dispatch<React.SetStateAction<UnifiedActivity | null>>;
   setActiveViewedAthleteId: React.Dispatch<React.SetStateAction<string>>;
   setInspectedFromCoach: React.Dispatch<React.SetStateAction<boolean>>;
@@ -62,10 +65,14 @@ interface UseSampleDemoWorkspaceParams {
  */
 export function useSampleDemoWorkspace({
   initialIsSampleQuery,
+  initialSamplePersona = 'INDEPENDENT_ATHLETE',
   setSelectedActivity,
   setActiveViewedAthleteId,
   setInspectedFromCoach,
 }: UseSampleDemoWorkspaceParams) {
+  const [sampleDemoPersona, setSampleDemoPersona] = useState<SampleDemoPersona>(
+    initialSamplePersona
+  );
   const [isSampleDemoMode, setIsSampleDemoMode] = useState<boolean>(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -115,27 +122,107 @@ export function useSampleDemoWorkspace({
     () => sampleDemoDataset.demoTeams || []
   );
   const [sampleDemoActiveTeamId, setSampleDemoActiveTeamId] = useState<string | null>(
-    () => sampleDemoDataset.demoTeams?.[0]?.brand.teamId || null
+    () =>
+      initialSamplePersona === 'INDEPENDENT_ATHLETE'
+        ? null
+        : sampleDemoDataset.demoTeams?.[0]?.brand.teamId || null
   );
-  const [sampleDemoExplicitPersonal, setSampleDemoExplicitPersonal] = useState(false);
+  const [sampleDemoExplicitPersonal, setSampleDemoExplicitPersonal] = useState(
+    () => initialSamplePersona === 'INDEPENDENT_ATHLETE'
+  );
+  const [preferProAnalyticsView, setPreferProAnalyticsView] = useState<boolean>(false);
 
   const resetDemoCheckInsRef = useRef<(() => void) | null>(null);
+  const appliedInitialPersonaRef = useRef<boolean>(false);
 
   const resetSampleDemoEphemeralState = useCallback(
-    (options?: { clearDemoStopwatch?: boolean }) => {
+    (options?: { clearDemoStopwatch?: boolean; persona?: SampleDemoPersona }) => {
       const fresh = buildSampleDemoDataset();
-      setSampleDemoPlannedEvents(fresh.plannedEvents);
-      setSampleDemoProfile(fresh.athleteProfile);
-      setSampleDemoActivities(fresh.activities);
-      setSampleDemoWellnessDays(fresh.wellnessDays);
-      setSampleDemoAnnualGoals(INITIAL_ANNUAL_MILEAGE_GOALS);
-      setSampleDemoTargetGoals(fresh.targetGoals);
-      setSampleDemoGearItems(fresh.gearItems);
-      setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
-      setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
-      setSampleDemoTeams(fresh.demoTeams || []);
-      setSampleDemoActiveTeamId(fresh.demoTeams?.[0]?.brand.teamId || null);
-      setSampleDemoExplicitPersonal(false);
+      const targetPersona = options?.persona || sampleDemoPersona;
+      setSampleDemoPersona(targetPersona);
+
+      const baseTeams = fresh.demoTeams || [];
+      if (targetPersona === 'SCHOOL_ATHLETE' && baseTeams.length > 0) {
+        const primaryTeam = baseTeams[0];
+        const firstAthlete =
+          primaryTeam.memberships.find((m) => m.role === 'ATHLETE') ||
+          primaryTeam.memberships[0];
+        const schoolTeamForAthlete: TeamSummaryWithRole = {
+          ...primaryTeam,
+          myRole: 'ATHLETE',
+          myMembershipId: firstAthlete?.membershipId || 'demo-mem-ath-01',
+          myMeetDaySchedule:
+            primaryTeam.myMeetDaySchedule && primaryTeam.myMeetDaySchedule.length > 0
+              ? primaryTeam.myMeetDaySchedule
+              : [
+                  {
+                    packetId: 'demo-packet-school-ath',
+                    eventCode: '800m',
+                    seedMarkRaw: '2:18.4',
+                    division: 'Varsity Girls',
+                    officialHeat: 1,
+                    officialLaneOrHip: 'Hip 4',
+                    meetTitle: 'Metro League Dual Meet',
+                    meetDate: fresh.plannedEvents[0]?.date || new Date().toISOString().slice(0, 10),
+                  },
+                  {
+                    packetId: 'demo-packet-school-ath',
+                    eventCode: '4x400m',
+                    seedMarkRaw: '4:04.0',
+                    division: 'Varsity Girls',
+                    relayLegOrder: 2,
+                    officialLaneOrHip: 'Lane 5',
+                    meetTitle: 'Metro League Dual Meet',
+                    meetDate: fresh.plannedEvents[0]?.date || new Date().toISOString().slice(0, 10),
+                  },
+                ],
+        };
+        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        setSampleDemoProfile({
+          ...fresh.athleteProfile,
+          name: firstAthlete?.invitedName || 'Maya Chen',
+          primarySport: 'Running',
+        });
+        setSampleDemoActivities([]);
+        setSampleDemoWellnessDays(fresh.wellnessDays);
+        setSampleDemoAnnualGoals(INITIAL_ANNUAL_MILEAGE_GOALS);
+        setSampleDemoTargetGoals(fresh.targetGoals);
+        setSampleDemoGearItems(fresh.gearItems);
+        setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
+        setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
+        setSampleDemoTeams([schoolTeamForAthlete, ...baseTeams.slice(1)]);
+        setSampleDemoActiveTeamId(schoolTeamForAthlete.brand.teamId);
+        setSampleDemoExplicitPersonal(false);
+      } else if (targetPersona === 'INDEPENDENT_ATHLETE') {
+        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        setSampleDemoProfile({
+          ...fresh.athleteProfile,
+          name: 'Jordan Rivera',
+        });
+        setSampleDemoActivities(fresh.activities);
+        setSampleDemoWellnessDays(fresh.wellnessDays);
+        setSampleDemoAnnualGoals(INITIAL_ANNUAL_MILEAGE_GOALS);
+        setSampleDemoTargetGoals(fresh.targetGoals);
+        setSampleDemoGearItems(fresh.gearItems);
+        setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
+        setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
+        setSampleDemoTeams(baseTeams);
+        setSampleDemoActiveTeamId(null);
+        setSampleDemoExplicitPersonal(true);
+      } else {
+        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        setSampleDemoProfile(fresh.athleteProfile);
+        setSampleDemoActivities(fresh.activities);
+        setSampleDemoWellnessDays(fresh.wellnessDays);
+        setSampleDemoAnnualGoals(INITIAL_ANNUAL_MILEAGE_GOALS);
+        setSampleDemoTargetGoals(fresh.targetGoals);
+        setSampleDemoGearItems(fresh.gearItems);
+        setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
+        setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
+        setSampleDemoTeams(baseTeams);
+        setSampleDemoActiveTeamId(baseTeams[0]?.brand.teamId || null);
+        setSampleDemoExplicitPersonal(false);
+      }
       setSelectedActivity(null);
       setActiveViewedAthleteId('SELF');
       setInspectedFromCoach(false);
@@ -150,8 +237,16 @@ export function useSampleDemoWorkspace({
         }
       }
     },
-    [setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach]
+    [sampleDemoPersona, setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach]
   );
+
+  useEffect(() => {
+    if (appliedInitialPersonaRef.current || !initialIsSampleQuery) return;
+    appliedInitialPersonaRef.current = true;
+    if (initialSamplePersona === 'SCHOOL_ATHLETE' || initialSamplePersona === 'INDEPENDENT_ATHLETE') {
+      resetSampleDemoEphemeralState({ persona: initialSamplePersona });
+    }
+  }, [initialIsSampleQuery, initialSamplePersona, resetSampleDemoEphemeralState]);
 
   const exitSampleDemoMode = useCallback(() => {
     restoreRealStopwatchAfterDemo();
@@ -174,6 +269,10 @@ export function useSampleDemoWorkspace({
   return {
     isSampleDemoMode,
     setIsSampleDemoMode,
+    sampleDemoPersona,
+    setSampleDemoPersona,
+    preferProAnalyticsView,
+    setPreferProAnalyticsView,
     sampleDemoPlannedEvents,
     setSampleDemoPlannedEvents,
     sampleDemoProfile,

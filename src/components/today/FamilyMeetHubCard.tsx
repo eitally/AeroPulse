@@ -387,7 +387,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid={`family-live-timing-${ev.eventId}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-clay text-ap-chalk dark:bg-ap-volt dark:text-ap-obsidian font-mono text-2xs font-bold hover:opacity-90"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-clay text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs font-bold hover:opacity-90"
                       >
                         <span>
                           {formatLiveTimingDisplayLabel(safeLiveUrl, ev.liveResultsLabel)}

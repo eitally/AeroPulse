@@ -31,7 +31,6 @@ import { useTeamEvents } from '../hooks/useTeamEvents';
 import { hasSessionActiveHint } from '../utils/sessionHint';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from './WorkspaceErrorBoundary';
-import { ActionTooltip } from './ui/ActionTooltip';
 import type {
   SavedStopwatchEntry,
   TracksideStopwatchLaunchPreset,
@@ -75,6 +74,13 @@ const CoachTrainingPlanView = lazyWithRetry(
     })),
   { chunkKey: 'CoachTrainingPlanView', restoreTab: 'coach' }
 );
+const CoachPracticeLivePanel = lazyWithRetry(
+  () =>
+    import('./coach/CoachPracticeLivePanel').then((m) => ({
+      default: m.CoachPracticeLivePanel,
+    })),
+  { chunkKey: 'CoachPracticeLivePanel', restoreTab: 'coach' }
+);
 const CoachTeamHubView = lazyWithRetry(
   () => import('./coach/CoachTeamHubView').then((m) => ({ default: m.CoachTeamHubView })),
   { chunkKey: 'CoachTeamHubView', restoreTab: 'coach' }
@@ -89,17 +95,6 @@ const AthleticNetTfrrsSyncModal = lazyWithRetry(
       default: m.AthleticNetTfrrsSyncModal,
     })),
   { chunkKey: 'AthleticNetTfrrsSyncModal', restoreTab: 'coach' }
-);
-const TracksideStopwatchView = lazyWithRetry(
-  () => import('./TracksideStopwatchView').then((m) => ({ default: m.TracksideStopwatchView })),
-  { chunkKey: 'CoachTracksideStopwatchView', restoreTab: 'coach' }
-);
-const TracksideFieldEventsSheet = lazyWithRetry(
-  () =>
-    import('./track/TracksideFieldEventsSheet').then((m) => ({
-      default: m.TracksideFieldEventsSheet,
-    })),
-  { chunkKey: 'TracksideFieldEventsSheet', restoreTab: 'coach' }
 );
 const CoachAthleteSummaryDrawer = lazyWithRetry(
   () =>
@@ -281,7 +276,18 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
   );
   const [meetsPlanSubView, setMeetsPlanSubView] = useState<MeetsPlanSubView>('CALENDAR');
   const [teamHubSubView, setTeamHubSubView] = useState<TeamHubSubView>('ROSTER');
+  const [trainingSubView, setTrainingSubView] = useState<'LIVE' | 'PLAN' | 'BUILDER'>('LIVE');
   const [showDeskDrawer, setShowDeskDrawer] = useState<boolean>(false);
+
+  // Coherently map legacy TRAINING_PLAN / STOPWATCH subTabs into the single Training workspace
+  const isTrainingWorkspace =
+    subTab === 'WORKOUTS' || subTab === 'TRAINING_PLAN' || subTab === 'STOPWATCH';
+  const activeTrainingSubView: 'LIVE' | 'PLAN' | 'BUILDER' =
+    subTab === 'TRAINING_PLAN'
+      ? 'PLAN'
+      : subTab === 'STOPWATCH'
+        ? 'LIVE'
+        : trainingSubView;
 
   const isDemoTeam = Boolean(
     isSampleDemoMode ||
@@ -778,9 +784,13 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onTeamsUpdated={onTeamsUpdated}
               onOpenStopwatch={(mode) => {
                 setTracksideMode(mode);
-                setSubTab('STOPWATCH');
+                setTrainingSubView('LIVE');
+                setSubTab('WORKOUTS');
               }}
-              onOpenWorkoutsTab={() => setSubTab('WORKOUTS')}
+              onOpenWorkoutsTab={() => {
+                setTrainingSubView('LIVE');
+                setSubTab('WORKOUTS');
+              }}
               onOpenMeetDayTab={() => {
                 setMeetsPlanSubView('LIVE_MEET_DAY');
                 setSubTab('TEAM_PLAN');
@@ -815,77 +825,169 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         </WorkspaceErrorBoundary>
       )}
 
-      {/* 2. DEDICATED WORKOUT BUILDER TAB */}
-      {subTab === 'WORKOUTS' && (
+      {/* 2. UNIFIED TRAINING HUB (Today's Practice Timing/Field Marks | Training Calendar | Build Workout) */}
+      {isTrainingWorkspace && (
         <div data-testid="coach-workouts-screen" className="space-y-3">
-          <WorkspaceErrorBoundary fallbackTitle="Workout Builder" restoreTab="coach">
-            <Suspense
-              fallback={
-                <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                  Loading Workout Builder…
-                </div>
-              }
-            >
-              <CoachClipboardWorkoutBuilder
-                activeTeam={activeTeam}
-                myTeams={myTeams}
-                connectedAthletes={scopedConnectedAthletes}
-                primaryAthleteDisplayName={primaryAthleteDisplayName}
-                selfProfile={selfProfile}
-                complexityTier={complexityTier}
-                defaultEventGroup={defaultCoachEventGroup}
-                onTeamsUpdated={onTeamsUpdated}
-                onCreatePlannedEvent={onCreatePlannedEvent}
-                onOpenStopwatchSubTab={() => {
-                  setTracksideMode('STOPWATCH');
-                  setSubTab('STOPWATCH');
-                }}
-              />
-            </Suspense>
-          </WorkspaceErrorBoundary>
-        </div>
-      )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-white/15 pb-0.5">
+            <div role="tablist" aria-label="Training workspace views" className="flex items-center gap-5">
+              {(
+                [
+                  { id: 'LIVE', label: "Today's Practice" },
+                  { id: 'PLAN', label: 'Training Calendar' },
+                  { id: 'BUILDER', label: 'Build Workout' },
+                ] as const
+              ).map((tab) => {
+                const isSelected = activeTrainingSubView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    data-testid={`training-subtab-${tab.id.toLowerCase()}`}
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setTrainingSubView(tab.id);
+                      setSubTab('WORKOUTS');
+                    }}
+                    className={`min-h-[42px] px-1 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
+                        : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* 3. DEDICATED TRAINING PLAN TAB (Workouts & Weekly Schedule Only) */}
-      {subTab === 'TRAINING_PLAN' && (
-        <WorkspaceErrorBoundary fallbackTitle="Training Plan" restoreTab="coach">
-          <Suspense
-            fallback={
-              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                Loading Training Plan…
-              </div>
-            }
-          >
-            <CoachTrainingPlanView
-              teamPlanError={teamPlanError}
-              activeTeam={activeTeam}
-              selfProfile={selfProfile}
-              athleteFtp={athleteFtp}
-              teamPlanEvents={teamPlanEvents}
-              effectiveActivities={effectiveActivities}
-              effectiveWellnessDays={effectiveWellnessDays}
-              effectiveTargetGoals={effectiveTargetGoals}
-              envFilter={envFilter}
-              selectedSport={selectedSport}
-              onSelectSport={onSelectSport}
-              distanceUnit={distanceUnit}
-              isDemoTeam={isDemoTeam}
-              onSelectActivityAndOpenTab={onSelectActivityAndOpenTab}
-              onCreateTeamEvent={handleTeamPlanCreate}
-              onUpdateTeamEvent={handleTeamPlanUpdate}
-              onDeleteTeamEvent={handleTeamPlanDelete}
-              onDeleteTeamPlanBlock={handleTeamPlanBlockDelete}
-              onBatchCreateTeamEvents={handleTeamPlanBatchCreate}
-              onOpenAthleteToday={onOpenAthleteToday}
-              onOpenProfileModal={onOpenProfileModal}
-              onOpenGoalsTab={onOpenGoalsTab}
-              onOpenOfficialRaceModal={onOpenOfficialRaceModal}
-              onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              onOpenStopwatchDirect={() => setSubTab('STOPWATCH')}
-              onOpenWorkoutsTab={() => setSubTab('WORKOUTS')}
-            />
-          </Suspense>
-        </WorkspaceErrorBoundary>
+          {activeTrainingSubView === 'LIVE' && (
+            <WorkspaceErrorBoundary fallbackTitle="Today's Practice" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Loading Today&apos;s Practice…
+                  </div>
+                }
+              >
+                <CoachPracticeLivePanel
+                  todayIso={todayIso}
+                  activeTeam={activeTeam}
+                  myTeams={myTeams}
+                  connectedAthletes={scopedConnectedAthletes}
+                  stopwatchRoster={scopedStopwatchRoster}
+                  teamPlanEvents={teamPlanEvents}
+                  primaryAthleteDisplayName={primaryAthleteDisplayName}
+                  selfProfile={selfProfile}
+                  distanceUnit={distanceUnit}
+                  complexityTier={complexityTier}
+                  defaultEventGroup={defaultCoachEventGroup}
+                  initialMode={
+                    subTab === 'STOPWATCH'
+                      ? tracksideMode === 'FIELD'
+                        ? 'FIELD'
+                        : 'ADVANCED_STOPWATCH'
+                      : tracksideMode === 'FIELD'
+                        ? 'FIELD'
+                        : undefined
+                  }
+                  stopwatchLaunchPreset={stopwatchLaunchPreset}
+                  pendingTimingCount={effectivePendingTimingCount}
+                  onTeamsUpdated={onTeamsUpdated}
+                  onSaveStopwatchActivities={onSaveStopwatchActivities}
+                  onFlushStopwatchOutbox={onFlushStopwatchOutbox}
+                  onOpenDelegateTiming={() => {
+                    setDelegatePreset(null);
+                    setDelegateModalTab(effectivePendingTimingCount > 0 ? 'REVIEW' : 'CREATE');
+                    setDelegateModalOpen(true);
+                  }}
+                  onOpenBuildWorkout={() => {
+                    setTrainingSubView('BUILDER');
+                    setSubTab('WORKOUTS');
+                  }}
+                  onOpenRosterModal={() => setSubTab('ROSTER')}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          )}
+
+          {activeTrainingSubView === 'PLAN' && (
+            <WorkspaceErrorBoundary fallbackTitle="Training Calendar" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Loading Training Calendar…
+                  </div>
+                }
+              >
+                <CoachTrainingPlanView
+                  teamPlanError={teamPlanError}
+                  activeTeam={activeTeam}
+                  selfProfile={selfProfile}
+                  athleteFtp={athleteFtp}
+                  teamPlanEvents={teamPlanEvents}
+                  effectiveActivities={effectiveActivities}
+                  effectiveWellnessDays={effectiveWellnessDays}
+                  effectiveTargetGoals={effectiveTargetGoals}
+                  envFilter={envFilter}
+                  selectedSport={selectedSport}
+                  onSelectSport={onSelectSport}
+                  distanceUnit={distanceUnit}
+                  isDemoTeam={isDemoTeam}
+                  onSelectActivityAndOpenTab={onSelectActivityAndOpenTab}
+                  onCreateTeamEvent={handleTeamPlanCreate}
+                  onUpdateTeamEvent={handleTeamPlanUpdate}
+                  onDeleteTeamEvent={handleTeamPlanDelete}
+                  onDeleteTeamPlanBlock={handleTeamPlanBlockDelete}
+                  onBatchCreateTeamEvents={handleTeamPlanBatchCreate}
+                  onOpenAthleteToday={onOpenAthleteToday}
+                  onOpenProfileModal={onOpenProfileModal}
+                  onOpenGoalsTab={onOpenGoalsTab}
+                  onOpenOfficialRaceModal={onOpenOfficialRaceModal}
+                  onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                  onOpenStopwatchDirect={() => {
+                    setTrainingSubView('LIVE');
+                    setSubTab('WORKOUTS');
+                  }}
+                  onOpenWorkoutsTab={() => {
+                    setTrainingSubView('BUILDER');
+                    setSubTab('WORKOUTS');
+                  }}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          )}
+
+          {activeTrainingSubView === 'BUILDER' && (
+            <WorkspaceErrorBoundary fallbackTitle="Workout Builder" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                    Loading Workout Builder…
+                  </div>
+                }
+              >
+                <CoachClipboardWorkoutBuilder
+                  activeTeam={activeTeam}
+                  myTeams={myTeams}
+                  connectedAthletes={scopedConnectedAthletes}
+                  primaryAthleteDisplayName={primaryAthleteDisplayName}
+                  selfProfile={selfProfile}
+                  complexityTier={complexityTier}
+                  defaultEventGroup={defaultCoachEventGroup}
+                  onTeamsUpdated={onTeamsUpdated}
+                  onCreatePlannedEvent={onCreatePlannedEvent}
+                  onOpenStopwatchSubTab={() => {
+                    setTracksideMode('STOPWATCH');
+                    setTrainingSubView('LIVE');
+                    setSubTab('STOPWATCH');
+                  }}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          )}
+        </div>
       )}
 
       {/* 4. MEETS (Blend 1 Meet Planning + Blend 1 Queue / Blend 2 Timer Meet Day) */}
@@ -957,103 +1059,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         </WorkspaceErrorBoundary>
       )}
 
-      {/* 3. TIMING (STOPWATCH & FIELD MARKS) */}
-      {subTab === 'STOPWATCH' && (
-        <div className="space-y-3">
-          <div
-            role="group"
-            aria-label="Trackside Timing or Field Marks"
-            className="rounded-2xl liquid-glass px-3 py-2 flex flex-wrap items-center justify-between gap-2"
-          >
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold">
-              <ActionTooltip tip="Time running workouts and track races with live splits, pace pods, and wave starts.">
-                <button
-                  type="button"
-                  data-testid="trackside-mode-stopwatch"
-                  aria-pressed={tracksideMode === 'STOPWATCH'}
-                  onClick={() => setTracksideMode('STOPWATCH')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
-                    tracksideMode === 'STOPWATCH'
-                      ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
-                      : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  Track Stopwatch
-                </button>
-              </ActionTooltip>
-              <ActionTooltip tip="Record Long Jump, Triple Jump, High Jump, Pole Vault, Throws, and multi-event scores.">
-                <button
-                  type="button"
-                  data-testid="trackside-mode-field"
-                  aria-pressed={tracksideMode === 'FIELD'}
-                  onClick={() => setTracksideMode('FIELD')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-lg cursor-pointer transition-colors ${
-                    tracksideMode === 'FIELD'
-                      ? 'bg-white dark:bg-[#242826] text-ap-ink dark:text-ap-chalk border border-ap-frame dark:border-white/30 shadow-xs'
-                      : 'text-ap-muted dark:text-ap-muted-dark border border-transparent hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  Field Marks &amp; Multi
-                </button>
-              </ActionTooltip>
-            </div>
-          </div>
-
-          {tracksideMode === 'STOPWATCH' ? (
-            <WorkspaceErrorBoundary fallbackTitle="Trackside Stopwatch" restoreTab="coach">
-              <Suspense
-                fallback={
-                  <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                    Loading Trackside Stopwatch…
-                  </div>
-                }
-              >
-                <TracksideStopwatchView
-                  selfName={primaryAthleteDisplayName}
-                  selfProfile={selfProfile}
-                  roster={scopedStopwatchRoster}
-                  myTeams={myTeams}
-                  activeTeamId={activeTeamId}
-                  onSaveStopwatchActivities={onSaveStopwatchActivities}
-                  onFlushStopwatchOutbox={onFlushStopwatchOutbox}
-                  onOpenActivitiesTab={() => setSubTab('TRAINING_PLAN')}
-                  postSaveActionLabel="View Training Plan"
-                  onOpenRosterModal={() => setSubTab('ROSTER')}
-                  onOpenDelegateTiming={() => {
-                    setDelegatePreset(null);
-                    setDelegateModalTab(effectivePendingTimingCount > 0 ? 'REVIEW' : 'CREATE');
-                    setDelegateModalOpen(true);
-                  }}
-                  pendingTimingCount={effectivePendingTimingCount}
-                  launchPreset={stopwatchLaunchPreset}
-                  complexityTier={complexityTier}
-                />
-              </Suspense>
-            </WorkspaceErrorBoundary>
-          ) : (
-            <WorkspaceErrorBoundary fallbackTitle="Trackside Field Sheet" restoreTab="coach">
-              <Suspense
-                fallback={
-                  <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
-                    Loading Field &amp; Multi Sheet…
-                  </div>
-                }
-              >
-                <TracksideFieldEventsSheet
-                  activeTeam={activeTeam}
-                  myTeams={myTeams}
-                  rosterAthletes={scopedConnectedAthletes}
-                  allowedEventGroups={effectiveAllowedEventGroups}
-                  defaultEventGroup={defaultCoachEventGroup}
-                  distanceUnit={distanceUnit}
-                  complexityTier={complexityTier}
-                  onTeamsUpdated={onTeamsUpdated}
-                />
-              </Suspense>
-            </WorkspaceErrorBoundary>
-          )}
-        </div>
-      )}
+      {/* Legacy STOPWATCH block removed — unified under Training > Today's Practice */}
 
       {/* 4. TEAM HUB (ROSTER, HEALTH & INJURIES, STAFF) */}
       {subTab === 'ROSTER' && (

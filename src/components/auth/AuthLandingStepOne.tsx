@@ -53,7 +53,8 @@ export interface AuthLandingStepOneProps {
   setStepNotice: React.Dispatch<React.SetStateAction<string | null>>;
   isDark: boolean;
   onToggleDark?: () => void;
-  onEnterSampleDemo?: (preferredRole?: 'ATHLETE' | 'COACH') => void;
+  onEnterSampleDemo?: (preferredRole?: 'ATHLETE' | 'COACH' | 'SCHOOL_ATHLETE' | 'INDEPENDENT_ATHLETE') => void;
+  onOpenFanView?: () => void;
   onOpenBrandStudio?: () => void;
   onOpenCoppaModal: () => void;
   busy: boolean;
@@ -104,6 +105,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   isDark,
   onToggleDark,
   onEnterSampleDemo,
+  onOpenFanView,
   onOpenBrandStudio,
   onOpenCoppaModal,
   busy,
@@ -289,13 +291,25 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             Schools &amp; ADs
           </a>
 
+          {onOpenFanView && (
+            <button
+              type="button"
+              data-testid="header-fan-stopwatch-btn"
+              onClick={onOpenFanView}
+              className="inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-full border border-ap-frame/30 dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon hover:bg-ap-inset dark:hover:bg-ap-turf items-center text-2xs sm:text-xs font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
+              title="Open public multi-athlete meet stopwatch with no login required"
+            >
+              Fan Stopwatch
+            </button>
+          )}
+
           {onEnterSampleDemo && (
             <button
               type="button"
               onClick={() => onEnterSampleDemo('COACH')}
               className="hidden md:inline-flex min-h-[36px] px-1 items-center text-sm font-semibold text-ap-ink dark:text-ap-chalk underline underline-offset-4 hover:opacity-75 cursor-pointer"
             >
-              Explore Coach Sample
+              Coach Sample
             </button>
           )}
         </nav>
@@ -441,16 +455,23 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   <button
                     type="button"
                     onClick={() => onEnterSampleDemo('COACH')}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-ap-volt hover:bg-[#c8ef1e] text-[#121413] font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
-                    <span>Explore Coach Sample →</span>
+                    <span>Coach Sample →</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onEnterSampleDemo('ATHLETE')}
-                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#F6F3EC]/45 text-[#F6F3EC] font-semibold text-xs inline-flex items-center cursor-pointer hover:bg-white/10 transition-colors"
+                    onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
+                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#F6F3EC]/50 text-[#F6F3EC] font-semibold text-xs inline-flex items-center cursor-pointer hover:bg-white/10 transition-colors"
                   >
-                    Try Athlete View
+                    School Athlete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
+                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#F6F3EC]/50 text-[#F6F3EC] font-semibold text-xs inline-flex items-center cursor-pointer hover:bg-white/10 transition-colors"
+                  >
+                    Independent Athlete
                   </button>
                 </div>
               )}
@@ -598,7 +619,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       }
                       void lookupTeamPreview(joinCodeInput, inviteToken);
                     }}
-                    className="min-h-[44px] px-3.5 rounded-lg bg-ap-volt hover:brightness-95 text-ap-obsidian font-extrabold text-xs shrink-0 cursor-pointer transition-all"
+                    className="min-h-[44px] px-3.5 rounded-lg bg-ap-volt hover:brightness-95 text-ap-volt-ink font-extrabold text-xs shrink-0 cursor-pointer transition-all"
                   >
                     {isLoadingPreview ? 'Checking…' : 'Join Squad'}
                   </button>
@@ -635,7 +656,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 type="submit"
                 data-testid="continue-with-email-btn"
                 disabled={step1Busy}
-                className="w-full min-h-[44px] lg:min-h-[38px] px-4 rounded-full bg-ap-volt hover:bg-[#c8ef1e] text-ap-obsidian font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+                className="w-full min-h-[44px] lg:min-h-[38px] px-4 rounded-full bg-ap-volt hover:bg-ap-clay-dark text-ap-volt-ink font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
               >
                 {isSendingMagicLink && <RefreshCw className="w-4 h-4 animate-spin" />}
                 <span>{isSendingMagicLink ? 'Sending Sign-In Link…' : 'Continue with Email'}</span>
@@ -872,23 +893,44 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   data-testid="explore-coach-sample-btn"
                   onClick={() => onEnterSampleDemo('COACH')}
-                  className="min-h-[44px] px-5 py-2 rounded-full bg-ap-volt hover:bg-[#c8ef1e] text-[#121413] font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-ap-volt hover:bg-ap-clay-dark text-ap-volt-ink font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <span>Explore Coach Sample →</span>
+                  <span>Coach Sample →</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="try-school-athlete-sample-btn"
+                  onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
+                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/40 hover:bg-white/10 text-[#F6F3EC] font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
+                  title="Preview the simple no-watch experience for high school & college team athletes"
+                >
+                  School Athlete (No Watch)
                 </button>
                 <button
                   type="button"
                   data-testid="try-athlete-sample-btn"
-                  onClick={() => onEnterSampleDemo('ATHLETE')}
-                  className="min-h-[44px] px-4 py-2 rounded-full border border-white/40 hover:bg-white/10 text-[#F6F3EC] font-semibold text-sm inline-flex items-center cursor-pointer transition-colors"
+                  onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
+                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/40 hover:bg-white/10 text-[#F6F3EC] font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
+                  title="Preview full physiology, zones & training load analytics (intervals.icu alternative)"
                 >
-                  Try Athlete View
+                  Independent Athlete (Analytics)
                 </button>
+                {onOpenFanView && (
+                  <button
+                    type="button"
+                    data-testid="open-fan-stopwatch-btn"
+                    onClick={onOpenFanView}
+                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/30 hover:bg-white/10 text-stone-200 font-semibold text-xs sm:text-sm inline-flex items-center cursor-pointer transition-colors"
+                    title="Time multiple runners in any meet event — no login required"
+                  >
+                    Fan Stopwatch (No Login)
+                  </button>
+                )}
               </div>
             </section>
           )}

@@ -461,7 +461,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     onClick={() => toggleGroup(opt.id)}
                     className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold text-left cursor-pointer ${
                       active
-                        ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-obsidian dark:border-ap-volt'
+                        ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
                         : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-ap-frame/20 dark:border-ap-edge-dark'
                     }`}
                   >

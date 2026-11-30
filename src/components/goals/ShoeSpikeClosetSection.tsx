@@ -501,7 +501,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                           {displayTitle}
                         </h3>
                         {item.primary && !item.retired && (
-                          <span className="px-2 py-0.5 rounded-full bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-obsidian text-2xs font-mono font-bold inline-flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-mono font-bold inline-flex items-center gap-1">
                             <Check className="w-3 h-3" weight="bold" />
                             <span>Primary</span>
                           </span>

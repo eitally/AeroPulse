@@ -157,26 +157,32 @@ const DelegatedTimingPadPage = lazyWithRetry(
   () => import('./components/stopwatch/DelegatedTimingPadPage').then((m) => ({ default: m.DelegatedTimingPadPage })),
   { chunkKey: 'DelegatedTimingPadPage' }
 );
+const FanMeetStopwatchPage = lazyWithRetry(
+  () => import('./components/fan/FanMeetStopwatchPage').then((m) => ({ default: m.FanMeetStopwatchPage })),
+  { chunkKey: 'FanMeetStopwatchPage' }
+);
 import { useDelegatedTimingRoute } from './utils/delegatedTimingRoute';
+import { useFanViewRoute } from './utils/fanViewRoute';
 
 const DEV_APP_URL = 'https://ais-dev-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
 const SHARED_APP_URL = 'https://ais-pre-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
 
 function parseSampleDemoSearch(search: string): {
   isSampleQuery: boolean;
-  sampleRole?: 'coach' | 'athlete';
+  sampleRole?: 'coach' | 'athlete' | 'school-athlete' | 'independent-athlete';
 } {
   try {
     const params = new URLSearchParams(search);
     const demoParam = params.get('demo')?.trim().toLowerCase();
     const sampleParam = params.get('sample')?.trim().toLowerCase();
     const isCoach = sampleParam === 'coach';
-    const isAthlete = sampleParam === 'athlete';
+    const isSchoolAth = sampleParam === 'school-athlete' || sampleParam === 'school';
+    const isIndepAth = sampleParam === 'independent-athlete' || sampleParam === 'independent' || sampleParam === 'athlete';
     const isSampleTrue = sampleParam === 'true' || sampleParam === '1';
     const isDemo = demoParam === '1' || demoParam === 'true';
     return {
-      isSampleQuery: Boolean(isDemo || isCoach || isAthlete || isSampleTrue),
-      ...(isCoach ? { sampleRole: 'coach' } : isAthlete ? { sampleRole: 'athlete' } : {}),
+      isSampleQuery: Boolean(isDemo || isCoach || isSchoolAth || isIndepAth || isSampleTrue),
+      ...(isCoach ? { sampleRole: 'coach' } : isSchoolAth ? { sampleRole: 'school-athlete' } : isIndepAth ? { sampleRole: 'independent-athlete' } : {}),
     };
   } catch {
     return { isSampleQuery: false };
@@ -188,6 +194,7 @@ export default function App() {
   const { isShareRoute, sharedWorkout, closeShareWorkout } = useShareWorkoutRoute();
   const { publicTeamSlug, openPublicTeamHub, closePublicTeamHub } = usePublicTeamHubRoute();
   const { delegatedPassCode, closeDelegatedPass } = useDelegatedTimingRoute();
+  const { isFanRoute, openFanView, closeFanView } = useFanViewRoute();
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     const restoredTab = consumeRestoredTabAfterChunkReload();
     if (restoredTab) return restoredTab;
@@ -418,45 +425,28 @@ export default function App() {
     }
   });
   const [dismissedQuickConnectBanner, setDismissedQuickConnectBanner] = useState<boolean>(false);
-  const initialIsSampleQuery = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return parseSampleDemoSearch(window.location.search).isSampleQuery;
-  }, []);
+  const initialSampleParsed = useMemo(
+    () => (typeof window === 'undefined' ? { isSampleQuery: false } : parseSampleDemoSearch(window.location.search)),
+    []
+  );
   const {
-    isSampleDemoMode,
-    setIsSampleDemoMode,
-    sampleDemoPlannedEvents,
-    setSampleDemoPlannedEvents,
-    sampleDemoProfile,
-    setSampleDemoProfile,
-    sampleDemoActivities,
-    setSampleDemoActivities,
-    sampleDemoWellnessDays,
-    setSampleDemoWellnessDays,
-    sampleDemoAnnualGoals,
-    setSampleDemoAnnualGoals,
-    sampleDemoTargetGoals,
-    setSampleDemoTargetGoals,
-    sampleDemoGearItems,
-    setSampleDemoGearItems,
-    sampleDemoPrivacySettings,
-    setSampleDemoPrivacySettings,
-    sampleDemoConnectedAthletes,
-    setSampleDemoConnectedAthletes,
-    sampleDemoTeams,
-    setSampleDemoTeams,
-    sampleDemoActiveTeamId,
-    setSampleDemoActiveTeamId,
-    sampleDemoExplicitPersonal,
-    setSampleDemoExplicitPersonal,
-    resetDemoCheckInsRef,
-    resetSampleDemoEphemeralState,
-    exitSampleDemoMode,
+    isSampleDemoMode, setIsSampleDemoMode, sampleDemoPersona, preferProAnalyticsView, setPreferProAnalyticsView,
+    sampleDemoPlannedEvents, setSampleDemoPlannedEvents, sampleDemoProfile, setSampleDemoProfile,
+    sampleDemoActivities, setSampleDemoActivities, sampleDemoWellnessDays, setSampleDemoWellnessDays,
+    sampleDemoAnnualGoals, setSampleDemoAnnualGoals, sampleDemoTargetGoals, setSampleDemoTargetGoals,
+    sampleDemoGearItems, setSampleDemoGearItems, sampleDemoPrivacySettings, setSampleDemoPrivacySettings,
+    sampleDemoConnectedAthletes, setSampleDemoConnectedAthletes, sampleDemoTeams, setSampleDemoTeams,
+    sampleDemoActiveTeamId, setSampleDemoActiveTeamId, sampleDemoExplicitPersonal, setSampleDemoExplicitPersonal,
+    resetDemoCheckInsRef, resetSampleDemoEphemeralState, exitSampleDemoMode,
   } = useSampleDemoWorkspace({
-    initialIsSampleQuery,
-    setSelectedActivity,
-    setActiveViewedAthleteId,
-    setInspectedFromCoach,
+    initialIsSampleQuery: initialSampleParsed.isSampleQuery,
+    initialSamplePersona:
+      initialSampleParsed.sampleRole === 'school-athlete'
+        ? 'SCHOOL_ATHLETE'
+        : initialSampleParsed.sampleRole === 'independent-athlete'
+          ? 'INDEPENDENT_ATHLETE'
+          : 'COACH',
+    setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach,
   });
 
   // Global Workspace Keyboard Accelerators: Alt+1..4 switches Today / Plan / Activities / Progress
@@ -641,33 +631,14 @@ export default function App() {
   }, [isSampleDemoMode, hasEnteredWorkspace, isSessionLoggedOut]);
 
   const {
-    myTeams,
-    setMyTeams,
-    activeTeamId,
-    setActiveTeamId,
-    activeTeam,
-    explicitPersonalMode,
-    setExplicitPersonalMode,
-    resendConfigured,
-    pendingUrlJoinOffer,
-    handleSelectActiveTeam,
-    handleTeamsUpdated,
-    handleAcceptJoinOffer,
-    handleDismissJoinOffer,
-    cloudTeamRosterAthletes,
-    myTeamRecordedActivities,
-  } = useTeamRoster({
-    isSampleDemoMode,
-    hasEnteredWorkspace,
-    isSessionLoggedOut,
-  });
+    myTeams, setMyTeams, activeTeamId, setActiveTeamId, activeTeam, explicitPersonalMode, setExplicitPersonalMode,
+    resendConfigured, pendingUrlJoinOffer, handleSelectActiveTeam, handleTeamsUpdated, handleAcceptJoinOffer,
+    handleDismissJoinOffer, cloudTeamRosterAthletes, myTeamRecordedActivities,
+  } = useTeamRoster({ isSampleDemoMode, hasEnteredWorkspace, isSessionLoggedOut });
 
   const { billingNotice, setBillingNotice } = useBillingReturnNotice({
-    initialIsSampleQuery,
-    isSampleDemoMode,
-    activeTeamId,
-    setMyTeams,
-    setActiveTeamId,
+    initialIsSampleQuery: initialSampleParsed.isSampleQuery,
+    isSampleDemoMode, activeTeamId, setMyTeams, setActiveTeamId,
   });
 
   const effectiveTeams = isSampleDemoMode ? sampleDemoTeams : myTeams;
@@ -1404,6 +1375,15 @@ export default function App() {
         currentUser.authProviders?.some((p) => p.provider !== 'strava'))
   );
 
+  const isSchoolAthleteMode = Boolean(
+    activeTab !== 'coach' &&
+      !preferProAnalyticsView &&
+      effectiveActiveTeam &&
+      (effectiveActiveTeam.myRole === 'ATHLETE' ||
+        effectiveActiveTeam.myRole === 'PARENT_FOLLOWER' ||
+        (isSampleDemoMode && sampleDemoPersona === 'SCHOOL_ATHLETE'))
+  );
+
   const sessionAuthValue = useMemo(
     () => ({
       currentUser,
@@ -1423,6 +1403,11 @@ export default function App() {
       persistedWorkoutCount: activities.length,
       stravaSyncWindow: connectionStatus.stravaSyncPolicy?.window,
       isSampleDemoMode,
+      isSchoolAthleteMode,
+      onSwitchToAnalyticsView: () => {
+        setPreferProAnalyticsView(true);
+        setActiveTab('fitness');
+      },
       plainLanguageMode,
       distanceUnit,
       resendConfigured,
@@ -1472,6 +1457,8 @@ export default function App() {
       idbSavedAt,
       activities.length,
       isSampleDemoMode,
+      isSchoolAthleteMode,
+      setPreferProAnalyticsView,
       plainLanguageMode,
       distanceUnit,
       resendConfigured,
@@ -1764,6 +1751,18 @@ export default function App() {
     );
   }
 
+  if (isFanRoute) {
+    return (
+      <IconContext.Provider value={{ weight: 'duotone' }}>
+        <WorkspaceErrorBoundary fallbackTitle="MeetReady Fan Stopwatch">
+          <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs font-mono">Loading Fan Stopwatch…</div>}>
+            <FanMeetStopwatchPage isDark={isDark} onToggleDark={toggleQuickLightDark} onBackToSignIn={closeFanView} />
+          </React.Suspense>
+        </WorkspaceErrorBoundary>
+      </IconContext.Provider>
+    );
+  }
+
   if (isBrandRoute) {
     const hasWorkspace = isSampleDemoMode || (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
     return (
@@ -1847,20 +1846,28 @@ export default function App() {
               isDark={isDark}
               onToggleDark={toggleQuickLightDark}
               onEnterSampleDemo={(preferredRole) => {
-                resetSampleDemoEphemeralState({ clearDemoStopwatch: true });
+                const persona =
+                  preferredRole === 'COACH'
+                    ? 'COACH'
+                    : preferredRole === 'SCHOOL_ATHLETE'
+                      ? 'SCHOOL_ATHLETE'
+                      : 'INDEPENDENT_ATHLETE';
+                setPreferProAnalyticsView(persona === 'INDEPENDENT_ATHLETE');
+                resetSampleDemoEphemeralState({ clearDemoStopwatch: true, persona });
                 setIsSampleDemoMode(true);
                 emitFunnelEvent('demo_enter', {
-                  role: preferredRole === 'COACH' ? 'COACH' : 'ATHLETE',
-                  tier: preferredRole === 'COACH' ? 'DEMO_COACH' : 'DEMO_ATHLETE',
+                  role: persona === 'COACH' ? 'COACH' : 'ATHLETE',
+                  tier: persona === 'COACH' ? 'DEMO_COACH' : 'DEMO_ATHLETE',
                   dedupeSessionKey: 'demo_enter',
                 });
-                if (preferredRole === 'COACH') {
+                if (persona === 'COACH') {
                   setActiveTab('coach');
                   setCoachSubTab('CLIPBOARD');
                 } else {
                   setActiveTab('fitness');
                 }
               }}
+              onOpenFanView={openFanView}
               onImportBatchActivities={handleImportMultipleParsedActivities}
               existingActivities={activities}
               distanceUnit={distanceUnit}
@@ -1942,6 +1949,15 @@ export default function App() {
           distanceUnit={distanceUnit}
           setDistanceUnit={setDistanceUnit}
           isSampleDemoMode={isSampleDemoMode}
+          isSchoolAthleteMode={isSchoolAthleteMode}
+          onToggleAthleteViewMode={
+            effectiveActiveTeam
+              ? () => {
+                  setPreferProAnalyticsView((p) => !p);
+                  setActiveTab('fitness');
+                }
+              : undefined
+          }
           plainLanguageMode={plainLanguageMode}
           onTogglePlainLanguage={handleTogglePlainLanguage}
           onLogoutSession={handleLogoutSession}
@@ -2052,26 +2068,19 @@ export default function App() {
           lastProgressTab={lastLabTabRef.current}
           coachSubTab={coachSubTab}
           onSelectCoachSubTab={setCoachSubTab}
+          isSchoolAthleteMode={isSchoolAthleteMode}
           onSelectTab={(tab) => setActiveTab(tab)}
         />
 
         <CockpitModals
-          teamMessagesScope={teamMessagesScope}
-          onCloseTeamMessages={() => setTeamMessagesScope(null)}
-          isCoachDrawerOpen={isCoachDrawerOpen}
-          onCloseCoachDrawer={() => setIsCoachDrawerOpen(false)}
-          isProfileModalOpen={isProfileModalOpen}
-          onCloseProfileModal={() => setIsProfileModalOpen(false)}
-          isDataSourcesOpen={isDataSourcesOpen}
-          onCloseDataSources={() => setIsDataSourcesOpen(false)}
-          isOfficialRaceModalOpen={isOfficialRaceModalOpen}
-          onCloseOfficialRaceModal={() => setIsOfficialRaceModalOpen(false)}
-          isRosterModalOpen={isRosterModalOpen}
-          onCloseRosterModal={() => setIsRosterModalOpen(false)}
-          rosterInitialTab={rosterInitialTab}
-          showMetricsGuide={showMetricsGuide}
-          guideInitialChapter={guideInitialChapter}
-          onCloseMetricsGuide={() => setShowMetricsGuide(false)}
+          teamMessagesScope={teamMessagesScope} onCloseTeamMessages={() => setTeamMessagesScope(null)}
+          isCoachDrawerOpen={isCoachDrawerOpen} onCloseCoachDrawer={() => setIsCoachDrawerOpen(false)}
+          isProfileModalOpen={isProfileModalOpen} onCloseProfileModal={() => setIsProfileModalOpen(false)}
+          isDataSourcesOpen={isDataSourcesOpen} onCloseDataSources={() => setIsDataSourcesOpen(false)}
+          isOfficialRaceModalOpen={isOfficialRaceModalOpen} onCloseOfficialRaceModal={() => setIsOfficialRaceModalOpen(false)}
+          isRosterModalOpen={isRosterModalOpen} onCloseRosterModal={() => setIsRosterModalOpen(false)}
+          rosterInitialTab={rosterInitialTab} showMetricsGuide={showMetricsGuide}
+          guideInitialChapter={guideInitialChapter} onCloseMetricsGuide={() => setShowMetricsGuide(false)}
         />
             </div>
           </TeamCoachProvider>

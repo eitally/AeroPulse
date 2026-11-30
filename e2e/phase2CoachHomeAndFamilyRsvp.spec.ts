@@ -28,9 +28,11 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await expect(page.getByTestId('roll-call-save-btn')).toHaveCount(0);
     await expect(page.getByTestId('coach-clipboard-builder')).toHaveCount(0);
 
-    // 2. Navigate to dedicated Workouts tab -> Workout Builder renders
+    // 2. Navigate to unified Training tab -> Today's Practice & Workout Builder
     await page.getByTestId('coach-subtab-workouts').click();
     await expect(page.getByTestId('coach-workouts-screen')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('coach-practice-live-panel')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
 
     // 3. Return to Home -> open Roll Call sub-pane -> Apply RSVPs -> Back to Home
@@ -44,8 +46,9 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await page.getByTestId('coach-back-to-home-btn').click();
     await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
 
-    // 4. Open Training Plan tab (dedicated, completely separate from Meets)
-    await page.getByTestId('coach-subtab-training_plan').click();
+    // 4. Open Training Calendar sub-tab inside Training (separate from Meets)
+    await page.getByTestId('coach-subtab-workouts').click();
+    await page.getByTestId('training-subtab-plan').click();
     await expect(page.getByTestId('coach-training-plan-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('meet-day-packet-modal')).toHaveCount(0);
 
@@ -93,7 +96,7 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await page.getByTestId('meet-day-gun-btn').click();
     await page.waitForTimeout(180);
     await page.getByTestId('meet-day-runner-card-0').click();
-    await expect(page.getByTestId('meet-day-recorded-splits-table')).toContainText('L1:');
+    await expect(page.getByTestId('meet-day-recorded-splits-table')).toContainText(/:\d{2}\.\d/);
     await page.getByTestId('meet-day-save-next-btn').click();
     await expect(page.getByTestId('meet-day-save-feedback')).toContainText(/Saved 1 .* race mark/i);
 
@@ -137,6 +140,8 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await expect(mobileDock.getByTestId('mobile-dock-coach-workouts')).toBeVisible();
     await mobileDock.getByTestId('mobile-dock-coach-workouts').click();
     await expect(page.getByTestId('coach-workouts-screen')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('coach-practice-live-panel')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
     await assertZeroHorizontalOverflow(page);
 

@@ -1078,7 +1078,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                           onClick={() => setSelectedFieldFilter(opt.id)}
                           className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
                             active
-                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                               : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-cobalt/60 dark:hover:border-ap-volt/60'
                           }`}
                         >

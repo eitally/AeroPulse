@@ -414,13 +414,11 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
 
     expect(headerHtml).toContain('data-testid="coach-subtab-clipboard"');
     expect(headerHtml).toContain('data-testid="coach-subtab-workouts"');
-    expect(headerHtml).toContain('data-testid="coach-subtab-training_plan"');
     expect(headerHtml).toContain('data-testid="coach-subtab-team_plan"');
+    expect(headerHtml).toContain('data-testid="coach-subtab-roster"');
     expect(headerHtml).toContain('>Home<');
-    expect(headerHtml).toContain('>Workouts<');
-    expect(headerHtml).toContain('>Training Plan<');
+    expect(headerHtml).toContain('>Training<');
     expect(headerHtml).toContain('>Meets<');
-    expect(headerHtml).toContain('>Timing<');
     expect(headerHtml).toContain('>Team<');
     expect(headerHtml).toContain('data-testid="header-team-chat-count"');
     // Empty bordered Coach mobile strip must not render when no stopwatch clock is active

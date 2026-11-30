@@ -75,7 +75,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
               onClick={() => setTargetMondayIso(defaultNextMonday)}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer border ${
                 normalizedTarget === defaultNextMonday
-                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-obsidian dark:border-ap-volt'
+                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
                   : 'ap-card-inset border-slate-300 dark:border-ap-edge-dark'
               }`}
             >
@@ -87,7 +87,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
               onClick={() => setTargetMondayIso(shiftIsoDate(sourceMondayIso, 14))}
               className={`min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer border ${
                 normalizedTarget === shiftIsoDate(sourceMondayIso, 14)
-                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-obsidian dark:border-ap-volt'
+                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
                   : 'ap-card-inset border-slate-300 dark:border-ap-edge-dark'
               }`}
             >

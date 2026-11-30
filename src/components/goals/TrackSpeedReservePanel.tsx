@@ -193,7 +193,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                           onClick={() => setTrackSeedInput(preset)}
                           className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-0.5 rounded font-mono text-2xs border cursor-pointer ${
                             trackSeedInput.trim() === preset
-                              ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-obsidian font-bold'
+                              ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-volt-ink font-bold'
                               : 'bg-white dark:bg-ap-turf text-slate-700 dark:text-slate-300 border-stone-300 dark:border-ap-edge-dark'
                           }`}
                         >

@@ -47,12 +47,15 @@ async function openCoachStopwatchSubTab(page: Page) {
   if (isMobile) {
     const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
     await expect(mobileDock).toBeVisible({ timeout: 10000 });
-    await mobileDock.getByRole('button', { name: 'Timing' }).click();
+    await mobileDock.getByRole('button', { name: 'Training' }).click();
   } else {
-    const subTabBtn = page.getByTestId('coach-subtab-stopwatch');
+    const subTabBtn = page.getByTestId('coach-subtab-workouts');
     await expect(subTabBtn).toBeVisible({ timeout: 10000 });
     await subTabBtn.click();
   }
+  const advancedTab = page.getByTestId('practice-mode-advanced');
+  await expect(advancedTab).toBeVisible({ timeout: 10000 });
+  await advancedTab.click();
   await expect(masterClock).toBeVisible({ timeout: 10000 });
 }
 

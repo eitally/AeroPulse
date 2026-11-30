@@ -49,8 +49,10 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     // Prominent No Advertising. Ever. card + Interactive Sample card
     await expect(page.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
     await expect(page.getByTestId('splash-sample-card')).toBeVisible();
-    await expect(page.getByTestId('explore-coach-sample-btn')).toContainText('Explore Coach Sample');
-    await expect(page.getByTestId('try-athlete-sample-btn')).toContainText('Try Athlete View');
+    await expect(page.getByTestId('explore-coach-sample-btn')).toContainText('Coach Sample');
+    await expect(page.getByTestId('try-school-athlete-sample-btn')).toContainText('School Athlete');
+    await expect(page.getByTestId('try-athlete-sample-btn')).toContainText('Independent Athlete');
+    await expect(page.getByTestId('open-fan-stopwatch-btn')).toContainText('Fan Stopwatch');
 
     // Symmetric 4-point benefits matrix including Automated setup & Athletic.net / TFRRS sync
     const matrix = page.getByTestId('splash-benefits-matrix');

@@ -50,7 +50,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
     <div className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2 py-0.5 rounded bg-ap-volt text-ap-obsidian font-mono text-2xs font-extrabold">
+          <span className="px-2 py-0.5 rounded bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
             UP NOW
           </span>
           <span className="text-xs sm:text-sm font-extrabold text-ap-chalk">
@@ -131,7 +131,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           type="button"
           data-testid="field-vertical-raise-btn"
           onClick={onRaiseBar}
-          className="min-h-[44px] px-3 rounded-xl bg-ap-volt text-ap-obsidian font-mono font-extrabold text-xs cursor-pointer"
+          className="min-h-[44px] px-3 rounded-xl bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs cursor-pointer"
         >
           {raiseButtonLabel}
         </button>

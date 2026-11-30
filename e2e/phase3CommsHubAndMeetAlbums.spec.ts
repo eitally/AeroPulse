@@ -81,12 +81,16 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
     await expect(drawer).toHaveCount(0);
 
-    // 6. Toggle FERPA Photo Opt-Out in Roster -> verify warning when saving PUBLIC_HUB meet album
+    // 6. Toggle FERPA Photo Opt-Out in Athlete Edit Modal -> verify warning when saving PUBLIC_HUB meet album
     await page.getByTestId('coach-subtab-roster').click();
+    const firstAthleteEditBtn = page.locator('[data-testid^="roster-edit-contacts-btn-demo-mem-ath-"]').first();
+    await expect(firstAthleteEditBtn).toBeVisible({ timeout: 15000 });
+    await firstAthleteEditBtn.click();
     const firstOptOutToggle = page.locator('[data-testid^="roster-photo-optout-toggle-"]').first();
-    await expect(firstOptOutToggle).toBeVisible({ timeout: 15000 });
-    await firstOptOutToggle.click();
-    await expect(firstOptOutToggle).toContainText('No Public Photos (FERPA)');
+    await expect(firstOptOutToggle).toBeVisible({ timeout: 10000 });
+    await firstOptOutToggle.check();
+    await page.getByTestId('roster-contacts-save-btn').click();
+    await expect(page.getByTestId('roster-member-edit-modal')).toHaveCount(0);
 
     await page.getByTestId('coach-subtab-team_plan').click();
     await page.getByTestId('meets-mode-report').click();

@@ -1,6 +1,14 @@
 import React from 'react';
 import { RotateCcw, Timer } from '../icons/PhosphorIcons';
+import { ActionTooltip } from '../ui/ActionTooltip';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
+import {
+  computeOvalRunnerProgressU,
+  formatTrackClockDisplay,
+  formatTrackSplitTime,
+  getRaceEventSplitConfig,
+  pointOn400mOval,
+} from '../../utils/splitTimeFormat';
 
 export interface MeetDayTrackInstrumentProps {
   item: MeetDayQueueItem;
@@ -10,46 +18,24 @@ export interface MeetDayTrackInstrumentProps {
   splitsByRunner: Record<string, number[]>;
   totalRecordedRunners: number;
   isSavingHeat: boolean;
+  maxSplitsOverride?: number;
+  splitLabelsOverride?: string[];
   onToggleGun: () => void;
   onReset: () => void;
-  onDelegateQr: () => void;
-  onOpenFullStopwatch: () => void;
+  onDelegateQr?: () => void;
+  onOpenFullStopwatch?: () => void;
   onTapRunnerSplit: (entryId: string) => void;
   onUndoRunnerSplit: (entryId: string, e: React.MouseEvent) => void;
-  onSaveAndNext: () => void;
+  onSaveAndNext?: () => void;
+  saveAndNextLabel?: string;
 }
 
+/**
+ * Backwards-compatible clock/split formatter using canonical MeetReady rules:
+ * < 90s => `:ss.s`, >= 90s => `m:ss.s`.
+ */
 export function formatClockTenths(elapsedMs: number): string {
-  const safeMs = Math.max(0, Math.floor(elapsedMs));
-  const totalTenths = Math.floor(safeMs / 100);
-  const tenths = totalTenths % 10;
-  const totalSecs = Math.floor(totalTenths / 10);
-  const mins = Math.floor(totalSecs / 60);
-  const secs = totalSecs % 60;
-  return `${mins}:${String(secs).padStart(2, '0')}.${tenths}`;
-}
-
-function pointOn400mOval(u: number): { x: number; y: number } {
-  const cx1 = 105;
-  const cx2 = 255;
-  const cy = 70;
-  const rx = 50;
-  const ry = 50;
-  const straight = cx2 - cx1;
-  const curve = Math.PI * rx;
-  const perim = 2 * straight + 2 * curve;
-  let d = (((u % 1) + 1) % 1) * perim;
-  if (d < straight) return { x: cx2 - d, y: cy - ry };
-  d -= straight;
-  if (d < curve) {
-    const a = -Math.PI / 2 - (d / curve) * Math.PI;
-    return { x: cx1 + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
-  }
-  d -= curve;
-  if (d < straight) return { x: cx1 + d, y: cy + ry };
-  d -= straight;
-  const a = Math.PI / 2 - (d / curve) * Math.PI;
-  return { x: cx2 + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
+  return formatTrackClockDisplay(elapsedMs);
 }
 
 export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
@@ -60,6 +46,8 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   splitsByRunner,
   totalRecordedRunners,
   isSavingHeat,
+  maxSplitsOverride,
+  splitLabelsOverride,
   onToggleGun,
   onReset,
   onDelegateQr,
@@ -67,7 +55,18 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   onTapRunnerSplit,
   onUndoRunnerSplit,
   onSaveAndNext,
+  saveAndNextLabel,
 }) => {
+  const eventConfig = getRaceEventSplitConfig(item.eventCode);
+  const maxSplits =
+    typeof maxSplitsOverride === 'number' && maxSplitsOverride > 0
+      ? maxSplitsOverride
+      : eventConfig.maxSplits;
+  const splitLabels =
+    splitLabelsOverride && splitLabelsOverride.length > 0
+      ? splitLabelsOverride
+      : eventConfig.splitLabels;
+
   const radius = 74;
   const circumference = 2 * Math.PI * radius;
   const secsFraction = (elapsedMs % 60_000) / 60_000;
@@ -90,7 +89,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 
   const minSecs = tapePins.length > 0 ? tapePins[0].secs : 0;
   const maxSecs =
-    tapePins.length > 1 ? Math.max(minSecs + 4, tapePins[tapePins.length - 1].secs + 1.5) : minSecs + 8;
+    tapePins.length > 1
+      ? Math.max(minSecs + 4, tapePins[tapePins.length - 1].secs + 1.5)
+      : minSecs + 8;
 
   return (
     <div className="space-y-4">
@@ -122,7 +123,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 cy="84"
                 r={radius}
                 fill="none"
-                stroke="var(--ap-school-accent, #DF5A42)"
+                stroke="var(--ap-school-accent, #D64B33)"
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference.toFixed(1)}
@@ -134,10 +135,13 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 data-testid="meet-day-live-clock"
                 className="font-mono tabular-nums text-3xl sm:text-[34px] font-extrabold tracking-tight leading-none text-[#F7F5F0]"
               >
-                {formatClockTenths(elapsedMs)}
+                {formatTrackClockDisplay(elapsedMs)}
               </div>
               <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-stone-400">
                 {running ? 'Clock Live' : elapsedMs > 0 ? 'Paused' : 'Ready'}
+              </div>
+              <div className="mt-0.5 text-[10px] font-mono text-stone-400">
+                {maxSplits === 1 ? '1 finish split' : `${maxSplits} splits max`}
               </div>
             </div>
           </div>
@@ -151,10 +155,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               <div className="text-xs text-stone-400">
                 {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
                 runner{item.athletes.length === 1 ? '' : 's'}
+                {splitLabels.length > 0 ? ` · Splits: ${splitLabels.join(' → ')}` : ''}
               </div>
             </div>
 
-            {/* Custom 400m Oval Track SVG */}
+            {/* Custom 400m Oval Track SVG (runners start cleanly at Start/Finish line with zero jump) */}
             <svg
               data-testid="meet-day-oval-svg"
               viewBox="0 0 360 140"
@@ -193,7 +198,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 fontWeight="700"
                 fontFamily="monospace"
               >
-                FINISH
+                START / FINISH
               </text>
               <text
                 x="180"
@@ -218,18 +223,23 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               </text>
               {item.athletes.slice(0, 8).map((ath, idx) => {
                 const splits = splitsByRunner[ath.entryId] || [];
-                const u =
-                  elapsedMs > 0
-                    ? ((elapsedMs / 66_000) * (1 - idx * 0.03) + splits.length * 0.02) % 1
-                    : 0.72 + idx * 0.015;
+                const u = computeOvalRunnerProgressU({
+                  elapsedMs,
+                  runnerIndex: idx,
+                  splitsRecorded: splits.length,
+                  maxSplits,
+                  estLapMs: eventConfig.estLapMs,
+                  distanceMeters: eventConfig.distanceMeters,
+                });
                 const pos = pointOn400mOval(u);
                 return (
                   <circle
                     key={ath.entryId}
+                    data-testid={`oval-runner-dot-${idx}`}
                     cx={pos.x.toFixed(1)}
                     cy={pos.y.toFixed(1)}
                     r={idx === 0 ? 6 : 4.5}
-                    fill={idx === 0 ? 'var(--ap-school-accent, #DF5A42)' : '#F7F5F0'}
+                    fill={idx === 0 ? 'var(--ap-school-accent, #D64B33)' : '#F7F5F0'}
                     stroke="#141514"
                     strokeWidth="2"
                   />
@@ -237,42 +247,65 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               })}
             </svg>
 
-            {/* Primary Control Row: Strict 1 Primary Color + Quiet Neutral Secondary */}
+            {/* Primary Control Row: Strict 1 Primary Color + Quiet Neutral Secondary + Hover Tooltips */}
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="meet-day-gun-btn"
-                onClick={onToggleGun}
-                className="ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              <ActionTooltip
+                tip={
+                  running
+                    ? 'Pause the live heat clock without clearing recorded splits.'
+                    : elapsedMs > 0
+                      ? 'Resume timing this heat from the paused clock.'
+                      : 'Fire the starting gun to begin timing all runners in this heat.'
+                }
               >
-                <Timer className="w-4 h-4" />
-                <span>{running ? 'Pause Clock' : elapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="meet-day-reset-btn"
-                onClick={onReset}
-                className="min-h-[44px] px-3.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F7F5F0] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
-              <button
-                type="button"
-                data-testid="meet-day-delegate-qr-btn"
-                onClick={onDelegateQr}
-                className="min-h-[44px] px-3.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F7F5F0] cursor-pointer"
-              >
-                Delegate (QR)
-              </button>
-              <button
-                type="button"
-                data-testid="meet-day-full-stopwatch-btn"
-                onClick={onOpenFullStopwatch}
-                className="min-h-[44px] px-3 rounded-lg text-xs font-semibold text-stone-300 hover:text-white hover:underline cursor-pointer"
-              >
-                Full Stopwatch ↗
-              </button>
+                <button
+                  type="button"
+                  data-testid="meet-day-gun-btn"
+                  onClick={onToggleGun}
+                  className="ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Timer className="w-4 h-4" />
+                  <span>{running ? 'Pause Clock' : elapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
+                </button>
+              </ActionTooltip>
+
+              <ActionTooltip tip="Stop the clock and clear all unsaved splits for this heat.">
+                <button
+                  type="button"
+                  data-testid="meet-day-reset-btn"
+                  onClick={onReset}
+                  className="min-h-[44px] px-3.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F7F5F0] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              </ActionTooltip>
+
+              {onDelegateQr && (
+                <ActionTooltip tip="Show a zero-login QR pass so an assistant coach or parent volunteer can time this heat from their phone.">
+                  <button
+                    type="button"
+                    data-testid="meet-day-delegate-qr-btn"
+                    onClick={onDelegateQr}
+                    className="min-h-[44px] px-3.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F7F5F0] cursor-pointer"
+                  >
+                    Delegate (QR)
+                  </button>
+                </ActionTooltip>
+              )}
+
+              {onOpenFullStopwatch && (
+                <ActionTooltip tip="Open the full multi-pod stopwatch with finish chute, wave starts, and lane/weather physics.">
+                  <button
+                    type="button"
+                    data-testid="meet-day-full-stopwatch-btn"
+                    onClick={onOpenFullStopwatch}
+                    className="min-h-[44px] px-3 rounded-lg text-xs font-semibold text-stone-300 hover:text-white hover:underline cursor-pointer"
+                  >
+                    Full Stopwatch ↗
+                  </button>
+                </ActionTooltip>
+              )}
             </div>
           </div>
         </div>
@@ -309,7 +342,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     {p.firstName}
                   </span>
                   <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-[10px] text-stone-300">
-                    {formatClockTenths(p.secs * 1000)}
+                    {formatTrackSplitTime(p.secs)}
                   </span>
                 </div>
               );
@@ -324,42 +357,54 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           <span className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
           </span>
-          <button
-            type="button"
-            data-testid="meet-day-save-next-btn"
-            disabled={isSavingHeat}
-            onClick={onSaveAndNext}
-            className="ap-btn-primary !min-h-[36px] px-3.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
-          >
-            {isSavingHeat
-              ? 'Saving…'
-              : totalRecordedRunners > 0
-                ? `Save ${totalRecordedRunners} & Next Event →`
-                : 'Next Event →'}
-          </button>
+          {onSaveAndNext && (
+            <ActionTooltip tip="Save all recorded splits for this heat to athlete profiles and advance to the next scheduled event.">
+              <button
+                type="button"
+                data-testid="meet-day-save-next-btn"
+                disabled={isSavingHeat}
+                onClick={onSaveAndNext}
+                className="ap-btn-primary !min-h-[36px] px-3.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isSavingHeat
+                  ? 'Saving…'
+                  : saveAndNextLabel ||
+                    (totalRecordedRunners > 0
+                      ? `Save ${totalRecordedRunners} & Next Event →`
+                      : 'Next Event →')}
+              </button>
+            </ActionTooltip>
+          )}
         </div>
 
         <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge-dark">
           {item.athletes.map((ath, idx) => {
             const splits = splitsByRunner[ath.entryId] || [];
             const lastSplit = splits[splits.length - 1];
+            const isFinished = splits.length >= maxSplits;
+            const nextSplitLabel = splitLabels[splits.length] || `Split ${splits.length + 1}`;
             return (
               <div
                 key={ath.entryId}
                 role="button"
                 tabIndex={0}
+                aria-disabled={isFinished ? 'true' : undefined}
                 data-testid={`meet-day-runner-card-${idx}`}
-                onClick={() => onTapRunnerSplit(ath.entryId)}
+                onClick={() => {
+                  if (!isFinished) onTapRunnerSplit(ath.entryId);
+                }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if ((e.key === 'Enter' || e.key === ' ') && !isFinished) {
                     e.preventDefault();
                     onTapRunnerSplit(ath.entryId);
                   }
                 }}
-                className={`px-4 py-3 min-h-[72px] flex items-center justify-between gap-3 cursor-pointer select-none transition-colors ${
-                  lastSplit !== undefined
-                    ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)]'
-                    : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
+                className={`px-4 py-3 min-h-[72px] flex items-center justify-between gap-3 select-none transition-colors ${
+                  isFinished
+                    ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)] cursor-default'
+                    : lastSplit !== undefined
+                      ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)] cursor-pointer'
+                      : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf cursor-pointer'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -373,13 +418,29 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     {ath.laneOrHip || `#${idx + 1}`}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate">
-                      {ath.name}
+                    <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-2">
+                      <span>{ath.name}</span>
+                      {isFinished && (
+                        <span
+                          data-testid={`meet-day-runner-finished-${idx}`}
+                          className="px-1.5 py-0.5 rounded bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] font-mono text-[10px] font-bold uppercase"
+                        >
+                          Finished
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                       {ath.seedMark ? `Seed ${ath.seedMark}` : 'No seed'}
                       {splits.length > 0
-                        ? ` · ${splits.map((s, i) => `L${i + 1} ${formatClockTenths(s * 1000)}`).join(' · ')}`
+                        ? ` · ${splits
+                            .map((s, i) => {
+                              const lapDelta = i === 0 ? s : Math.max(0.1, s - splits[i - 1]);
+                              const lbl = splitLabels[i] || `L${i + 1}`;
+                              return i === 0
+                                ? `${lbl} ${formatTrackSplitTime(s)}`
+                                : `${lbl} ${formatTrackSplitTime(s)} (${formatTrackSplitTime(lapDelta)})`;
+                            })
+                            .join(' · ')}`
                         : ''}
                     </div>
                   </div>
@@ -389,24 +450,28 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   {lastSplit !== undefined ? (
                     <>
                       <div className="font-mono tabular-nums text-2xl font-black text-ap-ink dark:text-ap-chalk leading-none">
-                        {formatClockTenths(lastSplit * 1000)}
+                        {formatTrackSplitTime(lastSplit)}
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-2xs font-bold ap-text-brand">
-                          Lap {splits.length}
+                          {isFinished
+                            ? `Done (${splits.length}/${maxSplits})`
+                            : `${splits.length}/${maxSplits} · Next: ${nextSplitLabel}`}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => onUndoRunnerSplit(ath.entryId, e)}
-                          className="text-2xs font-semibold text-ap-muted hover:text-rose-600 underline cursor-pointer"
-                        >
-                          Undo
-                        </button>
+                        <ActionTooltip tip="Remove the last recorded split for this runner so you can re-tap.">
+                          <button
+                            type="button"
+                            onClick={(e) => onUndoRunnerSplit(ath.entryId, e)}
+                            className="text-2xs font-semibold text-ap-muted hover:text-rose-600 underline cursor-pointer"
+                          >
+                            Undo
+                          </button>
+                        </ActionTooltip>
                       </div>
                     </>
                   ) : (
                     <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-                      Tap to split
+                      Tap for {nextSplitLabel}
                     </span>
                   )}
                 </div>
@@ -429,7 +494,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 </span>
                 <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
                   {list.length > 0
-                    ? list.map((s, i) => `L${i + 1}: ${formatClockTenths(s * 1000)}`).join('  ·  ')
+                    ? list
+                        .map((s, i) => `${splitLabels[i] || `L${i + 1}`}: ${formatTrackSplitTime(s)}`)
+                        .join('  ·  ')
                     : 'No splits yet'}
                 </span>
               </div>

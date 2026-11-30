@@ -326,7 +326,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-bold bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-bold bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink">
                       {sharedWorkout.sport === 'Cycling' ? (
                         <Bike className="w-3.5 h-3.5" />
                       ) : sharedWorkout.kind === 'STOPWATCH' ? (

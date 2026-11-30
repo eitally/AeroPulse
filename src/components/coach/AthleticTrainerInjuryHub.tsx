@@ -1114,7 +1114,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                       onClick={() => setStageFilter(stage)}
                       className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer ${
                         active
-                          ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                          ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                           : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
                       }`}
                     >
@@ -1247,7 +1247,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                               onClick={() => void handleQuickStageUpdate(c, stage)}
                               className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer disabled:cursor-default ${
                                 active
-                                  ? 'bg-ap-obsidian text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                  ? 'bg-ap-obsidian text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                   : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-clay'
                               }`}
                             >

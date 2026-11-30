@@ -4,7 +4,6 @@ import {
   HeartPulse,
   Calendar,
   Target,
-  Timer,
   ClipboardText,
   TrendingUp,
   Trophy,
@@ -17,6 +16,7 @@ export interface MobileDockProps {
   lastProgressTab?: ActiveTab;
   coachSubTab?: CoachWorkspaceSubTab;
   onSelectCoachSubTab?: (subTab: CoachWorkspaceSubTab) => void;
+  isSchoolAthleteMode?: boolean;
 }
 
 export const MobileDock: React.FC<MobileDockProps> = ({
@@ -24,12 +24,10 @@ export const MobileDock: React.FC<MobileDockProps> = ({
   onSelectTab,
   coachSubTab = 'CLIPBOARD',
   onSelectCoachSubTab,
+  isSchoolAthleteMode = false,
 }) => {
   // Suppress bottom navigation during Stopwatch so a dedicated thumb-zone timing bar owns the bottom edge (RT-25)
-  if (
-    activeTab === 'stopwatch' ||
-    (activeTab === 'coach' && coachSubTab === 'STOPWATCH')
-  ) {
+  if (activeTab === 'stopwatch') {
     return null;
   }
 
@@ -38,23 +36,22 @@ export const MobileDock: React.FC<MobileDockProps> = ({
       id: CoachWorkspaceSubTab;
       label: string;
       icon: typeof ClipboardText;
+      match: CoachWorkspaceSubTab[];
     }> = [
-      { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText },
-      { id: 'WORKOUTS', label: 'Workouts', icon: Target },
-      { id: 'TRAINING_PLAN', label: 'Plan', icon: Calendar },
-      { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy },
-      { id: 'STOPWATCH', label: 'Timing', icon: Timer },
-      { id: 'ROSTER', label: 'Team', icon: Users },
+      { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText, match: ['CLIPBOARD'] },
+      { id: 'WORKOUTS', label: 'Training', icon: Target, match: ['WORKOUTS', 'TRAINING_PLAN', 'STOPWATCH'] },
+      { id: 'TEAM_PLAN', label: 'Meets', icon: Trophy, match: ['TEAM_PLAN'] },
+      { id: 'ROSTER', label: 'Team', icon: Users, match: ['ROSTER'] },
     ];
 
     return (
       <nav
         aria-label="Mobile primary workspaces"
-        className="md:hidden fixed bottom-2 left-3 right-3 z-40 rounded-2xl liquid-glass-header grid grid-cols-6 items-center min-h-[58px] px-1 py-1 ap-mobile-dock"
+        className="md:hidden fixed bottom-2 left-3 right-3 z-40 rounded-2xl liquid-glass-header grid grid-cols-4 items-center min-h-[58px] px-1.5 py-1 ap-mobile-dock"
       >
         {coachTabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = coachSubTab === tab.id;
+          const isActive = tab.match.includes(coachSubTab);
           return (
             <button
               key={tab.id}
@@ -79,32 +76,19 @@ export const MobileDock: React.FC<MobileDockProps> = ({
     );
   }
 
-  const tabs = [
-    {
-      id: 'fitness' as const,
-      label: 'Today',
-      icon: HeartPulse,
-      match: ['fitness'],
-    },
-    {
-      id: 'calendar' as const,
-      label: 'Calendar',
-      icon: Calendar,
-      match: ['calendar', 'activities'],
-    },
-    {
-      id: 'curves' as const,
-      label: 'Progress',
-      icon: TrendingUp,
-      match: ['curves', 'trends', 'charts'],
-    },
-    {
-      id: 'totals' as const,
-      label: 'Plan Builder',
-      icon: Target,
-      match: ['totals'],
-    },
-  ] as const;
+  const tabs = isSchoolAthleteMode
+    ? ([
+        { id: 'fitness' as const, label: 'Home', icon: HeartPulse, match: ['fitness'] },
+        { id: 'school_workouts' as const, label: 'Workouts', icon: Target, match: ['school_workouts', 'activities'] },
+        { id: 'school_meets' as const, label: 'Meets', icon: Trophy, match: ['school_meets'] },
+        { id: 'calendar' as const, label: 'Calendar', icon: Calendar, match: ['calendar'] },
+      ] as const)
+    : ([
+        { id: 'fitness' as const, label: 'Today', icon: HeartPulse, match: ['fitness'] },
+        { id: 'calendar' as const, label: 'Calendar', icon: Calendar, match: ['calendar', 'activities'] },
+        { id: 'curves' as const, label: 'Progress', icon: TrendingUp, match: ['curves', 'trends', 'charts'] },
+        { id: 'totals' as const, label: 'Plans', icon: Target, match: ['totals'] },
+      ] as const);
 
   return (
     <nav

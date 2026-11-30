@@ -872,7 +872,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         <div className="px-4 sm:px-6 py-4 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-ap-carbon flex flex-col gap-3 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-obsidian flex items-center justify-center shadow-md shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-volt-ink flex items-center justify-center shadow-md shrink-0">
                 <HelpCircle className="w-5 h-5" weight="duotone" />
               </div>
               <div className="min-w-0">
@@ -931,7 +931,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 href="/docs/coach.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-obsidian whitespace-nowrap transition-colors"
+                className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-volt-ink whitespace-nowrap transition-colors"
               >
                 Illustrated Coach Guide ↗
               </a>

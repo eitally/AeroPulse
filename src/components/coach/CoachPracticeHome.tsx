@@ -184,34 +184,21 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          <button
-            type="button"
-            data-testid="quick-ops-stopwatch-btn"
-            onClick={() => onOpenStopwatch('STOPWATCH')}
-            className="min-h-[60px] rounded-xl ap-btn-primary px-3 py-2 text-left flex flex-col justify-between gap-1 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-1.5">
-              <Timer className="w-5 h-5 shrink-0" weight="bold" />
-              <span className="text-2xs font-sans font-semibold uppercase tracking-wide opacity-85">Timing</span>
-            </div>
-            <span className="text-sm sm:text-base font-extrabold">Track Stopwatch</span>
-          </button>
-
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
             data-testid="quick-ops-workouts-btn"
             onClick={onOpenWorkoutsTab}
-            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[64px] rounded-xl ap-btn-primary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <Target className="w-5 h-5 ap-text-brand shrink-0" />
-              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
-                Pods &amp; Presets
+              <Target className="w-5 h-5 shrink-0" weight="bold" />
+              <span className="text-2xs font-sans font-semibold uppercase tracking-wide opacity-85">
+                Track &amp; Field
               </span>
             </div>
-            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-              Workout Builder
+            <span className="text-sm sm:text-base font-extrabold">
+              Today&apos;s Practice
             </span>
           </button>
 
@@ -234,23 +221,6 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
 
           <button
             type="button"
-            data-testid="quick-ops-field-marks-btn"
-            onClick={() => onOpenStopwatch('FIELD')}
-            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-1.5">
-              <Target className="w-5 h-5 ap-text-brand shrink-0" />
-              <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
-                Jumps &amp; Throws
-              </span>
-            </div>
-            <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-              Field Marks
-            </span>
-          </button>
-
-          <button
-            type="button"
             data-testid="quick-ops-meet-day-btn"
             onClick={onOpenMeetDayTab}
             className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
@@ -268,18 +238,18 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
 
           <button
             type="button"
-            data-testid="quick-ops-delegate-timing-btn"
-            onClick={() => onOpenDelegateModal('CREATE')}
+            data-testid="quick-ops-roster-btn"
+            onClick={onOpenRosterTab}
             className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <Users className="w-5 h-5 ap-text-brand shrink-0" />
               <span className="text-2xs font-sans font-semibold uppercase tracking-wide text-ap-muted dark:text-ap-muted-dark">
-                Split Helper
+                Squad &amp; Pods
               </span>
             </div>
             <span className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-              Delegate Timing
+              Roster &amp; Pods
             </span>
           </button>
         </div>

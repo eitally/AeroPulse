@@ -152,7 +152,7 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
             <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>Delegate</span>
             {pendingTimingCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-[#121413] font-mono text-2xs leading-none">
+              <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs leading-none">
                 {pendingTimingCount}
               </span>
             )}

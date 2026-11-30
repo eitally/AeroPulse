@@ -1004,7 +1004,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
               }
               className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian border-ap-cobalt dark:border-ap-volt'
+                  ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt'
                   : 'bg-white/80 dark:bg-ap-carbon text-slate-700 dark:text-slate-300 border-stone-200 dark:border-ap-edge hover:border-ap-cobalt/50'
               }`}
             >

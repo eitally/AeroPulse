@@ -99,7 +99,7 @@ test.describe('Sprint 1C E2E: Demo Isolation, 0-Activity Persistence, Honest Tre
     await expect(nav).toBeVisible({ timeout: 15000 });
 
     // Schedule a planned workout with 0 activities synced
-    await nav.getByRole('link', { name: 'Training Calendar' }).click();
+    await nav.getByRole('link', { name: 'Calendar' }).click();
     await page.getByRole('button', { name: 'Schedule', exact: true }).click();
     await page.getByLabel('Workout Title').fill('Zero-Activity Persistence Session');
     await page.getByRole('button', { name: 'Save to Calendar' }).click();

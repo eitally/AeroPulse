@@ -36,6 +36,7 @@ import type { CoachDelegateTimingPreset } from '../stopwatch/CoachDelegateTiming
 import type { StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
 import { formatClockTenths, MeetDayTrackInstrument } from './MeetDayTrackInstrument';
 import { MeetDayFieldInstruments } from './MeetDayFieldInstruments';
+import { getRaceEventSplitConfig } from '../../utils/splitTimeFormat';
 
 const TracksideFieldEventsSheet = lazyWithRetry(
   () =>
@@ -223,7 +224,13 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
 
   const handleTapRunnerSplit = (entryId: string) => {
     if (!activeItem || activeItem.kind !== 'TRACK') return;
-    if (runningTrackHeatId && runningTrackHeatId !== activeItem.id) {
+    const maxSplits = getRaceEventSplitConfig(activeItem.eventCode).maxSplits;
+    const isSwitchingHeats = Boolean(runningTrackHeatId && runningTrackHeatId !== activeItem.id);
+    const existingForRunner = isSwitchingHeats ? [] : splitsByRunner[entryId] || [];
+    if (existingForRunner.length >= maxSplits) {
+      return;
+    }
+    if (isSwitchingHeats) {
       accumulatedMsRef.current = 0;
       setSplitsByRunner({});
     }
@@ -239,10 +246,14 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
       setElapsedMs(currentMs);
     }
     const splitSecs = Math.max(0.1, Math.round((currentMs / 1000) * 100) / 100);
-    setSplitsByRunner((prev) => ({
-      ...prev,
-      [entryId]: [...(prev[entryId] || []), splitSecs],
-    }));
+    setSplitsByRunner((prev) => {
+      const current = prev[entryId] || [];
+      if (current.length >= maxSplits) return prev;
+      return {
+        ...prev,
+        [entryId]: [...current, splitSecs],
+      };
+    });
   };
 
   const handleUndoRunnerSplit = (entryId: string, e: React.MouseEvent) => {

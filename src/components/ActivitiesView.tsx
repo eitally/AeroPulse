@@ -1080,7 +1080,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           setCompareIdB(bestEfAttempt.id);
                           setActiveWorkspace('COMPARE');
                         }}
-                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-cobalt hover:bg-ap-clay-dark text-white dark:bg-ap-volt dark:hover:bg-[#C8EF1E] dark:text-ap-obsidian text-xs font-semibold transition-colors"
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-cobalt hover:bg-ap-clay-dark text-white dark:bg-ap-volt dark:hover:bg-ap-clay-dark dark:text-ap-volt-ink text-xs font-semibold transition-colors"
                       >
                         <Columns2 className="w-3.5 h-3.5" />
                         <span>Compare Latest vs. Best Attempt in Split-View</span>
@@ -1183,7 +1183,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 setYearFilter('ALL');
                 setSearchQuery('');
               }}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian text-xs font-medium"
+              className="min-h-[40px] px-4 py-2 rounded-lg bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink text-xs font-medium"
             >
               Reset All Filters
             </button>
@@ -1275,7 +1275,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           aria-label={`Set ${act.name} as Workout A`}
                           className={`ap-touch px-2.5 rounded text-xs font-mono font-bold cursor-pointer ${
                             isCompareA
-                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                               : 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                           }`}
                         >
@@ -1533,7 +1533,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                             title="Set as Workout A in Split-View Comparison"
                             className={`min-h-[28px] min-w-[28px] px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
                               isCompareA
-                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                 : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-blue-500 hover:text-blue-500'
                             }`}
                           >

@@ -49,7 +49,8 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     await page.getByTestId('quick-ops-roll-call-btn').click();
     await expect(page.getByTestId('coach-daily-ops-panel')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('coach-back-to-home-btn').click();
-    await page.getByTestId('quick-ops-field-marks-btn').click();
+    await page.getByTestId('quick-ops-workouts-btn').click();
+    await page.getByTestId('practice-mode-field').click();
 
     const fieldSheet = page.getByTestId('trackside-field-events-sheet');
     await expect(fieldSheet).toBeVisible({ timeout: 15000 });
@@ -105,9 +106,10 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     expect(simpleBox!.height).toBeGreaterThanOrEqual(44);
     await page.getByRole('button', { name: 'Close Coach Desk' }).click();
 
-    const launchFieldBtn = page.getByTestId('quick-ops-field-marks-btn');
-    await expect(launchFieldBtn).toBeVisible({ timeout: 10000 });
-    await launchFieldBtn.click();
+    const launchPracticeBtn = page.getByTestId('quick-ops-workouts-btn');
+    await expect(launchPracticeBtn).toBeVisible({ timeout: 10000 });
+    await launchPracticeBtn.click();
+    await page.getByTestId('practice-mode-field').click();
 
     await expect(page.getByTestId('trackside-field-events-sheet')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('field-event-btn-SP').click();

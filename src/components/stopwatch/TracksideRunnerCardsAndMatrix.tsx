@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowCounterClockwise, BellRinging, Lock } from '../icons/PhosphorIcons';
 import type { RunnerSplitTelemetry } from '../../hooks/useTracksideStopwatch';
 import { formatTrackMark } from '../../physiology/scholasticEngine';
+import { formatTrackSplitTime } from '../../utils/splitTimeFormat';
 import { formatFatTime } from '../../utils/officialRaceSynthesizer';
 
 export function getRunnerInitials(name: string): string {
@@ -170,7 +171,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                         <>
                           <div className="flex items-baseline gap-1.5 min-w-0">
                             <span className="font-mono text-lg sm:text-xl font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk">
-                              {formatTrackMark(telemetry.lastLapSecs, 2)}
+                              {formatTrackSplitTime(telemetry.lastLapSecs)}
                             </span>
                             {telemetry.lastDeltaVsTargetSecs !== null && (
                               <span
@@ -211,10 +212,10 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           return (
                             <span key={`${telemetry.runnerId}-ilap-${lapNum}`}>
                               {sIdx > 0 ? '· ' : ''}
-                              <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                                L{lapNum}
-                              </span>{' '}
-                              {formatTrackMark(splitVal, 2)}
+                                <span className="font-semibold text-ap-ink dark:text-ap-chalk">
+                                  L{lapNum}
+                                </span>{' '}
+                                {formatTrackSplitTime(splitVal)}
                             </span>
                           );
                         })}
@@ -364,18 +365,18 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                                 : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            {splitVal !== undefined ? formatTrackMark(splitVal, 2) : '—'}
+                            {splitVal !== undefined ? formatTrackSplitTime(splitVal) : '—'}
                           </td>
                         );
                       })}
                       <td className="py-2 px-2.5 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         {telemetry.bestLapSecs !== null
-                          ? formatTrackMark(telemetry.bestLapSecs, 2)
+                          ? formatTrackSplitTime(telemetry.bestLapSecs)
                           : '—'}
                       </td>
                       <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {telemetry.avgLapSecs !== null
-                          ? formatTrackMark(telemetry.avgLapSecs, 2)
+                          ? formatTrackSplitTime(telemetry.avgLapSecs)
                           : '—'}
                       </td>
                       <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">

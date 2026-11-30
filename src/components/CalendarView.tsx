@@ -785,7 +785,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             <button
               type="button"
               onClick={onOpenGoalsArchitect}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-obsidian hover:bg-[#242826] text-ap-chalk dark:bg-ap-volt dark:text-ap-obsidian border border-ap-frame text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-obsidian hover:bg-[#242826] text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink border border-ap-frame text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Training Block &amp; Race Goals →</span>
@@ -2038,7 +2038,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   type="button"
                                                   data-testid="calendar-launch-stopwatch"
                                                   onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-2xs font-mono font-bold transition-colors cursor-pointer"
+                                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer"
                                                   title="Stage this track session in Trackside Stopwatch"
                                                 >
                                                   <Timer className="w-3 h-3" weight="bold" />
@@ -2171,7 +2171,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   }
                                                   setMovingEventId(null);
                                                 }}
-                                                className="px-2 py-0.5 rounded bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-obsidian text-2xs font-bold cursor-pointer"
+                                                className="px-2 py-0.5 rounded bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-bold cursor-pointer"
                                               >
                                                 Apply
                                               </button>

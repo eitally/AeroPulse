@@ -673,7 +673,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset 100%</span>
@@ -751,7 +751,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             onClick={handleResetZoom}
             className={`px-2 py-0.5 rounded-md font-mono text-2xs border transition-colors ${
               !isZoomed
-                ? 'bg-ap-cobalt border-ap-cobalt text-white dark:bg-ap-volt dark:border-ap-volt dark:text-ap-obsidian font-semibold'
+                ? 'bg-ap-cobalt border-ap-cobalt text-white dark:bg-ap-volt dark:border-ap-volt dark:text-ap-volt-ink font-semibold'
                 : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -848,7 +848,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
           <button
             type="button"
             onClick={handleResetZoom}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-2xs font-sans font-semibold transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-sans font-semibold transition-colors shrink-0"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset Full Stream ×</span>

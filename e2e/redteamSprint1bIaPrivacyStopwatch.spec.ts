@@ -51,7 +51,7 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await page.goto('/?demo=1');
     const nav = page.locator('nav[aria-label="Primary workspaces"]');
     await expect(nav).toBeVisible({ timeout: 15000 });
-    for (const label of ['Today', 'Training Calendar', 'Progress', 'Plan Builder']) {
+    for (const label of ['Today', 'Calendar', 'Progress', 'Plans']) {
       await expect(nav.getByRole('link', { name: label })).toBeVisible();
     }
 

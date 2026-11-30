@@ -13325,7 +13325,15 @@ async function updateTeamMemberEventGroup(params) {
       (m) => m.membershipId === params.membershipId && m.status !== "REVOKED"
     );
     if (!targetMem) return null;
-    targetMem.eventGroup = params.eventGroup || void 0;
+    if (params.hasEventGroupUpdate !== false && params.eventGroup !== void 0) {
+      targetMem.eventGroup = params.eventGroup || void 0;
+    }
+    if (typeof params.squadGroup === "string") {
+      const cleanPod = params.squadGroup.trim().slice(0, 64);
+      if (cleanPod) {
+        targetMem.squadGroup = cleanPod;
+      }
+    }
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     await saveTeamDocRaw(params.teamId, doc);
     return projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl);
@@ -20602,14 +20610,17 @@ rosterAndLifecycleRouter.patch(
         res.status(401).json({ ok: false, error: "Authentication required." });
         return;
       }
-      const eventGroup = normalizeCoachEventGroup(req.body?.eventGroup);
+      const hasEventGroupUpdate = req.body && Object.prototype.hasOwnProperty.call(req.body, "eventGroup");
+      const eventGroup = hasEventGroupUpdate ? normalizeCoachEventGroup(req.body?.eventGroup) : null;
+      const squadGroup = typeof req.body?.squadGroup === "string" ? req.body.squadGroup.trim().slice(0, 64) : void 0;
       const originUrl = resolveTrustedRequestOrigin(req);
       const updated = await updateTeamMemberEventGroup({
         callerSid: claims.sid,
         teamId: String(req.params.teamId || ""),
         membershipId: String(req.params.membershipId || ""),
         originUrl,
-        eventGroup
+        ...hasEventGroupUpdate ? { eventGroup, hasEventGroupUpdate: true } : { hasEventGroupUpdate: false },
+        ...squadGroup ? { squadGroup } : {}
       });
       if (!updated) {
         res.status(403).json({ ok: false, error: "Coach permissions or roster member not found." });
@@ -34968,7 +34979,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-11-30T06:45:30Z" ? "2026-11-30T06:45:30Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-11-30T08:43:38Z" ? "2026-11-30T08:43:38Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

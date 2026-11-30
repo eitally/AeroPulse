@@ -99,7 +99,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-xl bg-ap-volt hover:brightness-95 text-ap-obsidian font-extrabold text-xs cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-ap-volt hover:brightness-95 text-ap-volt-ink font-extrabold text-xs cursor-pointer"
           >
             Got It
           </button>

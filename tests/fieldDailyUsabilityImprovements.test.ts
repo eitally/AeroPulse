@@ -659,10 +659,10 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     expect(practiceHomeHtml).toContain('data-testid="coach-quick-ops-strip"');
-    expect(practiceHomeHtml).toContain('Workout Builder');
+    expect(practiceHomeHtml).toContain("Today&#x27;s Practice");
     expect(practiceHomeHtml).toContain('Roll Call');
-    expect(practiceHomeHtml).toContain('Track Stopwatch');
-    expect(practiceHomeHtml).toContain('Delegate Timing');
+    expect(practiceHomeHtml).toContain('Meet Day Hub');
+    expect(practiceHomeHtml).toContain('Roster &amp; Pods');
     expect(practiceHomeHtml).toContain('Pending Splits (3)');
 
     expect(shouldDefaultExpandWorkoutLibrary(390)).toBe(false);

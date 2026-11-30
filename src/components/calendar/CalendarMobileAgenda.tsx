@@ -284,7 +284,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             <span
                               className={`text-xs font-bold font-mono ${
                                 isToday
-                                  ? 'px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                  ? 'px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                   : 'text-slate-900 dark:text-slate-100'
                               }`}
                             >
@@ -490,7 +490,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                         type="button"
                                         data-testid="calendar-launch-stopwatch"
                                         onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                        className="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-2xs font-mono font-bold transition-colors cursor-pointer"
+                                        className="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer"
                                       >
                                         <Timer className="w-3.5 h-3.5" weight="bold" />
                                         <span>Time on Track</span>
@@ -611,7 +611,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                           }
                                           setMovingEventId(null);
                                         }}
-                                        className="min-h-[44px] px-3 py-1 rounded-lg bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-obsidian text-xs font-bold cursor-pointer"
+                                        className="min-h-[44px] px-3 py-1 rounded-lg bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-xs font-bold cursor-pointer"
                                       >
                                         Apply Move
                                       </button>

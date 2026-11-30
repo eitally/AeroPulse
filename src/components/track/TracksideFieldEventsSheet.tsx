@@ -1026,7 +1026,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 aria-pressed={unit === 'mi'}
                 onClick={() => handleToggleUnit('mi')}
                 className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                  unit === 'mi' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
+                  unit === 'mi' ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-muted-dark'
                 }`}
               >
                 Imperial (ft-in)
@@ -1039,7 +1039,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 aria-pressed={unit === 'km'}
                 onClick={() => handleToggleUnit('km')}
                 className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                  unit === 'km' ? 'bg-ap-volt text-ap-obsidian' : 'text-ap-muted-dark'
+                  unit === 'km' ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-muted-dark'
                 }`}
               >
                 Metric (m)
@@ -1053,7 +1053,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               aria-pressed={isCompetition}
               className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
                 isCompetition
-                  ? 'bg-ap-volt text-ap-obsidian'
+                  ? 'bg-ap-volt text-ap-volt-ink'
                   : 'bg-ap-turf text-ap-chalk border border-ap-edge'
               }`}
             >
@@ -1067,7 +1067,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               aria-pressed={!isCompetition}
               className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
                 !isCompetition
-                  ? 'bg-ap-volt text-ap-obsidian'
+                  ? 'bg-ap-volt text-ap-volt-ink'
                   : 'bg-ap-turf text-ap-chalk border border-ap-edge'
               }`}
             >
@@ -1094,7 +1094,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               onClick={() => handleSelectEvent(ev.code)}
               className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
                 active
-                  ? 'bg-ap-volt text-ap-obsidian shadow-sm'
+                  ? 'bg-ap-volt text-ap-volt-ink shadow-sm'
                   : 'bg-ap-carbon text-ap-chalk border border-ap-edge hover:border-ap-volt/60'
               }`}
             >
@@ -1266,7 +1266,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                     onClick={() => setMultiGender(g)}
                     className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg font-bold cursor-pointer ${
                       multiGender === g
-                        ? 'bg-ap-volt text-ap-obsidian'
+                        ? 'bg-ap-volt text-ap-volt-ink'
                         : 'bg-ap-turf text-ap-chalk border border-ap-edge'
                     }`}
                   >
@@ -1366,7 +1366,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             data-testid="field-sheet-save-btn"
             disabled={saving}
             onClick={() => void handleSaveFlightSheet()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-ap-volt text-ap-obsidian font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>

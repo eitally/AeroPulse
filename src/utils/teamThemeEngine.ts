@@ -6,11 +6,11 @@ export interface SchoolAccentPreset {
 }
 
 export const SCHOOL_ACCENT_PRESETS: ReadonlyArray<SchoolAccentPreset> = [
-  { id: 'mondo-clay', label: 'Mondo Clay', lightHex: '#B83A24', darkHex: '#DF5A42' },
-  { id: 'varsity-navy', label: 'Varsity Navy', lightHex: '#1D4ED8', darkHex: '#60A5FA' },
-  { id: 'oregon-pine', label: 'Oregon Pine', lightHex: '#1E563B', darkHex: '#34A36E' },
+  { id: 'mondo-clay', label: 'Mondo Clay', lightHex: '#B83A24', darkHex: '#D64B33' },
+  { id: 'varsity-navy', label: 'Varsity Navy', lightHex: '#1D4ED8', darkHex: '#2563EB' },
+  { id: 'oregon-pine', label: 'Oregon Pine', lightHex: '#1E563B', darkHex: '#1F7A4F' },
   { id: 'cinder-ink', label: 'Cinder Ink', lightHex: '#18181B', darkHex: '#EAB308' },
-  { id: 'royal-violet', label: 'Royal Violet', lightHex: '#6D28D9', darkHex: '#A78BFA' },
+  { id: 'royal-violet', label: 'Royal Violet', lightHex: '#6D28D9', darkHex: '#7C3AED' },
 ];
 
 export interface ComputedSchoolThemeTokens {

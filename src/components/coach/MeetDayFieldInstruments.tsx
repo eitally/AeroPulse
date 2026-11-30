@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { formatFieldMarkImperial, parseFieldMarkToMeters } from '../../physiology/fieldEventsEngine';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
+import { ActionTooltip } from '../ui/ActionTooltip';
 
 export interface MeetDayFieldInstrumentsProps {
   item: MeetDayQueueItem;
@@ -127,20 +128,24 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setBarStepOffset((v) => Math.min(3, v + 1))}
-              className="ap-btn-primary !min-h-[34px] px-3 text-xs font-bold cursor-pointer"
-            >
-              Raise Bar ↑
-            </button>
-            <button
-              type="button"
-              onClick={() => setBarStepOffset(0)}
-              className="ap-btn-secondary !min-h-[34px] px-2.5 text-xs font-semibold cursor-pointer"
-            >
-              Reset
-            </button>
+            <ActionTooltip tip="Raise the crossbar progression to the next standard height (2 in for High Jump, 6 in for Pole Vault).">
+              <button
+                type="button"
+                onClick={() => setBarStepOffset((v) => Math.min(3, v + 1))}
+                className="ap-btn-primary !min-h-[34px] px-3 text-xs font-bold cursor-pointer"
+              >
+                Raise Bar ↑
+              </button>
+            </ActionTooltip>
+            <ActionTooltip tip="Reset crossbar height visualizer back to the opening height.">
+              <button
+                type="button"
+                onClick={() => setBarStepOffset(0)}
+                className="ap-btn-secondary !min-h-[34px] px-2.5 text-xs font-semibold cursor-pointer"
+              >
+                Reset
+              </button>
+            </ActionTooltip>
           </div>
         </div>
 
@@ -214,14 +219,16 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
             Every attempt (Trial 1–6) saves below with wind-legal &amp; PR tracking.
           </div>
         </div>
-        <button
-          type="button"
-          data-testid="field-voice-dictate-btn"
-          onClick={handleVoiceDictate}
-          className="ap-btn-secondary !min-h-[34px] px-3 text-xs font-semibold cursor-pointer"
-        >
-          {listening ? 'Listening…' : 'Dictate Mark'}
-        </button>
+        <ActionTooltip tip="Speak a jump or throw mark hands-free (e.g. '21 feet 6 inches' or 'foul') to auto-fill the attempt.">
+          <button
+            type="button"
+            data-testid="field-voice-dictate-btn"
+            onClick={handleVoiceDictate}
+            className="ap-btn-secondary !min-h-[34px] px-3 text-xs font-semibold cursor-pointer"
+          >
+            {listening ? 'Listening…' : 'Dictate Mark'}
+          </button>
+        </ActionTooltip>
       </div>
 
       {voiceStatus && (

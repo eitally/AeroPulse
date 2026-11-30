@@ -24,6 +24,8 @@ export interface SessionAuthContextValue {
   persistedWorkoutCount: number;
   stravaSyncWindow?: StravaSyncWindow;
   isSampleDemoMode: boolean;
+  isSchoolAthleteMode?: boolean;
+  onSwitchToAnalyticsView?: () => void;
   plainLanguageMode: boolean;
   distanceUnit: DistanceUnit;
   resendConfigured: boolean;

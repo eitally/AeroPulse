@@ -242,7 +242,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             data-testid="stopwatch-save-thresh"
             onClick={() => void handleSaveToThresh()}
             disabled={totalSplitCount === 0 || isSavingToThresh}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-ap-volt dark:hover:bg-[#c8ef1e] dark:text-[#121413] border border-[#121413] dark:border-ap-volt text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-ap-volt dark:hover:bg-ap-clay-dark dark:text-ap-volt-ink border border-[#121413] dark:border-ap-volt text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             {sessionType === 'RACE' ? (
               <Trophy className="w-4 h-4 shrink-0" weight="duotone" />

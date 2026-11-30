@@ -62,6 +62,7 @@ import {
   SquaresFour,
   Table,
 } from './icons/PhosphorIcons';
+import { ActionTooltip } from './ui/ActionTooltip';
 
 export {
   resolveStopwatchSaveFeedback,
@@ -659,11 +660,11 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
       <section
         className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 rounded-xl ap-card ap-card-clay-top p-2.5 sm:p-4 space-y-2 sm:space-y-3`}
       >
-        {/* HUD Row 1: Track Asphalt Clock Housing + Starter Volt Gun + Undo + Chute */}
+        {/* HUD Row 1: Track Asphalt Clock Housing + Start Gun + Undo + Chute */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             data-testid="stopwatch-master-clock"
-            className="rounded-xl bg-[#121413] text-[#D8FF2A] border border-[#121413] dark:border-white/20 px-3 sm:px-5 py-1.5 sm:py-2 font-mono text-xl sm:text-3xl font-extrabold tabular-nums tracking-tight shrink-0"
+            className="rounded-xl bg-[#121413] text-[#F7F5F0] border border-[#121413] dark:border-white/20 px-3 sm:px-5 py-1.5 sm:py-2 font-mono text-xl sm:text-3xl font-extrabold tabular-nums tracking-tight shrink-0"
           >
             {formatStopwatchClockMs(stopwatchElapsedMs)}
           </div>
@@ -671,79 +672,93 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
             {(!isMobileViewport || (!stopwatchRunning && stopwatchElapsedMs === 0)) && (
               <>
-                <button
-                  type="button"
-                  data-testid="stopwatch-gun-btn"
-                  onPointerDown={() => {
-                    if (stopwatchRunning && isMobileViewport) {
-                      handleStartHudHoldPause();
-                    }
-                  }}
-                  onPointerUp={cancelHudHoldPause}
-                  onPointerLeave={cancelHudHoldPause}
-                  onPointerCancel={cancelHudHoldPause}
-                  onClick={(e) => {
-                    if (stopwatchRunning && isMobileViewport && e.detail > 0) {
-                      e.preventDefault();
-                      return;
-                    }
-                    if (hudHoldPauseSucceededRef.current) {
-                      hudHoldPauseSucceededRef.current = false;
-                      return;
-                    }
-                    handleGunToggle();
-                  }}
-                  className={
+                <ActionTooltip
+                  tip={
                     stopwatchRunning
-                      ? 'min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 rounded-xl ap-status-caution font-bold text-xs cursor-pointer select-none'
-                      : 'ap-btn-primary min-h-[44px] px-3 sm:px-4 text-xs cursor-pointer'
+                      ? 'Pause the master stopwatch clock (Spacebar).'
+                      : stopwatchElapsedMs > 0
+                        ? 'Resume timing from the paused clock (Spacebar).'
+                        : 'Start the master stopwatch gun for all athletes (Spacebar).'
                   }
                 >
-                  {stopwatchRunning ? (
-                    <>
-                      <Pause className="w-4 h-4" weight="fill" />
-                      <span>
-                        {isMobileViewport
-                          ? isHoldingHudPause
-                            ? 'Hold to Pause...'
-                            : 'Hold to Pause'
-                          : 'Pause'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" weight="fill" />
-                      <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="stopwatch-undo-btn"
-                  onClick={handleUndo}
-                  disabled={tapHistory.length === 0}
-                  className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl ap-btn-secondary text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <ArrowCounterClockwise className="w-4 h-4" weight="bold" />
-                  <span>Undo</span>
-                </button>
-
-                {(showChuteBar || sessionType === 'RACE') && (
                   <button
                     type="button"
-                    data-testid="stopwatch-chute-tap"
-                    onClick={handleChuteTap}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:text-[#D8FF2A] border border-[#121413] dark:border-white/25 text-xs font-bold cursor-pointer transition-colors"
+                    data-testid="stopwatch-gun-btn"
+                    onPointerDown={() => {
+                      if (stopwatchRunning && isMobileViewport) {
+                        handleStartHudHoldPause();
+                      }
+                    }}
+                    onPointerUp={cancelHudHoldPause}
+                    onPointerLeave={cancelHudHoldPause}
+                    onPointerCancel={cancelHudHoldPause}
+                    onClick={(e) => {
+                      if (stopwatchRunning && isMobileViewport && e.detail > 0) {
+                        e.preventDefault();
+                        return;
+                      }
+                      if (hudHoldPauseSucceededRef.current) {
+                        hudHoldPauseSucceededRef.current = false;
+                        return;
+                      }
+                      handleGunToggle();
+                    }}
+                    className={
+                      stopwatchRunning
+                        ? 'min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 rounded-xl ap-status-caution font-bold text-xs cursor-pointer select-none'
+                        : 'ap-btn-primary min-h-[44px] px-3 sm:px-4 text-xs cursor-pointer'
+                    }
                   >
-                    <Lightning className="w-4 h-4 shrink-0" weight="fill" />
-                    <span>Chute</span>
-                    {chuteQueueSecs.length > 0 && (
-                      <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
-                        {chuteQueueSecs.length}
-                      </span>
+                    {stopwatchRunning ? (
+                      <>
+                        <Pause className="w-4 h-4" weight="fill" />
+                        <span>
+                          {isMobileViewport
+                            ? isHoldingHudPause
+                              ? 'Hold to Pause...'
+                              : 'Hold to Pause'
+                            : 'Pause'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4" weight="fill" />
+                        <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
+                      </>
                     )}
                   </button>
+                </ActionTooltip>
+
+                <ActionTooltip tip="Undo the most recent split or finish-chute tap (Shortcut: Z).">
+                  <button
+                    type="button"
+                    data-testid="stopwatch-undo-btn"
+                    onClick={handleUndo}
+                    disabled={tapHistory.length === 0}
+                    className="min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl ap-btn-secondary text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <ArrowCounterClockwise className="w-4 h-4" weight="bold" />
+                    <span>Undo</span>
+                  </button>
+                </ActionTooltip>
+
+                {(showChuteBar || sessionType === 'RACE') && (
+                  <ActionTooltip tip="Rapid-fire Finish Chute: stamp finish times as runners cross, then tap each runner in order to assign them (Shortcut: C).">
+                    <button
+                      type="button"
+                      data-testid="stopwatch-chute-tap"
+                      onClick={handleChuteTap}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      <Lightning className="w-4 h-4 shrink-0" weight="fill" />
+                      <span>Chute</span>
+                      {chuteQueueSecs.length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
+                          {chuteQueueSecs.length}
+                        </span>
+                      )}
+                    </button>
+                  </ActionTooltip>
                 )}
               </>
             )}
@@ -842,49 +857,55 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
             aria-label="Stopwatch Split Layout"
             className="inline-flex items-center gap-0.5 p-0.5 rounded-xl liquid-capsule-track shrink-0"
           >
-            <button
-              type="button"
-              data-testid="stopwatch-view-cards"
-              aria-pressed={viewMode === 'CARDS'}
-              onClick={() => setViewMode('CARDS')}
-              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
-                viewMode === 'CARDS'
-                  ? 'liquid-capsule-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
-              }`}
-            >
-              <SquaresFour className="w-3.5 h-3.5" weight="duotone" />
-              <span>Cards</span>
-            </button>
-            <button
-              type="button"
-              data-testid="stopwatch-view-matrix"
-              aria-pressed={viewMode === 'MATRIX'}
-              onClick={() => setViewMode('MATRIX')}
-              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
-                viewMode === 'MATRIX'
-                  ? 'liquid-capsule-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
-              }`}
-            >
-              <Table className="w-3.5 h-3.5" weight="duotone" />
-              <span>Matrix</span>
-            </button>
+            <ActionTooltip tip="Large thumb-friendly runner cards — best for timing a live track workout or heat on phone/tablet.">
+              <button
+                type="button"
+                data-testid="stopwatch-view-cards"
+                aria-pressed={viewMode === 'CARDS'}
+                onClick={() => setViewMode('CARDS')}
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
+                  viewMode === 'CARDS'
+                    ? 'liquid-capsule-active'
+                    : 'text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                <SquaresFour className="w-3.5 h-3.5" weight="duotone" />
+                <span>Cards</span>
+              </button>
+            </ActionTooltip>
+            <ActionTooltip tip="Compact side-by-side split spreadsheet — best for comparing every rep/lap across the full squad at once.">
+              <button
+                type="button"
+                data-testid="stopwatch-view-matrix"
+                aria-pressed={viewMode === 'MATRIX'}
+                onClick={() => setViewMode('MATRIX')}
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
+                  viewMode === 'MATRIX'
+                    ? 'liquid-capsule-active'
+                    : 'text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                <Table className="w-3.5 h-3.5" weight="duotone" />
+                <span>Matrix</span>
+              </button>
+            </ActionTooltip>
           </div>
 
-          <button
-            type="button"
-            data-testid="stopwatch-tools-btn"
-            aria-expanded={showToolsDrawer}
-            onClick={() => setShowToolsDrawer((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl font-mono text-2xs font-semibold cursor-pointer shrink-0 ml-auto ${
-              showToolsDrawer
-                ? 'ap-status-info font-bold'
-                : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
-            }`}
-          >
-            Tools ▾
-          </button>
+          <ActionTooltip tip="Open Stopwatch Tools: Session name, Screen Wake Lock, Beep sound, Keyboard shortcuts, Staggered/Pursuit wave starts, and Reset.">
+            <button
+              type="button"
+              data-testid="stopwatch-tools-btn"
+              aria-expanded={showToolsDrawer}
+              onClick={() => setShowToolsDrawer((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl font-mono text-2xs font-semibold cursor-pointer shrink-0 ml-auto ${
+                showToolsDrawer
+                  ? 'ap-status-info font-bold'
+                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+              }`}
+            >
+              Tools ▾
+            </button>
+          </ActionTooltip>
         </div>
 
         {showToolsDrawer && (

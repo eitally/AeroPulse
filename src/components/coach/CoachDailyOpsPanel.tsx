@@ -971,7 +971,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                                       ? 'bg-amber-500 text-ap-obsidian'
                                       : code === 'INJURED_MODIFIED'
                                         ? 'bg-ap-clay text-white'
-                                        : 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                        : 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                   : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
                               }`}
                             >

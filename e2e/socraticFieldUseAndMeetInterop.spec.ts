@@ -78,12 +78,13 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.getByRole('button', { name: 'Close Coach Desk' }).click();
     await expect(page.getByTestId('coach-desk-drawer')).toHaveCount(0);
 
-    // 1. 3:15 PM Quick Ops strip sits immediately at top of Practice
+    // 1. Streamlined 4-card Quick Ops strip sits immediately at top of Coach Home (no oversized stopwatch CTA)
     const quickOps = page.getByTestId('coach-quick-ops-strip');
     await expect(quickOps).toBeVisible();
+    await expect(page.getByTestId('quick-ops-workouts-btn')).toBeVisible();
     await expect(page.getByTestId('quick-ops-roll-call-btn')).toBeVisible();
-    await expect(page.getByTestId('quick-ops-stopwatch-btn')).toBeVisible();
-    await expect(page.getByTestId('quick-ops-delegate-timing-btn')).toBeVisible();
+    await expect(page.getByTestId('quick-ops-meet-day-btn')).toBeVisible();
+    await expect(page.getByTestId('quick-ops-roster-btn')).toBeVisible();
     await expect(page.getByTestId('quick-ops-pending-splits-btn')).toBeVisible();
 
     // 2. Open Roll Call sub-pane -> unmarked safety check + auto-save on mark tap
@@ -101,8 +102,9 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.getByTestId('coach-back-to-home-btn').click();
     await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
 
-    // 3. Open Delegate Timing Modal cleanly from Quick Ops
-    await page.getByTestId('quick-ops-delegate-timing-btn').click();
+    // 3. Open Delegate Timing Modal cleanly from Today's Practice
+    await page.getByTestId('quick-ops-workouts-btn').click();
+    await page.getByTestId('meet-day-delegate-qr-btn').click();
     const delegateModal = page.getByTestId('coach-delegate-timing-modal');
     await expect(delegateModal).toBeVisible({ timeout: 10000 });
     await page.getByTestId('create-delegated-pass-btn').click();

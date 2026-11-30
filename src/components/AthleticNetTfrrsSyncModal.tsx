@@ -843,7 +843,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                       onClick={() => setPasteMode(m.id)}
                       className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
                         active
-                          ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian border-ap-cobalt dark:border-ap-volt font-bold'
+                          ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt font-bold'
                           : 'bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border-stone-200 dark:border-ap-edge'
                       }`}
                     >

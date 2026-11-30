@@ -338,7 +338,9 @@ export type ActiveTab =
   | 'curves'
   | 'totals'
   | 'stopwatch'
-  | 'coach';
+  | 'coach'
+  | 'school_workouts'
+  | 'school_meets';
 
 export type CoachWorkspaceSubTab =
   | 'CLIPBOARD'
@@ -354,6 +356,8 @@ export interface SessionCheckInRecord {
   plannedEventId?: string;
   workoutName?: string;
   rpe: number; // 1..10
+  sleepQuality?: 1 | 2 | 3 | 4 | 5;
+  sleepHours?: number;
   painFlag?: boolean;
   painArea?:
     | 'KNEE'

@@ -182,7 +182,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await expect(coachView).toBeVisible({ timeout: 15000 });
 
       const nav = page.locator('nav[aria-label="Primary workspaces"]');
-      for (const label of ['Home', 'Workouts', 'Training Plan', 'Meets', 'Timing', 'Team']) {
+      for (const label of ['Home', 'Training', 'Meets', 'Team']) {
         await expect(nav.getByRole('button', { name: label })).toBeVisible();
       }
 
@@ -207,10 +207,10 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
 
       await toggleDarkMode(page, false);
 
-      // Return to personal Athlete Mode and verify 3-Pillar Athlete Nav
+      // Return to personal Athlete Mode and verify 4-Pillar Athlete Nav
       await coachToggle.click();
       await expect(coachView).not.toBeVisible();
-      for (const label of ['Today', 'Training Calendar', 'Plan Builder']) {
+      for (const label of ['Today', 'Calendar', 'Plans']) {
         await expect(nav.getByRole('link', { name: label })).toBeVisible();
       }
     });
@@ -255,7 +255,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await enterSampleDemoMode(page);
       const desktopNav = page.locator('nav[aria-label="Primary workspaces"]');
-      for (const label of ['Today', 'Training Calendar', 'Progress', 'Plan Builder']) {
+      for (const label of ['Today', 'Calendar', 'Progress', 'Plans']) {
         await expect(desktopNav.getByRole('link', { name: label })).toBeVisible();
       }
       await expect(desktopNav.getByRole('link', { name: 'Stopwatch' })).toHaveCount(0);
@@ -263,7 +263,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
 
       await context.setOffline(true);
       try {
-        await desktopNav.getByRole('link', { name: 'Training Calendar' }).click();
+        await desktopNav.getByRole('link', { name: 'Calendar' }).click();
         await page.getByTestId('calendar-subview-log').click();
         const openStopwatchBtn = page.getByTestId('log-open-stopwatch-btn');
         await expect(openStopwatchBtn).toBeVisible({ timeout: 10000 });
@@ -403,22 +403,22 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('5b. Trackside Stopwatch Workspace (Mobile 390) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
 
-      // Verify 4-pillar Athlete MobileDock switches cleanly to 4-tab Coach MobileDock and hides inside Stopwatch
+      // Verify 4-pillar Athlete MobileDock switches cleanly to 4-tab Coach MobileDock
       const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
-      for (const label of ['Today', 'Calendar', 'Progress', 'Plan Builder']) {
+      for (const label of ['Today', 'Calendar', 'Progress', 'Plans']) {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
 
       await page.getByTestId('toggle-coach-workspace').click();
-      for (const label of ['Home', 'Workouts', 'Meets', 'Timing', 'Team']) {
+      for (const label of ['Home', 'Training', 'Meets', 'Team']) {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
-      await mobileDock.getByRole('button', { name: 'Timing' }).click();
+      await mobileDock.getByRole('button', { name: 'Training' }).click();
+      await page.getByTestId('practice-mode-advanced').click();
       await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
         timeout: 10000,
       });
-      await expect(mobileDock).toHaveCount(0);
       await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toBeVisible();
 
       await page.getByTestId('toggle-coach-workspace').click();

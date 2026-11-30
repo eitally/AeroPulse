@@ -127,7 +127,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         <div className="relative px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5 border-b border-lime-600/25 dark:border-ap-volt/20 flex items-center justify-between gap-3 bg-[#F8FAEE] dark:bg-[#111714] overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-[4px] ap-brand-hairline pointer-events-none" />
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-ap-volt border border-[#65A30D] flex items-center justify-center text-ap-obsidian shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-ap-volt border border-ap-clay-dark flex items-center justify-center text-ap-volt-ink shrink-0">
               <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -262,7 +262,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               <div
                 className={`max-w-[92%] rounded-xl px-4 py-3 text-xs leading-relaxed space-y-2.5 ${
                   msg.role === 'user'
-                    ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                    ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                     : 'bg-slate-100 dark:bg-ap-carbon border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
                 }`}
               >
@@ -317,7 +317,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                               className={`min-h-[30px] px-2.5 py-1 rounded-md text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors ${
                                 isScheduled
                                   ? 'bg-emerald-600/20 text-emerald-500 border border-emerald-500/30'
-                                  : 'bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian'
+                                  : 'bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink'
                               }`}
                             >
                               {isScheduled ? (

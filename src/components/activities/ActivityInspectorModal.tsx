@@ -332,7 +332,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     }
                     onSelectActivity(null);
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] px-3 py-1.5 text-xs font-semibold text-white dark:text-ap-obsidian transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark px-3 py-1.5 text-xs font-semibold text-white dark:text-ap-volt-ink transition-colors"
                 >
                   <Columns2 className="w-3.5 h-3.5" />
                   <span className="hidden xs:inline sm:inline">Open in Split-View Compare</span>
@@ -1460,7 +1460,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                         }}
                                         className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                                           isSelectedForChart
-                                            ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-obsidian'
+                                            ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
                                             : 'bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20'
                                         }`}
                                       >

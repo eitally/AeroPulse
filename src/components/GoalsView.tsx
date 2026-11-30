@@ -1027,7 +1027,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian font-mono text-xs font-extrabold inline-flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     1
                   </span>
                   <span>Choose Discipline &amp; Goal Plan ({visibleArchetypes.length} Plans)</span>
@@ -1062,7 +1062,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         }}
                         className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                           active
-                            ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian border-ap-cobalt dark:border-ap-volt font-bold'
+                            ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt font-bold'
                             : 'bg-white/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-ap-cobalt/50'
                         }`}
                       >
@@ -1151,7 +1151,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             <div className="space-y-3 rounded-xl bg-stone-50/90 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian font-mono text-xs font-extrabold inline-flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     2
                   </span>
                   <span>Fit Your Weekly Schedule &amp; Start Date</span>
@@ -1306,7 +1306,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         onClick={() => toggleWeekdayPill(day.offset)}
                         className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer ${
                           active
-                            ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian border-ap-cobalt dark:border-ap-volt'
+                            ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt'
                             : 'bg-white dark:bg-ap-turf text-slate-600 dark:text-slate-300 border-stone-300 dark:border-ap-edge-dark'
                         }`}
                       >
@@ -1322,7 +1322,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-obsidian font-mono text-xs font-extrabold inline-flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     3
                   </span>
                   <span>Preview Structure, Customize &amp; Populate Calendar</span>
@@ -1638,7 +1638,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                     });
                                     onOpenTracksideStopwatch?.();
                                   }}
-                                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-[#C8EF1E] text-white dark:text-ap-obsidian text-2xs font-mono font-bold cursor-pointer"
+                                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold cursor-pointer"
                                 >
                                   <Timer className="w-3.5 h-3.5" weight="bold" />
                                   <span>Time on Track</span>

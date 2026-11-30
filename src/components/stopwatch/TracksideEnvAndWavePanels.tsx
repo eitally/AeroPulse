@@ -512,56 +512,59 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
         <div className="flex flex-col gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
           <span>Trackside Hardware &amp; Keys</span>
           <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              aria-pressed={wakeLockEnabled}
-              onClick={() => setWakeLockEnabled(!wakeLockEnabled)}
-              className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                wakeLockEnabled
-                  ? wakeLockState === 'ACTIVE'
-                    ? 'ap-status-prime'
-                    : 'ap-status-info'
-                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-              }`}
-              title="Keep mobile display awake while timing live track sessions"
-            >
-              <Sun className="w-3.5 h-3.5 shrink-0" weight="bold" />
-              <span className="truncate">
-                {wakeLockEnabled ? (wakeLockState === 'ACTIVE' ? 'Awake On' : 'Wake Ready') : 'Wake Off'}
-              </span>
-            </button>
+            <ActionTooltip tip="Keep your phone or tablet screen awake during live track timing so the display never dims mid-race.">
+              <button
+                type="button"
+                aria-pressed={wakeLockEnabled}
+                onClick={() => setWakeLockEnabled(!wakeLockEnabled)}
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  wakeLockEnabled
+                    ? wakeLockState === 'ACTIVE'
+                      ? 'ap-status-prime'
+                      : 'ap-status-info'
+                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                <span className="truncate">
+                  {wakeLockEnabled ? (wakeLockState === 'ACTIVE' ? 'Awake On' : 'Wake Ready') : 'Wake Off'}
+                </span>
+              </button>
+            </ActionTooltip>
 
-            <button
-              type="button"
-              aria-pressed={soundEnabled}
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                soundEnabled ? 'ap-status-info' : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-              }`}
-              title="Play crisp Web Audio confirmation beep + vibration on splits"
-            >
-              {soundEnabled ? (
-                <SpeakerHigh className="w-3.5 h-3.5 shrink-0" weight="bold" />
-              ) : (
-                <SpeakerSlash className="w-3.5 h-3.5 shrink-0" weight="bold" />
-              )}
-              <span>{soundEnabled ? 'Beep On' : 'Muted'}</span>
-            </button>
+            <ActionTooltip tip="Play a short audio beep and subtle haptic tap whenever you start the gun or stamp a split.">
+              <button
+                type="button"
+                aria-pressed={soundEnabled}
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  soundEnabled ? 'ap-status-info' : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                {soundEnabled ? (
+                  <SpeakerHigh className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                ) : (
+                  <SpeakerSlash className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                )}
+                <span>{soundEnabled ? 'Beep On' : 'Muted'}</span>
+              </button>
+            </ActionTooltip>
 
-            <button
-              type="button"
-              data-testid="stopwatch-shortcuts-toggle"
-              aria-pressed={keyboardShortcutsEnabled}
-              onClick={toggleKeyboardShortcuts}
-              className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                keyboardShortcutsEnabled
-                  ? 'ap-status-info'
-                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-              }`}
-              title="Enable or disable single-key shortcuts (Space, 1-9, C, Z)"
-            >
-              <span>{keyboardShortcutsEnabled ? 'Keys On' : 'Keys Off'}</span>
-            </button>
+            <ActionTooltip tip="Toggle laptop keyboard shortcuts: Space = Start/Pause, 1–9 = Split runner, C = Finish Chute, Z = Undo.">
+              <button
+                type="button"
+                data-testid="stopwatch-shortcuts-toggle"
+                aria-pressed={keyboardShortcutsEnabled}
+                onClick={toggleKeyboardShortcuts}
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                  keyboardShortcutsEnabled
+                    ? 'ap-status-info'
+                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                <span>{keyboardShortcutsEnabled ? 'Keys On' : 'Keys Off'}</span>
+              </button>
+            </ActionTooltip>
           </div>
         </div>
       </div>
