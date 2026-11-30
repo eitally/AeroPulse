@@ -92,18 +92,16 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           <span className="ap-lane-badge-inner">{badgeText}</span>
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          <div className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk truncate">
                             {telemetry.runnerName}
                           </div>
-                          {!hidePodMeta && (
+                          {!hidePodMeta && sessionType === 'WORKOUT' && (
                             <div className="hidden sm:block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                               {telemetry.podKey}
                               {telemetry.effectiveOffsetSecs > 0
                                 ? ` +${telemetry.effectiveOffsetSecs.toFixed(0)}s`
                                 : ''}
-                              {sessionType === 'WORKOUT' && podMeta
-                                ? ` · ${formatTrackMark(podMeta.targetLapSecs, 1)}`
-                                : ''}
+                              {podMeta ? ` · ${formatTrackMark(podMeta.targetLapSecs, 1)}` : ''}
                             </div>
                           )}
                         </div>
@@ -154,15 +152,13 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                       </div>
                     </div>
 
-                    {!hidePodMeta && (
+                    {!hidePodMeta && sessionType === 'WORKOUT' && (
                       <div className="sm:hidden text-2xs font-mono text-ap-muted dark:text-ap-muted-dark leading-tight">
                         {telemetry.podKey}
                         {telemetry.effectiveOffsetSecs > 0
                           ? ` +${telemetry.effectiveOffsetSecs.toFixed(0)}s`
                           : ''}
-                        {sessionType === 'WORKOUT' && podMeta
-                          ? ` · ${formatTrackMark(podMeta.targetLapSecs, 1)}`
-                          : ''}
+                        {podMeta ? ` · ${formatTrackMark(podMeta.targetLapSecs, 1)}` : ''}
                       </div>
                     )}
                   </div>
@@ -198,8 +194,8 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           </div>
                         </>
                       ) : (
-                        <span className="w-full py-1.5 px-3 rounded-lg border border-[#121413]/22 dark:border-white/20 bg-[#FAF8F4] dark:bg-[#151816] text-center font-sans text-xs font-bold text-ap-ink dark:text-ap-chalk">
-                          Tap Split
+                        <span className="text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
+                          Tap card to record split
                         </span>
                       )}
                     </div>
@@ -267,7 +263,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                   <th className="py-2.5 px-3 sticky left-0 bg-[#EDE9DF] dark:bg-ap-turf z-10">
                     Athlete &amp; Split Action
                   </th>
-                  <th className="py-2.5 px-2.5">Pod</th>
+                  {sessionType === 'WORKOUT' && <th className="py-2.5 px-2.5">Pod</th>}
                   <th className="py-2.5 px-2.5">
                     {sessionType === 'RACE' ? 'Status' : 'Recovery'}
                   </th>
@@ -324,9 +320,11 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           )}
                         </div>
                       </td>
-                      <td className="py-2 px-2.5 font-mono text-2xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                        {telemetry.podKey}
-                      </td>
+                      {sessionType === 'WORKOUT' && (
+                        <td className="py-2 px-2.5 font-mono text-2xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          {telemetry.podKey}
+                        </td>
+                      )}
                       <td className="py-2 px-2.5 whitespace-nowrap">
                         {sessionType === 'RACE' ? (
                           <span className="font-mono text-2xs font-bold text-slate-800 dark:text-slate-200">

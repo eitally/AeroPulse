@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
   CoachEventGroup,
@@ -21,8 +21,6 @@ import {
   Lightning,
   Play,
   ShareNetwork,
-  SpeakerHigh,
-  SpeakerSlash,
   Timer,
   Waves,
   WifiSlash,
@@ -117,8 +115,6 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
   isOnline,
   onOpenDelegateTiming,
   pendingTimingCount,
-  soundEnabled,
-  setSoundEnabled,
   sessionType,
   setSessionType,
   onClearFeedback,
@@ -137,15 +133,10 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
       <h1 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight whitespace-nowrap shrink-0">
         Trackside Stopwatch
       </h1>
-      {!isOnline ? (
+      {!isOnline && (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution shrink-0">
           <WifiSlash className="w-3 h-3" weight="bold" />
-          <span>Offline Safe ✓</span>
-        </span>
-      ) : (
-        <span className="inline-flex px-2 py-0.5 rounded-lg font-mono text-2xs font-semibold ap-card-inset text-ap-muted dark:text-ap-muted-dark shrink-0">
-          <span className="md:hidden">Offline Safe ✓</span>
-          <span className="hidden md:inline">Saved on Device (Offline Safe ✓)</span>
+          <span>Offline</span>
         </span>
       )}
     </div>
@@ -156,7 +147,7 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             data-testid="stopwatch-delegate-timing-btn"
             onClick={onOpenDelegateTiming}
-            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg ap-card-inset hover:border-ap-frame/40 text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-white/15 cursor-pointer shrink-0"
+            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg ap-card-inset hover:border-ap-frame/40 text-xs font-sans font-bold text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-white/15 cursor-pointer shrink-0"
           >
             <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>Delegate</span>
@@ -168,26 +159,6 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
           </button>
         </ActionTooltip>
       )}
-      <ActionTooltip tip="Toggle audible start-gun, split-tap, and recovery countdown tones.">
-        <button
-          type="button"
-          data-testid="stopwatch-header-beep-toggle"
-          aria-pressed={soundEnabled}
-          onClick={() => setSoundEnabled(!soundEnabled)}
-          className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2 rounded-lg text-2xs font-mono font-bold border cursor-pointer shrink-0 ${
-            soundEnabled
-              ? 'ap-status-info'
-              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-          }`}
-        >
-          {soundEnabled ? (
-            <SpeakerHigh className="w-3.5 h-3.5 shrink-0" weight="bold" />
-          ) : (
-            <SpeakerSlash className="w-3.5 h-3.5 shrink-0" weight="bold" />
-          )}
-          <span className="hidden sm:inline">{soundEnabled ? 'Beep ON' : 'Muted'}</span>
-        </button>
-      </ActionTooltip>
       <TracksideModeRadioGroup
         compact
         sessionType={sessionType}
@@ -268,7 +239,17 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
   hasCustomEnvOrLane,
   trackLane,
   lapLengthMeters,
-}) => (
+}) => {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount =
+    (sessionType === 'WORKOUT' && selectedPodFilter !== 'ALL' ? 1 : 0) +
+    (selectedEventGroupFilter !== 'ALL' ? 1 : 0) +
+    (runnerSearchQuery.trim() ? 1 : 0) +
+    (onlyOnTrack && pinnedRunnerIds.length > 0 ? 1 : 0) +
+    (showInjuredAthletes ? 1 : 0) +
+    (sessionType === 'WORKOUT' && showChuteBar ? 1 : 0);
+
+  return (
   <>
     <div className="min-w-[140px] flex-1 sm:flex-initial sm:w-52">
       {sessionType === 'WORKOUT' ? (
@@ -318,13 +299,13 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
     </div>
 
     {sessionType === 'WORKOUT' && (
-      <div className="w-48 shrink-0">
+      <div className="w-44 shrink-0">
         <select
           aria-label="Recovery Countdown"
           title="Auto Recovery Countdown"
           value={restDurationSecs}
           onChange={(e) => setRestDurationSecs(Number(e.target.value))}
-          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
+          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
         >
           {REST_OPTIONS_SECS.map((sec) => (
             <option
@@ -332,124 +313,11 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
               value={sec}
               className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
             >
-              {sec === 0 ? 'Recovery: Open (Manual)' : `Auto Rest: ${sec}s Countdown`}
+              {sec === 0 ? 'Rest: Manual' : `Rest: ${sec}s`}
             </option>
           ))}
         </select>
       </div>
-    )}
-
-    <select
-      aria-label="Filter runners by pacing pod"
-      value={selectedPodFilter}
-      onChange={(e) => setSelectedPodFilter(e.target.value)}
-      className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-    >
-      <option value="ALL">All ({runnerTelemetries.length})</option>
-      {activePodKeys.map((podKey) => {
-        const count = runnerTelemetries.filter((t) => t.podKey === podKey).length;
-        return (
-          <option key={podKey} value={podKey}>
-            {podKey} ({count})
-          </option>
-        );
-      })}
-    </select>
-
-    {(hasAssignedEventGroups || isCoachingTeam) && (
-      <select
-        data-testid="stopwatch-event-group-filter"
-        aria-label="Filter runners by event group"
-        value={selectedEventGroupFilter}
-        onChange={(e) =>
-          setSelectedEventGroupFilter(e.target.value as 'ALL' | CoachEventGroup)
-        }
-        className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-      >
-        <option value="ALL">All Groups</option>
-        {EVENT_GROUP_FILTER_LABELS.map((grp) => (
-          <option key={grp.value} value={grp.value}>
-            {grp.label}
-          </option>
-        ))}
-      </select>
-    )}
-
-    {injuredAthleteCount > 0 && (
-      <button
-        type="button"
-        data-testid="stopwatch-show-injured-toggle"
-        aria-pressed={showInjuredAthletes}
-        onClick={() => setShowInjuredAthletes((prev) => !prev)}
-        className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl text-2xs font-mono font-bold border cursor-pointer ${
-          showInjuredAthletes
-            ? 'ap-status-caution'
-            : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark border-transparent'
-        }`}
-      >
-        {showInjuredAthletes
-          ? `Hiding Injured OFF (${injuredAthleteCount})`
-          : `Show Injured (${injuredAthleteCount})`}
-      </button>
-    )}
-
-    <input
-      type="search"
-      aria-label="Find runner"
-      value={runnerSearchQuery}
-      onChange={(e) => setRunnerSearchQuery(e.target.value)}
-      placeholder="Find runner..."
-      className="min-h-[44px] sm:min-h-[38px] w-32 sm:w-40 rounded-xl ap-card-inset px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
-    />
-
-    <div className="inline-flex items-center gap-1 shrink-0">
-      <ActionTooltip tip="Filter the timing board to show only athletes pinned to the active heat.">
-        <button
-          type="button"
-          data-testid="stopwatch-on-track-toggle"
-          aria-pressed={onlyOnTrack}
-          onClick={() => {
-            if (pinnedRunnerIds.length === 0) setShowPinStrip(true);
-            else setOnlyOnTrack((prev) => !prev);
-          }}
-          className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-xl text-2xs font-mono font-bold border cursor-pointer ${
-            onlyOnTrack && pinnedRunnerIds.length > 0
-              ? 'liquid-capsule-active border-ap-frame/30 dark:border-ap-volt/50'
-              : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-transparent'
-          }`}
-        >
-          On Track{pinnedRunnerIds.length > 0 ? ` (${pinnedRunnerIds.length})` : ''}
-        </button>
-      </ActionTooltip>
-      <ActionTooltip tip="Choose which athletes are stepping to the line for the current heat.">
-        <button
-          type="button"
-          aria-expanded={showPinStrip}
-          onClick={() => setShowPinStrip((prev) => !prev)}
-          className="min-h-[44px] sm:min-h-[38px] px-2 rounded-xl ap-card-inset text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
-        >
-          {showPinStrip ? 'Hide Heat' : 'Pin Heat'}
-        </button>
-      </ActionTooltip>
-    </div>
-
-    {sessionType === 'WORKOUT' && (
-      <ActionTooltip tip="Open a rapid finish-chute tapper to capture tightly packed finishers first, then assign athlete names.">
-        <button
-          type="button"
-          data-testid="stopwatch-toggle-chute"
-          aria-pressed={showChuteBar}
-          onClick={() => setShowChuteBar(!showChuteBar)}
-          className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-2xs font-semibold border cursor-pointer shrink-0 ${
-            showChuteBar
-              ? 'ap-status-info font-bold'
-              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-          }`}
-        >
-          <Lightning className="w-3.5 h-3.5" weight="bold" />
-          <span>{showChuteBar ? 'Chute Bar ON' : 'Show Chute'}</span>
-        </button>
-      </ActionTooltip>
     )}
 
     <ActionTooltip tip="Adjust outer-lane distance (e.g. Lane 4), indoor 200m oval, temperature, and heat/humidity alerts.">
@@ -458,7 +326,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
         data-testid="stopwatch-toggle-env-physics"
         aria-expanded={showEnvPhysicsPanel}
         onClick={() => setShowEnvPhysicsPanel((prev) => !prev)}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-2xs font-semibold border cursor-pointer shrink-0 ${
+        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
           hasCustomEnvOrLane
             ? 'ap-status-caution font-bold'
             : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
@@ -470,8 +338,149 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
         </span>
       </button>
     </ActionTooltip>
+
+    <ActionTooltip tip="Filter runners by event group, search by name, pin a heat to the track, or enable rapid finish-chute mode.">
+      <button
+        type="button"
+        data-testid="stopwatch-filters-toggle"
+        aria-expanded={filtersOpen}
+        onClick={() => setFiltersOpen((prev) => !prev)}
+        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
+          filtersOpen || activeFilterCount > 0
+            ? 'ap-status-info font-bold'
+            : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+        }`}
+      >
+        <span>
+          {activeFilterCount > 0 ? `Filters & Heat (${activeFilterCount})` : 'Filters & Heat'} {filtersOpen ? '▴' : '▾'}
+        </span>
+      </button>
+    </ActionTooltip>
+
+    {filtersOpen && (
+      <div
+        data-testid="stopwatch-filters-drawer"
+        className="w-full flex flex-wrap items-center gap-1.5 pt-2 mt-1 border-t border-ap-frame/10 dark:border-white/10"
+      >
+        {sessionType === 'WORKOUT' && (
+          <select
+            aria-label="Filter runners by pacing pod"
+            value={selectedPodFilter}
+            onChange={(e) => setSelectedPodFilter(e.target.value)}
+            className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+          >
+            <option value="ALL">All Pace Groups ({runnerTelemetries.length})</option>
+            {activePodKeys.map((podKey) => {
+              const count = runnerTelemetries.filter((t) => t.podKey === podKey).length;
+              return (
+                <option key={podKey} value={podKey}>
+                  {podKey} ({count})
+                </option>
+              );
+            })}
+          </select>
+        )}
+
+        {(hasAssignedEventGroups || isCoachingTeam) && (
+          <select
+            data-testid="stopwatch-event-group-filter"
+            aria-label="Filter runners by event group"
+            value={selectedEventGroupFilter}
+            onChange={(e) =>
+              setSelectedEventGroupFilter(e.target.value as 'ALL' | CoachEventGroup)
+            }
+            className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+          >
+            <option value="ALL">All Groups</option>
+            {EVENT_GROUP_FILTER_LABELS.map((grp) => (
+              <option key={grp.value} value={grp.value}>
+                {grp.label}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <input
+          type="search"
+          aria-label="Find runner"
+          value={runnerSearchQuery}
+          onChange={(e) => setRunnerSearchQuery(e.target.value)}
+          placeholder="Find runner..."
+          className="min-h-[44px] sm:min-h-[36px] w-36 sm:w-44 rounded-xl ap-card-inset px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+        />
+
+        <div className="inline-flex items-center gap-1 shrink-0">
+          <ActionTooltip tip="Filter the timing board to show only athletes pinned to the active heat.">
+            <button
+              type="button"
+              data-testid="stopwatch-on-track-toggle"
+              aria-pressed={onlyOnTrack}
+              onClick={() => {
+                if (pinnedRunnerIds.length === 0) setShowPinStrip(true);
+                else setOnlyOnTrack((prev) => !prev);
+              }}
+              className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                onlyOnTrack && pinnedRunnerIds.length > 0
+                  ? 'liquid-capsule-active border-ap-frame/30 dark:border-ap-volt/50'
+                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-transparent'
+              }`}
+            >
+              On Track{pinnedRunnerIds.length > 0 ? ` (${pinnedRunnerIds.length})` : ''}
+            </button>
+          </ActionTooltip>
+          <ActionTooltip tip="Choose which athletes are stepping to the line for the current heat.">
+            <button
+              type="button"
+              aria-expanded={showPinStrip}
+              onClick={() => setShowPinStrip((prev) => !prev)}
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl ap-card-inset text-xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+            >
+              {showPinStrip ? 'Hide Heat' : 'Pin Heat'}
+            </button>
+          </ActionTooltip>
+        </div>
+
+        {sessionType === 'WORKOUT' && (
+          <ActionTooltip tip="Open a rapid finish-chute tapper to capture tightly packed finishers first, then assign athlete names.">
+            <button
+              type="button"
+              data-testid="stopwatch-toggle-chute"
+              aria-pressed={showChuteBar}
+              onClick={() => setShowChuteBar(!showChuteBar)}
+              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
+                showChuteBar
+                  ? 'ap-status-info font-bold'
+                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              <Lightning className="w-3.5 h-3.5" weight="bold" />
+              <span>{showChuteBar ? 'Chute ON' : 'Finish Chute'}</span>
+            </button>
+          </ActionTooltip>
+        )}
+
+        {injuredAthleteCount > 0 && (
+          <button
+            type="button"
+            data-testid="stopwatch-show-injured-toggle"
+            aria-pressed={showInjuredAthletes}
+            onClick={() => setShowInjuredAthletes((prev) => !prev)}
+            className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              showInjuredAthletes
+                ? 'ap-status-caution'
+                : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark border-transparent'
+            }`}
+          >
+            {showInjuredAthletes
+              ? `Showing Injured (${injuredAthleteCount})`
+              : `Show Injured (${injuredAthleteCount})`}
+          </button>
+        )}
+      </div>
+    )}
   </>
-);
+  );
+};
 
 interface WorkoutRepControlsProps {
   stopwatchRunning: boolean;

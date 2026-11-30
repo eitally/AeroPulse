@@ -78,6 +78,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
   const [preservedExtraAlbums, setPreservedExtraAlbums] = useState<CuratedMeetAlbumLink[]>([]);
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [expandedRsvpEventId, setExpandedRsvpEventId] = useState<string | null>(null);
+  const [showMoreEventFields, setShowMoreEventFields] = useState<boolean>(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [savedFerpaOptOutNames, setSavedFerpaOptOutNames] = useState<string[]>([]);
 
@@ -112,6 +113,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
     setAlbumVisibility('TEAM_AND_FAMILIES_ONLY');
     setPreservedExtraAlbums([]);
     setErrorText(null);
+    setShowMoreEventFields(false);
     setComposerOpen(true);
   };
 
@@ -137,6 +139,16 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
     setAlbumVisibility(firstAlbum?.visibility || 'TEAM_AND_FAMILIES_ONLY');
     setPreservedExtraAlbums((ev.curatedAlbumLinks || []).slice(1));
     setErrorText(null);
+    setShowMoreEventFields(
+      Boolean(
+        ev.busDepartureTime ||
+          ev.busReturnTime ||
+          ev.liveResultsUrl ||
+          ev.curatedAlbumLinks?.length ||
+          ev.notes ||
+          ev.locationAddress
+      )
+    );
     setComposerOpen(true);
   };
 
@@ -495,134 +507,152 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input
               type="date"
               required
               data-testid="coach-event-date-input"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
             />
             <input
               type="text"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              placeholder="Start (15:30)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              placeholder="Start time (e.g. 15:30)"
+              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
             />
-            <input
-              type="text"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              placeholder="End (18:30)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-            />
-            <input
-              type="text"
-              value={busDepartureTime}
-              onChange={(e) => setBusDepartureTime(e.target.value)}
-              placeholder="Bus time (14:00)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input
               type="text"
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
               placeholder="Venue / Stadium"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
-            />
-            <input
-              type="text"
-              value={locationAddress}
-              onChange={(e) => setLocationAddress(e.target.value)}
-              placeholder="Street address (for Maps link)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
-            />
-            <input
-              type="text"
-              value={busReturnTime}
-              onChange={(e) => setBusReturnTime(e.target.value)}
-              placeholder="Bus return (20:30)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input
-              type="url"
-              data-testid="coach-event-live-url-input"
-              value={liveResultsUrl}
-              onChange={(e) => setLiveResultsUrl(e.target.value)}
-              placeholder="Live timing URL (AthleticLIVE, MileSplit, Finished…)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
-            />
-            <input
-              type="text"
-              data-testid="coach-event-live-label-input"
-              value={liveResultsLabel}
-              onChange={(e) => setLiveResultsLabel(e.target.value)}
-              placeholder="Timing label (auto-detected if blank)"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
-            />
-            <select
-              value={visibilityScope}
-              onChange={(e) => setVisibilityScope(e.target.value as TeamEventVisibilityScope)}
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+          <div>
+            <button
+              type="button"
+              data-testid="coach-event-more-options-btn"
+              aria-expanded={showMoreEventFields}
+              onClick={() => setShowMoreEventFields((prev) => !prev)}
+              className="min-h-[36px] text-xs font-semibold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
             >
-              <option value="PUBLIC_HUB">Public Hub + Team</option>
-              <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
-              <option value="STAFF_ONLY">Staff Only</option>
-            </select>
+              {showMoreEventFields
+                ? 'Hide bus, live timing & photo options ▴'
+                : '+ Bus times, live timing link, photos & notes ▾'}
+            </button>
           </div>
 
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Meet/bus logistics note (e.g. Bring warmups, spike check at gate B)"
-            className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
-          />
+          {showMoreEventFields && (
+            <div className="space-y-2 pt-1 border-t border-stone-200 dark:border-ap-edge-dark">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  placeholder="End time (18:30)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                />
+                <input
+                  type="text"
+                  value={busDepartureTime}
+                  onChange={(e) => setBusDepartureTime(e.target.value)}
+                  placeholder="Bus departure (14:00)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                />
+                <input
+                  type="text"
+                  value={busReturnTime}
+                  onChange={(e) => setBusReturnTime(e.target.value)}
+                  placeholder="Bus return (20:30)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                />
+                <input
+                  type="text"
+                  value={locationAddress}
+                  onChange={(e) => setLocationAddress(e.target.value)}
+                  placeholder="Street address (for Maps)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input
-              type="number"
-              min={0}
-              max={240}
-              value={meetDelayMinutes}
-              onChange={(e) => setMeetDelayMinutes(e.target.value)}
-              placeholder="Delay mins"
-              aria-label="Meet delay minutes"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-            />
-            <input
-              type="text"
-              value={albumLabel}
-              onChange={(e) => setAlbumLabel(e.target.value)}
-              placeholder="Photo album label"
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2"
-            />
-            <input
-              type="url"
-              value={albumUrl}
-              onChange={(e) => setAlbumUrl(e.target.value)}
-              placeholder="https://photos.app.goo.gl/..."
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-            />
-            <select
-              value={albumVisibility}
-              onChange={(e) =>
-                setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
-              }
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
-            >
-              <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
-              <option value="PUBLIC_HUB">Album: Public Hub</option>
-            </select>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="url"
+                  data-testid="coach-event-live-url-input"
+                  value={liveResultsUrl}
+                  onChange={(e) => setLiveResultsUrl(e.target.value)}
+                  placeholder="Live timing URL (AthleticLIVE, MileSplit…)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+                />
+                <input
+                  type="text"
+                  data-testid="coach-event-live-label-input"
+                  value={liveResultsLabel}
+                  onChange={(e) => setLiveResultsLabel(e.target.value)}
+                  placeholder="Timing label (auto-detected if blank)"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                />
+                <select
+                  value={visibilityScope}
+                  onChange={(e) => setVisibilityScope(e.target.value as TeamEventVisibilityScope)}
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-sans"
+                >
+                  <option value="PUBLIC_HUB">Public Hub + Team</option>
+                  <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
+                  <option value="STAFF_ONLY">Staff Only</option>
+                </select>
+              </div>
+
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Notes (e.g. Bring warmups, spike check at gate B)"
+                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  max={240}
+                  value={meetDelayMinutes}
+                  onChange={(e) => setMeetDelayMinutes(e.target.value)}
+                  placeholder="Delay mins"
+                  aria-label="Meet delay minutes"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                />
+                <input
+                  type="text"
+                  value={albumLabel}
+                  onChange={(e) => setAlbumLabel(e.target.value)}
+                  placeholder="Photo album label"
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2"
+                />
+                <input
+                  type="url"
+                  value={albumUrl}
+                  onChange={(e) => setAlbumUrl(e.target.value)}
+                  placeholder="https://photos.app.goo.gl/..."
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                />
+                <select
+                  value={albumVisibility}
+                  onChange={(e) =>
+                    setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
+                  }
+                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-sans"
+                >
+                  <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
+                  <option value="PUBLIC_HUB">Album: Public Hub</option>
+                </select>
+              </div>
+            </div>
+          )}
 
           {albumVisibility === 'PUBLIC_HUB' && photoOptOutAthleteNames.length > 0 && (
             <div

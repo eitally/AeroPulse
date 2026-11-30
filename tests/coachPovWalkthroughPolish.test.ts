@@ -105,7 +105,7 @@ describe('Coach-POV walkthrough polish regressions', () => {
       path.join(ROOT, 'src/components/stopwatch/TracksideHudSetupControls.tsx'),
       'utf8'
     );
-    expect(hudSrc).toContain("showChuteBar ? 'Chute Bar ON' : 'Show Chute'");
+    expect(hudSrc).toContain("showChuteBar ? 'Chute ON' : 'Finish Chute'");
 
     const feedSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/coach/messaging/TeamMessagingFeedAndComposer.tsx'),

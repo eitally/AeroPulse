@@ -571,10 +571,32 @@ Pos/Hip 7   Okafor, Chloe (Bib 412)
     );
     expect(html).toContain('data-testid="meet-authority-external"');
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('data-testid="meet-athleticlive-url-input"');
-    expect(html).toContain('data-testid="meet-delay-15"');
+    expect(html).toContain('data-testid="meet-live-timing-toggle"');
     expect(html).toContain('data-testid="toggle-external-heat-import-btn"');
     expect(html).toContain('data-testid="meet-entry-clerk-btn-ent-1"');
+
+    // When a live timing URL or delay is already configured on the packet, the live-timing row auto-expands
+    const htmlWithLiveUrl = renderToStaticMarkup(
+      React.createElement(MeetDayHeatAndFlightModal, {
+        isOpen: true,
+        onClose: () => undefined,
+        activeTeam: {
+          ...team,
+          meetDayPackets: [
+            {
+              ...team.meetDayPackets![0],
+              athleticLiveUrl: 'https://live.athletic.net/meets/999',
+              meetDelayMinutes: 15,
+            },
+          ],
+        },
+        connectedAthletes: [],
+        onLaunchEventStopwatch: () => undefined,
+        onDelegateEventTimer: () => undefined,
+      })
+    );
+    expect(htmlWithLiveUrl).toContain('data-testid="meet-athleticlive-url-input"');
+    expect(htmlWithLiveUrl).toContain('data-testid="meet-delay-15"');
 
     const panelHtml = renderToStaticMarkup(
       React.createElement(ExternalHeatSheetImportPanel, {

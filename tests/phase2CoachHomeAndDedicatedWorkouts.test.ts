@@ -196,6 +196,6 @@ describe('Phase 2 Track A: Clean 3-Section Coach Home & Dedicated Workouts Scree
       })
     );
     expect(builderHtml).toContain('data-testid="coach-clipboard-builder"');
-    expect(builderHtml).toContain('Clipboard Builder &amp; Pods');
+    expect(builderHtml).toContain('New Workout');
   });
 });

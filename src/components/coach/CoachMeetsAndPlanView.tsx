@@ -229,7 +229,64 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
   return (
     <div className="space-y-3">
-      {activeTeam && onSaveTeamEvent && onDeleteScheduleEvent && (
+      {/* Clean Sub-View Segmented Bar */}
+      <div className="rounded-2xl liquid-glass px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Meets and Plan Views"
+          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="meets-subview-calendar"
+            aria-selected={subView === 'CALENDAR'}
+            onClick={() => onSelectSubView('CALENDAR')}
+            className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              subView === 'CALENDAR'
+                ? 'ap-nav-volt-active'
+                : 'text-ap-ink dark:text-ap-chalk'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Schedule &amp; Calendar</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="meets-subview-meetday"
+            aria-selected={subView === 'MEET_DAY'}
+            onClick={() => onSelectSubView('MEET_DAY')}
+            className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              subView === 'MEET_DAY'
+                ? 'ap-nav-volt-active'
+                : 'text-ap-ink dark:text-ap-chalk'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>Meet Entries &amp; Heats</span>
+          </button>
+          {showRelayOptimizer && (
+            <button
+              type="button"
+              role="tab"
+              data-testid="meets-subview-relays"
+              aria-selected={subView === 'RELAYS'}
+              onClick={() => onSelectSubView('RELAYS')}
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                subView === 'RELAYS'
+                  ? 'ap-nav-volt-active'
+                  : 'text-ap-ink dark:text-ap-chalk'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>Relays &amp; Top Times</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {subView === 'CALENDAR' && activeTeam && onSaveTeamEvent && onDeleteScheduleEvent && (
         <Suspense fallback={null}>
           <CoachTeamEventsBar
             teamId={activeTeam.brand.teamId}
@@ -249,62 +306,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           />
         </Suspense>
       )}
-      {/* Clean Sub-View Segmented Bar */}
-      <div className="rounded-2xl liquid-glass px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Meets and Plan Views"
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-testid="meets-subview-calendar"
-            aria-selected={subView === 'CALENDAR'}
-            onClick={() => onSelectSubView('CALENDAR')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              subView === 'CALENDAR'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Team Calendar</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="meets-subview-meetday"
-            aria-selected={subView === 'MEET_DAY'}
-            onClick={() => onSelectSubView('MEET_DAY')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              subView === 'MEET_DAY'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Meet Day Hub</span>
-          </button>
-          {showRelayOptimizer && (
-            <button
-              type="button"
-              role="tab"
-              data-testid="meets-subview-relays"
-              aria-selected={subView === 'RELAYS'}
-              onClick={() => onSelectSubView('RELAYS')}
-              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                subView === 'RELAYS'
-                  ? 'ap-nav-volt-active'
-                  : 'text-ap-ink dark:text-ap-chalk'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Relays &amp; Top Times</span>
-            </button>
-          )}
-        </div>
-      </div>
 
       {subView === 'MEET_DAY' && (
         <WorkspaceErrorBoundary fallbackTitle="Meet-Day Workspace" restoreTab="coach">

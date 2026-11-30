@@ -28,7 +28,8 @@ test.describe('UX-03 Coach Clipboard Multi-Set Workout Builder & Event Groups', 
     await midGroupChip.click();
     await expect(midGroupChip).toHaveAttribute('aria-pressed', 'true');
 
-    // Paste coach shorthand for Elliot's exact multi-set session
+    // Open optional text-paste bar and paste multi-set workout
+    await page.getByTestId('clipboard-toggle-shorthand').click();
     const prompt =
       '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown';
     await page.getByTestId('clipboard-shorthand-input').fill(prompt);
@@ -42,6 +43,7 @@ test.describe('UX-03 Coach Clipboard Multi-Set Workout Builder & Event Groups', 
     await expect(page.getByLabel('Set 2 Distance')).toHaveValue('800');
     await expect(page.getByLabel('Set 3 Distance')).toHaveValue('200');
 
+    await page.getByTestId('clipboard-toggle-pods').click();
     const podPreview = page.getByTestId('clipboard-pod-preview');
     await expect(podPreview).toContainText('2×200m');
     await expect(podPreview).toContainText('4×800m');

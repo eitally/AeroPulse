@@ -308,7 +308,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       });
       await expect(page.getByTestId('stopwatch-save-thresh')).toBeEnabled();
       await page.getByTestId('stopwatch-save-thresh').click();
-      await expect(page.getByText(/Saved .* Official Race/i)).toBeVisible();
+      await expect(page.getByTestId('stopwatch-save-feedback')).toContainText(/Saved .* Race/i);
 
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
     });

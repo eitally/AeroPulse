@@ -951,11 +951,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 </button>
               </ActionTooltip>
             </div>
-            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-              {tracksideMode === 'STOPWATCH'
-                ? 'Sprints · Hurdles · Mid-Dist · Distance Lanes'
-                : 'LJ · TJ · HJ · PV · Throws · Pent / Hept / Dec'}
-            </span>
           </div>
 
           {tracksideMode === 'STOPWATCH' ? (

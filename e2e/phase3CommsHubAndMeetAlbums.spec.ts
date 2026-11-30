@@ -91,6 +91,7 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await page.getByTestId('coach-subtab-team_plan').click();
     await page.getByTestId('coach-add-team-event-btn').click();
     await page.getByTestId('coach-event-title-input').fill('Bayshore Dual Meet Photos Test');
+    await page.getByTestId('coach-event-more-options-btn').click();
     const composer = page.getByTestId('coach-team-event-composer');
     await composer.getByPlaceholder('Photo album label').fill('Dual Meet Gallery');
     await composer.getByPlaceholder('https://photos.app.goo.gl/...').fill('https://photos.app.goo.gl/dualMeet123');

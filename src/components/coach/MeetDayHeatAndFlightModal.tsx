@@ -580,6 +580,13 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
   const [eventFilter, setEventFilter] = useState<string>('ALL');
   const [entriesSearchQuery, setEntriesSearchQuery] = useState<string>('');
   const [mobileExportsOpen, setMobileExportsOpen] = useState<boolean>(false);
+  const [showLiveTimingRow, setShowLiveTimingRow] = useState<boolean>(() => {
+    const firstPkt = initialInlinePacket || activeTeam?.meetDayPackets?.[0];
+    return Boolean(
+      (firstPkt?.athleticLiveUrl || firstPkt?.liveResultsUrl || '').trim() ||
+        (firstPkt?.meetDelayMinutes || 0) > 0
+    );
+  });
   const [exportScope, setExportScope] = useState<'FULL_TEAM' | 'FILTERED_ONLY'>('FULL_TEAM');
   const [showExternalImportPanel, setShowExternalImportPanel] = useState<boolean>(false);
   const [editingClerkEntryId, setEditingClerkEntryId] = useState<string | null>(null);
@@ -1212,11 +1219,11 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
-              <h2 id={headingId} className="text-sm sm:text-lg font-extrabold tracking-tight truncate">
-                Meet-Day Entries, Heats, Flights &amp; NFHS 4-Event Check
+              <h2 id={headingId} className="text-base sm:text-lg font-extrabold tracking-tight truncate">
+                Meet Entries &amp; Heats
               </h2>
             </div>
-            <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-2xs font-mono font-bold">
+            <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold">
               <ActionTooltip tip="Import official heat, lane, and flight sheets published by the host meet director (Athletic.net / Hy-Tek).">
                 <button
                   type="button"
@@ -1226,9 +1233,9 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setSeedingAuthority('EXTERNAL_MEET');
                     setHasUnsavedChanges(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
                 >
-                  External Meet (Athletic.net / Hy-Tek)
+                  Away / Invite
                 </button>
               </ActionTooltip>
               <ActionTooltip tip="Auto-seed track heats, preferred lanes, and field flights right inside MeetReady for home dual meets.">
@@ -1240,9 +1247,9 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setSeedingAuthority('HOST_DUAL_MEET');
                     setHasUnsavedChanges(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
                 >
-                  Host / Dual Meet Seeding
+                  Home / Dual
                 </button>
               </ActionTooltip>
             </div>
@@ -1321,54 +1328,77 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 )}
               </div>
             )}
+            <button
+              type="button"
+              data-testid="meet-live-timing-toggle"
+              aria-expanded={showLiveTimingRow}
+              onClick={() => setShowLiveTimingRow((v) => !v)}
+              className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 ${
+                athleticLiveUrl.trim() || meetDelayMinutes > 0
+                  ? 'ap-status-info font-bold'
+                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {meetDelayMinutes > 0
+                  ? `Delay +${meetDelayMinutes}m`
+                  : athleticLiveUrl.trim()
+                    ? 'Live Link ✓'
+                    : 'Live Link & Delay'}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showLiveTimingRow ? 'rotate-180' : ''}`} />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-2xs font-mono">
-            <div className="flex items-center gap-1 flex-1 min-w-[200px]">
-              <input
-                type="url"
-                data-testid="meet-athleticlive-url-input"
-                value={athleticLiveUrl}
-                onChange={(e) => {
-                  setAthleticLiveUrl(e.target.value);
-                  setHasUnsavedChanges(true);
-                }}
-                aria-label="Live Timing System URL"
-                placeholder="Live Timing URL (AthleticLIVE, MileSplit, Finished Results…)"
-                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-2xs font-mono"
-              />
-              {/^https:\/\//i.test(athleticLiveUrl.trim()) && (
-                <a
-                  href={athleticLiveUrl.trim()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Open live timing meet link"
-                  className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-clay dark:text-ap-volt"
-                >
-                  <ArrowSquareOut className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-            <div className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark" />
-              <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">Delay:</span>
-              {([0, 15, 30] as const).map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  data-testid={`meet-delay-${mins}`}
-                  aria-pressed={meetDelayMinutes === mins}
-                  onClick={() => {
-                    setMeetDelayMinutes(mins);
+          {showLiveTimingRow && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex items-center gap-1 flex-1 min-w-[200px]">
+                <input
+                  type="url"
+                  data-testid="meet-athleticlive-url-input"
+                  value={athleticLiveUrl}
+                  onChange={(e) => {
+                    setAthleticLiveUrl(e.target.value);
                     setHasUnsavedChanges(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[32px] px-2 rounded-lg font-bold cursor-pointer ${meetDelayMinutes === mins ? 'ap-nav-volt-active' : 'bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark'}`}
-                >
-                  {mins === 0 ? 'On Time' : `+${mins}m`}
-                </button>
-              ))}
+                  aria-label="Live Timing System URL"
+                  placeholder="Live Timing URL (AthleticLIVE, MileSplit, Finished Results…)"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono"
+                />
+                {/^https:\/\//i.test(athleticLiveUrl.trim()) && (
+                  <a
+                    href={athleticLiveUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open live timing meet link"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-clay dark:text-ap-volt"
+                  >
+                    <ArrowSquareOut className="w-4 h-4" />
+                  </a>
+                )}
+              </div>
+              <div className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark" />
+                <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">Delay:</span>
+                {([0, 15, 30] as const).map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    data-testid={`meet-delay-${mins}`}
+                    aria-pressed={meetDelayMinutes === mins}
+                    onClick={() => {
+                      setMeetDelayMinutes(mins);
+                      setHasUnsavedChanges(true);
+                    }}
+                    className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-bold cursor-pointer ${meetDelayMinutes === mins ? 'ap-nav-volt-active' : 'bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark'}`}
+                  >
+                    {mins === 0 ? 'On Time' : `+${mins}m`}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
         {inline ? (
           <button
@@ -1459,82 +1489,90 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full sm:w-auto">
+        <div className="relative flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="meet-print-packet-btn"
+            onClick={() => {
+              const opened = openPrintableMeetDayPacketWindow({
+                teamName: activeTeam?.brand.name || 'MeetReady Track & Field',
+                meetTitle,
+                meetDate,
+                entries: effectiveExportEntries,
+                partitionByDivision,
+                seedingAuthority,
+                athleticLiveUrl: athleticLiveUrl.trim() || undefined,
+                meetDelayMinutes,
+                showItinerary: true,
+              });
+              setPrintPopupBlocked(!opened);
+              if (!opened) {
+                setPacketFeedback({
+                  tone: 'caution',
+                  text: 'Pop-up blocked — downloaded the meet packet as an offline .html file instead.',
+                });
+              }
+            }}
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ClipboardText className="w-4 h-4" />
+            <span>Print Packet</span>
+          </button>
+
           <button
             type="button"
             data-testid="meet-mobile-exports-toggle"
             aria-expanded={mobileExportsOpen}
             onClick={() => setMobileExportsOpen((v) => !v)}
-            className="sm:hidden ap-btn-secondary !min-h-[44px] px-3 py-1 text-xs font-bold inline-flex items-center justify-between gap-1.5 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Download className="w-3.5 h-3.5" />
-              <span>Exports &amp; Print (.hy3 / CSV / PDF)</span>
-            </span>
+            <Download className="w-4 h-4" />
+            <span>Export Files</span>
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform ${mobileExportsOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
-          <div
-            className={`${mobileExportsOpen ? 'flex' : 'hidden sm:flex'} flex-wrap items-center gap-1.5`}
-          >
-            <button
-              type="button"
-              data-testid="meet-export-hy3-btn"
-              onClick={handleExportHy3}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-2xs sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export .hy3 (Hy-Tek)</span>
-            </button>
-            <button
-              type="button"
-              data-testid="meet-export-athleticnet-btn"
-              onClick={handleExportAthleticNetCsv}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-2xs sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Athletic.net CSV</span>
-            </button>
-            <button
-              type="button"
-              data-testid="meet-export-hytek-btn"
-              onClick={handleExportHyTekCsv}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-2xs sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download Hy-Tek CSV</span>
-            </button>
-            <button
-              type="button"
-              data-testid="meet-print-packet-btn"
-              onClick={() => {
-                const opened = openPrintableMeetDayPacketWindow({
-                  teamName: activeTeam?.brand.name || 'MeetReady Track & Field',
-                  meetTitle,
-                  meetDate,
-                  entries: effectiveExportEntries,
-                  partitionByDivision,
-                  seedingAuthority,
-                  athleticLiveUrl: athleticLiveUrl.trim() || undefined,
-                  meetDelayMinutes,
-                  showItinerary: true,
-                });
-                setPrintPopupBlocked(!opened);
-                if (!opened) {
-                  setPacketFeedback({
-                    tone: 'caution',
-                    text: 'Pop-up window blocked by browser — downloaded the meet packet as an offline .html file instead. Open the downloaded file to print or save as PDF.',
-                  });
-                }
-              }}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <ClipboardText className="w-3.5 h-3.5" />
-              <span>Print Packet</span>
-            </button>
-          </div>
+          {mobileExportsOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-56 rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/25 dark:border-ap-edge-dark shadow-xl p-1.5 z-30 space-y-1 text-xs">
+              <button
+                type="button"
+                data-testid="meet-export-athleticnet-btn"
+                onClick={() => {
+                  handleExportAthleticNetCsv();
+                  setMobileExportsOpen(false);
+                }}
+                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Athletic.net CSV</span>
+              </button>
+              <button
+                type="button"
+                data-testid="meet-export-hy3-btn"
+                onClick={() => {
+                  handleExportHy3();
+                  setMobileExportsOpen(false);
+                }}
+                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Hy-Tek .hy3 File</span>
+              </button>
+              <button
+                type="button"
+                data-testid="meet-export-hytek-btn"
+                onClick={() => {
+                  handleExportHyTekCsv();
+                  setMobileExportsOpen(false);
+                }}
+                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Hy-Tek Semicolon CSV</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

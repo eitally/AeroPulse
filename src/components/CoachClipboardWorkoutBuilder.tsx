@@ -361,6 +361,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [copiedSheet, setCopiedSheet] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showMetaDetailsMobile, setShowMetaDetailsMobile] = useState<boolean>(false);
+  const [showShorthandBox, setShowShorthandBox] = useState<boolean>(false);
+  const [showPodPreview, setShowPodPreview] = useState<boolean>(
+    () => complexityTier === 'PRO'
+  );
   const [showManualSetRows, setShowManualSetRows] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true
   );
@@ -1208,10 +1212,17 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk">
-            Clipboard Builder &amp; Pods
+          <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+            New Workout
           </h2>
-          <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold">
+          <input
+            type="date"
+            aria-label="Workout Date"
+            value={workoutDate}
+            onChange={(e) => setWorkoutDate(e.target.value)}
+            className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+          />
+          <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold">
             <button
               type="button"
               aria-pressed={clipboardSport === 'Running'}
@@ -1564,41 +1575,21 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         )}
       </div>
 
-      {/* Quick Shorthand Parser Row */}
-      <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon/75 p-3 space-y-2">
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            data-testid="clipboard-shorthand-input"
-            aria-label="Workout shorthand input"
-            value={shorthandInput}
-            onChange={(e) => setShorthandInput(e.target.value)}
-            placeholder="e.g. 2mi WU, 5×800m @ CV (90s jog), 2mi CD"
-            className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
-          />
-          <button
-            type="button"
-            data-testid="clipboard-parse-shorthand-btn"
-            onClick={() => applyShorthandText(shorthandInput)}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
-          >
-            Apply Shorthand
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-2xs">
-          <span className="font-mono text-ap-muted dark:text-ap-muted-dark">Presets:</span>
+      {/* Quick Presets + Optional Paste Shorthand Disclosure */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">Quick Presets:</span>
           {[
             {
               label: '800/Mile Combo',
               text: '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown',
             },
             {
-              label: '3200m CV + 200s',
+              label: '5×1000m + 200s',
               text: '2mi warm-up, 5x1000m at CV pace (60s jog), 4x200m at 800m pace (200m jog), 2mi cooldown',
             },
             {
-              label: '8×400m Repeats',
+              label: '8×400m',
               text: '1.5mi warm-up, 8x400m at mile pace (90s jog), 1.5mi cooldown',
             },
             {
@@ -1617,12 +1608,43 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 setShorthandInput(tpl.text);
                 applyShorthandText(tpl.text);
               }}
-              className="min-h-[44px] sm:min-h-[32px] px-2.5 py-0.5 rounded-md liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE] hover:underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE] font-semibold hover:underline cursor-pointer"
             >
               {tpl.label}
             </button>
           ))}
+          <button
+            type="button"
+            data-testid="clipboard-toggle-shorthand"
+            aria-expanded={showShorthandBox}
+            onClick={() => setShowShorthandBox((prev) => !prev)}
+            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg text-xs font-semibold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer ml-auto"
+          >
+            {showShorthandBox ? 'Hide text paste' : 'Paste workout text ▾'}
+          </button>
         </div>
+
+        {showShorthandBox && (
+          <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon/75 p-2.5 flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              data-testid="clipboard-shorthand-input"
+              aria-label="Workout shorthand input"
+              value={shorthandInput}
+              onChange={(e) => setShorthandInput(e.target.value)}
+              placeholder="e.g. 2mi WU, 5×800m @ tempo (90s jog), 2mi CD"
+              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+            />
+            <button
+              type="button"
+              data-testid="clipboard-parse-shorthand-btn"
+              onClick={() => applyShorthandText(shorthandInput)}
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              Parse Sets
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Title, Date, Time, Practice Location & Warm-up / Cooldown */}
@@ -2131,88 +2153,6 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </details>
       )}
 
-      {/* Wave Start Selector + Live Multi-Set Pace Pod Split Preview (Track & XC Running) */}
-      {clipboardSport === 'Running' && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
-              Pod Splits &amp; Stopwatch Wave
-            </span>
-            <div
-              role="group"
-              aria-label="Stopwatch Wave Mode"
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold"
-            >
-              {(
-                [
-                  {
-                    id: 'MASS',
-                    label: 'Mass Gun',
-                    tip: 'Start every athlete simultaneously on one master gun.',
-                  },
-                  {
-                    id: 'POD_10S',
-                    label: 'Pod +10s',
-                    tip: 'Stagger each pace pod 10 seconds apart so groups stay spaced on the track.',
-                  },
-                  {
-                    id: 'PURSUIT',
-                    label: 'Pursuit',
-                    tip: 'Start slower pods first based on target pace so all pods finish each rep together.',
-                  },
-                ] as const
-              ).map((opt) => (
-                <ActionTooltip key={opt.id} tip={opt.tip}>
-                  <button
-                    type="button"
-                    aria-pressed={stopwatchWaveMode === opt.id}
-                    onClick={() => setStopwatchWaveMode(opt.id)}
-                    className={`min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md cursor-pointer ${
-                      stopwatchWaveMode === opt.id
-                        ? 'ap-nav-volt-active'
-                        : 'text-ap-muted dark:text-ap-muted-dark'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                </ActionTooltip>
-              ))}
-            </div>
-          </div>
-
-          <div
-            data-testid="clipboard-pod-preview"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"
-          >
-            {multiSetPreview.map((pod) => (
-              <div
-                key={pod.podId}
-                className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon p-3 space-y-1.5 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900 dark:text-white truncate">
-                    {pod.podName} · {pod.athletes.length} runners
-                  </span>
-                </div>
-                <div className="text-2xs text-slate-600 dark:text-slate-300 truncate">
-                  {pod.athletes.map((a) => a.name).join(', ')}
-                </div>
-                <div className="pt-1 border-t border-stone-200/70 dark:border-ap-edge space-y-0.5 font-mono text-2xs">
-                  {pod.setSplits.map((sp) => (
-                    <div key={`${pod.podId}-s-${sp.setIndex}`} className="flex justify-between gap-2">
-                      <span className="text-slate-600 dark:text-slate-300 truncate">{sp.summaryLabel}</span>
-                      <span className="font-bold text-ap-cobalt dark:text-ap-volt shrink-0">
-                        {sp.formattedSplit}/rep
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Primary Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -2276,11 +2216,106 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </div>
 
         {assignFeedback && (
-          <span className="text-2xs font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="text-xs font-sans font-semibold text-emerald-700 dark:text-emerald-300">
             {assignFeedback}
           </span>
         )}
       </div>
+
+      {/* Collapsible Pace Groups & Stopwatch Wave Start (Track & XC Running) */}
+      {clipboardSport === 'Running' && (
+        <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="clipboard-toggle-pods"
+              aria-expanded={showPodPreview}
+              onClick={() => setShowPodPreview((prev) => !prev)}
+              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span>Pace Groups &amp; Split Targets ({multiSetPreview.length})</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform ${showPodPreview ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {showPodPreview && (
+              <div
+                role="group"
+                aria-label="Stopwatch Wave Mode"
+                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold"
+              >
+                {(
+                  [
+                    {
+                      id: 'MASS',
+                      label: 'Mass Gun',
+                      tip: 'Start every athlete simultaneously on one master gun.',
+                    },
+                    {
+                      id: 'POD_10S',
+                      label: 'Pod +10s',
+                      tip: 'Stagger each pace pod 10 seconds apart so groups stay spaced on the track.',
+                    },
+                    {
+                      id: 'PURSUIT',
+                      label: 'Pursuit',
+                      tip: 'Start slower pods first based on target pace so all pods finish each rep together.',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <ActionTooltip key={opt.id} tip={opt.tip}>
+                    <button
+                      type="button"
+                      aria-pressed={stopwatchWaveMode === opt.id}
+                      onClick={() => setStopwatchWaveMode(opt.id)}
+                      className={`min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md cursor-pointer ${
+                        stopwatchWaveMode === opt.id
+                          ? 'ap-nav-volt-active'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  </ActionTooltip>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {showPodPreview && (
+            <div
+              data-testid="clipboard-pod-preview"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"
+            >
+              {multiSetPreview.map((pod) => (
+                <div
+                  key={pod.podId}
+                  className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon p-3 space-y-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white truncate">
+                      {pod.podName} · {pod.athletes.length} runners
+                    </span>
+                  </div>
+                  <div className="text-2xs text-slate-600 dark:text-slate-300 truncate">
+                    {pod.athletes.map((a) => a.name).join(', ')}
+                  </div>
+                  <div className="pt-1 border-t border-stone-200/70 dark:border-ap-edge space-y-0.5 font-mono text-2xs">
+                    {pod.setSplits.map((sp) => (
+                      <div key={`${pod.podId}-s-${sp.setIndex}`} className="flex justify-between gap-2">
+                        <span className="text-slate-600 dark:text-slate-300 truncate">{sp.summaryLabel}</span>
+                        <span className="font-bold text-ap-cobalt dark:text-ap-volt shrink-0">
+                          {sp.formattedSplit}/rep
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Reusable Team Workout Library */}
       <div
