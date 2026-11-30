@@ -996,6 +996,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
           pivotHistory={autoRegPivotHistory}
           endedEarlyStimulusRatio={endedEarlyStimulusRatio}
           isFloatingFocusMode={false}
+          complexityTier={complexityTier}
           onExtendRest30s={() => {
             extendWorkoutRestPlus30s(30);
             playFeedback('BELL');

@@ -336,6 +336,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
     loadSavedTeamLocations(activeTeam?.brand.teamId)
   );
   const [workoutTitle, setWorkoutTitle] = useState('Track Multi-Set');
+  const [titleManuallyEdited, setTitleManuallyEdited] = useState(false);
   const [shorthandInput, setShorthandInput] = useState('');
   const [includeWarmup, setIncludeWarmup] = useState(true);
   const [warmupDistanceMeters, setWarmupDistanceMeters] = useState(3219);
@@ -359,7 +360,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [copiedSheet, setCopiedSheet] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showMetaDetailsMobile, setShowMetaDetailsMobile] = useState<boolean>(false);
-  const [showManualSetRows, setShowManualSetRows] = useState<boolean>(false);
+  const [showManualSetRows, setShowManualSetRows] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
   const [stopwatchWaveMode, setStopwatchWaveMode] = useState<'MASS' | 'POD_10S' | 'PURSUIT'>('POD_10S');
   const [isAssigning, setIsAssigning] = useState(false);
   const [assignFeedback, setAssignFeedback] = useState<string | null>(null);
@@ -1629,7 +1632,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
         >
           <span className="truncate font-mono text-2xs">
-            {workoutTitle} · {workoutDate}
+            {titleManuallyEdited && workoutTitle.trim() ? workoutTitle : builtWorkout.setsSummary || workoutTitle} · {workoutDate}
             {formatPracticeTime12h(scheduledTime) ? ` · ${formatPracticeTime12h(scheduledTime)}` : ''}
             {locationName ? ` · ${locationName}` : ''}
           </span>
@@ -1648,8 +1651,11 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 <span>Session Name</span>
                 <input
                   type="text"
-                  value={workoutTitle}
-                  onChange={(e) => setWorkoutTitle(e.target.value)}
+                  value={titleManuallyEdited ? workoutTitle : builtWorkout.setsSummary || workoutTitle}
+                  onChange={(e) => {
+                    setTitleManuallyEdited(true);
+                    setWorkoutTitle(e.target.value);
+                  }}
                   className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk"
                 />
               </label>
@@ -2003,9 +2009,15 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     <option value="RACE_800M">800m Pace</option>
                     <option value="RACE_1600M">Mile / 1600m Pace</option>
                     <option value="RACE_3200M">3200m / 2-Mile Pace</option>
-                    <option value="INTERVAL_VO2">5K Pace (VO2)</option>
-                    <option value="THRESHOLD_CV">Threshold / CV</option>
-                    <option value="SUB_THRESHOLD">Sub-Threshold</option>
+                    <option value="INTERVAL_VO2">
+                      {complexityTier === 'PRO' ? '5K Pace (VO2)' : 'Hard Repeats (5K Pace)'}
+                    </option>
+                    <option value="THRESHOLD_CV">
+                      {complexityTier === 'PRO' ? 'Threshold / CV' : 'Tempo / Cruise Pace'}
+                    </option>
+                    <option value="SUB_THRESHOLD">
+                      {complexityTier === 'PRO' ? 'Sub-Threshold' : 'Steady Aerobic Tempo'}
+                    </option>
                     <option value="EASY">Easy / Stride</option>
                   </select>
                 )}
@@ -2202,15 +2214,39 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           </button>
 
           {clipboardSport === 'Running' && (
-            <button
-              type="button"
-              data-testid="clipboard-launch-stopwatch-btn"
-              onClick={handleLaunchStopwatch}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Timer className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Launch in Stopwatch</span>
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="clipboard-launch-stopwatch-btn"
+                onClick={handleLaunchStopwatch}
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Timer className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Launch in Stopwatch</span>
+              </button>
+              <button
+                type="button"
+                data-testid="clipboard-print-split-sheet-btn"
+                onClick={() => {
+                  openPrintablePodClipboardWindow({
+                    workoutTitle:
+                      (titleManuallyEdited ? workoutTitle.trim() : '') ||
+                      builtWorkout.setsSummary ||
+                      workoutTitle,
+                    dateStr: workoutDate,
+                    repDistanceMeters: builtWorkout.trackSpec.repDistanceMeters,
+                    repCount: builtWorkout.trackSpec.repCount,
+                    recoveryLabel: sets[0]?.restLabel || '60s jog',
+                    pods: multiSetPreview.map((p) => p.basePod),
+                    teamName: activeTeam?.brand.name || 'MeetReady Squad',
+                  });
+                }}
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ClipboardText className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Print Split Sheet</span>
+              </button>
+            </>
           )}
 
           <button
@@ -2305,7 +2341,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
                   <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-200/70 dark:border-ap-edge">
                     <span className="text-2xs font-mono text-slate-500">
-                      {Math.round(tpl.plannedDurationSecs / 60)}m · ~{Math.round(tpl.plannedLoad)} TSS
+                      {Math.round(tpl.plannedDurationSecs / 60)}m
+                      {complexityTier === 'PRO' ? ` · ~${Math.round(tpl.plannedLoad)} TSS` : ''}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {!tpl.isBuiltin && (

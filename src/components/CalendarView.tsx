@@ -2248,7 +2248,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               defaultSport={
                 selectedSport !== 'ALL'
                   ? selectedSport
-                  : athleteProfile?.primarySport === 'Running'
+                  : effectiveActiveTeam?.brand?.primarySport === 'Running' ||
+                      athleteProfile?.primarySport === 'Running'
                     ? 'Running'
                     : 'Cycling'
               }

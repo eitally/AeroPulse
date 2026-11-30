@@ -424,9 +424,19 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden md:flex items-center gap-2 liquid-glass-subtle border border-stone-300/80 dark:border-ap-edge-dark rounded-lg px-3 py-1.5">
+            <div
+              className="hidden md:flex items-center gap-2 liquid-glass-subtle border border-stone-300/80 dark:border-ap-edge-dark rounded-lg px-3 py-1.5"
+              title="Personal 1:1 follow code — for school or club team rosters, use your Team Join Code in Team Hub"
+            >
               <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
-                Invite Code:
+                {myTeams.some(
+                  (t) =>
+                    t.myRole === 'HEAD_COACH' ||
+                    t.myRole === 'ASSISTANT_COACH' ||
+                    t.myRole === 'ORG_ADMIN'
+                )
+                  ? 'Personal 1:1 Code:'
+                  : 'Invite Code:'}
               </span>
               <span className="text-xs font-mono font-bold ap-text-brand">{selfInviteCode}</span>
               <button

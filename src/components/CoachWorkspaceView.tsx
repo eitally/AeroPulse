@@ -1000,6 +1000,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                   allowedEventGroups={effectiveAllowedEventGroups}
                   defaultEventGroup={defaultCoachEventGroup}
                   distanceUnit={distanceUnit}
+                  complexityTier={complexityTier}
                   onTeamsUpdated={onTeamsUpdated}
                 />
               </Suspense>

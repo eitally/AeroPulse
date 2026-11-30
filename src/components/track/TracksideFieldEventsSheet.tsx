@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   CheckCircle2,
+  ClipboardText,
+  Download,
   Flame,
   Target,
   WifiOff,
@@ -34,6 +36,7 @@ import {
   type RecordTeamFieldMarkEntryInput,
 } from '../../utils/teamLifecycleApi';
 import type {
+  CoachComplexityTier,
   CoachEventGroup,
   ConnectedAthleteRecord,
   DistanceUnit,
@@ -42,6 +45,7 @@ import type {
   FieldTrialEntry,
   TeamSummaryWithRole,
 } from '../../types';
+import { buildFieldFlightSheetCsv } from '../../utils/coachCopy';
 import {
   FieldFlightCardsBoard,
   formatTrialChip,
@@ -58,6 +62,7 @@ export interface TracksideFieldEventsSheetProps {
   allowedEventGroups?: CoachEventGroup[];
   defaultEventGroup?: CoachEventGroup;
   distanceUnit?: DistanceUnit;
+  complexityTier?: CoachComplexityTier;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], activeId?: string) => void;
 }
 
@@ -175,6 +180,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   allowedEventGroups,
   defaultEventGroup,
   distanceUnit = 'mi',
+  complexityTier,
   onTeamsUpdated,
 }) => {
   const [unit, setUnit] = useState<DistanceUnit>(distanceUnit);
@@ -936,6 +942,50 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
     return count;
   }, [flightRoster, athleteSummariesById, spec.mode]);
 
+  const handleExportFieldCsv = () => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const rows = flightRoster.map((ath) => {
+      const sum = athleteSummariesById.get(ath.id);
+      const bestMarkDisplay =
+        spec.mode === 'MULTI'
+          ? sum?.multiPoints
+            ? `${sum.multiPoints} pts`
+            : '—'
+          : sum?.bestMarkMeters
+            ? formatFieldMarkDual(sum.bestMarkMeters)
+            : '—';
+      return {
+        athleteName: ath.name,
+        eventLabel: spec.label,
+        bestMarkDisplay,
+        attemptsSummary: (sum?.attemptsSummaryChips || []).join(' | '),
+        contacts: sum?.attemptsSummaryChips.length ?? 0,
+      };
+    });
+    const csv = buildFieldFlightSheetCsv({
+      dateIso: todayIso,
+      eventLabel: spec.label,
+      rows,
+    });
+    const slug = (activeTeam?.brand.slug || 'team').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}-${eventCode.toLowerCase()}-flight-${todayIso}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSaveMessage(`Exported ${spec.label} flight sheet CSV (${rows.length} athletes).`);
+  };
+
+  const handlePrintFieldSheet = () => {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  };
+
   return (
     <section
       data-testid="trackside-field-events-sheet"
@@ -1272,31 +1322,53 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               {activeSeriesSummary.totalContacts}
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-ap-volt" />
-            Est. Load:{' '}
-            <strong className="text-ap-chalk">
-              {activeSeriesSummary.estimatedLoadTss} TSS
-            </strong>
-          </span>
+          {complexityTier === 'PRO' && (
+            <span className="inline-flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5 text-ap-volt" />
+              Est. Load:{' '}
+              <strong className="text-ap-chalk">
+                {activeSeriesSummary.estimatedLoadTss} TSS
+              </strong>
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          data-testid="field-sheet-save-btn"
-          disabled={saving}
-          onClick={() => void handleSaveFlightSheet()}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-ap-volt text-ap-obsidian font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          <span>
-            {saving
-              ? 'Saving…'
-              : readyToSaveCount > 1
-                ? `Save Flight Sheet (${readyToSaveCount})`
-                : 'Save Flight Sheet'}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="field-sheet-export-csv-btn"
+            onClick={handleExportFieldCsv}
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-ap-carbon text-ap-chalk border border-ap-edge font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:border-ap-volt/60"
+          >
+            <Download className="w-3.5 h-3.5 text-ap-volt" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            data-testid="field-sheet-print-btn"
+            onClick={handlePrintFieldSheet}
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-ap-carbon text-ap-chalk border border-ap-edge font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:border-ap-volt/60"
+          >
+            <ClipboardText className="w-3.5 h-3.5 text-ap-volt" />
+            <span>Print</span>
+          </button>
+          <button
+            type="button"
+            data-testid="field-sheet-save-btn"
+            disabled={saving}
+            onClick={() => void handleSaveFlightSheet()}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-ap-volt text-ap-obsidian font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>
+              {saving
+                ? 'Saving…'
+                : readyToSaveCount > 1
+                  ? `Save Flight Sheet (${readyToSaveCount})`
+                  : 'Save Flight Sheet'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {errorMessage && (

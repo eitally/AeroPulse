@@ -18,6 +18,7 @@ import {
   X,
 } from '../icons/PhosphorIcons';
 import { useModalDialog } from '../../hooks/useModalDialog';
+import { getEventSeedMarkPlaceholder } from '../../utils/coachCopy';
 import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
 import {
   ALL_MEET_DAY_EVENTS,
@@ -587,7 +588,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
 
   const [newAthleteKey, setNewAthleteKey] = useState<string>('');
   const [newEventCode, setNewEventCode] = useState<string>('100m');
-  const [newSeedMark, setNewSeedMark] = useState<string>('11.40');
+  const [newSeedMark, setNewSeedMark] = useState<string>('');
   const [newGenderOverride, setNewGenderOverride] = useState<MeetGenderDivision | ''>('');
   const [newDivisionOverride, setNewDivisionOverride] = useState<string>('');
   const [newRelayTeam, setNewRelayTeam] = useState<string>('A');
@@ -1690,7 +1691,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 </label>
                 <label className="sm:col-span-2 space-y-1">
                   <span className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">Seed Time / Mark</span>
-                  <input type="text" data-testid="meet-add-seed-input" value={newSeedMark} onChange={(e) => setNewSeedMark(e.target.value)} placeholder="11.20 or 21' 6&quot;" className="w-full min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono" />
+                  <input type="text" data-testid="meet-add-seed-input" value={newSeedMark} onChange={(e) => setNewSeedMark(e.target.value)} placeholder={getEventSeedMarkPlaceholder(newEventCode)} className="w-full min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono" />
                 </label>
                 <button type="submit" data-testid="meet-add-entry-btn" className="sm:col-span-2 ap-btn-primary !min-h-[44px] px-3 py-2 font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
                   <Plus className="w-4 h-4" /> Add

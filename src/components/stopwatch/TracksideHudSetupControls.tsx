@@ -451,7 +451,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
     >
       <Waves className="w-3.5 h-3.5" weight="bold" />
       <span>
-        {trackLane > 1 ? `L${trackLane} (${lapLengthMeters.toFixed(0)}m)` : 'Lane / Env'}
+        {trackLane > 1 ? `L${trackLane} (${lapLengthMeters.toFixed(0)}m)` : 'Lane & Weather'}
       </span>
     </button>
   </>

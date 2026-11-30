@@ -1040,7 +1040,9 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
 
             <nav
               aria-label="Onboarding steps"
-              className="grid grid-cols-3 gap-1.5 sm:gap-2 px-0.5 py-0.5 text-xs relative z-10"
+              className={`grid ${
+                onboardingRole === 'COACH' ? 'grid-cols-2' : 'grid-cols-3'
+              } gap-1.5 sm:gap-2 px-0.5 py-0.5 text-xs relative z-10`}
             >
               {(
                 [
@@ -1056,12 +1058,16 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
                     mobileLabel: onboardingRole === 'COACH' ? '2. Quick-Start' : '2. Sync',
                     locked: !isUserAuthenticated,
                   },
-                  {
-                    id: 3 as const,
-                    label: '3. Optional Add-Ons',
-                    mobileLabel: '3. Add-Ons',
-                    locked: !isUserAuthenticated,
-                  },
+                  ...(onboardingRole === 'COACH'
+                    ? []
+                    : [
+                        {
+                          id: 3 as const,
+                          label: '3. Optional Add-Ons',
+                          mobileLabel: '3. Add-Ons',
+                          locked: !isUserAuthenticated,
+                        },
+                      ]),
                 ] as const
               ).map((s) => (
                 <button

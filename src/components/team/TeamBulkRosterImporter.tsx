@@ -1,12 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Globe,
+  Plus,
   RefreshCw,
   Send,
   Upload,
 } from '../icons/PhosphorIcons';
-import type { TeamOrgType, TeamSummaryWithRole } from '../../types';
-import { parseBulkRosterCsvOrText } from '../../physiology/teamOnboardingEngine';
+import type { CoachEventGroup, TeamOrgType, TeamSummaryWithRole } from '../../types';
+import {
+  COACH_EVENT_GROUP_OPTIONS,
+  parseBulkRosterCsvOrText,
+} from '../../physiology/teamOnboardingEngine';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
 
 export interface TeamBulkRosterImporterProps {
@@ -37,7 +41,106 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
   onBannerMessage,
 }) => {
   const [rawRosterInput, setRawRosterInput] = useState('');
+  const [quickAddName, setQuickAddName] = useState('');
+  const [quickAddGroup, setQuickAddGroup] = useState<CoachEventGroup | ''>('');
   const csvFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleQuickAddAthlete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = quickAddName.trim();
+    if (!activeTeam || !cleanName) return;
+    const rows = parseBulkRosterCsvOrText(
+      cleanName,
+      activeTeam.brand.orgType || orgType,
+      defaultSquadForImport
+    ).map((row) => ({
+      ...row,
+      ...(quickAddGroup ? { eventGroup: quickAddGroup } : {}),
+    }));
+    if (rows.length === 0) return;
+
+    const isDemo =
+      activeTeam.brand.teamId.startsWith('demo_team_') ||
+      activeTeam.brand.teamId.startsWith('demo-team-');
+    if (isDemo) {
+      const nowIso = new Date().toISOString();
+      const added = rows[0];
+      const nextMember = {
+        membershipId: `mem_quick_${Date.now()}`,
+        teamId: activeTeam.brand.teamId,
+        role: 'ATHLETE' as const,
+        squadGroup: added.squadGroup || defaultSquadForImport || 'Varsity',
+        eventGroup: quickAddGroup || undefined,
+        invitedName: added.invitedName,
+        isMinorU18: added.isMinorU18,
+        status: 'INVITED' as const,
+        sharingTier: 'FULL_STREAMS' as const,
+        invitedAt: nowIso,
+      };
+      const updatedTeam: TeamSummaryWithRole = {
+        ...activeTeam,
+        totalInvited: activeTeam.totalInvited + 1,
+        memberships: [...activeTeam.memberships, nextMember],
+      };
+      onTeamsUpdated(
+        myTeams.map((t) =>
+          t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+        ),
+        updatedTeam.brand.teamId
+      );
+      setQuickAddName('');
+      onBannerMessage({
+        tone: 'success',
+        text: `Added ${cleanName} to your roster — copy or text their Magic Join Link below.`,
+      });
+      return;
+    }
+
+    setIsSendingBulk(true);
+    onBannerMessage(null);
+    try {
+      const resp = await fetch(
+        `/api/teams/${encodeURIComponent(activeTeam.brand.teamId)}/invites/bulk`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: buildThreshSessionHeaders(),
+          body: JSON.stringify({
+            origin: originUrl,
+            rows,
+            sendEmailsNow: false,
+          }),
+        }
+      );
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        onBannerMessage({
+          tone: 'error',
+          text: data.error || 'Failed to add athlete.',
+        });
+        return;
+      }
+      const updatedTeam = data.team as TeamSummaryWithRole;
+      onTeamsUpdated(
+        myTeams.map((t) =>
+          t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+        ),
+        updatedTeam.brand.teamId
+      );
+      setQuickAddName('');
+      onBannerMessage({
+        tone: 'success',
+        text: `Added ${cleanName} to your roster with a ready-to-share Magic Join Link.`,
+      });
+    } catch {
+      onBannerMessage({
+        tone: 'error',
+        text: 'Network error adding athlete.',
+      });
+    } finally {
+      setIsSendingBulk(false);
+    }
+  };
 
   const parsedRosterPreview = useMemo(
     () =>
@@ -169,6 +272,48 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           </button>
         </div>
       </div>
+
+      <form
+        onSubmit={(e) => void handleQuickAddAthlete(e)}
+        data-testid="roster-quick-add-form"
+        className="flex flex-wrap items-center gap-2 rounded-xl ap-card-inset p-2.5"
+      >
+        <input
+          type="text"
+          data-testid="roster-quick-add-name-input"
+          value={quickAddName}
+          onChange={(e) => setQuickAddName(e.target.value)}
+          placeholder="Quick Add 1 Athlete (e.g. Jordan Hayes)"
+          aria-label="Quick add single athlete name"
+          className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
+        />
+        <select
+          aria-label="Quick add athlete event group"
+          value={quickAddGroup}
+          onChange={(e) => setQuickAddGroup(e.target.value as CoachEventGroup | '')}
+          className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+        >
+          <option value="">Any Group</option>
+          {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.shortLabel}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          data-testid="roster-quick-add-submit-btn"
+          disabled={isSendingBulk || !quickAddName.trim()}
+          className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add</span>
+        </button>
+      </form>
+
+      <p className="text-2xs text-slate-600 dark:text-slate-300">
+        Or paste a whole list below — <strong>just names (one per line)</strong> works! Emails, phone numbers, and seed times are all optional.
+      </p>
 
       <textarea
         rows={3}

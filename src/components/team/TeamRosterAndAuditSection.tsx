@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from '../icons/PhosphorIcons';
 import type {
+  CoachComplexityTier,
   CoachEventGroup,
   TeamAuditLogEntry,
   TeamMemberRole,
@@ -46,6 +47,7 @@ export interface TeamRosterAndAuditSectionProps {
   originUrl: string;
   resendConfigured: boolean;
   isSampleDemoMode: boolean;
+  complexityTier?: CoachComplexityTier;
   isActiveTeamCoach: boolean;
   canManageGovernance: boolean;
   isDemoTeam: boolean;
@@ -64,6 +66,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   originUrl,
   resendConfigured,
   isSampleDemoMode,
+  complexityTier,
   isActiveTeamCoach,
   canManageGovernance,
   isDemoTeam,
@@ -960,12 +963,14 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         <span className="font-semibold text-slate-900 dark:text-white">
                           {m.liveSnapshot.verdictLabel}
                         </span>
-                        <span className="block text-2xs text-slate-500">
-                          CTL {Math.round(m.liveSnapshot.ctl)} · TSB{' '}
-                          {m.liveSnapshot.tsb >= 0
-                            ? `+${Math.round(m.liveSnapshot.tsb)}`
-                            : Math.round(m.liveSnapshot.tsb)}
-                        </span>
+                        {complexityTier === 'PRO' && (
+                          <span className="block text-2xs text-slate-500">
+                            CTL {Math.round(m.liveSnapshot.ctl)} · TSB{' '}
+                            {m.liveSnapshot.tsb >= 0
+                              ? `+${Math.round(m.liveSnapshot.tsb)}`
+                              : Math.round(m.liveSnapshot.tsb)}
+                          </span>
+                        )}
                       </div>
                     ) : (
                       <span className="text-slate-500">

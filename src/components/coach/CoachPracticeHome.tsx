@@ -361,8 +361,8 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               onClick={() => onOpenDelegateModal('REVIEW')}
               className="w-full min-h-[38px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
             >
-              <span>Pending Splits (0)</span>
-              <span>Review Queue →</span>
+              <span>Volunteer Splits Queue (0)</span>
+              <span>Open Queue →</span>
             </button>
           )}
 

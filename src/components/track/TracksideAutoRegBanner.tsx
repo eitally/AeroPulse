@@ -1,6 +1,8 @@
 import React from 'react';
+import type { CoachComplexityTier } from '../../types';
 import type { SquadLiveAutoRegSummary } from '../../physiology/trackLiveAutoRegulationEngine';
 import type { TracksideAutoRegPivotEntry } from '../../hooks/useTracksideStopwatch';
+import { getCoachAutoRegCopy } from '../../utils/coachCopy';
 import {
   ArrowsLeftRight,
   CheckCircle2,
@@ -16,6 +18,7 @@ export interface TracksideAutoRegBannerProps {
   pivotHistory: TracksideAutoRegPivotEntry[];
   endedEarlyStimulusRatio: number | null;
   isFloatingFocusMode?: boolean;
+  complexityTier?: CoachComplexityTier;
   onExtendRest30s: () => void;
   onConvertRemainingToCv: () => void;
   onEndSession85Stimulus: (completedRepsCap: number) => void;
@@ -27,11 +30,13 @@ export const TracksideAutoRegBanner: React.FC<TracksideAutoRegBannerProps> = ({
   pivotHistory,
   endedEarlyStimulusRatio,
   isFloatingFocusMode = false,
+  complexityTier,
   onExtendRest30s,
   onConvertRemainingToCv,
   onEndSession85Stimulus,
   onDismissCue,
 }) => {
+  const autoRegCopy = getCoachAutoRegCopy(complexityTier);
   const { primaryAlert } = autoRegSummary;
   const latestPivot =
     pivotHistory.length > 0 ? pivotHistory[pivotHistory.length - 1] : null;
@@ -79,8 +84,10 @@ export const TracksideAutoRegBanner: React.FC<TracksideAutoRegBannerProps> = ({
                     {primaryAlert.runnerName} · {primaryAlert.headline}
                   </span>
                   <span className="px-1.5 py-0.5 rounded bg-black/15 dark:bg-black/30 font-mono text-2xs font-bold tabular-nums">
-                    Fade {primaryAlert.fadePct >= 0 ? '+' : ''}
-                    {primaryAlert.fadePct.toFixed(1)}% · D&apos; {primaryAlert.dPrimeBalancePct}%
+                    {autoRegCopy.formatFadeBadge(
+                      primaryAlert.fadePct,
+                      primaryAlert.dPrimeBalancePct
+                    )}
                   </span>
                 </div>
                 {!isFloatingFocusMode && (
@@ -127,7 +134,7 @@ export const TracksideAutoRegBanner: React.FC<TracksideAutoRegBannerProps> = ({
               }`}
             >
               <ArrowsLeftRight className="w-3.5 h-3.5 shrink-0" weight="bold" />
-              <span>Convert Remaining to CV</span>
+              <span>{autoRegCopy.convertLabel}</span>
             </button>
 
             <button
@@ -141,7 +148,7 @@ export const TracksideAutoRegBanner: React.FC<TracksideAutoRegBannerProps> = ({
               }`}
             >
               <Pause className="w-3.5 h-3.5 shrink-0" weight="fill" />
-              <span>End Session (85% Stimulus)</span>
+              <span>{autoRegCopy.endEarlyLabel}</span>
             </button>
           </div>
         </div>

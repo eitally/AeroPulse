@@ -877,6 +877,13 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
               </select>
             </div>
 
+            <div
+              data-testid="roll-call-legend"
+              className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark px-0.5"
+            >
+              P = Present · L = Late · A = Absent · E = Excused · MOD = Injured / Modified
+            </div>
+
             <div className="space-y-1.5 sm:max-h-80 sm:overflow-y-auto pr-0.5">
               {visibleMembers.length === 0 ? (
                 <div className="text-xs text-ap-muted dark:text-ap-muted-dark py-2">
@@ -884,7 +891,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   <strong className="font-mono">{activeTeam.brand.joinCode}</strong>.
                 </div>
               ) : (
-                (showAllMembers ? visibleMembers : visibleMembers.slice(0, 25)).map((m) => {
+                (showAllMembers ? visibleMembers : visibleMembers.slice(0, 60)).map((m) => {
                   const status = attendanceMap[m.membershipId];
                   const todayRec = activeTeam.attendanceByDate?.[selectedDate]?.[m.membershipId];
                   const atRtpStage = atRtpByMemberId.get(m.membershipId);
@@ -979,7 +986,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
               )}
             </div>
 
-            {visibleMembers.length > 25 && (
+            {visibleMembers.length > 60 && (
               <div className="flex justify-center pt-1">
                 <button
                   type="button"
@@ -987,24 +994,31 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   className="min-h-[44px] sm:min-h-[38px] px-3 py-1 rounded-lg ap-card-inset text-2xs font-mono font-bold cursor-pointer"
                 >
                   {showAllMembers
-                    ? 'Show First 25 Athletes'
+                    ? 'Show First 60 Athletes'
                     : `Show All ${visibleMembers.length} Athletes`}
                 </button>
               </div>
             )}
 
             {visibleMembers.length > 0 && (
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  data-testid="roll-call-save-btn"
-                  disabled={savingAttendance}
-                  onClick={() => void handleSaveAttendance()}
-                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{savingAttendance ? 'Saving…' : 'Save Roll Call'}</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="roll-call-save-btn"
+                    disabled={savingAttendance}
+                    onClick={() => void handleSaveAttendance()}
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{savingAttendance ? 'Saving…' : 'Save Roll Call'}</span>
+                  </button>
+                  {!attendanceBanner && (
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      Auto-saves on tap
+                    </span>
+                  )}
+                </div>
                 {attendanceBanner && (
                   <span
                     data-testid="roll-call-saved-banner"

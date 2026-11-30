@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from './icons/PhosphorIcons';
 import type {
+  CoachComplexityTier,
   TeamBillingPlanCode,
   TeamBrandConfig,
   TeamOrgType,
@@ -61,6 +62,7 @@ interface TeamManagementPanelProps {
   activeTeamId: string | null;
   resendConfigured: boolean;
   isSampleDemoMode?: boolean;
+  complexityTier?: CoachComplexityTier;
   initialShowCreateStudio?: boolean;
   initialOpenBillingPlan?: Exclude<TeamBillingPlanCode, 'FREE_FOUNDING'> | null;
   onConsumedInitialBilling?: () => void;
@@ -91,6 +93,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   activeTeamId,
   resendConfigured,
   isSampleDemoMode = false,
+  complexityTier,
   initialShowCreateStudio = false,
   initialOpenBillingPlan = null,
   onConsumedInitialBilling,
@@ -1086,6 +1089,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
             originUrl={originUrl}
             resendConfigured={resendConfigured}
             isSampleDemoMode={isSampleDemoMode}
+            complexityTier={complexityTier}
             isActiveTeamCoach={isActiveTeamCoach}
             canManageGovernance={canManageGovernance}
             isDemoTeam={isDemoTeam}

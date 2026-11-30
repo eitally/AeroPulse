@@ -205,6 +205,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                 activeTeamId={activeTeamId}
                 resendConfigured={resendConfigured}
                 isSampleDemoMode={isSampleDemoMode}
+                complexityTier={complexityTier}
                 initialShowCreateStudio={openCreateTeamOnSwitch}
                 initialOpenBillingPlan={openBillingPlanOnRoster}
                 onConsumedInitialBilling={onConsumedInitialBilling}

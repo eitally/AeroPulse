@@ -420,23 +420,25 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => syncLiveTelemetry(true)}
-              disabled={isSyncing}
-              className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl liquid-capsule-track text-2xs font-mono text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
-              title="Sync connected telemetry sources in the background"
-            >
-              <RefreshCw
-                weight="bold"
-                className={`w-3 h-3 ap-text-brand ${isSyncing ? 'animate-spin' : ''}`}
-              />
-              <span className="ap-text-brand font-semibold">
-                {isSyncing
-                  ? 'Syncing...'
-                  : `Fitness ${latestWellness ? latestWellness.ctl.toFixed(0) : '—'}`}
-              </span>
-            </button>
+            {activeTab !== 'coach' && (
+              <button
+                type="button"
+                onClick={() => syncLiveTelemetry(true)}
+                disabled={isSyncing}
+                className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl liquid-capsule-track text-2xs font-mono text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                title="Sync connected telemetry sources in the background"
+              >
+                <RefreshCw
+                  weight="bold"
+                  className={`w-3 h-3 ap-text-brand ${isSyncing ? 'animate-spin' : ''}`}
+                />
+                <span className="ap-text-brand font-semibold">
+                  {isSyncing
+                    ? 'Syncing...'
+                    : `Fitness ${latestWellness ? latestWellness.ctl.toFixed(0) : '—'}`}
+                </span>
+              </button>
+            )}
 
             {(envFilter !== 'COMBINED' || selectedSport !== 'ALL') && (
               <button
