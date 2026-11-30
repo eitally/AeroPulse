@@ -254,10 +254,23 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                             Bus {formatPracticeTime12h(ev.busDepartureTime) || ev.busDepartureTime}
                           </span>
                         )}
-                        {ev.locationName && (
-                          <span className="inline-flex items-center gap-1">
+                        {(ev.locationName || ev.locationAddress) && (
+                          <a
+                            href={`https://maps.google.com/?q=${encodeURIComponent(
+                              ev.locationAddress || ev.locationName || ''
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid={`family-event-maps-${ev.eventId}`}
+                            className="inline-flex items-center gap-1 text-ap-cobalt dark:text-ap-volt hover:underline"
+                          >
                             <MapPin className="w-3 h-3" />
-                            {ev.locationName}
+                            <span>{ev.locationName || ev.locationAddress}</span>
+                          </a>
+                        )}
+                        {ev.busReturnTime && (
+                          <span className="inline-flex items-center gap-1">
+                            Return {formatPracticeTime12h(ev.busReturnTime) || ev.busReturnTime}
                           </span>
                         )}
                       </div>
@@ -365,6 +378,46 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Coaching Staff Contact Directory */}
+      {Array.isArray(activeTeam.staffDirectory) && activeTeam.staffDirectory.length > 0 && (
+        <div
+          data-testid="family-staff-directory"
+          className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark"
+        >
+          <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
+            <Users className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
+            <span>Coaching Staff Directory</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {activeTeam.staffDirectory.map((staff) => (
+              <div
+                key={staff.membershipId}
+                className="rounded-xl bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-1.5"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                    {staff.displayName}
+                  </div>
+                  <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
+                    {staff.specialtyTitle ||
+                      staff.role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
+                    {staff.eventGroups?.length ? ` · ${staff.eventGroups.join(', ')}` : ''}
+                  </div>
+                </div>
+                {staff.publicEmail && (
+                  <a
+                    href={`mailto:${staff.publicEmail}`}
+                    className="text-2xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline shrink-0"
+                  >
+                    {staff.publicEmail}
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Linked Child Meet-Day Schedule */}
       {upcomingMeetSchedule.length > 0 && (

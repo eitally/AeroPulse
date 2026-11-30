@@ -42,6 +42,37 @@ export function sanitizeCsvCell(raw: unknown): string {
   return `"${safe}"`;
 }
 
+export function getChannelReplyPolicyError(params: {
+  isStaff: boolean;
+  myRole?: TeamSummaryWithRole['myRole'];
+  activeScope: TeamMessageChannelScope;
+  policy: TeamMessagingPolicy;
+}): string | null {
+  const { isStaff, myRole, activeScope, policy } = params;
+  if (isStaff) return null;
+  const isParentViewer = myRole === 'PARENT_FOLLOWER';
+  if (isParentViewer && (activeScope === 'ALL_TEAM' || activeScope === 'EVENT_GROUP')) {
+    return 'Whole Team and Event Group channels are read-only for parents. Use Parents Only, Parent Sub-Groups, or Direct (SafeSport CC) to reply.';
+  }
+  if (
+    !isParentViewer &&
+    (activeScope === 'ALL_TEAM' ||
+      activeScope === 'EVENT_GROUP' ||
+      activeScope === 'CUSTOM_SUBGROUP') &&
+    !policy.athleteRepliesEnabled
+  ) {
+    return 'Team channels are set to Coach Announcements Only. Use Direct (SafeSport CC) to message coaching staff.';
+  }
+  if (
+    isParentViewer &&
+    (activeScope === 'PARENTS_ONLY' || activeScope === 'CUSTOM_SUBGROUP') &&
+    policy.parentRepliesEnabled === false
+  ) {
+    return 'Parent replies are currently set to coach announcements only.';
+  }
+  return null;
+}
+
 export function resolveDirectThreadAthlete(params: {
   isStaff: boolean;
   activeTeam: TeamSummaryWithRole | null;
@@ -52,8 +83,10 @@ export function resolveDirectThreadAthlete(params: {
   if (!isStaff) {
     if (activeTeam?.myRole === 'PARENT_FOLLOWER') {
       const linkedIds = new Set(activeTeam.myLinkedChildMembershipIds || []);
-      const linkedChild = athleteMembers.find((m) => linkedIds.has(m.membershipId));
-      if (linkedChild) return linkedChild;
+      const linkedChildren = athleteMembers.filter((m) => linkedIds.has(m.membershipId));
+      const picked = linkedChildren.find((m) => m.membershipId === selectedAthleteMembershipId);
+      if (picked) return picked;
+      if (linkedChildren[0]) return linkedChildren[0];
     }
     return (
       athleteMembers.find((m) => m.membershipId === activeTeam?.myMembershipId) ||

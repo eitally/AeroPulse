@@ -174,12 +174,16 @@ export const CommsSubgroupManager: React.FC<{
   const [includeLinkedParents, setIncludeLinkedParents] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const isParentOnlyCreator = activeTeam.myRole === 'PARENT_FOLLOWER';
   const eligibleMembers = useMemo(
     () =>
       (activeTeam.memberships || []).filter(
-        (m) => m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+        (m) =>
+          m.status !== 'REVOKED' &&
+          m.status !== 'ALUMNI' &&
+          (!isParentOnlyCreator || m.role !== 'ATHLETE')
       ),
-    [activeTeam.memberships]
+    [activeTeam.memberships, isParentOnlyCreator]
   );
 
   const toggleMember = (membershipId: string) => {

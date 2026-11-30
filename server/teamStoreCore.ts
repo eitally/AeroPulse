@@ -313,6 +313,25 @@ export async function loadTeamDocRaw(teamId: string): Promise<StoredTeamDocument
   return loadTenantVaultAsync<StoredTeamDocument | null>(teamDocVaultKey(teamId), null);
 }
 
+export function getMemberGuardianEmails(
+  m: Pick<TeamMembershipRecord, 'parentGuardianEmail' | 'guardians'>
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (raw?: string) => {
+    const clean = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+    if (clean && clean.includes('@') && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  };
+  push(m.parentGuardianEmail);
+  if (Array.isArray(m.guardians)) {
+    for (const g of m.guardians) push(g?.email);
+  }
+  return out;
+}
+
 export async function saveTeamDocRaw(
   teamId: string,
   doc: StoredTeamDocument
@@ -330,6 +349,7 @@ export async function saveTeamDocRaw(
       membershipId: m.membershipId,
       userSid: m.userSid,
       invitedEmail: m.invitedEmail,
+      guardianEmails: m.role === 'ATHLETE' ? getMemberGuardianEmails(m) : [],
       role: m.role,
       status: m.status,
     }))
@@ -505,7 +525,7 @@ export function resolveLinkedChildMembershipIds(
         (m) =>
           m.role === 'ATHLETE' &&
           m.status !== 'REVOKED' &&
-          m.parentGuardianEmail?.trim().toLowerCase() === parentFollowerEmail
+          getMemberGuardianEmails(m).includes(parentFollowerEmail)
       )
       .map((m) => m.membershipId)
   );
@@ -739,15 +759,52 @@ export function projectTeamSummaryForCaller(
       base.invitedEmail = m.invitedEmail;
       base.invitedPhone = m.invitedPhone;
       base.parentGuardianEmail = m.parentGuardianEmail;
+      if (Array.isArray(m.guardians) && m.guardians.length > 0) {
+        base.guardians = m.guardians;
+      }
+      if (m.emergencyContact) {
+        base.emergencyContact = m.emergencyContact;
+      }
+      if (m.coachPublicEmail) {
+        base.coachPublicEmail = m.coachPublicEmail;
+      }
+      if (typeof m.canManageMeetLinks === 'boolean') {
+        base.canManageMeetLinks = m.canManageMeetLinks;
+      }
       const emailParam = m.invitedEmail ? `email=${encodeURIComponent(m.invitedEmail)}` : '';
       if (m.rawInviteToken) {
         base.magicJoinUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${m.rawInviteToken}${emailParam ? `&${emailParam}` : ''}`;
       } else {
         base.magicJoinUrl = `${cleanOrigin}/join/${doc.brand.slug}${emailParam ? `?${emailParam}` : ''}`;
       }
+    } else if (isLinkedChild) {
+      if (Array.isArray(m.guardians) && m.guardians.length > 0) {
+        base.guardians = m.guardians;
+      }
+      if (m.emergencyContact) {
+        base.emergencyContact = m.emergencyContact;
+      }
     }
     return base;
   });
+
+  const staffDirectory = doc.memberships
+    .filter(
+      (m) =>
+        m.status !== 'REVOKED' &&
+        m.status !== 'ALUMNI' &&
+        canViewSafeguardingMedicalRole(m.role)
+    )
+    .map((m) => ({
+      membershipId: m.membershipId,
+      displayName: m.invitedName || doc.brand.coachDisplayName || 'Team Staff',
+      role: m.role,
+      ...(m.coachSpecialtyTitle ? { specialtyTitle: m.coachSpecialtyTitle } : {}),
+      ...(Array.isArray(m.coachEventGroups) && m.coachEventGroups.length > 0
+        ? { eventGroups: m.coachEventGroups }
+        : {}),
+      ...(m.coachPublicEmail ? { publicEmail: m.coachPublicEmail } : {}),
+    }));
 
   const visibleBroadcasts = (doc.broadcastWorkouts || []).filter((bw) => {
     if (isCoach) return true;
@@ -978,12 +1035,14 @@ export function projectTeamSummaryForCaller(
     ...(linkedChildMembershipIds && linkedChildMembershipIds.size > 0
       ? { myLinkedChildMembershipIds: Array.from(linkedChildMembershipIds) }
       : {}),
+    ...(myMembership.canManageMeetLinks ? { myCanManageMeetLinks: true } : {}),
     myMembershipId: myMembership.membershipId,
     totalInvited,
     openedCount,
     activeCount,
     watchConnectedCount,
     memberships: sanitizedMemberships,
+    ...(staffDirectory.length > 0 ? { staffDirectory } : {}),
     broadcastWorkouts: visibleBroadcasts,
     ...(isParentFollower ? {} : { workoutLibrary: doc.workoutLibrary || [] }),
     workoutComments: visibleComments,
@@ -1181,6 +1240,53 @@ export async function autoLinkPendingTeamInvitesByEmail(params: {
             safeSportHideWeight: safeSportShieldEnforced,
             sharingTier: m.sharingTier,
           };
+        }
+      }
+
+      // Also auto-link parents/guardians whose verified email matches any active athlete's guardian contacts
+      const alreadyHasTeamMembership = doc.memberships.some(
+        (m) =>
+          m.status !== 'REVOKED' &&
+          m.status !== 'ALUMNI' &&
+          (m.userSid === params.userSid ||
+            (m.role === 'PARENT_FOLLOWER' &&
+              m.invitedEmail?.trim().toLowerCase() === cleanEmail))
+      );
+      if (!alreadyHasTeamMembership) {
+        const matchedChildren = doc.memberships.filter(
+          (m) =>
+            m.role === 'ATHLETE' &&
+            m.status !== 'REVOKED' &&
+            m.status !== 'ALUMNI' &&
+            getMemberGuardianEmails(m).includes(cleanEmail)
+        );
+        if (matchedChildren.length > 0) {
+          const matchedGuardianContact = matchedChildren
+            .flatMap((c) => c.guardians || [])
+            .find((g) => g.email?.trim().toLowerCase() === cleanEmail);
+          const parentName =
+            params.athleteName?.trim().slice(0, 64) ||
+            matchedGuardianContact?.name?.trim().slice(0, 64) ||
+            `${matchedChildren[0].invitedName} Family`;
+          doc.memberships.push({
+            membershipId: `mem_${crypto.randomBytes(6).toString('hex')}`,
+            teamId: doc.brand.teamId,
+            userSid: params.userSid,
+            role: 'PARENT_FOLLOWER',
+            squadGroup: 'Families',
+            invitedName: parentName,
+            invitedEmail: cleanEmail,
+            ...(matchedGuardianContact?.phone ? { invitedPhone: matchedGuardianContact.phone } : {}),
+            isMinorU18: false,
+            parentConsentStatus: 'NOT_REQUIRED',
+            status: 'ACTIVE',
+            invitedAt: nowIso,
+            openedAt: nowIso,
+            joinedAt: nowIso,
+          });
+          hasMatchedInvite = true;
+          linkedDisplayName = parentName;
+          modified = true;
         }
       }
 

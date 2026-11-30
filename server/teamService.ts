@@ -27,6 +27,8 @@ import {
   TEAMS_DIRECTORY_KEY,
   addTeamToUserIndex,
   hashToken,
+  canProgramWorkoutsRole,
+  canViewSafeguardingMedicalRole,
   loadDirectory,
   loadTeamDocRaw,
   projectTeamSummaryForCaller,
@@ -1376,4 +1378,146 @@ export async function acknowledgeParentConsent(token: string): Promise<{
   }
 
   return { ok: false, error: 'Invalid or expired parent consent link.' };
+}
+
+export async function updateTeamMemberContacts(params: {
+  callerSid: string;
+  teamId: string;
+  membershipId: string;
+  originUrl: string;
+  invitedEmail?: string | null;
+  invitedPhone?: string | null;
+  parentGuardianEmail?: string | null;
+  guardians?: Array<{ name?: string; email?: string; phone?: string; relationship?: string }> | null;
+  emergencyContact?: { name?: string; phone?: string; relationship?: string } | null;
+  coachPublicEmail?: string | null;
+  canManageMeetLinks?: boolean;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  summary?: TeamSummaryWithRole | null;
+  error?: string;
+}> {
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const cleanEmailOpt = (raw: unknown): string | undefined => {
+    const s = String(raw || '').trim().toLowerCase().slice(0, 160);
+    return s && emailRe.test(s) ? s : undefined;
+  };
+  const cleanPhoneOpt = (raw: unknown): string | undefined => {
+    const s = String(raw || '').trim().replace(/[^\d+()\s.-]/g, '').slice(0, 28);
+    return s.length >= 7 ? s : undefined;
+  };
+
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTeamDocRaw(params.teamId);
+    if (!doc) return { ok: false, status: 404, error: 'Team not found.' };
+
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+    );
+    const targetMem = doc.memberships.find(
+      (m) => m.membershipId === params.membershipId && m.status !== 'REVOKED'
+    );
+    if (!callerMem || !targetMem) {
+      return { ok: false, status: 404, error: 'Team member not found.' };
+    }
+
+    const isStaffManager =
+      canProgramWorkoutsRole(callerMem.role) || callerMem.role === 'ORG_ADMIN';
+    const isSelf = callerMem.membershipId === targetMem.membershipId;
+    if (!isStaffManager && !isSelf) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Coaching or Admin permissions are required to edit member contact details.',
+      };
+    }
+
+    if (params.invitedEmail !== undefined && isStaffManager) {
+      const next = cleanEmailOpt(params.invitedEmail);
+      if (params.invitedEmail && String(params.invitedEmail).trim() && !next) {
+        return { ok: false, status: 400, error: 'Invalid member email address.' };
+      }
+      targetMem.invitedEmail = next;
+    }
+
+    if (params.invitedPhone !== undefined) {
+      targetMem.invitedPhone = cleanPhoneOpt(params.invitedPhone);
+    }
+
+    if (params.coachPublicEmail !== undefined && canViewSafeguardingMedicalRole(targetMem.role)) {
+      const nextPub = cleanEmailOpt(params.coachPublicEmail);
+      if (params.coachPublicEmail && String(params.coachPublicEmail).trim() && !nextPub) {
+        return { ok: false, status: 400, error: 'Invalid coach public email address.' };
+      }
+      targetMem.coachPublicEmail = nextPub;
+    }
+
+    if (typeof params.canManageMeetLinks === 'boolean' && isStaffManager) {
+      targetMem.canManageMeetLinks = params.canManageMeetLinks;
+    }
+
+    if (params.guardians !== undefined && isStaffManager) {
+      const sanitizedGuardians = Array.isArray(params.guardians)
+        ? params.guardians
+            .slice(0, 4)
+            .map((g) => ({
+              ...(g?.name && String(g.name).trim()
+                ? { name: String(g.name).trim().slice(0, 64) }
+                : {}),
+              ...(cleanEmailOpt(g?.email) ? { email: cleanEmailOpt(g?.email) } : {}),
+              ...(cleanPhoneOpt(g?.phone) ? { phone: cleanPhoneOpt(g?.phone) } : {}),
+              ...(g?.relationship && String(g.relationship).trim()
+                ? { relationship: String(g.relationship).trim().slice(0, 32) }
+                : {}),
+            }))
+            .filter((g) => Boolean(g.name || g.email || g.phone))
+        : [];
+      targetMem.guardians = sanitizedGuardians.length > 0 ? sanitizedGuardians : undefined;
+      const firstEmail = sanitizedGuardians.find((g) => g.email)?.email;
+      if (firstEmail) {
+        targetMem.parentGuardianEmail = firstEmail;
+      } else if (params.parentGuardianEmail === undefined && sanitizedGuardians.length === 0) {
+        targetMem.parentGuardianEmail = undefined;
+      }
+    }
+
+    if (params.parentGuardianEmail !== undefined && isStaffManager) {
+      const nextParent = cleanEmailOpt(params.parentGuardianEmail);
+      if (params.parentGuardianEmail && String(params.parentGuardianEmail).trim() && !nextParent) {
+        return { ok: false, status: 400, error: 'Invalid parent/guardian email address.' };
+      }
+      targetMem.parentGuardianEmail = nextParent;
+    }
+
+    if (params.emergencyContact !== undefined) {
+      const rawEc = params.emergencyContact;
+      const ecName = rawEc?.name ? String(rawEc.name).trim().slice(0, 64) : '';
+      const ecPhone = cleanPhoneOpt(rawEc?.phone);
+      const ecRel = rawEc?.relationship ? String(rawEc.relationship).trim().slice(0, 32) : undefined;
+      targetMem.emergencyContact =
+        ecName && ecPhone
+          ? { name: ecName, phone: ecPhone, ...(ecRel ? { relationship: ecRel } : {}) }
+          : undefined;
+    }
+
+    doc.updatedAt = new Date().toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'MEMBER_CONTACTS_UPDATED',
+      targetId: targetMem.membershipId,
+      metadata: {
+        guardianCount: targetMem.guardians?.length ?? (targetMem.parentGuardianEmail ? 1 : 0),
+        hasEmergencyContact: Boolean(targetMem.emergencyContact),
+        canManageMeetLinks: Boolean(targetMem.canManageMeetLinks),
+      },
+    });
+
+    return {
+      ok: true,
+      summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+    };
+  });
 }

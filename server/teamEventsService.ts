@@ -400,6 +400,9 @@ export async function upsertTeamEvent(params: {
     ...(typeof params.input.locationName === 'string' && params.input.locationName.trim()
       ? { locationName: params.input.locationName.trim().slice(0, 120) }
       : {}),
+    ...(typeof params.input.locationAddress === 'string' && params.input.locationAddress.trim()
+      ? { locationAddress: params.input.locationAddress.trim().slice(0, 200) }
+      : {}),
     ...(typeof params.input.venueId === 'string' && params.input.venueId.trim()
       ? { venueId: params.input.venueId.trim().slice(0, 64) }
       : {}),
@@ -413,6 +416,14 @@ export async function upsertTeamEvent(params: {
     ...(liveResultsUrl ? { liveResultsUrl } : {}),
     ...(typeof params.input.liveResultsLabel === 'string' && params.input.liveResultsLabel.trim()
       ? { liveResultsLabel: params.input.liveResultsLabel.trim().slice(0, 60) }
+      : {}),
+    ...(typeof params.input.officialResultsUrl === 'string' &&
+    isSafeHttpsUrl(params.input.officialResultsUrl.trim())
+      ? { officialResultsUrl: params.input.officialResultsUrl.trim().slice(0, 500) }
+      : {}),
+    ...(typeof params.input.officialResultsSyncedAt === 'string' &&
+    params.input.officialResultsSyncedAt.trim()
+      ? { officialResultsSyncedAt: params.input.officialResultsSyncedAt.trim().slice(0, 40) }
       : {}),
     ...(albumValidation.links.length > 0 ? { curatedAlbumLinks: albumValidation.links } : {}),
     ...(targetEventGroups.length > 0 ? { targetEventGroups } : {}),

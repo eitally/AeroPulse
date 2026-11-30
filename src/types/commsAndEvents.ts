@@ -33,6 +33,7 @@ export interface TeamCustomSubgroup {
   description?: string;
   memberIds: string[];
   includeLinkedParents?: boolean;
+  parentOnly?: boolean;
   createdByMembershipId: string;
   createdByName: string;
   createdAt: string;
@@ -162,12 +163,16 @@ export interface TeamEventRecord {
   endTime?: string; // HH:mm
   timezone?: string;
   locationName?: string;
+  locationAddress?: string;
   venueId?: string;
   busDepartureTime?: string;
   busReturnTime?: string;
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;
+  liveResultsUpdatedByName?: string;
+  officialResultsUrl?: string;
+  officialResultsSyncedAt?: string;
   curatedAlbumLinks?: CuratedMeetAlbumLink[];
   targetEventGroups?: CoachEventGroup[];
   visibilityScope: TeamEventVisibilityScope;

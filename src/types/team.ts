@@ -202,6 +202,28 @@ export interface TeamAthleteLiveSnapshot {
 
 export type ParentConsentStatus = 'PENDING' | 'ACKNOWLEDGED' | 'NOT_REQUIRED';
 
+export interface GuardianContactRecord {
+  name?: string;
+  email?: string;
+  phone?: string;
+  relationship?: string;
+}
+
+export interface EmergencyContactRecord {
+  name: string;
+  phone: string;
+  relationship?: string;
+}
+
+export interface TeamStaffDirectoryEntry {
+  membershipId: string;
+  displayName: string;
+  role: TeamMemberRole;
+  specialtyTitle?: string;
+  eventGroups?: CoachEventGroup[];
+  publicEmail?: string;
+}
+
 export interface TeamMembershipRecord {
   membershipId: string;
   teamId: string;
@@ -213,11 +235,15 @@ export interface TeamMembershipRecord {
   eventGroup?: CoachEventGroup;
   coachEventGroups?: CoachEventGroup[];
   coachSpecialtyTitle?: string;
+  coachPublicEmail?: string;
+  canManageMeetLinks?: boolean;
   assignedAthleteMembershipIds?: string[];
   invitedName: string;
   invitedEmail?: string;
   invitedPhone?: string;
   parentGuardianEmail?: string;
+  guardians?: GuardianContactRecord[];
+  emergencyContact?: EmergencyContactRecord;
   graduationYear?: number;
   birthYear?: number;
   birthMonthYear?: string;
@@ -535,12 +561,14 @@ export interface TeamSummaryWithRole {
   myCoachSpecialtyTitle?: string;
   myAssignedAthleteMembershipIds?: string[];
   myLinkedChildMembershipIds?: string[];
+  myCanManageMeetLinks?: boolean;
   myMembershipId: string;
   totalInvited: number;
   openedCount: number;
   activeCount: number;
   watchConnectedCount: number;
   memberships: TeamMembershipRecord[];
+  staffDirectory?: TeamStaffDirectoryEntry[];
   broadcastWorkouts: TeamBroadcastWorkout[];
   workoutLibrary?: TeamWorkoutLibraryTemplate[];
   workoutComments?: TeamWorkoutComment[];

@@ -138,6 +138,62 @@ export async function sendEmailViaResend(params: {
   }
 }
 
+export async function sendEmailBatchViaResend(
+  emails: Array<{
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+  }>
+): Promise<{ deliveredCount: number; failedCount: number }> {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey || emails.length === 0) {
+    return { deliveredCount: 0, failedCount: 0 };
+  }
+
+  const fromAddress = (
+    process.env.RESEND_FROM_EMAIL ||
+    process.env.AUTH_EMAIL_FROM ||
+    'MeetReady Coaching <auth@meetready.app>'
+  ).trim();
+
+  let deliveredCount = 0;
+  let failedCount = 0;
+  const CHUNK_SIZE = 100;
+
+  for (let i = 0; i < emails.length; i += CHUNK_SIZE) {
+    const chunk = emails.slice(i, i + CHUNK_SIZE);
+    const payload = chunk.map((item) => ({
+      from: fromAddress,
+      to: [item.to.trim()],
+      subject: item.subject,
+      html: item.html,
+      text: item.text,
+    }));
+
+    try {
+      const resp = await fetch('https://api.resend.com/emails/batch', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (resp.ok) {
+        deliveredCount += chunk.length;
+      } else {
+        failedCount += chunk.length;
+      }
+    } catch {
+      failedCount += chunk.length;
+    }
+  }
+
+  return { deliveredCount, failedCount };
+}
+
 export function buildTeamInviteEmailContent(params: {
   brand: TeamBrandConfig;
   invitedName: string;

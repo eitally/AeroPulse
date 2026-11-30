@@ -786,6 +786,15 @@ async function ensurePostgresVaultSchema(pool) {
           ON thresh_team_members (user_sid);
         CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
           ON thresh_team_members (invited_email);
+        CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
+          team_id TEXT NOT NULL,
+          membership_id TEXT NOT NULL,
+          guardian_email TEXT NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (team_id, membership_id, guardian_email)
+        );
+        CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
+          ON thresh_team_guardian_emails (guardian_email);
         CREATE TABLE IF NOT EXISTS thresh_audit_log (
           id BIGSERIAL PRIMARY KEY,
           event_id TEXT UNIQUE NOT NULL,
@@ -897,7 +906,11 @@ async function findTeamIdsByInvitedEmailPostgresAsync(email) {
       `SELECT DISTINCT team_id
        FROM thresh_team_members
        WHERE invited_email = $1
-         AND status IN ('INVITED', 'OPENED')`,
+         AND status IN ('INVITED', 'OPENED')
+       UNION
+       SELECT DISTINCT team_id
+       FROM thresh_team_guardian_emails
+       WHERE guardian_email = $1`,
       [cleanEmail]
     );
     return res.rows.map((r) => r.team_id);
@@ -1378,6 +1391,33 @@ async function runNormalizedTeamSyncStatements(runner, safeTeamId, metadata, env
          status = EXCLUDED.status,
          updated_at = NOW();`,
       [teamIds, membershipIds, userSids, invitedEmails, roles, statuses]
+    );
+  }
+  await runner.query("DELETE FROM thresh_team_guardian_emails WHERE team_id = $1", [safeTeamId]);
+  const gTeamIds = [];
+  const gMembershipIds = [];
+  const gEmails = [];
+  for (const m of members) {
+    if (m.status === "REVOKED") continue;
+    const seen = /* @__PURE__ */ new Set();
+    for (const rawEmail of m.guardianEmails || []) {
+      const clean = String(rawEmail || "").trim().toLowerCase().slice(0, 160);
+      if (!clean || !clean.includes("@") || seen.has(clean)) continue;
+      seen.add(clean);
+      gTeamIds.push(safeTeamId);
+      gMembershipIds.push(String(m.membershipId).slice(0, 64));
+      gEmails.push(clean);
+    }
+  }
+  if (gTeamIds.length > 0) {
+    await runner.query(
+      `INSERT INTO thresh_team_guardian_emails (team_id, membership_id, guardian_email, updated_at)
+       SELECT u.team_id, u.membership_id, u.guardian_email, NOW()
+       FROM UNNEST($1::text[], $2::text[], $3::text[])
+         AS u(team_id, membership_id, guardian_email)
+       ON CONFLICT (team_id, membership_id, guardian_email)
+       DO UPDATE SET updated_at = NOW();`,
+      [gTeamIds, gMembershipIds, gEmails]
     );
   }
 }
@@ -5521,7 +5561,8 @@ function computeActivityThreeChannelLoads(act, profile) {
 function evaluateOrthopedicInterference(activities, profile, todayPlannedEvents = [], referenceDateIso, options) {
   const refDateStr = (referenceDateIso || getLocalDateIso()).slice(0, 10);
   const refMs = Date.parse(`${refDateStr}T23:59:59Z`);
-  const refExactMs = referenceDateIso && referenceDateIso.includes("T") ? Date.parse(referenceDateIso) : refMs;
+  const hasExplicitRef = Boolean(referenceDateIso);
+  const refExactMs = referenceDateIso && referenceDateIso.includes("T") ? Date.parse(referenceDateIso) : hasExplicitRef ? refMs : Date.now();
   const dayMs = 864e5;
   const hourMs = 36e5;
   const isU18Cohort = options?.isMinorU18 ?? (profile.birthMonthYear ? resolveAthleteAgeTier({ birthMonthYear: profile.birthMonthYear }).isMinorU18 : profile.academicDivision === "HS_VARSITY");
@@ -8162,8 +8203,10 @@ function simulateCoursePacingAndFueling(input) {
 
 // src/physiology/raceRubberBander.ts
 function formatOfficialClock(secs) {
-  const whole = Math.floor(secs);
-  const hundredths = Math.round((secs - whole) * 100);
+  const safe = Number.isFinite(secs) ? Math.max(0, secs) : 0;
+  const totalHundredths = Math.round(safe * 100);
+  const whole = Math.floor(totalHundredths / 100);
+  const hundredths = totalHundredths % 100;
   const h = Math.floor(whole / 3600);
   const m = Math.floor(whole % 3600 / 60);
   const s = whole % 60;
@@ -9197,17 +9240,27 @@ function parseFatTimeString(raw) {
     return Number.isFinite(val) && val > 0 ? Number(val.toFixed(2)) : 0;
   }
   if (parts.length === 2) {
+    if (!/^\d{1,3}$/.test(parts[0]) || !/^\d{1,2}(?:\.\d{1,3})?$/.test(parts[1])) return 0;
     const mins = parseInt(parts[0], 10);
     const secs = parseFloat(parts[1]);
-    if (!Number.isFinite(mins) || !Number.isFinite(secs)) return 0;
-    return Number((mins * 60 + secs).toFixed(2));
+    if (!Number.isFinite(mins) || !Number.isFinite(secs) || mins < 0 || secs < 0 || secs >= 60) {
+      return 0;
+    }
+    const total = mins * 60 + secs;
+    return total > 0 ? Number(total.toFixed(2)) : 0;
   }
   if (parts.length === 3) {
+    if (!/^\d{1,2}$/.test(parts[0]) || !/^\d{1,2}$/.test(parts[1]) || !/^\d{1,2}(?:\.\d{1,3})?$/.test(parts[2])) {
+      return 0;
+    }
     const hrs = parseInt(parts[0], 10);
     const mins = parseInt(parts[1], 10);
     const secs = parseFloat(parts[2]);
-    if (!Number.isFinite(hrs) || !Number.isFinite(mins) || !Number.isFinite(secs)) return 0;
-    return Number((hrs * 3600 + mins * 60 + secs).toFixed(2));
+    if (!Number.isFinite(hrs) || !Number.isFinite(mins) || !Number.isFinite(secs) || hrs < 0 || mins < 0 || mins >= 60 || secs < 0 || secs >= 60) {
+      return 0;
+    }
+    const total = hrs * 3600 + mins * 60 + secs;
+    return total > 0 ? Number(total.toFixed(2)) : 0;
   }
   return 0;
 }
@@ -9330,7 +9383,9 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
     heartrate: hrStream,
     cadence: cadenceStream
   };
-  const avgPaceSecsPerKm = Math.round(candidate.fatTimeSecs / candidate.eventDistanceMeters * 1e3);
+  const safeDistMeters = Number.isFinite(candidate.eventDistanceMeters) && candidate.eventDistanceMeters > 0 ? candidate.eventDistanceMeters : 1600;
+  const safeFatSecs = Number.isFinite(candidate.fatTimeSecs) && candidate.fatTimeSecs > 0 ? candidate.fatTimeSecs : 300;
+  const avgPaceSecsPerKm = Math.max(1, Math.round(safeFatSecs / safeDistMeters * 1e3));
   const firstHalfSplits = splits.slice(0, Math.ceil(splits.length / 2));
   const secondHalfSplits = splits.slice(Math.ceil(splits.length / 2));
   const firstHalfAvg = firstHalfSplits.length > 0 ? firstHalfSplits.reduce((s, v) => s + v, 0) / firstHalfSplits.length : 0;
@@ -9377,7 +9432,9 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
     avgPaceSecsPerKm,
     gapPaceSecsPerKm: avgPaceSecsPerKm,
     aerobicDecouplingPct: splitFadePct,
-    efficiencyFactor: Number((1e3 / avgPaceSecsPerKm * 60 / (athleteLthr * 1.02)).toFixed(2)),
+    efficiencyFactor: Number(
+      (1e3 / Math.max(1, avgPaceSecsPerKm) * 60 / Math.max(80, athleteLthr * 1.02)).toFixed(2)
+    ),
     firstHalfEf: 1.58,
     secondHalfEf: 1.56,
     deviceName: `Watchless FAT Timing (${candidate.platform})`,
@@ -11207,6 +11264,22 @@ function projectSafePublicExternalSync(externalSync) {
 async function loadTeamDocRaw(teamId) {
   return loadTenantVaultAsync(teamDocVaultKey(teamId), null);
 }
+function getMemberGuardianEmails(m) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const push = (raw) => {
+    const clean = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    if (clean && clean.includes("@") && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  };
+  push(m.parentGuardianEmail);
+  if (Array.isArray(m.guardians)) {
+    for (const g of m.guardians) push(g?.email);
+  }
+  return out;
+}
 async function saveTeamDocRaw(teamId, doc) {
   await saveTenantVaultAsync(teamDocVaultKey(teamId), doc);
   await syncNormalizedTeamPostgresAsync(
@@ -11221,6 +11294,7 @@ async function saveTeamDocRaw(teamId, doc) {
       membershipId: m.membershipId,
       userSid: m.userSid,
       invitedEmail: m.invitedEmail,
+      guardianEmails: m.role === "ATHLETE" ? getMemberGuardianEmails(m) : [],
       role: m.role,
       status: m.status
     }))
@@ -11355,7 +11429,7 @@ function resolveLinkedChildMembershipIds(memberships, myMembership) {
   if (!parentFollowerEmail) return /* @__PURE__ */ new Set();
   return new Set(
     memberships.filter(
-      (m) => m.role === "ATHLETE" && m.status !== "REVOKED" && m.parentGuardianEmail?.trim().toLowerCase() === parentFollowerEmail
+      (m) => m.role === "ATHLETE" && m.status !== "REVOKED" && getMemberGuardianEmails(m).includes(parentFollowerEmail)
     ).map((m) => m.membershipId)
   );
 }
@@ -11514,15 +11588,44 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       base.invitedEmail = m.invitedEmail;
       base.invitedPhone = m.invitedPhone;
       base.parentGuardianEmail = m.parentGuardianEmail;
+      if (Array.isArray(m.guardians) && m.guardians.length > 0) {
+        base.guardians = m.guardians;
+      }
+      if (m.emergencyContact) {
+        base.emergencyContact = m.emergencyContact;
+      }
+      if (m.coachPublicEmail) {
+        base.coachPublicEmail = m.coachPublicEmail;
+      }
+      if (typeof m.canManageMeetLinks === "boolean") {
+        base.canManageMeetLinks = m.canManageMeetLinks;
+      }
       const emailParam = m.invitedEmail ? `email=${encodeURIComponent(m.invitedEmail)}` : "";
       if (m.rawInviteToken) {
         base.magicJoinUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${m.rawInviteToken}${emailParam ? `&${emailParam}` : ""}`;
       } else {
         base.magicJoinUrl = `${cleanOrigin}/join/${doc.brand.slug}${emailParam ? `?${emailParam}` : ""}`;
       }
+    } else if (isLinkedChild) {
+      if (Array.isArray(m.guardians) && m.guardians.length > 0) {
+        base.guardians = m.guardians;
+      }
+      if (m.emergencyContact) {
+        base.emergencyContact = m.emergencyContact;
+      }
     }
     return base;
   });
+  const staffDirectory = doc.memberships.filter(
+    (m) => m.status !== "REVOKED" && m.status !== "ALUMNI" && canViewSafeguardingMedicalRole(m.role)
+  ).map((m) => ({
+    membershipId: m.membershipId,
+    displayName: m.invitedName || doc.brand.coachDisplayName || "Team Staff",
+    role: m.role,
+    ...m.coachSpecialtyTitle ? { specialtyTitle: m.coachSpecialtyTitle } : {},
+    ...Array.isArray(m.coachEventGroups) && m.coachEventGroups.length > 0 ? { eventGroups: m.coachEventGroups } : {},
+    ...m.coachPublicEmail ? { publicEmail: m.coachPublicEmail } : {}
+  }));
   const visibleBroadcasts = (doc.broadcastWorkouts || []).filter((bw) => {
     if (isCoach) return true;
     if (isParentFollower) {
@@ -11684,12 +11787,14 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     ...myMembership.coachSpecialtyTitle ? { myCoachSpecialtyTitle: myMembership.coachSpecialtyTitle } : {},
     ...Array.isArray(myMembership.assignedAthleteMembershipIds) && myMembership.assignedAthleteMembershipIds.length > 0 ? { myAssignedAthleteMembershipIds: myMembership.assignedAthleteMembershipIds } : {},
     ...linkedChildMembershipIds && linkedChildMembershipIds.size > 0 ? { myLinkedChildMembershipIds: Array.from(linkedChildMembershipIds) } : {},
+    ...myMembership.canManageMeetLinks ? { myCanManageMeetLinks: true } : {},
     myMembershipId: myMembership.membershipId,
     totalInvited,
     openedCount,
     activeCount,
     watchConnectedCount,
     memberships: sanitizedMemberships,
+    ...staffDirectory.length > 0 ? { staffDirectory } : {},
     broadcastWorkouts: visibleBroadcasts,
     ...isParentFollower ? {} : { workoutLibrary: doc.workoutLibrary || [] },
     workoutComments: visibleComments,
@@ -11842,6 +11947,37 @@ async function autoLinkPendingTeamInvitesByEmail(params) {
           };
         }
       }
+      const alreadyHasTeamMembership = doc.memberships.some(
+        (m) => m.status !== "REVOKED" && m.status !== "ALUMNI" && (m.userSid === params.userSid || m.role === "PARENT_FOLLOWER" && m.invitedEmail?.trim().toLowerCase() === cleanEmail)
+      );
+      if (!alreadyHasTeamMembership) {
+        const matchedChildren = doc.memberships.filter(
+          (m) => m.role === "ATHLETE" && m.status !== "REVOKED" && m.status !== "ALUMNI" && getMemberGuardianEmails(m).includes(cleanEmail)
+        );
+        if (matchedChildren.length > 0) {
+          const matchedGuardianContact = matchedChildren.flatMap((c) => c.guardians || []).find((g) => g.email?.trim().toLowerCase() === cleanEmail);
+          const parentName = params.athleteName?.trim().slice(0, 64) || matchedGuardianContact?.name?.trim().slice(0, 64) || `${matchedChildren[0].invitedName} Family`;
+          doc.memberships.push({
+            membershipId: `mem_${crypto7.randomBytes(6).toString("hex")}`,
+            teamId: doc.brand.teamId,
+            userSid: params.userSid,
+            role: "PARENT_FOLLOWER",
+            squadGroup: "Families",
+            invitedName: parentName,
+            invitedEmail: cleanEmail,
+            ...matchedGuardianContact?.phone ? { invitedPhone: matchedGuardianContact.phone } : {},
+            isMinorU18: false,
+            parentConsentStatus: "NOT_REQUIRED",
+            status: "ACTIVE",
+            invitedAt: nowIso,
+            openedAt: nowIso,
+            joinedAt: nowIso
+          });
+          hasMatchedInvite = true;
+          linkedDisplayName = parentName;
+          modified = true;
+        }
+      }
       if (modified) {
         doc.updatedAt = nowIso;
         await saveTeamDocRaw(teamId, doc);
@@ -11939,6 +12075,45 @@ async function sendEmailViaResend(params) {
       error: err instanceof Error ? err.message : "Network error contacting Resend API"
     };
   }
+}
+async function sendEmailBatchViaResend(emails) {
+  const apiKey = (process.env.RESEND_API_KEY || "").trim();
+  if (!apiKey || emails.length === 0) {
+    return { deliveredCount: 0, failedCount: 0 };
+  }
+  const fromAddress = (process.env.RESEND_FROM_EMAIL || process.env.AUTH_EMAIL_FROM || "MeetReady Coaching <auth@meetready.app>").trim();
+  let deliveredCount = 0;
+  let failedCount = 0;
+  const CHUNK_SIZE = 100;
+  for (let i = 0; i < emails.length; i += CHUNK_SIZE) {
+    const chunk = emails.slice(i, i + CHUNK_SIZE);
+    const payload = chunk.map((item) => ({
+      from: fromAddress,
+      to: [item.to.trim()],
+      subject: item.subject,
+      html: item.html,
+      text: item.text
+    }));
+    try {
+      const resp = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(1e4)
+      });
+      if (resp.ok) {
+        deliveredCount += chunk.length;
+      } else {
+        failedCount += chunk.length;
+      }
+    } catch {
+      failedCount += chunk.length;
+    }
+  }
+  return { deliveredCount, failedCount };
 }
 function buildTeamInviteEmailContent(params) {
   const { brand, invitedName, squadGroup, magicJoinUrl, hasParentCc, seedMarkOrFtp } = params;
@@ -12945,27 +13120,32 @@ async function dispatchTeamPushNotifications(params) {
         ))
       );
       const unlinkedParentInParentsScope = !m.userSid && m.role === "PARENT_FOLLOWER" && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && Boolean(subgroup) && (subgroupMembers.has(m.membershipId) || subgroupEffectiveIncludeParents && hasLinkedChildInSubgroup));
-      const guardianAlreadyDeliveredByPush = Boolean(m.parentGuardianEmail) && doc.memberships.some(
-        (p) => p.role === "PARENT_FOLLOWER" && Boolean(p.userSid && deliveredSet.has(p.userSid)) && p.invitedEmail?.trim().toLowerCase() === m.parentGuardianEmail?.trim().toLowerCase()
+      const allGuardianEmails = Array.from(
+        new Set(
+          [
+            m.parentGuardianEmail,
+            ...Array.isArray(m.guardians) ? m.guardians.map((g) => g.email) : []
+          ].map((e) => typeof e === "string" ? e.trim().toLowerCase() : "").filter((e) => e.includes("@"))
+        )
       );
-      const includeGuardianForChild = !guardianAlreadyDeliveredByPush && Boolean(m.parentGuardianEmail) && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && subgroupEffectiveIncludeParents && subgroupMembers.has(m.membershipId));
+      const guardianAlreadyDeliveredByPush = allGuardianEmails.length > 0 && doc.memberships.some(
+        (p) => p.role === "PARENT_FOLLOWER" && Boolean(p.userSid && deliveredSet.has(p.userSid)) && Boolean(p.invitedEmail) && allGuardianEmails.includes(p.invitedEmail.trim().toLowerCase())
+      );
+      const includeGuardianForChild = !guardianAlreadyDeliveredByPush && allGuardianEmails.length > 0 && (params.channelScope === "PARENTS_ONLY" || params.kind === "ANNOUNCEMENT" || params.channelScope === "CUSTOM_SUBGROUP" && subgroupEffectiveIncludeParents && subgroupMembers.has(m.membershipId));
       if (hadUndeliveredSid || unlinkedParentInParentsScope) {
         const email = m.invitedEmail?.trim().toLowerCase();
         if (email && email.includes("@") && !excludedEmails.has(email)) {
           candidateEmails.add(email);
         }
       }
-      if (includeGuardianForChild && m.parentGuardianEmail) {
-        const guardianEmail = m.parentGuardianEmail.trim().toLowerCase();
-        if (guardianEmail.includes("@") && !excludedEmails.has(guardianEmail)) {
-          candidateEmails.add(guardianEmail);
+      if (includeGuardianForChild) {
+        for (const guardianEmail of allGuardianEmails) {
+          if (!excludedEmails.has(guardianEmail)) {
+            candidateEmails.add(guardianEmail);
+          }
         }
       }
     }
-    const emailSender = testEmailFallbackSenderOverride || (async (emailReq) => {
-      const res = await withBoundedTimeout(sendEmailViaResend(emailReq), 8e3, "push-email-fallback");
-      return { delivered: res.delivered };
-    });
     const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
     const deepLink = `${cleanOrigin}${payload.url.startsWith("/") ? payload.url : `/${payload.url}`}`;
     const safeTitle = escapeHtml(payload.title);
@@ -12977,22 +13157,50 @@ async function dispatchTeamPushNotifications(params) {
 ${payload.body}
 
 Open in MeetReady: ${deepLink}`;
-    const cappedRecipients = Array.from(candidateEmails).slice(0, 50);
+    const cappedRecipients = Array.from(candidateEmails).slice(0, 400);
     if (cappedRecipients.length > 0) {
-      const results = await Promise.allSettled(
-        cappedRecipients.map(
-          (to) => emailSender({
-            to,
+      if (testEmailFallbackSenderOverride) {
+        const results = await Promise.allSettled(
+          cappedRecipients.map(
+            (to) => testEmailFallbackSenderOverride({
+              to,
+              subject: payload.title,
+              html,
+              text
+            })
+          )
+        );
+        for (const item of results) {
+          if (item.status === "fulfilled" && item.value.delivered) {
+            emailFallbackCount += 1;
+          }
+        }
+      } else if (cappedRecipients.length > 1) {
+        const batchRes = await withBoundedTimeout(
+          sendEmailBatchViaResend(
+            cappedRecipients.map((to) => ({
+              to,
+              subject: payload.title,
+              html,
+              text
+            }))
+          ),
+          15e3,
+          "push-email-fallback-batch"
+        );
+        emailFallbackCount += batchRes.deliveredCount;
+      } else {
+        const res = await withBoundedTimeout(
+          sendEmailViaResend({
+            to: cappedRecipients[0],
             subject: payload.title,
             html,
             text
-          })
-        )
-      );
-      for (const item of results) {
-        if (item.status === "fulfilled" && item.value.delivered) {
-          emailFallbackCount += 1;
-        }
+          }),
+          8e3,
+          "push-email-fallback"
+        );
+        if (res.delivered) emailFallbackCount += 1;
       }
     }
   }
@@ -14839,6 +15047,105 @@ async function acknowledgeParentConsent(token) {
   }
   return { ok: false, error: "Invalid or expired parent consent link." };
 }
+async function updateTeamMemberContacts(params) {
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const cleanEmailOpt = (raw) => {
+    const s = String(raw || "").trim().toLowerCase().slice(0, 160);
+    return s && emailRe.test(s) ? s : void 0;
+  };
+  const cleanPhoneOpt = (raw) => {
+    const s = String(raw || "").trim().replace(/[^\d+()\s.-]/g, "").slice(0, 28);
+    return s.length >= 7 ? s : void 0;
+  };
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTeamDocRaw(params.teamId);
+    if (!doc) return { ok: false, status: 404, error: "Team not found." };
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+    );
+    const targetMem = doc.memberships.find(
+      (m) => m.membershipId === params.membershipId && m.status !== "REVOKED"
+    );
+    if (!callerMem || !targetMem) {
+      return { ok: false, status: 404, error: "Team member not found." };
+    }
+    const isStaffManager = canProgramWorkoutsRole(callerMem.role) || callerMem.role === "ORG_ADMIN";
+    const isSelf = callerMem.membershipId === targetMem.membershipId;
+    if (!isStaffManager && !isSelf) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Coaching or Admin permissions are required to edit member contact details."
+      };
+    }
+    if (params.invitedEmail !== void 0 && isStaffManager) {
+      const next = cleanEmailOpt(params.invitedEmail);
+      if (params.invitedEmail && String(params.invitedEmail).trim() && !next) {
+        return { ok: false, status: 400, error: "Invalid member email address." };
+      }
+      targetMem.invitedEmail = next;
+    }
+    if (params.invitedPhone !== void 0) {
+      targetMem.invitedPhone = cleanPhoneOpt(params.invitedPhone);
+    }
+    if (params.coachPublicEmail !== void 0 && canViewSafeguardingMedicalRole(targetMem.role)) {
+      const nextPub = cleanEmailOpt(params.coachPublicEmail);
+      if (params.coachPublicEmail && String(params.coachPublicEmail).trim() && !nextPub) {
+        return { ok: false, status: 400, error: "Invalid coach public email address." };
+      }
+      targetMem.coachPublicEmail = nextPub;
+    }
+    if (typeof params.canManageMeetLinks === "boolean" && isStaffManager) {
+      targetMem.canManageMeetLinks = params.canManageMeetLinks;
+    }
+    if (params.guardians !== void 0 && isStaffManager) {
+      const sanitizedGuardians = Array.isArray(params.guardians) ? params.guardians.slice(0, 4).map((g) => ({
+        ...g?.name && String(g.name).trim() ? { name: String(g.name).trim().slice(0, 64) } : {},
+        ...cleanEmailOpt(g?.email) ? { email: cleanEmailOpt(g?.email) } : {},
+        ...cleanPhoneOpt(g?.phone) ? { phone: cleanPhoneOpt(g?.phone) } : {},
+        ...g?.relationship && String(g.relationship).trim() ? { relationship: String(g.relationship).trim().slice(0, 32) } : {}
+      })).filter((g) => Boolean(g.name || g.email || g.phone)) : [];
+      targetMem.guardians = sanitizedGuardians.length > 0 ? sanitizedGuardians : void 0;
+      const firstEmail = sanitizedGuardians.find((g) => g.email)?.email;
+      if (firstEmail) {
+        targetMem.parentGuardianEmail = firstEmail;
+      } else if (params.parentGuardianEmail === void 0 && sanitizedGuardians.length === 0) {
+        targetMem.parentGuardianEmail = void 0;
+      }
+    }
+    if (params.parentGuardianEmail !== void 0 && isStaffManager) {
+      const nextParent = cleanEmailOpt(params.parentGuardianEmail);
+      if (params.parentGuardianEmail && String(params.parentGuardianEmail).trim() && !nextParent) {
+        return { ok: false, status: 400, error: "Invalid parent/guardian email address." };
+      }
+      targetMem.parentGuardianEmail = nextParent;
+    }
+    if (params.emergencyContact !== void 0) {
+      const rawEc = params.emergencyContact;
+      const ecName = rawEc?.name ? String(rawEc.name).trim().slice(0, 64) : "";
+      const ecPhone = cleanPhoneOpt(rawEc?.phone);
+      const ecRel = rawEc?.relationship ? String(rawEc.relationship).trim().slice(0, 32) : void 0;
+      targetMem.emergencyContact = ecName && ecPhone ? { name: ecName, phone: ecPhone, ...ecRel ? { relationship: ecRel } : {} } : void 0;
+    }
+    doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "MEMBER_CONTACTS_UPDATED",
+      targetId: targetMem.membershipId,
+      metadata: {
+        guardianCount: targetMem.guardians?.length ?? (targetMem.parentGuardianEmail ? 1 : 0),
+        hasEmergencyContact: Boolean(targetMem.emergencyContact),
+        canManageMeetLinks: Boolean(targetMem.canManageMeetLinks)
+      }
+    });
+    return {
+      ok: true,
+      summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
+    };
+  });
+}
 
 // server/routers/team/emailOtpRouter.ts
 var emailOtpRouter = express3.Router();
@@ -16502,12 +16809,15 @@ async function upsertTeamEvent(params) {
     ...typeof params.input.endTime === "string" && params.input.endTime.trim() ? { endTime: params.input.endTime.trim().slice(0, 16) } : {},
     ...typeof params.input.timezone === "string" && params.input.timezone.trim() ? { timezone: params.input.timezone.trim().slice(0, 64) } : {},
     ...typeof params.input.locationName === "string" && params.input.locationName.trim() ? { locationName: params.input.locationName.trim().slice(0, 120) } : {},
+    ...typeof params.input.locationAddress === "string" && params.input.locationAddress.trim() ? { locationAddress: params.input.locationAddress.trim().slice(0, 200) } : {},
     ...typeof params.input.venueId === "string" && params.input.venueId.trim() ? { venueId: params.input.venueId.trim().slice(0, 64) } : {},
     ...typeof params.input.busDepartureTime === "string" && params.input.busDepartureTime.trim() ? { busDepartureTime: params.input.busDepartureTime.trim().slice(0, 24) } : {},
     ...typeof params.input.busReturnTime === "string" && params.input.busReturnTime.trim() ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) } : {},
     ...safeDelay !== void 0 ? { meetDelayMinutes: safeDelay } : {},
     ...liveResultsUrl ? { liveResultsUrl } : {},
     ...typeof params.input.liveResultsLabel === "string" && params.input.liveResultsLabel.trim() ? { liveResultsLabel: params.input.liveResultsLabel.trim().slice(0, 60) } : {},
+    ...typeof params.input.officialResultsUrl === "string" && isSafeHttpsUrl(params.input.officialResultsUrl.trim()) ? { officialResultsUrl: params.input.officialResultsUrl.trim().slice(0, 500) } : {},
+    ...typeof params.input.officialResultsSyncedAt === "string" && params.input.officialResultsSyncedAt.trim() ? { officialResultsSyncedAt: params.input.officialResultsSyncedAt.trim().slice(0, 40) } : {},
     ...albumValidation.links.length > 0 ? { curatedAlbumLinks: albumValidation.links } : {},
     ...targetEventGroups.length > 0 ? { targetEventGroups } : {},
     visibilityScope,
@@ -19818,7 +20128,8 @@ rosterAndLifecycleRouter.post(
         return;
       }
       if (wantsHtml) {
-        res.send(`<!DOCTYPE html><html><body style="font-family:sans-serif;padding:40px 16px;max-width:480px;margin:0 auto;text-align:center;"><h2 style="color:#15803D;">Safeguarding Acknowledged</h2><p>Parental acknowledgment for <strong>${escapeHtml(result.athleteName || "Athlete")}</strong> on <strong>${escapeHtml(result.teamName || "Team")}</strong> has been confirmed.</p><a href="/" style="display:inline-block;margin-top:16px;color:#14532D;font-weight:700;">Visit MeetReady</a></body></html>`);
+        const familyHref = `/?role=parent${result.parentEmail ? `&email=${encodeURIComponent(result.parentEmail)}` : ""}`;
+        res.send(`<!DOCTYPE html><html><body style="font-family:system-ui,-apple-system,sans-serif;padding:40px 16px;max-width:520px;margin:0 auto;text-align:center;color:#121413;background:#F6F3EC;"><div style="background:#fff;border:1px solid #d6d3cb;border-radius:16px;padding:28px 20px;"><h2 style="color:#1E4D36;margin-top:0;">Safeguarding Acknowledged</h2><p>Parental acknowledgment for <strong>${escapeHtml(result.athleteName || "Athlete")}</strong> on <strong>${escapeHtml(result.teamName || "Team")}</strong> has been confirmed.</p><p style="font-size:14px;color:#4b5563;">Sign in with your parent email (${escapeHtml(result.parentEmail || "the email that received this link")}) to automatically join the free Family Hub for schedules, RSVPs, live meet links, and SafeSport updates.</p><a href="${escapeHtml(familyHref)}" style="display:inline-block;margin-top:14px;padding:12px 20px;border-radius:10px;background:#1E4D36;color:#F6F3EC;text-decoration:none;font-weight:700;">Open Family Hub \u2192</a></div></body></html>`);
         return;
       }
       res.json({ ...result });
@@ -20448,6 +20759,46 @@ rosterAndLifecycleRouter.get("/api/teams/:teamId/audit-log", async (req, res) =>
     });
   }
 });
+rosterAndLifecycleRouter.patch(
+  "/api/teams/:teamId/members/:membershipId/contacts",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const result = await updateTeamMemberContacts({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        membershipId: String(req.params.membershipId || ""),
+        originUrl,
+        invitedEmail: req.body?.invitedEmail,
+        invitedPhone: req.body?.invitedPhone,
+        parentGuardianEmail: req.body?.parentGuardianEmail,
+        guardians: req.body?.guardians,
+        emergencyContact: req.body?.emergencyContact,
+        coachPublicEmail: req.body?.coachPublicEmail,
+        canManageMeetLinks: typeof req.body?.canManageMeetLinks === "boolean" ? req.body.canManageMeetLinks : void 0
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to update contact details."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({ ok: true, team: result.summary, teams });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed updating contact details."
+      });
+    }
+  }
+);
 rosterAndLifecycleRouter.post("/api/teams/:teamId/safety-alerts", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -21167,7 +21518,7 @@ async function postTeamMessage(params) {
       const isDirectMember = subgroup.memberIds.includes(callerMem.membershipId);
       const callerParentEmail = callerMem.invitedEmail?.trim().toLowerCase();
       const isLinkedParentMember = isParentFollower && effectiveIncludeLinkedParents && Boolean(callerParentEmail) && doc.memberships.some(
-        (child) => subgroup.memberIds.includes(child.membershipId) && child.parentGuardianEmail?.trim().toLowerCase() === callerParentEmail
+        (child) => subgroup.memberIds.includes(child.membershipId) && getMemberGuardianEmails(child).includes(callerParentEmail)
       );
       if (!isStaff && !isDirectMember && !isLinkedParentMember) {
         return {
@@ -21233,8 +21584,8 @@ async function postTeamMessage(params) {
         };
       }
       if (isParentFollower) {
-        const targetParentEmail = targetMem.parentGuardianEmail?.trim().toLowerCase();
-        if (!callerParentEmail || !targetParentEmail || callerParentEmail !== targetParentEmail) {
+        const targetParentEmails = getMemberGuardianEmails(targetMem);
+        if (!callerParentEmail || !targetParentEmails.includes(callerParentEmail)) {
           return {
             ok: false,
             status: 403,
@@ -21476,28 +21827,44 @@ async function upsertTeamCustomSubgroup(params) {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
     );
-    if (!callerMem || !canProgramWorkoutsRole(callerMem.role) && callerMem.role !== "ORG_ADMIN") {
+    const isStaffCreator = Boolean(
+      callerMem && canViewSafeguardingMedicalRole(callerMem.role)
+    );
+    const isParentCreator = Boolean(callerMem && callerMem.role === "PARENT_FOLLOWER");
+    if (!callerMem || !isStaffCreator && !isParentCreator) {
       return {
         ok: false,
         status: 403,
-        error: "Coaching or Athletic Admin permissions are required to manage team sub-groups."
+        error: "Staff or parent permissions are required to manage team sub-groups."
       };
     }
     const cleanName = String(params.name || "").trim().slice(0, 48);
     if (cleanName.length < 2) {
       return { ok: false, status: 400, error: "Sub-group name must be at least 2 characters." };
     }
-    const activeMemberSet = new Set(
-      doc.memberships.filter((m) => m.status !== "REVOKED" && m.status !== "ALUMNI").map((m) => m.membershipId)
-    );
-    const validMemberIds = Array.from(
-      new Set(
-        (Array.isArray(params.memberIds) ? params.memberIds : []).map((id) => String(id || "").trim()).filter((id) => activeMemberSet.has(id))
-      )
-    );
     const existingList = doc.customSubgroups || [];
     const targetId = params.subgroupId ? String(params.subgroupId).trim() : "";
     const existingIdx = targetId ? existingList.findIndex((g) => g.id === targetId) : -1;
+    if (isParentCreator && existingIdx >= 0 && (existingList[existingIdx].createdByMembershipId !== callerMem.membershipId || !existingList[existingIdx].parentOnly)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Parents may only edit parent-only sub-groups they created."
+      };
+    }
+    const activeMembersById = new Map(
+      doc.memberships.filter((m) => m.status !== "REVOKED" && m.status !== "ALUMNI").map((m) => [m.membershipId, m])
+    );
+    const requestedIds = (Array.isArray(params.memberIds) ? params.memberIds : []).map((id) => String(id || "").trim()).filter((id) => {
+      const target = activeMembersById.get(id);
+      if (!target) return false;
+      if (isParentCreator && target.role === "ATHLETE") return false;
+      return true;
+    });
+    if (isParentCreator) {
+      requestedIds.push(callerMem.membershipId);
+    }
+    const validMemberIds = Array.from(new Set(requestedIds));
     if (existingIdx < 0 && existingList.length >= 20) {
       return {
         ok: false,
@@ -21507,17 +21874,19 @@ async function upsertTeamCustomSubgroup(params) {
     }
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanDesc = params.description ? String(params.description).trim().slice(0, 140) : void 0;
-    const hasMinorMember = doc.brand.orgType === "HIGH_SCHOOL" || doc.memberships.some(
+    const isParentOnlyGroup = isParentCreator || validMemberIds.length > 0 && validMemberIds.every((id) => activeMembersById.get(id)?.role !== "ATHLETE");
+    const hasMinorMember = !isParentOnlyGroup && (doc.brand.orgType === "HIGH_SCHOOL" || doc.memberships.some(
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
-    );
+    ));
     const saved = {
       id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto18.randomBytes(5).toString("hex")}`,
       name: cleanName,
       ...cleanDesc ? { description: cleanDesc } : {},
       memberIds: validMemberIds,
       includeLinkedParents: hasMinorMember ? true : params.includeLinkedParents !== false,
+      ...isParentOnlyGroup ? { parentOnly: true } : {},
       createdByMembershipId: existingIdx >= 0 ? existingList[existingIdx].createdByMembershipId : callerMem.membershipId,
-      createdByName: existingIdx >= 0 ? existingList[existingIdx].createdByName : callerMem.invitedName || doc.brand.coachDisplayName || "Coach",
+      createdByName: existingIdx >= 0 ? existingList[existingIdx].createdByName : callerMem.invitedName || doc.brand.coachDisplayName || (isParentCreator ? "Parent" : "Coach"),
       createdAt: existingIdx >= 0 ? existingList[existingIdx].createdAt : nowIso
     };
     const nextList = existingIdx >= 0 ? existingList.map((g, i) => i === existingIdx ? saved : g) : [saved, ...existingList];
@@ -21549,18 +21918,21 @@ async function deleteTeamCustomSubgroup(params) {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
     );
-    if (!callerMem || !canProgramWorkoutsRole(callerMem.role) && callerMem.role !== "ORG_ADMIN") {
+    const targetSubgroup = (doc.customSubgroups || []).find((g) => g.id === params.subgroupId);
+    if (!targetSubgroup) {
+      return { ok: false, status: 404, error: "Sub-group not found." };
+    }
+    const canDelete = Boolean(callerMem && canViewSafeguardingMedicalRole(callerMem.role)) || Boolean(
+      callerMem && callerMem.role === "PARENT_FOLLOWER" && targetSubgroup.parentOnly && targetSubgroup.createdByMembershipId === callerMem.membershipId
+    );
+    if (!canDelete) {
       return {
         ok: false,
         status: 403,
-        error: "Coaching or Athletic Admin permissions are required to delete sub-groups."
+        error: "Staff permissions (or parent creator of a parent-only sub-group) are required to delete sub-groups."
       };
     }
-    const beforeCount = (doc.customSubgroups || []).length;
     doc.customSubgroups = (doc.customSubgroups || []).filter((g) => g.id !== params.subgroupId);
-    if (doc.customSubgroups.length === beforeCount) {
-      return { ok: false, status: 404, error: "Sub-group not found." };
-    }
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     await saveTeamDocRaw(params.teamId, doc);
     await appendAuditLogAsync({
@@ -23493,21 +23865,22 @@ var LANE_1_CIRCUMFERENCE_METERS = 2 * STRAIGHT_METERS + 2 * Math.PI * LANE_1_RAD
 
 // src/physiology/scholasticEngine.ts
 function summarizeNcaaCaraWeeklyHours(activities, referenceDateStr, extraStrengthOrMeetingHours = 0, competitionDates = [], options) {
-  const refMs = referenceDateStr ? (/* @__PURE__ */ new Date(`${referenceDateStr.slice(0, 10)}T23:59:59Z`)).getTime() : Date.now();
-  const startMs = refMs - 7 * 86400 * 1e3;
+  const refIso = referenceDateStr ? referenceDateStr.slice(0, 10) : (() => {
+    const now = /* @__PURE__ */ new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  })();
+  const refDateObj = /* @__PURE__ */ new Date(`${refIso}T12:00:00Z`);
+  const startDateObj = new Date(refDateObj.getTime() - 6 * 86400 * 1e3);
+  const startIso = Number.isNaN(startDateObj.getTime()) ? refIso : startDateObj.toISOString().slice(0, 10);
+  const isDateInWindow = (isoDate) => /^\d{4}-\d{2}-\d{2}$/.test(isoDate) && isoDate >= startIso && isoDate <= refIso;
   const hoursByDay = /* @__PURE__ */ new Map();
   const competitionDays = new Set(
-    competitionDates.map((d) => d.slice(0, 10)).filter((d) => {
-      if (!d) return false;
-      const dMs = (/* @__PURE__ */ new Date(`${d}T12:00:00Z`)).getTime();
-      return !Number.isNaN(dMs) && dMs > startMs && dMs <= refMs;
-    })
+    competitionDates.map((d) => String(d || "").slice(0, 10)).filter((d) => isDateInWindow(d))
   );
   for (const act of activities) {
     if (!act?.startDateLocal) continue;
-    const tMs = new Date(act.startDateLocal).getTime();
-    if (Number.isNaN(tMs) || tMs <= startMs || tMs > refMs) continue;
     const dayKey = act.startDateLocal.slice(0, 10);
+    if (!isDateInWindow(dayKey)) continue;
     if (Boolean(act.officialRaceData) || Boolean(act.isCompetitionDay)) {
       competitionDays.add(dayKey);
     }
@@ -34182,7 +34555,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-11-26T06:47:14Z" ? "2026-11-26T06:47:14Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-11-30T00:57:31Z" ? "2026-11-30T00:57:31Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

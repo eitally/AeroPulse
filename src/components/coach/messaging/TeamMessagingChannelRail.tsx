@@ -92,7 +92,10 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             id: 'CUSTOM_SUBGROUP',
             label: 'Sub-Groups',
             testId: 'messaging-scope-custom_subgroup',
-            show: isStaff || (activeTeam.customSubgroups?.length || 0) > 0,
+            show:
+              isStaff ||
+              activeTeam.myRole === 'PARENT_FOLLOWER' ||
+              (activeTeam.customSubgroups?.length || 0) > 0,
           },
           {
             id: 'COACHES_STAFF',
@@ -163,7 +166,11 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
                   >
                     {sg.name} ({sg.memberIds.length})
                   </button>
-                  {isStaff && activeSg && (
+                  {(isStaff ||
+                    (activeTeam.myRole === 'PARENT_FOLLOWER' &&
+                      sg.parentOnly &&
+                      sg.createdByMembershipId === activeTeam.myMembershipId)) &&
+                    activeSg && (
                     <button
                       type="button"
                       aria-label={`Delete sub-group ${sg.name}`}
@@ -178,11 +185,11 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             })}
             {(activeTeam.customSubgroups || []).length === 0 && !subgroupComposerOpen && (
               <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                No custom sub-groups yet (e.g. Travel Bus #1, Meet Volunteers).
+                No custom sub-groups yet (e.g. Travel Bus #1, Carpool / Snacks, Meet Volunteers).
               </span>
             )}
           </div>
-          {isStaff && !subgroupComposerOpen && (
+          {(isStaff || activeTeam.myRole === 'PARENT_FOLLOWER') && !subgroupComposerOpen && (
             <button
               type="button"
               data-testid="comms-subgroup-create-btn"
@@ -190,7 +197,9 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
               className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>New Sub-Group</span>
+              <span>
+                {activeTeam.myRole === 'PARENT_FOLLOWER' ? 'New Parent Group' : 'New Sub-Group'}
+              </span>
             </button>
           )}
         </div>
@@ -244,21 +253,30 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             <Lock className="w-3.5 h-3.5" />
             Zero-Secret-DM Rule Active: Head Coach &amp; Parent/Guardian CC&apos;d
           </span>
-          {isStaff && athleteMembers.length > 0 && (
-            <select
-              aria-label="Select Athlete for SafeSport Thread"
-              value={resolvedDirectAthlete?.membershipId || ''}
-              onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-semibold"
-            >
-              {athleteMembers.map((m) => (
-                <option key={m.membershipId} value={m.membershipId}>
-                  {m.invitedName}
-                  {m.parentGuardianEmail ? ' (Guardian Email CC)' : ''}
-                </option>
-              ))}
-            </select>
-          )}
+          {(isStaff ||
+            (activeTeam.myRole === 'PARENT_FOLLOWER' &&
+              (activeTeam.myLinkedChildMembershipIds?.length || 0) > 1)) &&
+            athleteMembers.length > 0 && (
+              <select
+                aria-label="Select Athlete for SafeSport Thread"
+                data-testid="msg-direct-athlete-select"
+                value={resolvedDirectAthlete?.membershipId || ''}
+                onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
+                className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-semibold"
+              >
+                {(isStaff
+                  ? athleteMembers
+                  : athleteMembers.filter((m) =>
+                      (activeTeam.myLinkedChildMembershipIds || []).includes(m.membershipId)
+                    )
+                ).map((m) => (
+                  <option key={m.membershipId} value={m.membershipId}>
+                    {m.invitedName}
+                    {m.parentGuardianEmail ? ' (Guardian Email CC)' : ''}
+                  </option>
+                ))}
+              </select>
+            )}
         </div>
         {isStaff && directThreads.length > 0 && (
           <div

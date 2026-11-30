@@ -110,6 +110,25 @@ export function updateMemberRoleApi(
   );
 }
 
+export function updateMemberContactsApi(
+  teamId: string,
+  membershipId: string,
+  payload: {
+    invitedEmail?: string | null;
+    invitedPhone?: string | null;
+    parentGuardianEmail?: string | null;
+    guardians?: Array<{ name?: string; email?: string; phone?: string; relationship?: string }> | null;
+    emergencyContact?: { name?: string; phone?: string; relationship?: string } | null;
+    coachPublicEmail?: string | null;
+    canManageMeetLinks?: boolean;
+  }
+) {
+  return requestLifecycleJson<{ team?: TeamSummaryWithRole; teams?: TeamSummaryWithRole[] }>(
+    `/api/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(membershipId)}/contacts`,
+    { method: 'PATCH', body: JSON.stringify(payload) }
+  );
+}
+
 export function fetchTeamAuditLogApi(teamId: string, limit = 100) {
   return requestLifecycleJson<{ entries: TeamAuditLogEntry[] }>(
     `/api/teams/${encodeURIComponent(teamId)}/audit-log?limit=${encodeURIComponent(String(limit))}`,

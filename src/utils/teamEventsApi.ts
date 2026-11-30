@@ -16,12 +16,15 @@ export interface SaveTeamEventInput {
   endTime?: string;
   timezone?: string;
   locationName?: string;
+  locationAddress?: string;
   venueId?: string;
   busDepartureTime?: string;
   busReturnTime?: string;
   meetDelayMinutes?: number;
   liveResultsUrl?: string;
   liveResultsLabel?: string;
+  officialResultsUrl?: string;
+  officialResultsSyncedAt?: string;
   curatedAlbumLinks?: TeamEventRecord['curatedAlbumLinks'];
   targetEventGroups?: TeamEventRecord['targetEventGroups'];
   visibilityScope?: TeamEventRecord['visibilityScope'];

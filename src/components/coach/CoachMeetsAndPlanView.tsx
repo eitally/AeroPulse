@@ -141,6 +141,7 @@ export interface CoachMeetsAndPlanViewProps {
   onDelegateEventTimer: (preset: CoachDelegateTimingPreset) => void;
   teamEvents?: TeamEventRecord[];
   teamEventRsvpCounts?: Record<string, TeamEventRsvpCounts>;
+  teamEventRsvpsByEventId?: Record<string, TeamEventRsvpRecord[]>;
   nextMeetRsvpsByMemberId?: Record<string, TeamEventRsvpRecord>;
   isSavingTeamEvent?: boolean;
   onSaveTeamEvent?: (input: SaveTeamEventInput) => Promise<{ photoReleaseOptOutNames?: string[] } | void>;
@@ -185,6 +186,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   onDelegateEventTimer,
   teamEvents = [],
   teamEventRsvpCounts = {},
+  teamEventRsvpsByEventId = {},
   nextMeetRsvpsByMemberId = {},
   isSavingTeamEvent = false,
   onSaveTeamEvent,
@@ -234,6 +236,8 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             isDemoMode={isDemoTeam}
             events={teamEvents}
             rsvpCountsByEventId={teamEventRsvpCounts}
+            rsvpsByEventId={teamEventRsvpsByEventId}
+            memberships={activeTeam.memberships}
             photoOptOutAthleteNames={(activeTeam.memberships || [])
               .filter(
                 (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.photoReleaseOptOut

@@ -19,6 +19,7 @@ import {
   canManageTeamGovernanceRole,
   canProgramWorkoutsRole,
   canViewSafeguardingMedicalRole,
+  getMemberGuardianEmails,
   loadTeamDocRaw,
   projectTeamSummaryForCaller,
   saveTeamDocRaw,
@@ -237,7 +238,7 @@ export async function postTeamMessage(params: {
         doc.memberships.some(
           (child) =>
             subgroup.memberIds.includes(child.membershipId) &&
-            child.parentGuardianEmail?.trim().toLowerCase() === callerParentEmail
+            getMemberGuardianEmails(child).includes(callerParentEmail!)
         );
       if (!isStaff && !isDirectMember && !isLinkedParentMember) {
         return {
@@ -326,8 +327,8 @@ export async function postTeamMessage(params: {
         };
       }
       if (isParentFollower) {
-        const targetParentEmail = targetMem.parentGuardianEmail?.trim().toLowerCase();
-        if (!callerParentEmail || !targetParentEmail || callerParentEmail !== targetParentEmail) {
+        const targetParentEmails = getMemberGuardianEmails(targetMem);
+        if (!callerParentEmail || !targetParentEmails.includes(callerParentEmail)) {
           return {
             ok: false as const,
             status: 403,
@@ -688,11 +689,15 @@ export async function upsertTeamCustomSubgroup(params: {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
     );
-    if (!callerMem || (!canProgramWorkoutsRole(callerMem.role) && callerMem.role !== 'ORG_ADMIN')) {
+    const isStaffCreator = Boolean(
+      callerMem && canViewSafeguardingMedicalRole(callerMem.role)
+    );
+    const isParentCreator = Boolean(callerMem && callerMem.role === 'PARENT_FOLLOWER');
+    if (!callerMem || (!isStaffCreator && !isParentCreator)) {
       return {
         ok: false,
         status: 403,
-        error: 'Coaching or Athletic Admin permissions are required to manage team sub-groups.',
+        error: 'Staff or parent permissions are required to manage team sub-groups.',
       };
     }
 
@@ -701,22 +706,41 @@ export async function upsertTeamCustomSubgroup(params: {
       return { ok: false, status: 400, error: 'Sub-group name must be at least 2 characters.' };
     }
 
-    const activeMemberSet = new Set(
-      doc.memberships
-        .filter((m) => m.status !== 'REVOKED' && m.status !== 'ALUMNI')
-        .map((m) => m.membershipId)
-    );
-    const validMemberIds = Array.from(
-      new Set(
-        (Array.isArray(params.memberIds) ? params.memberIds : [])
-          .map((id) => String(id || '').trim())
-          .filter((id) => activeMemberSet.has(id))
-      )
-    );
-
     const existingList = doc.customSubgroups || [];
     const targetId = params.subgroupId ? String(params.subgroupId).trim() : '';
     const existingIdx = targetId ? existingList.findIndex((g) => g.id === targetId) : -1;
+
+    if (
+      isParentCreator &&
+      existingIdx >= 0 &&
+      (existingList[existingIdx].createdByMembershipId !== callerMem.membershipId ||
+        !existingList[existingIdx].parentOnly)
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Parents may only edit parent-only sub-groups they created.',
+      };
+    }
+
+    const activeMembersById = new Map(
+      doc.memberships
+        .filter((m) => m.status !== 'REVOKED' && m.status !== 'ALUMNI')
+        .map((m) => [m.membershipId, m])
+    );
+    // SafeSport MAAPP: parent-created subgroups are strictly adult-only (PARENT_FOLLOWER + staff only, zero ATHLETEs).
+    const requestedIds = (Array.isArray(params.memberIds) ? params.memberIds : [])
+      .map((id) => String(id || '').trim())
+      .filter((id) => {
+        const target = activeMembersById.get(id);
+        if (!target) return false;
+        if (isParentCreator && target.role === 'ATHLETE') return false;
+        return true;
+      });
+    if (isParentCreator) {
+      requestedIds.push(callerMem.membershipId);
+    }
+    const validMemberIds = Array.from(new Set(requestedIds));
 
     if (existingIdx < 0 && existingList.length >= 20) {
       return {
@@ -728,23 +752,29 @@ export async function upsertTeamCustomSubgroup(params: {
 
     const nowIso = new Date().toISOString();
     const cleanDesc = params.description ? String(params.description).trim().slice(0, 140) : undefined;
+    const isParentOnlyGroup =
+      isParentCreator ||
+      (validMemberIds.length > 0 &&
+        validMemberIds.every((id) => activeMembersById.get(id)?.role !== 'ATHLETE'));
     const hasMinorMember =
-      doc.brand.orgType === 'HIGH_SCHOOL' ||
-      doc.memberships.some(
-        (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
-      );
+      !isParentOnlyGroup &&
+      (doc.brand.orgType === 'HIGH_SCHOOL' ||
+        doc.memberships.some(
+          (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
+        ));
     const saved: TeamCustomSubgroup = {
       id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto.randomBytes(5).toString('hex')}`,
       name: cleanName,
       ...(cleanDesc ? { description: cleanDesc } : {}),
       memberIds: validMemberIds,
       includeLinkedParents: hasMinorMember ? true : params.includeLinkedParents !== false,
+      ...(isParentOnlyGroup ? { parentOnly: true } : {}),
       createdByMembershipId:
         existingIdx >= 0 ? existingList[existingIdx].createdByMembershipId : callerMem.membershipId,
       createdByName:
         existingIdx >= 0
           ? existingList[existingIdx].createdByName
-          : callerMem.invitedName || doc.brand.coachDisplayName || 'Coach',
+          : callerMem.invitedName || doc.brand.coachDisplayName || (isParentCreator ? 'Parent' : 'Coach'),
       createdAt: existingIdx >= 0 ? existingList[existingIdx].createdAt : nowIso,
     };
 
@@ -790,19 +820,27 @@ export async function deleteTeamCustomSubgroup(params: {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
     );
-    if (!callerMem || (!canProgramWorkoutsRole(callerMem.role) && callerMem.role !== 'ORG_ADMIN')) {
+    const targetSubgroup = (doc.customSubgroups || []).find((g) => g.id === params.subgroupId);
+    if (!targetSubgroup) {
+      return { ok: false, status: 404, error: 'Sub-group not found.' };
+    }
+    const canDelete =
+      Boolean(callerMem && canViewSafeguardingMedicalRole(callerMem.role)) ||
+      Boolean(
+        callerMem &&
+          callerMem.role === 'PARENT_FOLLOWER' &&
+          targetSubgroup.parentOnly &&
+          targetSubgroup.createdByMembershipId === callerMem.membershipId
+      );
+    if (!canDelete) {
       return {
         ok: false,
         status: 403,
-        error: 'Coaching or Athletic Admin permissions are required to delete sub-groups.',
+        error: 'Staff permissions (or parent creator of a parent-only sub-group) are required to delete sub-groups.',
       };
     }
 
-    const beforeCount = (doc.customSubgroups || []).length;
     doc.customSubgroups = (doc.customSubgroups || []).filter((g) => g.id !== params.subgroupId);
-    if (doc.customSubgroups.length === beforeCount) {
-      return { ok: false, status: 404, error: 'Sub-group not found.' };
-    }
     doc.updatedAt = new Date().toISOString();
     await saveTeamDocRaw(params.teamId, doc);
 

@@ -14,8 +14,10 @@ import type {
   CuratedMeetAlbumLink,
   TeamEventRecord,
   TeamEventRsvpCounts,
+  TeamEventRsvpRecord,
   TeamEventType,
   TeamEventVisibilityScope,
+  TeamMembershipRecord,
 } from '../../types';
 
 const TeamCalendarSubscribeButton = lazyWithRetry(
@@ -31,6 +33,8 @@ export interface CoachTeamEventsBarProps {
   isDemoMode?: boolean;
   events: TeamEventRecord[];
   rsvpCountsByEventId: Record<string, TeamEventRsvpCounts>;
+  rsvpsByEventId?: Record<string, TeamEventRsvpRecord[]>;
+  memberships?: TeamMembershipRecord[];
   photoOptOutAthleteNames?: string[];
   isSaving?: boolean;
   onSaveEvent: (input: SaveTeamEventInput) => Promise<{ photoReleaseOptOutNames?: string[] } | void>;
@@ -42,6 +46,8 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
   isDemoMode = false,
   events,
   rsvpCountsByEventId,
+  rsvpsByEventId = {},
+  memberships = [],
   photoOptOutAthleteNames = [],
   isSaving = false,
   onSaveEvent,
@@ -55,10 +61,13 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
   const [startTime, setStartTime] = useState('15:30');
   const [endTime, setEndTime] = useState('18:30');
   const [locationName, setLocationName] = useState('');
+  const [locationAddress, setLocationAddress] = useState('');
   const [busDepartureTime, setBusDepartureTime] = useState('');
+  const [busReturnTime, setBusReturnTime] = useState('');
   const [meetDelayMinutes, setMeetDelayMinutes] = useState('0');
   const [liveResultsUrl, setLiveResultsUrl] = useState('');
   const [liveResultsLabel, setLiveResultsLabel] = useState('');
+  const [notes, setNotes] = useState('');
   const [visibilityScope, setVisibilityScope] =
     useState<TeamEventVisibilityScope>('PUBLIC_HUB');
   const [albumLabel, setAlbumLabel] = useState('');
@@ -66,12 +75,20 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
   const [albumVisibility, setAlbumVisibility] = useState<
     'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB'
   >('TEAM_AND_FAMILIES_ONLY');
+  const [preservedExtraAlbums, setPreservedExtraAlbums] = useState<CuratedMeetAlbumLink[]>([]);
+  const [showAllEvents, setShowAllEvents] = useState(false);
+  const [expandedRsvpEventId, setExpandedRsvpEventId] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [savedFerpaOptOutNames, setSavedFerpaOptOutNames] = useState<string[]>([]);
 
-  const visibleEvents = useMemo(
-    () => [...events].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6),
-    [events]
+  const visibleEvents = useMemo(() => {
+    const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
+    return showAllEvents ? sorted : sorted.slice(0, 6);
+  }, [events, showAllEvents]);
+
+  const activeAthletes = useMemo(
+    () => memberships.filter((m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'),
+    [memberships]
   );
 
   const openNewComposer = () => {
@@ -82,14 +99,18 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
     setStartTime('15:30');
     setEndTime('18:30');
     setLocationName('');
+    setLocationAddress('');
     setBusDepartureTime('');
+    setBusReturnTime('');
     setMeetDelayMinutes('0');
     setLiveResultsUrl('');
     setLiveResultsLabel('');
+    setNotes('');
     setVisibilityScope('PUBLIC_HUB');
     setAlbumLabel('');
     setAlbumUrl('');
     setAlbumVisibility('TEAM_AND_FAMILIES_ONLY');
+    setPreservedExtraAlbums([]);
     setErrorText(null);
     setComposerOpen(true);
   };
@@ -102,15 +123,19 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
     setStartTime(ev.startTime || '');
     setEndTime(ev.endTime || '');
     setLocationName(ev.locationName || '');
+    setLocationAddress(ev.locationAddress || '');
     setBusDepartureTime(ev.busDepartureTime || '');
+    setBusReturnTime(ev.busReturnTime || '');
     setMeetDelayMinutes(String(ev.meetDelayMinutes || 0));
     setLiveResultsUrl(ev.liveResultsUrl || '');
     setLiveResultsLabel(ev.liveResultsLabel || '');
+    setNotes(ev.notes || '');
     setVisibilityScope(ev.visibilityScope);
     const firstAlbum = ev.curatedAlbumLinks?.[0];
     setAlbumLabel(firstAlbum?.label || '');
     setAlbumUrl(firstAlbum?.url || '');
     setAlbumVisibility(firstAlbum?.visibility || 'TEAM_AND_FAMILIES_ONLY');
+    setPreservedExtraAlbums((ev.curatedAlbumLinks || []).slice(1));
     setErrorText(null);
     setComposerOpen(true);
   };
@@ -121,7 +146,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
       setErrorText('Event title and YYYY-MM-DD date are required.');
       return;
     }
-    const curatedAlbumLinks: CuratedMeetAlbumLink[] | undefined =
+    const primaryAlbum: CuratedMeetAlbumLink[] =
       albumUrl.trim() && /^https:\/\//i.test(albumUrl.trim())
         ? [
             {
@@ -132,7 +157,10 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               addedAt: new Date().toISOString(),
             },
           ]
-        : undefined;
+        : [];
+    const combinedAlbums = [...primaryAlbum, ...preservedExtraAlbums].slice(0, 5);
+    const curatedAlbumLinks: CuratedMeetAlbumLink[] | undefined =
+      combinedAlbums.length > 0 ? combinedAlbums : undefined;
 
     try {
       setErrorText(null);
@@ -144,10 +172,13 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
         ...(startTime.trim() ? { startTime: startTime.trim() } : {}),
         ...(endTime.trim() ? { endTime: endTime.trim() } : {}),
         ...(locationName.trim() ? { locationName: locationName.trim() } : {}),
+        ...(locationAddress.trim() ? { locationAddress: locationAddress.trim() } : {}),
         ...(busDepartureTime.trim() ? { busDepartureTime: busDepartureTime.trim() } : {}),
+        ...(busReturnTime.trim() ? { busReturnTime: busReturnTime.trim() } : {}),
         meetDelayMinutes: Math.max(0, Number(meetDelayMinutes) || 0),
         ...(liveResultsUrl.trim() ? { liveResultsUrl: liveResultsUrl.trim() } : {}),
         ...(liveResultsLabel.trim() ? { liveResultsLabel: liveResultsLabel.trim() } : {}),
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
         visibilityScope,
         ...(curatedAlbumLinks ? { curatedAlbumLinks } : {}),
       });
@@ -176,6 +207,15 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {events.length > 6 && (
+            <button
+              type="button"
+              onClick={() => setShowAllEvents((v) => !v)}
+              className="ap-btn-secondary !min-h-[36px] px-2.5 py-1 text-2xs font-semibold cursor-pointer"
+            >
+              {showAllEvents ? 'Show Next 6' : `Show All (${events.length})`}
+            </button>
+          )}
           <Suspense fallback={null}>
             <TeamCalendarSubscribeButton
               teamId={teamId}
@@ -251,9 +291,16 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs">
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-bold">
-                    {counts.going} Going
-                  </span>
+                  <button
+                    type="button"
+                    data-testid={`coach-event-rsvp-toggle-${ev.eventId}`}
+                    onClick={() =>
+                      setExpandedRsvpEventId((prev) => (prev === ev.eventId ? null : ev.eventId))
+                    }
+                    className="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold cursor-pointer"
+                  >
+                    {counts.going} Going ▾
+                  </button>
                   {counts.late > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold">
                       {counts.late} Late
@@ -270,6 +317,71 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                     </span>
                   )}
                 </div>
+
+                {expandedRsvpEventId === ev.eventId && (() => {
+                  const evRsvps = rsvpsByEventId[ev.eventId] || [];
+                  const rsvpByMem = new Map(evRsvps.map((r) => [r.membershipId, r]));
+                  const nameById = new Map(memberships.map((m) => [m.membershipId, m.invitedName]));
+                  const goingList = evRsvps.filter((r) => r.status === 'GOING' || r.status === 'LATE');
+                  const outList = evRsvps.filter((r) => r.status === 'OUT' || r.status === 'MEET_CONFLICT');
+                  const unresponded = activeAthletes.filter((a) => !rsvpByMem.has(a.membershipId));
+                  const busCount = goingList.filter((r) => r.travelMode === 'TEAM_BUS').length;
+                  const parentPickupCount = goingList.filter((r) => r.travelMode === 'PARENT_PICKUP').length;
+                  const selfCount = goingList.filter((r) => r.travelMode === 'SELF_TRAVEL').length;
+                  return (
+                    <div
+                      data-testid={`coach-event-rsvp-manifest-${ev.eventId}`}
+                      className="rounded-lg bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge p-2 space-y-1.5 text-2xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-mono font-bold text-ap-ink dark:text-ap-chalk">
+                        <span>Bus Manifest &amp; RSVP Roster</span>
+                        <span className="text-ap-muted dark:text-ap-muted-dark">
+                          Bus {busCount} · Parent {parentPickupCount} · Self {selfCount}
+                        </span>
+                      </div>
+                      {goingList.length > 0 && (
+                        <div className="text-emerald-800 dark:text-emerald-300">
+                          <strong>Going/Late ({goingList.length}):</strong>{' '}
+                          {goingList
+                            .map((r) => {
+                              const nm = nameById.get(r.membershipId) || r.membershipId;
+                              const tag =
+                                r.travelMode === 'PARENT_PICKUP'
+                                  ? ' (Parent)'
+                                  : r.travelMode === 'SELF_TRAVEL'
+                                    ? ' (Self)'
+                                    : r.travelMode === 'TEAM_BUS'
+                                      ? ' (Bus)'
+                                      : '';
+                              return `${nm}${tag}${r.note ? ` — "${r.note}"` : ''}`;
+                            })
+                            .join(', ')}
+                        </div>
+                      )}
+                      {outList.length > 0 && (
+                        <div className="text-rose-700 dark:text-rose-300">
+                          <strong>Out/Conflict ({outList.length}):</strong>{' '}
+                          {outList
+                            .map(
+                              (r) =>
+                                `${nameById.get(r.membershipId) || r.membershipId}${r.note ? ` ("${r.note}")` : ''}`
+                            )
+                            .join(', ')}
+                        </div>
+                      )}
+                      {unresponded.length > 0 && (
+                        <div className="text-ap-muted dark:text-ap-muted-dark">
+                          <strong>No Reply Yet ({unresponded.length}):</strong>{' '}
+                          {unresponded
+                            .slice(0, 12)
+                            .map((a) => a.invitedName)
+                            .join(', ')}
+                          {unresponded.length > 12 ? ` +${unresponded.length - 12} more` : ''}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {Array.isArray(ev.curatedAlbumLinks) &&
                   ev.curatedAlbumLinks.some((a) => /^https:\/\//i.test(a.url.trim())) && (
@@ -424,11 +536,37 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
             />
             <input
+              type="text"
+              value={locationAddress}
+              onChange={(e) => setLocationAddress(e.target.value)}
+              placeholder="Street address (for Maps link)"
+              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+            />
+            <input
+              type="text"
+              value={busReturnTime}
+              onChange={(e) => setBusReturnTime(e.target.value)}
+              placeholder="Bus return (20:30)"
+              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
               type="url"
+              data-testid="coach-event-live-url-input"
               value={liveResultsUrl}
               onChange={(e) => setLiveResultsUrl(e.target.value)}
-              placeholder="https://live.athletic.net/..."
+              placeholder="Live timing URL (AthleticLIVE, MileSplit, Finished…)"
               className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+            />
+            <input
+              type="text"
+              data-testid="coach-event-live-label-input"
+              value={liveResultsLabel}
+              onChange={(e) => setLiveResultsLabel(e.target.value)}
+              placeholder="Timing label (auto-detected if blank)"
+              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
             />
             <select
               value={visibilityScope}
@@ -440,6 +578,14 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               <option value="STAFF_ONLY">Staff Only</option>
             </select>
           </div>
+
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Meet/bus logistics note (e.g. Bring warmups, spike check at gate B)"
+            className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <input

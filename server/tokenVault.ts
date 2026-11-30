@@ -230,6 +230,15 @@ async function ensurePostgresVaultSchema(pool: pg.Pool): Promise<void> {
           ON thresh_team_members (user_sid);
         CREATE INDEX IF NOT EXISTS idx_thresh_team_members_email
           ON thresh_team_members (invited_email);
+        CREATE TABLE IF NOT EXISTS thresh_team_guardian_emails (
+          team_id TEXT NOT NULL,
+          membership_id TEXT NOT NULL,
+          guardian_email TEXT NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (team_id, membership_id, guardian_email)
+        );
+        CREATE INDEX IF NOT EXISTS idx_thresh_team_guardian_emails_email
+          ON thresh_team_guardian_emails (guardian_email);
         CREATE TABLE IF NOT EXISTS thresh_audit_log (
           id BIGSERIAL PRIMARY KEY,
           event_id TEXT UNIQUE NOT NULL,
@@ -344,7 +353,11 @@ export async function findTeamIdsByInvitedEmailPostgresAsync(
       `SELECT DISTINCT team_id
        FROM thresh_team_members
        WHERE invited_email = $1
-         AND status IN ('INVITED', 'OPENED')`,
+         AND status IN ('INVITED', 'OPENED')
+       UNION
+       SELECT DISTINCT team_id
+       FROM thresh_team_guardian_emails
+       WHERE guardian_email = $1`,
       [cleanEmail]
     );
     return res.rows.map((r) => r.team_id);
@@ -923,6 +936,7 @@ export interface NormalizedTeamMemberSyncInput {
   membershipId: string;
   userSid?: string;
   invitedEmail?: string;
+  guardianEmails?: string[];
   role: string;
   status: string;
 }
@@ -985,6 +999,33 @@ async function runNormalizedTeamSyncStatements(
          status = EXCLUDED.status,
          updated_at = NOW();`,
       [teamIds, membershipIds, userSids, invitedEmails, roles, statuses]
+    );
+  }
+  await runner.query('DELETE FROM thresh_team_guardian_emails WHERE team_id = $1', [safeTeamId]);
+  const gTeamIds: string[] = [];
+  const gMembershipIds: string[] = [];
+  const gEmails: string[] = [];
+  for (const m of members) {
+    if (m.status === 'REVOKED') continue;
+    const seen = new Set<string>();
+    for (const rawEmail of m.guardianEmails || []) {
+      const clean = String(rawEmail || '').trim().toLowerCase().slice(0, 160);
+      if (!clean || !clean.includes('@') || seen.has(clean)) continue;
+      seen.add(clean);
+      gTeamIds.push(safeTeamId);
+      gMembershipIds.push(String(m.membershipId).slice(0, 64));
+      gEmails.push(clean);
+    }
+  }
+  if (gTeamIds.length > 0) {
+    await runner.query(
+      `INSERT INTO thresh_team_guardian_emails (team_id, membership_id, guardian_email, updated_at)
+       SELECT u.team_id, u.membership_id, u.guardian_email, NOW()
+       FROM UNNEST($1::text[], $2::text[], $3::text[])
+         AS u(team_id, membership_id, guardian_email)
+       ON CONFLICT (team_id, membership_id, guardian_email)
+       DO UPDATE SET updated_at = NOW();`,
+      [gTeamIds, gMembershipIds, gEmails]
     );
   }
 }

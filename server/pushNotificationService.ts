@@ -13,6 +13,7 @@ import type {
 import { doesCoachOwnAthlete } from '../src/physiology/teamOnboardingEngine.ts';
 import {
   isResendConfigured,
+  sendEmailBatchViaResend,
   sendEmailViaResend,
   withBoundedTimeout,
 } from './teamEmailAndOtpService.ts';
@@ -604,19 +605,30 @@ export async function dispatchTeamPushNotifications(params: {
             (subgroupMembers.has(m.membershipId) ||
               (subgroupEffectiveIncludeParents && hasLinkedChildInSubgroup))));
 
+      const allGuardianEmails = Array.from(
+        new Set(
+          [
+            m.parentGuardianEmail,
+            ...(Array.isArray(m.guardians) ? m.guardians.map((g) => g.email) : []),
+          ]
+            .map((e) => (typeof e === 'string' ? e.trim().toLowerCase() : ''))
+            .filter((e) => e.includes('@'))
+        )
+      );
+
       const guardianAlreadyDeliveredByPush =
-        Boolean(m.parentGuardianEmail) &&
+        allGuardianEmails.length > 0 &&
         doc.memberships.some(
           (p) =>
             p.role === 'PARENT_FOLLOWER' &&
             Boolean(p.userSid && deliveredSet.has(p.userSid)) &&
-            p.invitedEmail?.trim().toLowerCase() ===
-              m.parentGuardianEmail?.trim().toLowerCase()
+            Boolean(p.invitedEmail) &&
+            allGuardianEmails.includes(p.invitedEmail!.trim().toLowerCase())
         );
 
       const includeGuardianForChild =
         !guardianAlreadyDeliveredByPush &&
-        Boolean(m.parentGuardianEmail) &&
+        allGuardianEmails.length > 0 &&
         (params.channelScope === 'PARENTS_ONLY' ||
           params.kind === 'ANNOUNCEMENT' ||
           (params.channelScope === 'CUSTOM_SUBGROUP' &&
@@ -630,20 +642,14 @@ export async function dispatchTeamPushNotifications(params: {
         }
       }
 
-      if (includeGuardianForChild && m.parentGuardianEmail) {
-        const guardianEmail = m.parentGuardianEmail.trim().toLowerCase();
-        if (guardianEmail.includes('@') && !excludedEmails.has(guardianEmail)) {
-          candidateEmails.add(guardianEmail);
+      if (includeGuardianForChild) {
+        for (const guardianEmail of allGuardianEmails) {
+          if (!excludedEmails.has(guardianEmail)) {
+            candidateEmails.add(guardianEmail);
+          }
         }
       }
     }
-
-    const emailSender: EmailFallbackSenderFn =
-      testEmailFallbackSenderOverride ||
-      (async (emailReq) => {
-        const res = await withBoundedTimeout(sendEmailViaResend(emailReq), 8000, 'push-email-fallback');
-        return { delivered: res.delivered };
-      });
 
     const cleanOrigin = (params.originUrl || 'https://meetready.app').replace(/\/+$/, '');
     const deepLink = `${cleanOrigin}${payload.url.startsWith('/') ? payload.url : `/${payload.url}`}`;
@@ -653,22 +659,50 @@ export async function dispatchTeamPushNotifications(params: {
     const html = `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;line-height:1.5;color:#141413"><h2 style="margin:0 0 8px">${safeTitle}</h2><p style="margin:0 0 16px">${safeBody}</p><p><a href="${safeLink}" style="display:inline-block;padding:10px 16px;background:#0F172A;color:#D6FF2A;text-decoration:none;border-radius:8px;font-weight:700">Open in MeetReady</a></p><p style="font-size:12px;color:#555">Automatic email fallback delivered because push notifications are not active on your device.</p></div>`;
     const text = `${payload.title}\n\n${payload.body}\n\nOpen in MeetReady: ${deepLink}`;
 
-    const cappedRecipients = Array.from(candidateEmails).slice(0, 50);
+    const cappedRecipients = Array.from(candidateEmails).slice(0, 400);
     if (cappedRecipients.length > 0) {
-      const results = await Promise.allSettled(
-        cappedRecipients.map((to) =>
-          emailSender({
-            to,
+      if (testEmailFallbackSenderOverride) {
+        const results = await Promise.allSettled(
+          cappedRecipients.map((to) =>
+            testEmailFallbackSenderOverride!({
+              to,
+              subject: payload.title,
+              html,
+              text,
+            })
+          )
+        );
+        for (const item of results) {
+          if (item.status === 'fulfilled' && item.value.delivered) {
+            emailFallbackCount += 1;
+          }
+        }
+      } else if (cappedRecipients.length > 1) {
+        const batchRes = await withBoundedTimeout(
+          sendEmailBatchViaResend(
+            cappedRecipients.map((to) => ({
+              to,
+              subject: payload.title,
+              html,
+              text,
+            }))
+          ),
+          15_000,
+          'push-email-fallback-batch'
+        );
+        emailFallbackCount += batchRes.deliveredCount;
+      } else {
+        const res = await withBoundedTimeout(
+          sendEmailViaResend({
+            to: cappedRecipients[0],
             subject: payload.title,
             html,
             text,
-          })
-        )
-      );
-      for (const item of results) {
-        if (item.status === 'fulfilled' && item.value.delivered) {
-          emailFallbackCount += 1;
-        }
+          }),
+          8000,
+          'push-email-fallback'
+        );
+        if (res.delivered) emailFallbackCount += 1;
       }
     }
   }

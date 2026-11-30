@@ -39,6 +39,7 @@ import {
   resendPendingTeamInvites,
   syncAthleteSnapshotAcrossTeams,
   updateTeamBranding,
+  updateTeamMemberContacts,
   updateTeamMemberEventGroup,
   updateTeamMemberPhotoRelease,
 } from '../../teamService.ts';
@@ -387,7 +388,8 @@ rosterAndLifecycleRouter.post(
         return;
       }
       if (wantsHtml) {
-        res.send(`<!DOCTYPE html><html><body style="font-family:sans-serif;padding:40px 16px;max-width:480px;margin:0 auto;text-align:center;"><h2 style="color:#15803D;">Safeguarding Acknowledged</h2><p>Parental acknowledgment for <strong>${escapeHtml(result.athleteName || 'Athlete')}</strong> on <strong>${escapeHtml(result.teamName || 'Team')}</strong> has been confirmed.</p><a href="/" style="display:inline-block;margin-top:16px;color:#14532D;font-weight:700;">Visit MeetReady</a></body></html>`);
+        const familyHref = `/?role=parent${result.parentEmail ? `&email=${encodeURIComponent(result.parentEmail)}` : ''}`;
+        res.send(`<!DOCTYPE html><html><body style="font-family:system-ui,-apple-system,sans-serif;padding:40px 16px;max-width:520px;margin:0 auto;text-align:center;color:#121413;background:#F6F3EC;"><div style="background:#fff;border:1px solid #d6d3cb;border-radius:16px;padding:28px 20px;"><h2 style="color:#1E4D36;margin-top:0;">Safeguarding Acknowledged</h2><p>Parental acknowledgment for <strong>${escapeHtml(result.athleteName || 'Athlete')}</strong> on <strong>${escapeHtml(result.teamName || 'Team')}</strong> has been confirmed.</p><p style="font-size:14px;color:#4b5563;">Sign in with your parent email (${escapeHtml(result.parentEmail || 'the email that received this link')}) to automatically join the free Family Hub for schedules, RSVPs, live meet links, and SafeSport updates.</p><a href="${escapeHtml(familyHref)}" style="display:inline-block;margin-top:14px;padding:12px 20px;border-radius:10px;background:#1E4D36;color:#F6F3EC;text-decoration:none;font-weight:700;">Open Family Hub →</a></div></body></html>`);
         return;
       }
       res.json({ ...result });
@@ -1080,6 +1082,50 @@ rosterAndLifecycleRouter.get('/api/teams/:teamId/audit-log', async (req: Request
     });
   }
 });
+
+rosterAndLifecycleRouter.patch(
+  '/api/teams/:teamId/members/:membershipId/contacts',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const result = await updateTeamMemberContacts({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        membershipId: String(req.params.membershipId || ''),
+        originUrl,
+        invitedEmail: req.body?.invitedEmail,
+        invitedPhone: req.body?.invitedPhone,
+        parentGuardianEmail: req.body?.parentGuardianEmail,
+        guardians: req.body?.guardians,
+        emergencyContact: req.body?.emergencyContact,
+        coachPublicEmail: req.body?.coachPublicEmail,
+        canManageMeetLinks:
+          typeof req.body?.canManageMeetLinks === 'boolean'
+            ? req.body.canManageMeetLinks
+            : undefined,
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || 'Unable to update contact details.',
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({ ok: true, team: result.summary, teams });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed updating contact details.',
+      });
+    }
+  }
+);
 
 rosterAndLifecycleRouter.post('/api/teams/:teamId/safety-alerts', async (req: Request, res: Response) => {
   try {

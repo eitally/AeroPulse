@@ -37,6 +37,7 @@ import {
   downloadMessagingAuditCsv,
   filterVisibleQueuedOutboxMessages,
   filterVisibleTeamMessages,
+  getChannelReplyPolicyError,
   isLocalHourInQuietHours,
   resolveDirectThreadAthlete,
   type TeamMessagingDrawerProps,
@@ -310,21 +311,14 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
     setStatusError(null);
     setStatusInfo(null);
 
-    if (
-      !isStaff &&
-      (activeScope === 'ALL_TEAM' ||
-        activeScope === 'EVENT_GROUP' ||
-        activeScope === 'CUSTOM_SUBGROUP') &&
-      !policy.athleteRepliesEnabled
-    ) {
-      setStatusError(
-        'Team channels are set to Coach Announcements Only. Use Direct (SafeSport CC) to message coaching staff.'
-      );
-      return;
-    }
-
-    if (activeScope === 'PARENTS_ONLY' && !isStaff && policy.parentRepliesEnabled === false) {
-      setStatusError('Parents Only channel is set to coach announcements only.');
+    const replyPolicyError = getChannelReplyPolicyError({
+      isStaff,
+      myRole: activeTeam.myRole,
+      activeScope,
+      policy,
+    });
+    if (replyPolicyError) {
+      setStatusError(replyPolicyError);
       return;
     }
 

@@ -27,6 +27,7 @@ import {
   requestParentConsentLinkApi,
   transferHeadCoachApi,
   updateAssistantCoachEventGroupsApi,
+  updateMemberContactsApi,
   updateMemberRoleApi,
   updateMemberStatusApi,
   updateTeamMemberPhotoReleaseApi,
@@ -83,6 +84,35 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   const [rosterSearchQuery, setRosterSearchQuery] = useState('');
   const [rosterEventFilter, setRosterEventFilter] = useState<string>('ALL');
   const [rosterAwaitingParentOnly, setRosterAwaitingParentOnly] = useState(false);
+  const [editingContactsId, setEditingContactsId] = useState<string | null>(null);
+  const [contactPhone, setContactPhone] = useState('');
+  const [guardian1Name, setGuardian1Name] = useState('');
+  const [guardian1Email, setGuardian1Email] = useState('');
+  const [guardian1Phone, setGuardian1Phone] = useState('');
+  const [guardian2Email, setGuardian2Email] = useState('');
+  const [guardian2Phone, setGuardian2Phone] = useState('');
+  const [iceName, setIceName] = useState('');
+  const [icePhone, setIcePhone] = useState('');
+  const [iceRel, setIceRel] = useState('');
+  const [coachPubEmail, setCoachPubEmail] = useState('');
+  const [affiliateLinksAllowed, setAffiliateLinksAllowed] = useState(false);
+
+  const openContactsEditor = (m: TeamSummaryWithRole['memberships'][number]) => {
+    setEditingContactsId(m.membershipId);
+    setContactPhone(m.invitedPhone || '');
+    const g1 = m.guardians?.[0];
+    const g2 = m.guardians?.[1];
+    setGuardian1Name(g1?.name || '');
+    setGuardian1Email(g1?.email || m.parentGuardianEmail || '');
+    setGuardian1Phone(g1?.phone || '');
+    setGuardian2Email(g2?.email || '');
+    setGuardian2Phone(g2?.phone || '');
+    setIceName(m.emergencyContact?.name || '');
+    setIcePhone(m.emergencyContact?.phone || '');
+    setIceRel(m.emergencyContact?.relationship || '');
+    setCoachPubEmail(m.coachPublicEmail || '');
+    setAffiliateLinksAllowed(Boolean(m.canManageMeetLinks));
+  };
 
   useEffect(() => {
     setShowAuditLog(false);
@@ -945,15 +975,25 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                   </td>
 
                   <td className="py-3 px-4 text-right">
-                    {isActiveTeamCoach && m.role === 'ATHLETE' && (
+                    {isActiveTeamCoach && (
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            onCopyText(m.membershipId, joinLink)
-                          }
-                          className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
+                          data-testid={`roster-edit-contacts-btn-${m.membershipId}`}
+                          onClick={() => openContactsEditor(m)}
+                          className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
+                          <span>Contacts</span>
+                        </button>
+                        {m.role === 'ATHLETE' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onCopyText(m.membershipId, joinLink)
+                              }
+                              className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
+                            >
                           {copiedId === m.membershipId ? (
                             <>
                               <Check className="w-3 h-3 text-emerald-600" />
@@ -1052,6 +1092,8 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                               ))}
                             </select>
                           )}
+                          </>
+                        )}
                       </div>
                     )}
                   </td>
@@ -1061,6 +1103,191 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           </tbody>
         </table>
       </div>
+
+      {editingContactsId && (() => {
+        const target = activeTeam.memberships.find((mem) => mem.membershipId === editingContactsId);
+        if (!target) return null;
+        const isStaffMember =
+          target.role === 'HEAD_COACH' ||
+          target.role === 'ASSISTANT_COACH' ||
+          target.role === 'ATHLETIC_TRAINER' ||
+          target.role === 'ORG_ADMIN';
+        return (
+          <form
+            data-testid="roster-contacts-editor"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const guardians = [
+                {
+                  name: guardian1Name.trim() || undefined,
+                  email: guardian1Email.trim() || undefined,
+                  phone: guardian1Phone.trim() || undefined,
+                },
+                {
+                  email: guardian2Email.trim() || undefined,
+                  phone: guardian2Phone.trim() || undefined,
+                },
+              ].filter((g) => Boolean(g.name || g.email || g.phone));
+              const emergencyContact =
+                iceName.trim() && icePhone.trim()
+                  ? {
+                      name: iceName.trim(),
+                      phone: icePhone.trim(),
+                      ...(iceRel.trim() ? { relationship: iceRel.trim() } : {}),
+                    }
+                  : null;
+              if (isDemoTeam) {
+                applyUpdatedTeamSummary({
+                  ...activeTeam,
+                  memberships: activeTeam.memberships.map((mem) =>
+                    mem.membershipId === target.membershipId
+                      ? {
+                          ...mem,
+                          invitedPhone: contactPhone.trim() || undefined,
+                          parentGuardianEmail: guardian1Email.trim() || undefined,
+                          guardians: guardians.length > 0 ? guardians : undefined,
+                          emergencyContact: emergencyContact || undefined,
+                          coachPublicEmail: isStaffMember ? coachPubEmail.trim() || undefined : mem.coachPublicEmail,
+                          canManageMeetLinks: affiliateLinksAllowed,
+                        }
+                      : mem
+                  ),
+                });
+                setEditingContactsId(null);
+                onBannerMessage({ tone: 'success', text: `Saved contacts for ${target.invitedName}.` });
+                return;
+              }
+              void runMemberMutation(
+                target.membershipId,
+                () =>
+                  updateMemberContactsApi(activeTeam.brand.teamId, target.membershipId, {
+                    invitedPhone: contactPhone.trim() || null,
+                    parentGuardianEmail: guardian1Email.trim() || null,
+                    guardians,
+                    emergencyContact,
+                    ...(isStaffMember ? { coachPublicEmail: coachPubEmail.trim() || null } : {}),
+                    canManageMeetLinks: affiliateLinksAllowed,
+                  }),
+                `Saved contacts for ${target.invitedName}.`
+              ).then(() => setEditingContactsId(null));
+            }}
+            className="rounded-xl ap-card-inset p-3.5 space-y-2.5 text-xs border border-ap-frame/25 dark:border-ap-edge"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-bold">
+                Contacts &amp; Guardians · {target.invitedName}
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingContactsId(null)}
+                className="text-2xs font-mono text-ap-muted hover:underline cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="tel"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="Member phone (coach-only)"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+              />
+              {isStaffMember ? (
+                <input
+                  type="email"
+                  value={coachPubEmail}
+                  onChange={(e) => setCoachPubEmail(e.target.value)}
+                  placeholder="Coach public email (visible to families)"
+                  className="sm:col-span-2 min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                />
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={guardian1Name}
+                    onChange={(e) => setGuardian1Name(e.target.value)}
+                    placeholder="Guardian 1 Name"
+                    className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                  />
+                  <input
+                    type="email"
+                    value={guardian1Email}
+                    onChange={(e) => setGuardian1Email(e.target.value)}
+                    placeholder="Guardian 1 Email (auto-links Family Hub)"
+                    className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                  />
+                </>
+              )}
+            </div>
+            {!isStaffMember && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="tel"
+                  value={guardian1Phone}
+                  onChange={(e) => setGuardian1Phone(e.target.value)}
+                  placeholder="Guardian 1 Phone"
+                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                />
+                <input
+                  type="email"
+                  value={guardian2Email}
+                  onChange={(e) => setGuardian2Email(e.target.value)}
+                  placeholder="Guardian 2 Email (co-parent)"
+                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                />
+                <input
+                  type="tel"
+                  value={guardian2Phone}
+                  onChange={(e) => setGuardian2Phone(e.target.value)}
+                  placeholder="Guardian 2 Phone"
+                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+                />
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={iceName}
+                onChange={(e) => setIceName(e.target.value)}
+                placeholder="Emergency Contact Name (ICE)"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+              />
+              <input
+                type="tel"
+                value={icePhone}
+                onChange={(e) => setIcePhone(e.target.value)}
+                placeholder="Emergency Contact Phone"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+              />
+              <input
+                type="text"
+                value={iceRel}
+                onChange={(e) => setIceRel(e.target.value)}
+                placeholder="Relationship (e.g. Aunt / Neighbor)"
+                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label className="inline-flex items-center gap-2 text-2xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={affiliateLinksAllowed}
+                  onChange={(e) => setAffiliateLinksAllowed(e.target.checked)}
+                />
+                <span>Allow member to attach Meet Live Timing URLs (Team Affiliate)</span>
+              </label>
+              <button
+                type="submit"
+                data-testid="roster-contacts-save-btn"
+                className="ap-btn-primary !min-h-[38px] px-4 py-1 text-xs font-bold cursor-pointer"
+              >
+                Save Contacts
+              </button>
+            </div>
+          </form>
+        );
+      })()}
     </div>
   );
 };

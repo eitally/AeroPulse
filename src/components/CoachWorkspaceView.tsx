@@ -881,6 +881,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               }}
               teamEvents={teamEventsState.events}
               teamEventRsvpCounts={teamEventsState.rsvpCountsByEventId}
+              teamEventRsvpsByEventId={teamEventsState.rsvpsByEventId}
               nextMeetRsvpsByMemberId={teamEventsState.nextMeetRsvpsByMemberId}
               isSavingTeamEvent={teamEventsState.loading}
               onSaveTeamEvent={async (input) => {
