@@ -160,12 +160,21 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
             : []),
         ];
 
+  const gridClass =
+    variant === 'athlete-home'
+      ? stations.length === 3
+        ? 'grid grid-cols-1 sm:grid-cols-3'
+        : 'grid grid-cols-2'
+      : stations.length >= 5
+        ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+        : 'grid grid-cols-2 sm:grid-cols-4';
+
   return (
     <div
       data-testid="boarding-ribbon"
       role="group"
       aria-label="Meet attendance and transport boarding ribbon"
-      className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-px bg-ap-frame/20 dark:bg-ap-edge-dark border border-ap-frame/20 dark:border-ap-edge-dark rounded-[2px] overflow-hidden"
+      className={`${gridClass} items-stretch gap-px bg-ap-frame/20 dark:bg-ap-edge-dark border border-ap-frame/20 dark:border-ap-edge-dark rounded-[2px] overflow-hidden`}
     >
       {stations.map((st, idx) => (
         <button
@@ -176,7 +185,9 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
           aria-pressed={st.active}
           onClick={() => onSelect(st.status, st.travelMode)}
           className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-left sm:text-center font-mono text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
-            idx === stations.length - 1 && stations.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : ''
+            variant === 'family-hub' && idx === stations.length - 1 && stations.length % 2 === 1
+              ? 'col-span-2 sm:col-span-1'
+              : ''
           } ${
             st.active
               ? st.tone === 'out'

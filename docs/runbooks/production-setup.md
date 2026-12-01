@@ -94,11 +94,12 @@ After saving env vars and redeploying `main`, run the automated production readi
 
 ## 4. School District Procurement Desk (`procurement@meetready.app`, `MEE-18`)
 
-Public school districts and Athletic Directors pay via annual Purchase Orders and route compliance packets to **`procurement@meetready.app`** (matching `/procurement`, `/for-athletic-directors`, and generated PO invoices). Ready-to-send Sole-Source, AP response, and Founding Season outreach templates live in [`procurement-templates/sole-source-and-ap-kit.md`](procurement-templates/sole-source-and-ap-kit.md).
+Public school districts and Athletic Directors pay via annual Purchase Orders and route compliance packets to **`procurement@meetready.app`** (matching `/procurement`, `/for-athletic-directors`, and generated PO invoices). Ready-to-send Sole-Source, AP response, Founding Season outreach templates, and countersignable California SDPC NDPA Exhibit E live in [`procurement-templates/sole-source-and-ap-kit.md`](procurement-templates/sole-source-and-ap-kit.md) and [`procurement-templates/ca-sdpc-ndpa-founding-pilot-packet.md`](procurement-templates/ca-sdpc-ndpa-founding-pilot-packet.md).
 
 ### Ready-to-Attach Vendor Packet Checklist
-- [ ] **Inbound Mail Verified:** `procurement@meetready.app`, `privacy@meetready.app`, and `support@meetready.app` (plus optional `billing@meetready.app` alias) actively forward via GoDaddy Email Forwarding to a monitored mailbox.
-- [ ] **Countersigned IRS Form W-9 (PDF):** Signed and ready for district Accounts Payable vendor onboarding within 1 business day.
-- [ ] **Countersigned CA SDPC NDPA (PDF):** Signed standard Student Data Privacy Agreement aligned with commitments published on [`/procurement`](https://meetready.app/procurement).
-- [ ] **Sole-Source Justification Letter (Optional PDF):** Ready for districts requesting single-vendor documentation.
-- [ ] **Public Trust Routes Healthy:** Confirm HTTP `200` on `/procurement`, `/for-athletic-directors`, `/privacy`, `/terms`, and `/subprocessors`.
+- [x] **Inbound Mail Verified:** `procurement@meetready.app`, `privacy@meetready.app`, `support@meetready.app`, and `billing@meetready.app` MX records verified on ImprovMX (`mx1/mx2.improvmx.com`).
+- [x] **CA SDPC NDPA Exhibit E & Founding Pilot Packet Ready:** Ready-to-countersign template published in [`ca-sdpc-ndpa-founding-pilot-packet.md`](procurement-templates/ca-sdpc-ndpa-founding-pilot-packet.md) and printable via [`/procurement`](https://meetready.app/procurement).
+- [x] **Sole-Source Justification Letter Ready:** Exportable template in [`sole-source-and-ap-kit.md`](procurement-templates/sole-source-and-ap-kit.md) and Section 5 of [`/procurement`](https://meetready.app/procurement).
+- [x] **Public Trust Routes Healthy:** Automated `npm run check:prod` verifies HTTP `200` on `/procurement`, `/for-athletic-directors`, `/privacy`, `/terms`, and `/subprocessors`.
+- [ ] **Countersigned IRS Form W-9 (Private Entity Tax File):** Keep your signed local PDF with EIN/SSN and remittance details outside Git and attach to AP replies from `procurement@meetready.app`.
+- [ ] **Optional Error Telemetry (`SENTRY_DSN`):** [`server/observability.ts`](../../server/observability.ts) automatically activates live field error reporting when `SENTRY_DSN` is set in Vercel Production env vars.

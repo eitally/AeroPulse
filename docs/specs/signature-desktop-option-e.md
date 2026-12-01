@@ -1,6 +1,6 @@
 # MeetReady Signature Desktop — Option E Architecture (MEE-35)
 
-**Status:** Approved (`In Progress`) | **Linear:** `MEE-35` (Follow-up to `MEE-34`)
+**Status:** Shipped | **Linear:** `MEE-35` (Follow-up to `MEE-34`)
 
 ## 1. Context & Problem
 

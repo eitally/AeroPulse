@@ -161,4 +161,35 @@ describe('Option E: MeetReady Signature Desktop', () => {
       expect(lines, `${path.relative(ROOT, file)} exceeds 2500 lines`).toBeLessThanOrEqual(2500);
     }
   });
+
+  it('prevents Stadium Staging straightaway/pit overlaps and ships printable CA SDPC NDPA + Sole-Source packet (MEE-18)', () => {
+    expect(getStationCoordForEvent('100m').x - getStationCoordForEvent('110mH').x).toBeGreaterThanOrEqual(
+      90
+    );
+    expect(getStationCoordForEvent('LJ').y).toBeGreaterThanOrEqual(196);
+
+    const ribbonSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/ui/BoardingRibbon.tsx'),
+      'utf8'
+    );
+    expect(ribbonSrc).toContain("variant === 'athlete-home'");
+    expect(ribbonSrc).toContain("grid grid-cols-2");
+
+    const ndpaPacketPath = path.join(
+      ROOT,
+      'docs/runbooks/procurement-templates/ca-sdpc-ndpa-founding-pilot-packet.md'
+    );
+    expect(fs.existsSync(ndpaPacketPath)).toBe(true);
+    const ndpaPacket = fs.readFileSync(ndpaPacketPath, 'utf8');
+    expect(ndpaPacket).toContain('California SDPC NDPA');
+    expect(ndpaPacket).toContain('MeetReady Athletics LLC');
+
+    const procurementHtml = fs.readFileSync(
+      path.join(ROOT, 'public/legal/procurement.html'),
+      'utf8'
+    );
+    expect(procurementHtml).toContain('Founding Season $0 Pilot Order &amp; CA SDPC NDPA Exhibit E');
+    expect(procurementHtml).toContain('Sole-Source Justification Statement');
+    expect(procurementHtml).toContain('legal-signature-grid');
+  });
 });

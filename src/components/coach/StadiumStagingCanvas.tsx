@@ -50,11 +50,11 @@ interface StationCoord {
 }
 
 const EVENT_COORDS: Record<string, StationCoord> = {
-  '60m': { x: 255, y: 278, zone: 'TRACK' },
-  '100m': { x: 245, y: 282, zone: 'TRACK' },
-  '60mH': { x: 234, y: 282, zone: 'TRACK' },
-  '100mH': { x: 228, y: 282, zone: 'TRACK' },
-  '110mH': { x: 222, y: 282, zone: 'TRACK' },
+  '60m': { x: 298, y: 278, zone: 'TRACK' },
+  '100m': { x: 248, y: 278, zone: 'TRACK' },
+  '60mH': { x: 166, y: 278, zone: 'TRACK' },
+  '100mH': { x: 166, y: 278, zone: 'TRACK' },
+  '110mH': { x: 112, y: 278, zone: 'TRACK' },
   '200m': { x: 148, y: 120, zone: 'TRACK' },
   '300mH': { x: 168, y: 250, zone: 'TRACK' },
   '400m': { x: 356, y: 282, zone: 'TRACK' },
@@ -62,13 +62,13 @@ const EVENT_COORDS: Record<string, StationCoord> = {
   '800m': { x: 365, y: 80, zone: 'TRACK' },
   '1600m': { x: 472, y: 125, zone: 'TRACK' },
   '3200m': { x: 472, y: 235, zone: 'TRACK' },
-  '4x100m': { x: 295, y: 282, zone: 'TRACK' },
+  '4x100m': { x: 342, y: 278, zone: 'TRACK' },
   '4x200m': { x: 185, y: 95, zone: 'TRACK' },
   '4x400m': { x: 425, y: 282, zone: 'TRACK' },
   '4x800m': { x: 425, y: 80, zone: 'TRACK' },
   DMR: { x: 315, y: 80, zone: 'TRACK' },
-  LJ: { x: 215, y: 188, zone: 'FIELD' },
-  TJ: { x: 215, y: 214, zone: 'FIELD' },
+  LJ: { x: 215, y: 196, zone: 'FIELD' },
+  TJ: { x: 215, y: 216, zone: 'FIELD' },
   HJ: { x: 392, y: 145, zone: 'FIELD' },
   PV: { x: 392, y: 215, zone: 'FIELD' },
   SP: { x: 585, y: 105, zone: 'FIELD' },
@@ -519,7 +519,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                 strokeOpacity="0.24"
                 strokeDasharray="3 3"
               />
-              <text x="152" y="176" fontSize="9" fontFamily="monospace" fill="currentColor" opacity="0.65">
+              <text x="152" y="170" fontSize="9" fontFamily="monospace" fill="currentColor" opacity="0.65">
                 LJ / TJ SAND PITS
               </text>
 
