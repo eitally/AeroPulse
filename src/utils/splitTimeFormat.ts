@@ -209,56 +209,120 @@ export function formatTrackClockDisplay(elapsedMs: number): string {
 }
 
 /**
- * Resolves exact maxSplits, relay flags, and lap labels for any track event string.
+ * Builds a canonical 400m-oval interval config for non-standard/practice distances
+ * (e.g., 300m flat, 500m, 600m, 1000m, 1200m, 2000m, or arbitrary <N>m reps).
+ * Always starts at the Start/Finish line (`startOffsetMeters: 0`).
+ */
+function buildPracticeIntervalConfig(meters: number, rawLabel?: string): RaceEventSplitConfig {
+  const safeMeters = Math.max(50, Math.round(meters));
+  const splitLabels: string[] = [];
+  if (safeMeters <= 400) {
+    splitLabels.push(safeMeters === 400 ? 'Finish' : `${safeMeters}m`);
+  } else {
+    const fullLaps = Math.floor(safeMeters / 400);
+    const rem = safeMeters % 400;
+    for (let lap = 1; lap <= fullLaps; lap += 1) {
+      splitLabels.push(`${lap * 400}m`);
+    }
+    if (rem > 0) {
+      splitLabels.push(`${safeMeters}m`);
+    }
+  }
+  const estLapMs =
+    safeMeters <= 400
+      ? 56_000
+      : safeMeters <= 800
+        ? 64_000
+        : safeMeters <= 1200
+          ? 68_000
+          : safeMeters <= 2000
+            ? 72_000
+            : 76_000;
+  return {
+    eventCode: `${safeMeters}m`,
+    label: rawLabel?.trim() || `${safeMeters}m Interval`,
+    distanceMeters: safeMeters,
+    maxSplits: Math.max(1, splitLabels.length),
+    splitLabels,
+    estLapMs,
+    startOffsetMeters: 0,
+  };
+}
+
+/**
+ * Resolves exact maxSplits, relay flags, and lap labels for any track event or practice interval string.
+ * Parses exact numeric distances so `1000m`, `1200m`, `600m`, `500m`, `300m` (flat), and `2000m`
+ * never mis-match `100m`, `200m`, `60m`, or `300mH`.
  */
 export function getRaceEventSplitConfig(eventCode: string): RaceEventSplitConfig {
   const norm = eventCode.trim().toLowerCase().replace(/×/g, 'x');
-  if (norm.includes('smr') || norm.includes('sprint medley')) {
+
+  // 1. Relays (exact relay markers first so leg distances don't match individual events)
+  if (/\bsmr\b/.test(norm) || norm.includes('sprint medley')) {
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === 'SMR')!;
   }
-  if (norm.includes('dmr') || norm.includes('distance medley')) {
+  if (/\bdmr\b/.test(norm) || norm.includes('distance medley')) {
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === 'DMR')!;
   }
-  if (norm.includes('4xmile') || norm.includes('4x mile') || norm.includes('4 x mile')) {
+  if (/\b4\s*x\s*mile\b/.test(norm)) {
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4xMile')!;
   }
-  if (norm.includes('4x1600') || norm.includes('4 x 1600')) {
+  if (/\b4\s*x\s*1600(?![0-9])/.test(norm)) {
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x1600m')!;
   }
-  if (norm.includes('4x100')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x100m')!;
-  if (norm.includes('4x200')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x200m')!;
-  if (norm.includes('4x400')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x400m')!;
-  if (norm.includes('4x800')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x800m')!;
-  if (norm.includes('5000') || norm.includes('5k')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '5000m')!;
-  if (norm.includes('3200') || norm.includes('2 mile') || norm.includes('2mi')) {
+  if (/\b4\s*x\s*800(?![0-9])/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x800m')!;
+  }
+  if (/\b4\s*x\s*400(?![0-9])/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x400m')!;
+  }
+  if (/\b4\s*x\s*200(?![0-9])/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x200m')!;
+  }
+  if (/\b4\s*x\s*100(?![0-9])/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '4x100m')!;
+  }
+
+  // 2. Named distance tokens (5k, 3k, 2 mile, Mile)
+  if (/\b5k\b/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '5000m')!;
+  }
+  if (/\b3k\b/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '3000m')!;
+  }
+  if (/\b2\s*(?:mile|mi)\b/.test(norm)) {
     return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '3200m')!;
   }
-  if (norm.includes('3000') || norm.includes('3k')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '3000m')!;
-  if (norm.includes('1600')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '1600m')!;
-  if (norm.includes('mile')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === 'Mile')!;
-  if (norm.includes('1500')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '1500m')!;
-  if (norm.includes('800')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '800m')!;
-  if (norm.includes('400')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '400m')!;
-  if (norm.includes('300')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '300mH')!;
-  if (norm.includes('200')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '200m')!;
-  if (norm.includes('110')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '110mH')!;
-  if (norm.includes('100') && norm.includes('h')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '100mH')!;
-  if (norm.includes('100') || norm.includes('60')) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '100m')!;
+  if (/\bmile\b/.test(norm)) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === 'Mile')!;
+  }
 
-  const mMatch = norm.match(/(\d{2,5})/);
-  const meters = mMatch ? Number(mMatch[1]) : 400;
-  const laps = Math.max(1, Math.round(meters / 400));
-  return {
-    eventCode: eventCode.trim() || `${meters}m`,
-    label: eventCode.trim() || `${meters}m`,
-    distanceMeters: meters,
-    maxSplits: laps,
-    splitLabels:
-      laps === 1
-        ? ['Finish']
-        : Array.from({ length: laps }, (_, idx) => `${(idx + 1) * 400}m`),
-    estLapMs: 66_000,
-  };
+  // 3. Exact numeric distance token (word/non-digit boundary prevents 1000m -> 100m, 600m -> 60m, 1200m -> 200m)
+  const distMatch = norm.match(/(?:^|[^0-9x])(\d{2,5})(?![0-9])/);
+  const isHurdles = /\b\d{2,3}\s*m?\s*h\b|\bhurdles?\b/.test(norm);
+  const meters = distMatch ? Number(distMatch[1]) : 400;
+
+  if (meters === 5000) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '5000m')!;
+  if (meters === 3200) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '3200m')!;
+  if (meters === 3000) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '3000m')!;
+  if (meters === 1600) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '1600m')!;
+  if (meters === 1500) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '1500m')!;
+  if (meters === 800) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '800m')!;
+  if (meters === 400) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '400m')!;
+  if (meters === 300 && isHurdles) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '300mH')!;
+  }
+  if (meters === 200) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '200m')!;
+  if (meters === 110) return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '110mH')!;
+  if (meters === 100 && isHurdles) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '100mH')!;
+  }
+  if (meters === 100 || meters === 60) {
+    return STANDARD_TRACK_EVENT_CONFIGS.find((c) => c.eventCode === '100m')!;
+  }
+
+  // Common practice intervals (300m flat, 500m, 600m, 1000m, 1200m, 2000m) & any arbitrary <N>m
+  return buildPracticeIntervalConfig(meters, eventCode.trim() || `${meters}m`);
 }
 
 /** Parses "L4", "Lane 3", "Hip 2" into a 0-based lane index (0..7) */
@@ -273,43 +337,46 @@ export function parseLaneIndex(laneOrHip?: string, fallbackIdx = 0): number {
   return Math.min(7, Math.max(0, fallbackIdx));
 }
 
-// 400m Oval Track SVG Geometry (viewBox 0 0 360 144)
-const OVAL_CX1 = 105;
-const OVAL_CX2 = 255;
-const OVAL_CY = 70;
-const OVAL_BASE_R = 44; // Inner rail radius (Lane 1 sits around 45.5, Lane 6 around 56.5)
-const OVAL_LANE_STEP = 2.2;
+// 400m Oval Track SVG Geometry (viewBox 0 0 380 148) with Tangential 110mH Extended Chute
+export const OVAL_CX1 = 128;
+export const OVAL_CX2 = 278;
+export const OVAL_CY = 72;
+export const OVAL_BASE_R = 42; // Lane 1 center (inner rail at 40.9, 8 lanes out to 58.5)
+export const OVAL_LANE_STEP = 2.2;
+export const CHUTE_110H_START_X = 50;
+export const CHUTE_100M_START_X = 74;
 const OVAL_STRAIGHT = OVAL_CX2 - OVAL_CX1; // 150 (= 100m straightaway)
-const OVAL_CURVE_REF = Math.PI * 50; // ~157.08
-const OVAL_PERIM_REF = 2 * OVAL_STRAIGHT + 2 * OVAL_CURVE_REF; // ~614.16
 
 /**
- * Exact normalized perimeter coordinate `u` of the Start/Finish line at `(255, 120)`.
- * Advancing `u` positively moves runners counter-clockwise:
- *   right curve -> top backstretch -> left curve -> home straight -> `(255, 120)`.
+ * Exact normalized track coordinate `u` of the Start/Finish line at `(278, 114+)` across all lanes.
+ * Track quarters:
+ *   [0.00, 0.25) top backstretch  (OVAL_CX2 -> OVAL_CX1)
+ *   [0.25, 0.50) left curve       (-PI/2 -> -3*PI/2 around OVAL_CX1)
+ *   [0.50, 0.75) home straight    (OVAL_CX1 -> OVAL_CX2)
+ *   [0.75, 1.00) right curve      (+PI/2 -> -PI/2 around OVAL_CX2)
+ * Advancing `u` positively moves runners smoothly counter-clockwise.
  */
-export const OVAL_START_FINISH_U =
-  (OVAL_STRAIGHT + OVAL_CURVE_REF + OVAL_STRAIGHT) / OVAL_PERIM_REF;
+export const OVAL_START_FINISH_U = 0.75;
 
 /**
- * Maps normalized perimeter coordinate `u` (0..1) and optional 0-based laneIndex (0..7)
- * onto concentric lanes of the 400m track oval.
+ * Maps normalized track coordinate `u` (0..1) and optional 0-based laneIndex (0..7)
+ * onto concentric lanes of the 400m track oval so Start/Finish (`0.75`), 200m (`0.25`),
+ * 1500m (`0.00`), and Mile (`0.75 - 9/400`) align perpendicularly across all 8 lanes.
  */
 export function pointOn400mOval(u: number, laneIndex = 2): { x: number; y: number } {
   const r = OVAL_BASE_R + Math.min(7, Math.max(0, laneIndex)) * OVAL_LANE_STEP;
-  const curve = Math.PI * r;
-  const perim = 2 * OVAL_STRAIGHT + 2 * curve;
-  let d = (((u % 1) + 1) % 1) * perim;
-  if (d < OVAL_STRAIGHT) return { x: OVAL_CX2 - d, y: OVAL_CY - r };
-  d -= OVAL_STRAIGHT;
-  if (d < curve) {
-    const a = -Math.PI / 2 - (d / curve) * Math.PI;
+  const q = (((u % 1) + 1) % 1) * 4;
+  if (q < 1) {
+    return { x: OVAL_CX2 - q * OVAL_STRAIGHT, y: OVAL_CY - r };
+  }
+  if (q < 2) {
+    const a = -Math.PI / 2 - (q - 1) * Math.PI;
     return { x: OVAL_CX1 + r * Math.cos(a), y: OVAL_CY + r * Math.sin(a) };
   }
-  d -= curve;
-  if (d < OVAL_STRAIGHT) return { x: OVAL_CX1 + d, y: OVAL_CY + r };
-  d -= OVAL_STRAIGHT;
-  const a = Math.PI / 2 - (d / curve) * Math.PI;
+  if (q < 3) {
+    return { x: OVAL_CX1 + (q - 2) * OVAL_STRAIGHT, y: OVAL_CY + r };
+  }
+  const a = Math.PI / 2 - (q - 3) * Math.PI;
   return { x: OVAL_CX2 + r * Math.cos(a), y: OVAL_CY + r * Math.sin(a) };
 }
 
@@ -317,6 +384,12 @@ export function pointOn400mOval(u: number, laneIndex = 2): { x: number; y: numbe
  * Computes smooth counter-clockwise position `u` on the 400m oval for any event,
  * respecting event-specific start lines (Mile -9m, 1500m 300m-waterfall, 200m/300mH/400m lane stagger)
  * with zero jump at t=0.
+ *
+ * When `isPractice` is true:
+ * - `200m` starts at the 200m curve start (`OVAL_START_FINISH_U - 0.5`)
+ * - `100m`/`100mH`/`110mH` start on the tangential chute (handled in `pointForTrackEvent`)
+ * - Every other interval (`300m`, `400m`, `500m`, `600m`, `800m`, `1000m`, `1200m`, `1600m`, `2000m`, etc.)
+ *   starts cleanly at the Start/Finish line (`OVAL_START_FINISH_U`) and loops continuously.
  */
 export function computeOvalRunnerProgressU(params: {
   elapsedMs: number;
@@ -327,6 +400,7 @@ export function computeOvalRunnerProgressU(params: {
   distanceMeters?: number;
   eventCode?: string;
   laneIndex?: number;
+  isPractice?: boolean;
 }): number {
   const {
     elapsedMs,
@@ -337,6 +411,7 @@ export function computeOvalRunnerProgressU(params: {
     distanceMeters = 400,
     eventCode = '',
     laneIndex = runnerIndex,
+    isPractice = false,
   } = params;
 
   const cfg = eventCode ? getRaceEventSplitConfig(eventCode) : null;
@@ -348,15 +423,30 @@ export function computeOvalRunnerProgressU(params: {
   }
 
   let startU = OVAL_START_FINISH_U;
-  if (cfg?.startOffsetMeters !== undefined) {
-    // e.g. Mile = -9m (-0.0225 behind finish), 1500m = +100m (+0.25 ahead of finish), 3000m/5000m = +200m
+  if (isPractice) {
+    if (effectiveDist === 200 || cfg?.eventCode === '200m') {
+      // 200m ALWAYS starts at the 200m start halfway around the oval on the curve
+      startU = (OVAL_START_FINISH_U - 0.5 + laneIndex * 0.008 + 1) % 1;
+    } else if (
+      cfg?.eventCode === '100m' ||
+      cfg?.eventCode === '100mH' ||
+      cfg?.eventCode === '110mH' ||
+      (!cfg && (effectiveDist === 100 || effectiveDist === 110))
+    ) {
+      startU = (OVAL_START_FINISH_U - 0.25 + 1) % 1;
+    } else {
+      // Every other practice interval (1000m, 1200m, 600m, 500m, 300m flat, 400m, 800m, 1600m, 2000m, etc.)
+      startU = OVAL_START_FINISH_U;
+    }
+  } else if (cfg?.startOffsetMeters !== undefined) {
+    // e.g. Mile = -9m (-0.0225), 1500m = +100m (+0.25), 3000m/5000m = +200m, 1000m/1200m/600m = 0m
     startU = (OVAL_START_FINISH_U + cfg.startOffsetMeters / 400 + 1) % 1;
   } else if (effectiveDist === 100 || effectiveDist === 110) {
     startU = (OVAL_START_FINISH_U - 0.25 + 1) % 1;
   } else if (effectiveDist === 200) {
     // 200m staggered curve start
     startU = (OVAL_START_FINISH_U - 0.5 + laneIndex * 0.008 + 1) % 1;
-  } else if (effectiveDist === 300) {
+  } else if (cfg?.eventCode === '300mH') {
     // 300mH staggered backstretch start
     startU = (OVAL_START_FINISH_U - 0.75 + laneIndex * 0.01 + 1) % 1;
   } else if (effectiveDist === 400 || cfg?.eventCode === '4x200m' || cfg?.eventCode === '4x400m') {
@@ -366,10 +456,11 @@ export function computeOvalRunnerProgressU(params: {
 
   // Waterfall races stack gently; laned sprints sit directly on their lane mark
   const isLanedSprint =
-    effectiveDist <= 400 ||
-    cfg?.eventCode === '4x100m' ||
-    cfg?.eventCode === '4x200m' ||
-    cfg?.eventCode === '4x400m';
+    !isPractice &&
+    (effectiveDist <= 400 ||
+      cfg?.eventCode === '4x100m' ||
+      cfg?.eventCode === '4x200m' ||
+      cfg?.eventCode === '4x400m');
   const packOffset = isLanedSprint ? 0 : runnerIndex * 0.004;
 
   if (elapsedMs <= 0) {
@@ -382,8 +473,8 @@ export function computeOvalRunnerProgressU(params: {
 }
 
 /**
- * Exact (x, y) SVG coordinates for any track runner, including straightaway chute starts
- * (110mH begins on the bottom-left 110m chute at x=82, NOT the finish line; 100m/100mH at x=105).
+ * Exact (x, y) SVG coordinates for any track runner, including tangential straightaway chute starts
+ * (110mH begins on the extended left chute at x=50; 100m/100mH at x=74; Finish at x=278).
  */
 export function pointForTrackEvent(params: {
   eventCode: string;
@@ -394,6 +485,7 @@ export function pointForTrackEvent(params: {
   maxSplits: number;
   estLapMs?: number;
   distanceMeters?: number;
+  isPractice?: boolean;
 }): { x: number; y: number } {
   const {
     eventCode,
@@ -404,14 +496,15 @@ export function pointForTrackEvent(params: {
     maxSplits,
     estLapMs,
     distanceMeters,
+    isPractice = false,
   } = params;
   const cfg = getRaceEventSplitConfig(eventCode);
   const clampedLane = Math.min(7, Math.max(0, laneIndex));
   const laneY = OVAL_CY + OVAL_BASE_R + clampedLane * OVAL_LANE_STEP;
 
-  // Straightaway events (100m, 100mH, 110mH): linear motion along home straight / 110m chute
+  // Straightaway events (100m, 100mH, 110mH): linear motion along tangential extended chute / home straight
   if (cfg.eventCode === '110mH' || cfg.eventCode === '100m' || cfg.eventCode === '100mH') {
-    const startX = cfg.eventCode === '110mH' ? 84 : OVAL_CX1; // 110mH starts 10m further back in the chute!
+    const startX = cfg.eventCode === '110mH' ? CHUTE_110H_START_X : CHUTE_100M_START_X;
     const finishX = OVAL_CX2;
     if (maxSplits > 0 && splitsRecorded >= maxSplits) {
       return { x: finishX + 8 + runnerIndex * 2.5, y: laneY };
@@ -434,6 +527,7 @@ export function pointForTrackEvent(params: {
     distanceMeters: distanceMeters ?? cfg.distanceMeters,
     eventCode: cfg.eventCode,
     laneIndex: clampedLane,
+    isPractice,
   });
   return pointOn400mOval(u, clampedLane);
 }

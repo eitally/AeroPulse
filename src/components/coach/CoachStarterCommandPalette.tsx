@@ -184,27 +184,32 @@ export const CoachStarterCommandPalette: React.FC<CoachStarterCommandPaletteProp
           handleClosePalette();
         }
       }}
-      className="mr-command-dialog m-auto w-[min(640px,94vw)] rounded-[4px] bg-[#121413] text-[#F6F3EC] border border-[#2C312E] border-t-[3px] border-t-[#B83A24] p-0 shadow-2xl"
+      className="mr-command-dialog m-auto w-[min(640px,94vw)] rounded-xl overflow-hidden bg-[#121413] text-[#F6F3EC] border border-[#2C312E] border-t-[3px] border-t-[#B83A24] p-0 shadow-2xl"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#2C312E]">
-        <h2
-          id="mr-cmd-title"
-          className="font-mono text-2xs font-bold uppercase tracking-wider text-[#D8FF2A]"
-        >
-          Starter&apos;s Box · ⌘K Jump
-        </h2>
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#2C312E]">
+        <div className="flex items-center gap-2">
+          <h2
+            id="mr-cmd-title"
+            className="text-sm font-bold tracking-tight text-[#F6F3EC]"
+          >
+            Quick Jump
+          </h2>
+          <kbd className="px-1.5 py-0.5 rounded-md bg-[#242826] border border-[#3A403C] font-mono text-[11px] font-bold text-[#D8FF2A] leading-none">
+            ⌘K
+          </kbd>
+        </div>
         <button
           type="button"
           data-testid="command-palette-close-btn"
-          aria-label="Close command palette"
+          aria-label="Close Quick Jump"
           onClick={handleClosePalette}
-          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded text-stone-300 hover:text-white cursor-pointer"
+          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-stone-300 hover:text-white hover:bg-[#242826] cursor-pointer transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#2C312E]">
+      <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#2C312E]">
         <Search className="w-4 h-4 text-[#D8FF2A] shrink-0" />
         <input
           ref={inputRef}
@@ -216,7 +221,7 @@ export const CoachStarterCommandPalette: React.FC<CoachStarterCommandPaletteProp
           aria-controls="mr-cmd-listbox"
           aria-activedescendant={activeOptionId}
           data-testid="command-palette-input"
-          aria-label="Search MeetReady views, meets, or athletes"
+          aria-label="Search MeetReady athletes, meets, or coach tools"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -233,7 +238,11 @@ export const CoachStarterCommandPalette: React.FC<CoachStarterCommandPaletteProp
               executeItem(filtered[activeIndex]);
             }
           }}
-          placeholder="Type a workspace, meet, or athlete (e.g. Stadium, 1600m, Maya)…"
+          placeholder={
+            athletes.length > 0
+              ? `Search ${athletes.length} athletes, meets, or coach tools…`
+              : 'Search 80 athletes, meets, or coach tools…'
+          }
           className="w-full bg-transparent text-sm text-[#F6F3EC] placeholder:text-stone-400 focus:outline-none caret-[#D8FF2A]"
         />
       </div>
@@ -241,8 +250,8 @@ export const CoachStarterCommandPalette: React.FC<CoachStarterCommandPaletteProp
       <div
         id="mr-cmd-listbox"
         role="listbox"
-        aria-label="Command palette results"
-        className="max-h-[320px] overflow-y-auto divide-y divide-[#2C312E]/60"
+        aria-label="Quick Jump results"
+        className="max-h-[340px] overflow-y-auto p-1.5 space-y-0.5"
       >
         {filtered.length === 0 ? (
           <div className="px-4 py-6 text-xs font-mono text-stone-400">
@@ -262,12 +271,12 @@ export const CoachStarterCommandPalette: React.FC<CoachStarterCommandPaletteProp
                 onMouseEnter={() => setActiveIndex(idx)}
                 onFocus={() => setActiveIndex(idx)}
                 onClick={() => executeItem(item)}
-                className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                className={`w-full text-left px-3.5 py-2.5 rounded-lg flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                   selected ? 'bg-[#242826] text-[#F6F3EC]' : 'text-stone-300 hover:bg-[#1A1D1B]'
                 }`}
               >
                 <span className="text-xs font-semibold truncate">{item.label}</span>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#D8FF2A] shrink-0">
+                <span className="font-mono text-[11px] text-[#D8FF2A] shrink-0">
                   {item.group} · {item.hint}
                 </span>
               </button>

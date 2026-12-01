@@ -291,7 +291,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         ? spec.repDistanceMeters
         : (() => {
             const match = (activeWorkout?.name || activeWorkout?.workoutSyntax || '').match(
-              /\d+\s*[x×]\s*(\d{2,4})m?/i
+              /\d+\s*[x×]\s*(\d{2,5})m?/i
             );
             return match ? Number(match[1]) : 400;
           })();
@@ -810,6 +810,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             splitsByRunner={splitsByRunner}
             totalRecordedRunners={totalRecordedRunners}
             isSavingHeat={isSaving}
+            isPracticeMode
             maxSplitsOverride={repCount}
             splitLabelsOverride={splitLabels}
             onToggleGun={handleToggleGun}

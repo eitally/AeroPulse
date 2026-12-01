@@ -201,6 +201,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const internalMenuRef = useRef<HTMLDivElement>(null);
   const internalTriggerRef = useRef<HTMLButtonElement>(null);
+  const todayHeaderDate = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date());
 
   const handleSelectTextScale = (next: MeetReadyTextScale) => {
     setTextScale(next);
@@ -651,6 +656,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
           {/* Right: Compact Utility Cluster (zero overlap/squishing at all widths) */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              data-testid="header-today-date"
+              className="hidden sm:inline-flex items-center px-2 py-1 rounded-lg ap-card-inset whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
+              title={`Today: ${todayHeaderDate}`}
+            >
+              {todayHeaderDate}
+            </span>
+
             {activeTab !== 'stopwatch' && !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') && (
               <div className="hidden md:inline-flex shrink-0">
                 <TracksideLiveHeaderPill

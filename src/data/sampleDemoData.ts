@@ -232,6 +232,8 @@ interface DemoCoachAthleteSpec {
   painArea?: SessionCheckInRecord['painArea'];
   autoSwapped?: boolean;
   sorenessNote?: string;
+  hasConnectedWatch?: boolean;
+  isSorenessWatch?: boolean;
 }
 
 const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
@@ -505,6 +507,91 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
   },
 ];
 
+const EXP_M_FIRSTS =
+  'Caleb Marcus Diego Aidan Owen Gabriel Julian Isaiah Wyatt Sebastian Micah Ezra Levi Samuel Adrian Carlos Victor Elijah Roman Xavier Dominic Jonah Leo Tristan Bennett Malachi Andre Gavin Bryce Rafael Cole Grant Chase Derek'.split(' ');
+const EXP_F_FIRSTS =
+  'Elena Naomi Camila Zoe Aria Priya Tessa Claire Nadia Amara Sydney Isabel Layla Grace Audrey Simone Valeria Mei Natalie Autumn Ruby Sienna Vivian Brooke Fiona Daniela Mackenzie Harper Avery Leila Anika Carmen Paige Jasmine'.split(' ');
+const EXP_LASTS =
+  'Vargas Nguyen Mendoza Singh Castillo Tanaka Park Ramirez Foster Delgado Cooper Shah Mitchell Ramos Jenkins Cho Gutierrez Perez Sullivan Desai Reed Torres Salazar Lin Henderson Guerrero Ross Kowalski Cruz Mensah Coleman Sato Herrera Wallace'.split(' ');
+
+function buildExpandedDemoAthleteSpecs(): DemoCoachAthleteSpec[] {
+  // [eventGroup, count, baseCtl, events: [labelM, labelF, distM, baseM, baseF, stepTier, stepSpread, isFieldInches]]
+  type EvSpec = readonly [string, string, number, number, number, number, number, boolean?];
+  const groups: ReadonlyArray<readonly [CoachEventGroup, number, number, readonly EvSpec[]]> = [
+    ['DISTANCE', 17, 54, [['5000m', '5000m', 5000, 982, 1135, 58, 44], ['3200m', '3200m', 3200, 592, 682, 36, 26], ['1600m', '1600m', 1600, 276, 322, 18, 14]]],
+    ['MID_DISTANCE', 8, 49, [['800m', '800m', 800, 120, 142, 7, 5], ['1600m', '1600m', 1600, 279, 326, 17, 12]]],
+    ['SPRINTS', 15, 40, [['100m', '100m', 100, 11.05, 12.45, 0.45, 0.4], ['200m', '200m', 200, 22.55, 25.6, 0.95, 0.8], ['400m', '400m', 400, 50.8, 59.2, 2.1, 1.6]]],
+    ['HURDLES', 7, 40, [['110mH', '100mH', 110, 15.15, 15.6, 0.85, 0.7], ['300mH', '300mH', 300, 40.9, 46.8, 1.9, 1.4]]],
+    ['JUMPS', 9, 39, [['LJ', 'LJ', 400, 244, 202, -14, -10, true], ['TJ', 'TJ', 400, 494, 416, -24, -16, true], ['HJ', 'HJ', 400, 71, 61, -4, -3, true]]],
+    ['POLE_VAULT', 3, 38, [['PV', 'PV', 400, 160, 124, -12, -8, true]]],
+    ['THROWS', 9, 38, [['SP', 'SP', 400, 558, 414, -36, -24, true], ['DT', 'DT', 400, 1640, 1260, -110, -72, true]]],
+  ];
+  const painMap: Record<string, readonly [NonNullable<SessionCheckInRecord['painArea']>, string, string]> = {
+    '18': ['ACHILLES', 'Watch · Achilles', 'Mild left Achilles tightness after hill reps — monitoring volume.'],
+    '42': ['HAMSTRING', 'Watch · Hamstring', 'Right hamstring fatigue after fly-30s — capped at 85% tempo.'],
+    '63': ['KNEE', 'Watch · Knee', 'Patellar tendon soreness on takeoff leg — shortened approach today.'],
+  };
+
+  const expanded: DemoCoachAthleteSpec[] = [...DEMO_COACH_ATHLETE_SPECS];
+  let seq = 0;
+  for (const [group, count, baseCtl, evs] of groups) {
+    for (let gIdx = 0; gIdx < count; gIdx++) {
+      const idNum = String(13 + seq);
+      const isF = seq % 2 === 1;
+      const pairIdx = Math.floor(seq / 2);
+      const name = isF
+        ? `${EXP_F_FIRSTS[pairIdx]} ${EXP_LASTS[(pairIdx + 11) % EXP_LASTS.length]}`
+        : `${EXP_M_FIRSTS[pairIdx]} ${EXP_LASTS[pairIdx]}`;
+      const gradYear = 2026 + (seq % 4);
+      const squadGroup =
+        gradYear === 2029 ? 'Frosh/Soph'
+          : gradYear === 2028 ? (seq % 3 === 0 ? 'Varsity' : 'Frosh/Soph')
+            : (seq % 3 === 2 ? 'JV' : 'Varsity');
+      const tier = squadGroup === 'Varsity' ? 0 : squadGroup === 'JV' ? 1 : 2;
+      const spread = (gIdx % 5) * 0.25;
+      const [lblM, lblF, distM, baseM, baseF, stepT, stepS, isField] = evs[gIdx % evs.length];
+      const val = (isF ? baseF : baseM) + tier * stepT + spread * stepS;
+      const fatTimeSecs = Number((isField ? (isF ? 64 : 56) : val).toFixed(2));
+      const roundedIn = Math.round(val);
+      const displayFatTime = isField
+        ? `${Math.floor(roundedIn / 12)}-${String(roundedIn % 12).padStart(2, '0')}`
+        : fatTimeSecs < 60
+          ? fatTimeSecs.toFixed(2)
+          : `${Math.floor(fatTimeSecs / 60)}:${fatTimeSecs % 60 < 10 ? '0' : ''}${(fatTimeSecs % 60).toFixed(2)}`;
+      const pain = painMap[idNum];
+      const ctl = Math.max(28, baseCtl - tier * 5 + (seq % 5));
+      const atl = pain ? ctl + 5 : ctl + ((seq % 5) - 2);
+      const readiness = pain ? 62 : 76 + (seq % 14);
+      expanded.push({
+        idNum,
+        name,
+        gender: isF ? 'F' : 'M',
+        squadGroup,
+        eventGroup: group,
+        gradYear,
+        birthMonthYear: `${gradYear - 18}-${String(((seq * 5) % 12) + 1).padStart(2, '0')}`,
+        thresholdPaceSecsPerKm: (isF ? 248 : 218) + tier * 16 + Math.round(spread * 12) + (group === 'THROWS' ? 18 : 0),
+        raceEventLabel: isF ? lblF : lblM,
+        raceDistanceMeters: isF && lblF === '100mH' ? 100 : distM,
+        fatTimeSecs,
+        displayFatTime,
+        vdot: Number(Math.max(40, (isF ? 55 : 63) - tier * 3.2 - spread * 2.4).toFixed(1)),
+        ctl,
+        atl,
+        tsb: ctl - atl,
+        hrv: pain ? 61 : 67 + (seq % 11),
+        readiness,
+        verdictLabel: pain ? pain[1] : readiness >= 85 ? 'Prime Readiness' : 'On Track',
+        rpe: pain ? 7 : 4 + (seq % 4),
+        ...(pain ? { painFlag: true, painArea: pain[0], sorenessNote: pain[2], isSorenessWatch: true } : {}),
+        hasConnectedWatch: seq % 3 === 0 || seq === 2 || seq === 19,
+      });
+      seq++;
+    }
+  }
+  return expanded;
+}
+
 function buildDemoAthleteActivity(
   id: string,
   dateIso: string,
@@ -657,11 +744,29 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
     },
   ];
 
-  const athleteMembers: TeamMembershipRecord[] = DEMO_COACH_ATHLETE_SPECS.map((spec, idx) => {
+  const dateMinus40 = shiftDateIso(todayIso, -40);
+  const dateMinus38 = shiftDateIso(todayIso, -38);
+  const dateMinus9 = shiftDateIso(todayIso, -9);
+  const dateMinus5 = shiftDateIso(todayIso, -5);
+  const dateMinus3 = shiftDateIso(todayIso, -3);
+  const dateMinus2 = shiftDateIso(todayIso, -2);
+  const dateMinus1 = shiftDateIso(todayIso, -1);
+  const wellnessOffsetDates = [-6, -5, -4, -3, -2, -1, 0].map((d) => ({
+    d,
+    dateStr: shiftDateIso(todayIso, d),
+  }));
+  const allCoachSpecs = buildExpandedDemoAthleteSpecs();
+
+  const athleteMembers: TeamMembershipRecord[] = allCoachSpecs.map((spec, idx) => {
+    const isCoreTwelve = idx < 12;
     const membershipId = `demo-mem-ath-${spec.idNum}`;
+    const hasConnectedWatch =
+      typeof spec.hasConnectedWatch === 'boolean'
+        ? spec.hasConnectedWatch
+        : spec.idNum !== '12';
     const raceActivity = buildDemoAthleteActivity(
       `demo-race-${spec.idNum}`,
-      shiftDateIso(todayIso, -9),
+      dateMinus9,
       `Crystal Springs / Track Opener — ${spec.raceEventLabel}`,
       spec.raceDistanceMeters,
       Math.round(spec.fatTimeSecs),
@@ -682,7 +787,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       spec.idNum === '09'
         ? buildDemoAthleteActivity(
             `demo-relay-${spec.idNum}`,
-            shiftDateIso(todayIso, -5),
+            dateMinus5,
             '4x400m Flying Relay Leg #2 (Hand→FAT)',
             400,
             51,
@@ -702,41 +807,54 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
           )
         : null;
 
-    const recentActivities: UnifiedActivity[] = [
-      buildDemoAthleteActivity(
-        `demo-act-${spec.idNum}-1`,
-        shiftDateIso(todayIso, -1),
-        idx === 1 ? 'Easy Aerobic Spin (Safe-Sport Swap)' : 'Threshold Aerobic Run · 45m',
-        8400,
-        2450,
-        idx === 2 ? 96 : 64,
-        spec.thresholdPaceSecsPerKm
-      ),
-      buildDemoAthleteActivity(
-        `demo-act-${spec.idNum}-3`,
-        shiftDateIso(todayIso, -3),
-        '4 × 800m CV + 4 × 200m Strides',
-        9600,
-        2820,
-        idx === 2 ? 112 : 78,
-        spec.thresholdPaceSecsPerKm
-      ),
-      buildDemoAthleteActivity(
-        `demo-act-${spec.idNum}-5`,
-        shiftDateIso(todayIso, -5),
-        'Willow Glen Aerobic Loop',
-        10200,
-        2940,
-        62,
-        spec.thresholdPaceSecsPerKm
-      ),
-    ];
+    const recentActivities: UnifiedActivity[] = isCoreTwelve
+      ? [
+          buildDemoAthleteActivity(
+            `demo-act-${spec.idNum}-1`,
+            dateMinus1,
+            idx === 1 ? 'Easy Aerobic Spin (Safe-Sport Swap)' : 'Threshold Aerobic Run · 45m',
+            8400,
+            2450,
+            idx === 2 ? 96 : 64,
+            spec.thresholdPaceSecsPerKm
+          ),
+          buildDemoAthleteActivity(
+            `demo-act-${spec.idNum}-3`,
+            dateMinus3,
+            '4 × 800m CV + 4 × 200m Strides',
+            9600,
+            2820,
+            idx === 2 ? 112 : 78,
+            spec.thresholdPaceSecsPerKm
+          ),
+          buildDemoAthleteActivity(
+            `demo-act-${spec.idNum}-5`,
+            dateMinus5,
+            'Willow Glen Aerobic Loop',
+            10200,
+            2940,
+            62,
+            spec.thresholdPaceSecsPerKm
+          ),
+        ]
+      : [
+          buildDemoAthleteActivity(
+            `demo-act-${spec.idNum}-1`,
+            dateMinus1,
+            hasConnectedWatch
+              ? `${spec.eventGroup.replace('_', ' ')} Group Session`
+              : 'Track Group Practice · Coach Logged',
+            spec.eventGroup === 'DISTANCE' || spec.eventGroup === 'MID_DISTANCE' ? 7600 : 3200,
+            spec.eventGroup === 'DISTANCE' || spec.eventGroup === 'MID_DISTANCE' ? 2280 : 1200,
+            54 + (idx % 18),
+            spec.thresholdPaceSecsPerKm
+          ),
+        ];
 
-    const wellnessDays: UnifiedWellnessDay[] = [];
-    for (let d = -6; d <= 0; d++) {
-      const dateStr = shiftDateIso(todayIso, d);
+    const wellnessSlice = isCoreTwelve ? wellnessOffsetDates : wellnessOffsetDates.slice(4);
+    const wellnessDays: UnifiedWellnessDay[] = wellnessSlice.map(({ d, dateStr }) => {
       const dayShift = (6 + d) * 0.2;
-      wellnessDays.push({
+      return {
         date: dateStr,
         ctl: Number((spec.ctl - 0.6 + dayShift).toFixed(1)),
         atl: Number((spec.atl - 0.8 + dayShift * 1.2).toFixed(1)),
@@ -755,30 +873,43 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
         readinessStatus:
           spec.tsb < -18 ? 'Caution' : spec.painFlag ? 'Strain' : 'Optimal',
         dailyLoad: d === -1 ? (idx === 2 ? 96 : 64) : d === -3 ? 78 : 48,
-      });
-    }
+      };
+    });
 
-    const sessionCheckIns: SessionCheckInRecord[] = [
-      {
-        id: `demo-ci-ath-${spec.idNum}-today`,
-        date: todayIso,
-        rpe: spec.rpe,
-        painFlag: Boolean(spec.painFlag),
-        ...(spec.painArea ? { painArea: spec.painArea } : {}),
-        ...(spec.sorenessNote ? { sorenessNote: spec.sorenessNote } : {}),
-        ...(spec.autoSwapped ? { autoSwappedToRecovery: true } : {}),
-        legFeel: spec.tsb < -15 || spec.painFlag ? 'HEAVY' : 'FRESH',
-        createdAt: `${todayIso}T07:35:00Z`,
-      },
-      {
-        id: `demo-ci-ath-${spec.idNum}-yest`,
-        date: shiftDateIso(todayIso, -2),
-        rpe: Math.max(4, spec.rpe - 1),
-        painFlag: false,
-        legFeel: 'NORMAL',
-        createdAt: `${shiftDateIso(todayIso, -2)}T17:15:00Z`,
-      },
-    ];
+    const sessionCheckIns: SessionCheckInRecord[] = isCoreTwelve
+      ? [
+          {
+            id: `demo-ci-ath-${spec.idNum}-today`,
+            date: todayIso,
+            rpe: spec.rpe,
+            painFlag: Boolean(spec.painFlag),
+            ...(spec.painArea ? { painArea: spec.painArea } : {}),
+            ...(spec.sorenessNote ? { sorenessNote: spec.sorenessNote } : {}),
+            ...(spec.autoSwapped ? { autoSwappedToRecovery: true } : {}),
+            legFeel: spec.tsb < -15 || spec.painFlag ? 'HEAVY' : 'FRESH',
+            createdAt: `${todayIso}T07:35:00Z`,
+          },
+          {
+            id: `demo-ci-ath-${spec.idNum}-yest`,
+            date: dateMinus2,
+            rpe: Math.max(4, spec.rpe - 1),
+            painFlag: false,
+            legFeel: 'NORMAL',
+            createdAt: `${dateMinus2}T17:15:00Z`,
+          },
+        ]
+      : [
+          {
+            id: `demo-ci-ath-${spec.idNum}-today`,
+            date: todayIso,
+            rpe: spec.rpe,
+            painFlag: Boolean(spec.painFlag),
+            ...(spec.painArea ? { painArea: spec.painArea } : {}),
+            ...(spec.sorenessNote ? { sorenessNote: spec.sorenessNote } : {}),
+            legFeel: spec.painFlag ? 'HEAVY' : idx % 3 === 0 ? 'NORMAL' : 'FRESH',
+            createdAt: `${todayIso}T07:35:00Z`,
+          },
+        ];
 
     return {
       membershipId,
@@ -797,16 +928,16 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       seedMarkOrFtp: `${spec.raceEventLabel} ${spec.displayFatTime}`,
       externalSource: 'ATHLETIC_NET',
       externalAthleteId: `anet-wg-${spec.idNum}`,
-      status: spec.painFlag ? 'INJURED' : 'ACTIVE',
-      invitedAt: `${shiftDateIso(todayIso, -40)}T09:00:00Z`,
-      joinedAt: `${shiftDateIso(todayIso, -38)}T16:10:00Z`,
+      status: spec.painFlag && !spec.isSorenessWatch ? 'INJURED' : 'ACTIVE',
+      invitedAt: `${dateMinus40}T09:00:00Z`,
+      joinedAt: `${dateMinus38}T16:10:00Z`,
       sharingTier: 'SUMMARY_ONLY',
       coachRecordedActivities: relayFlyingActivity
         ? [raceActivity, relayFlyingActivity]
         : [raceActivity],
       liveSnapshot: {
         updatedAt: `${todayIso}T08:00:00Z`,
-        hasConnectedWatch: spec.idNum !== '12',
+        hasConnectedWatch,
         verdictLabel: spec.verdictLabel,
         readinessScore: spec.readiness,
         ctl: spec.ctl,
@@ -826,12 +957,16 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
         sessionCheckIns,
         safeSportWatch: {
           trafficLight: spec.painFlag
-            ? 'RED_MEDICAL_REVIEW'
+            ? spec.isSorenessWatch
+              ? 'AMBER_WATCH'
+              : 'RED_MEDICAL_REVIEW'
             : spec.tsb < -18
               ? 'AMBER_WATCH'
               : 'GREEN_CLEAR',
           coachSafeSummaryLabel: spec.painFlag
-            ? 'Medical Check Recommended (Shin Pain)'
+            ? spec.isSorenessWatch
+              ? `Soreness Watch (${spec.painArea || 'General'})`
+              : 'Medical Check Recommended (Shin Pain)'
             : spec.tsb < -18
               ? 'Elevated Acute Strain (ACWR 1.44)'
               : 'Healthy Baseline',
@@ -1328,7 +1463,8 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
     totalInvited: athleteMembers.length,
     openedCount: athleteMembers.length,
     activeCount: athleteMembers.filter((m) => m.status === 'ACTIVE').length,
-    watchConnectedCount: 11,
+    watchConnectedCount: athleteMembers.filter((m) => Boolean(m.liveSnapshot?.hasConnectedWatch))
+      .length,
     memberships: [coachMember, ...staffMembers, ...athleteMembers],
     broadcastWorkouts,
     workoutLibrary,

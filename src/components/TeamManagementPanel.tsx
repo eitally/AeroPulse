@@ -3,6 +3,8 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   Globe,
   Link2,
@@ -10,6 +12,7 @@ import {
   ShareNetwork,
   ShieldCheck,
   UserPlus,
+  Users,
 } from './icons/PhosphorIcons';
 import type {
   CoachComplexityTier,
@@ -63,6 +66,7 @@ interface TeamManagementPanelProps {
   resendConfigured: boolean;
   isSampleDemoMode?: boolean;
   complexityTier?: CoachComplexityTier;
+  sectionMode?: 'ALL' | 'ROSTER_ONLY' | 'SETTINGS_ONLY';
   initialShowCreateStudio?: boolean;
   initialOpenBillingPlan?: Exclude<TeamBillingPlanCode, 'FREE_FOUNDING'> | null;
   onConsumedInitialBilling?: () => void;
@@ -71,6 +75,9 @@ interface TeamManagementPanelProps {
   onOpenClipboard?: () => void;
   onOpenExternalSync?: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
+  onHoverRosterMember?: (membershipId: string) => void;
+  onSelectRosterMember?: (membershipId: string) => void;
+  activeRosterMemberId?: string | null;
 }
 
 export function deriveShortNameFromTeamName(name: string): string {
@@ -94,6 +101,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   resendConfigured,
   isSampleDemoMode = false,
   complexityTier,
+  sectionMode = 'ALL',
   initialShowCreateStudio = false,
   initialOpenBillingPlan = null,
   onConsumedInitialBilling,
@@ -102,6 +110,9 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   onOpenClipboard,
   onOpenExternalSync,
   onOpenPublicTeamHub,
+  onHoverRosterMember,
+  onSelectRosterMember,
+  activeRosterMemberId,
 }) => {
   const activeTeam = useMemo(
     () =>
@@ -114,6 +125,8 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   const [showCreateOrEditStudio, setShowCreateOrEditStudio] = useState<boolean>(initialShowCreateStudio);
   const [studioMode, setStudioMode] = useState<'CREATE' | 'EDIT'>('CREATE');
   const [showAdvancedBranding, setShowAdvancedBranding] = useState<boolean>(false);
+  const [showQuickImporter, setShowQuickImporter] = useState<boolean>(false);
+  const [showSettingsStaff, setShowSettingsStaff] = useState<boolean>(false);
 
   React.useEffect(() => {
     if (initialShowCreateStudio) {
@@ -575,10 +588,34 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
       activeTeam?.brand.teamId.startsWith('demo-team-')
   );
 
+  const isRosterOnly = sectionMode === 'ROSTER_ONLY';
+  const isSettingsOnly = sectionMode === 'SETTINGS_ONLY';
+  const activeAthleteCount = useMemo(
+    () =>
+      activeTeam
+        ? activeTeam.memberships.filter(
+            (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED'
+          ).length
+        : 0,
+    [activeTeam]
+  );
+  const activeStaffCount = useMemo(
+    () =>
+      activeTeam
+        ? activeTeam.memberships.filter(
+            (m) =>
+              m.status !== 'REVOKED' &&
+              m.role !== 'ATHLETE' &&
+              m.role !== 'PARENT_FOLLOWER'
+          ).length
+        : 0,
+    [activeTeam]
+  );
+
   return (
     <div className="space-y-4">
-      {/* Multi-Team Switcher Bar (only shown once at least one team exists) */}
-      {myTeams.length > 0 && (
+      {/* Multi-Team Switcher Bar (hidden in compact ROSTER_ONLY mode) */}
+      {!isRosterOnly && myTeams.length > 0 && (
         <div className="rounded-2xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -883,9 +920,58 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           ACTIVE TEAM DASHBOARD: QR POSTER, BULK RESEND INVITER & LIVE FUNNEL
          ==================================================================== */}
       {activeTeam && (
-        <div className="space-y-6">
-          {/* Team Identity & Zero-Cost Share Banner */}
-          <div className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+        <div className="space-y-4">
+          {/* Compact Header for ROSTER_ONLY mode */}
+          {isRosterOnly && (
+            <div
+              data-testid="roster-compact-header"
+              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5"
+            >
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <span
+                  className="w-3 h-3 rounded-full shrink-0 border border-black/10"
+                  style={{ backgroundColor: activeTeam.brand.primaryHex }}
+                />
+                <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk truncate">
+                  {activeTeam.brand.name}
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold tabular-nums">
+                  {activeAthleteCount} athletes
+                </span>
+                <span className="hidden sm:inline font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                  {activeTeam.watchConnectedCount} synced · Code {activeTeam.brand.joinCode}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {isActiveTeamCoach && (
+                  <button
+                    type="button"
+                    data-testid="roster-quick-import-toggle"
+                    aria-expanded={showQuickImporter}
+                    onClick={() => setShowQuickImporter((prev) => !prev)}
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>{showQuickImporter ? 'Hide Add / Import' : 'Add / Import'}</span>
+                  </button>
+                )}
+                {isActiveTeamCoach && onOpenClipboard && (
+                  <button
+                    type="button"
+                    onClick={onOpenClipboard}
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5 ap-text-brand" />
+                    <span>Clipboard</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Team Identity & Zero-Cost Share Banner (ALL & SETTINGS_ONLY) */}
+          {!isRosterOnly && (
+          <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
             <div className="flex items-start sm:items-center gap-4 min-w-0">
               {activeQrSvg && (
                 <div
@@ -1054,52 +1140,141 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               ))}
             </div>
           </div>
-
-          {/* Coach-Only Athlete Importer */}
-          {isActiveTeamCoach && (
-            <TeamBulkRosterImporter
-              activeTeam={activeTeam}
-              myTeams={myTeams}
-              orgType={orgType}
-              defaultSquadForImport={defaultSquadForImport}
-              originUrl={originUrl}
-              resendConfigured={resendConfigured}
-              isSendingBulk={isSendingBulk}
-              setIsSendingBulk={setIsSendingBulk}
-              onTeamsUpdated={onTeamsUpdated}
-              onOpenExternalSync={onOpenExternalSync}
-              onBannerMessage={setBannerMessage}
-            />
           )}
 
-          <Suspense fallback={null}>
-            <CoachingStaffPanel
-              activeTeam={activeTeam}
-              myTeams={myTeams}
-              isSampleDemoMode={isSampleDemoMode}
-              onTeamsUpdated={onTeamsUpdated}
-            />
-          </Suspense>
+          {/* Coach-Only Athlete Importer */}
+          {isActiveTeamCoach &&
+            (sectionMode === 'ALL' || (isRosterOnly && showQuickImporter)) && (
+              <TeamBulkRosterImporter
+                activeTeam={activeTeam}
+                myTeams={myTeams}
+                orgType={orgType}
+                defaultSquadForImport={defaultSquadForImport}
+                originUrl={originUrl}
+                resendConfigured={resendConfigured}
+                isSendingBulk={isSendingBulk}
+                setIsSendingBulk={setIsSendingBulk}
+                onTeamsUpdated={onTeamsUpdated}
+                onOpenExternalSync={onOpenExternalSync}
+                onBannerMessage={setBannerMessage}
+              />
+            )}
+
+          {isSettingsOnly && isActiveTeamCoach && (
+            <section className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
+              <button
+                type="button"
+                data-testid="settings-importer-toggle"
+                aria-expanded={showQuickImporter}
+                onClick={() => setShowQuickImporter((prev) => !prev)}
+                className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F6F3EC]/60 dark:hover:bg-white/[0.03] transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <UserPlus className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                    Bulk Roster Import &amp; Athletic.net / TFRRS Sync
+                  </span>
+                </div>
+                {showQuickImporter ? (
+                  <ChevronUp className="w-4 h-4 text-ap-muted shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-ap-muted shrink-0" />
+                )}
+              </button>
+              {showQuickImporter && (
+                <div className="p-4 sm:p-5 border-t border-ap-frame/12 dark:border-ap-edge-dark">
+                  <TeamBulkRosterImporter
+                    activeTeam={activeTeam}
+                    myTeams={myTeams}
+                    orgType={orgType}
+                    defaultSquadForImport={defaultSquadForImport}
+                    originUrl={originUrl}
+                    resendConfigured={resendConfigured}
+                    isSendingBulk={isSendingBulk}
+                    setIsSendingBulk={setIsSendingBulk}
+                    onTeamsUpdated={onTeamsUpdated}
+                    onOpenExternalSync={onOpenExternalSync}
+                    onBannerMessage={setBannerMessage}
+                  />
+                </div>
+              )}
+            </section>
+          )}
+
+          {sectionMode === 'ALL' && (
+            <Suspense fallback={null}>
+              <CoachingStaffPanel
+                activeTeam={activeTeam}
+                myTeams={myTeams}
+                isSampleDemoMode={isSampleDemoMode}
+                onTeamsUpdated={onTeamsUpdated}
+              />
+            </Suspense>
+          )}
+
+          {isSettingsOnly && (
+            <section className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
+              <button
+                type="button"
+                data-testid="settings-staff-toggle"
+                aria-expanded={showSettingsStaff}
+                onClick={() => setShowSettingsStaff((prev) => !prev)}
+                className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F6F3EC]/60 dark:hover:bg-white/[0.03] transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Users className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                    Coaching Staff &amp; Event-Group Assignments
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold tabular-nums">
+                    {activeStaffCount} staff
+                  </span>
+                </div>
+                {showSettingsStaff ? (
+                  <ChevronUp className="w-4 h-4 text-ap-muted shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-ap-muted shrink-0" />
+                )}
+              </button>
+              {showSettingsStaff && (
+                <div className="p-4 sm:p-5 border-t border-ap-frame/12 dark:border-ap-edge-dark">
+                  <Suspense fallback={null}>
+                    <CoachingStaffPanel
+                      activeTeam={activeTeam}
+                      myTeams={myTeams}
+                      isSampleDemoMode={isSampleDemoMode}
+                      onTeamsUpdated={onTeamsUpdated}
+                    />
+                  </Suspense>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Live Team Roster & Onboarding Funnel Status Table */}
-          <TeamRosterAndAuditSection
-            activeTeam={activeTeam}
-            myTeams={myTeams}
-            activeJoinUrl={activeJoinUrl}
-            originUrl={originUrl}
-            resendConfigured={resendConfigured}
-            isSampleDemoMode={isSampleDemoMode}
-            complexityTier={complexityTier}
-            isActiveTeamCoach={isActiveTeamCoach}
-            canManageGovernance={canManageGovernance}
-            isDemoTeam={isDemoTeam}
-            isSendingBulk={isSendingBulk}
-            setIsSendingBulk={setIsSendingBulk}
-            copiedId={copiedId}
-            onCopyText={copyTextWithFeedback}
-            onTeamsUpdated={onTeamsUpdated}
-            onBannerMessage={setBannerMessage}
-          />
+          {!isSettingsOnly && (
+            <TeamRosterAndAuditSection
+              activeTeam={activeTeam}
+              myTeams={myTeams}
+              activeJoinUrl={activeJoinUrl}
+              originUrl={originUrl}
+              resendConfigured={resendConfigured}
+              isSampleDemoMode={isSampleDemoMode}
+              complexityTier={complexityTier}
+              isActiveTeamCoach={isActiveTeamCoach}
+              canManageGovernance={canManageGovernance}
+              isDemoTeam={isDemoTeam}
+              isSendingBulk={isSendingBulk}
+              setIsSendingBulk={setIsSendingBulk}
+              copiedId={copiedId}
+              onCopyText={copyTextWithFeedback}
+              onTeamsUpdated={onTeamsUpdated}
+              onBannerMessage={setBannerMessage}
+              onHoverMember={onHoverRosterMember}
+              onSelectMember={onSelectRosterMember}
+              activeMemberId={activeRosterMemberId}
+            />
+          )}
         </div>
       )}
 

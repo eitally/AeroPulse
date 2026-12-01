@@ -556,13 +556,13 @@ describe('Wave 4: Device Push Notifications & Multi-Coach Staff Responsibility',
     expect(sent.some((s) => s.body.includes('Bus loads at 2:45 PM'))).toBe(true);
   });
 
-  it('preserves exact 12 athlete rows on Willow Glen demo squad while providing 5 specialty coaching staff across all T&F groups', () => {
+  it('provides 80 realistic athlete rows on Willow Glen demo squad alongside 5 specialty coaching staff across all T&F groups', () => {
     const squad = buildSampleDemoCoachSquad('2026-04-12');
     const athletes = squad.memberships.filter((m) => m.role === 'ATHLETE');
     const staff = squad.memberships.filter(
       (m) => m.role === 'HEAD_COACH' || m.role === 'ASSISTANT_COACH'
     );
-    expect(athletes).toHaveLength(12);
+    expect(athletes).toHaveLength(80);
     expect(staff.length).toBe(5);
     expect(staff.some((s) => s.coachSpecialtyTitle === 'Distance Coach')).toBe(true);
     expect(staff.some((s) => s.coachSpecialtyTitle === 'Sprints & Hurdles Coach')).toBe(true);

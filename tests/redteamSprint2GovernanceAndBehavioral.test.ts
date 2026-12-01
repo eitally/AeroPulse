@@ -405,14 +405,14 @@ describe('Red-Team Sprint 2 Governance, Safety, Math & Resilience Suite', () => 
     });
   });
 
-  describe('3. 12-Athlete Coach Demo Squad, Formatters, Beginners, PMC Epoch Clamp & Offline Guard', () => {
-    it('builds the 12-athlete Willow Glen Coach Demo squad with Maya Chen shin alert & non-zero PMC snapshots', () => {
+  describe('3. 80-Athlete Coach Demo Squad, Formatters, Beginners, PMC Epoch Clamp & Offline Guard', () => {
+    it('builds the 80-athlete Willow Glen Coach Demo squad with Maya Chen shin alert & non-zero PMC snapshots', () => {
       const ds = buildSampleDemoDataset('2026-11-19');
       expect(ds.plannedEvents).toHaveLength(4);
       expect(ds.demoTeams).toHaveLength(2);
       const squad = buildSampleDemoCoachSquad('2026-11-19');
       const athletes = squad.memberships.filter((m) => m.role === 'ATHLETE');
-      expect(athletes).toHaveLength(12);
+      expect(athletes).toHaveLength(80);
       expect(squad.guardianSafetyAlerts?.[0]?.athleteName).toBe('Maya Chen');
       expect(squad.workoutLibrary?.length).toBeGreaterThanOrEqual(6);
       expect(squad.workoutComments?.every((c) => c.guardianCcApplied)).toBe(true);

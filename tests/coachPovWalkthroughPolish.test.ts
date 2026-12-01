@@ -75,8 +75,8 @@ describe('Coach-POV walkthrough polish regressions', () => {
     expect(byName.get('Ava Washington')).toBe('F');
     expect(byName.get('Lucas Alvarez')).toBe('M');
     expect(byName.get('Devon Carter')).toBe('M');
-    expect(athletes.filter((a) => a.genderDivision === 'F').length).toBe(6);
-    expect(athletes.filter((a) => a.genderDivision === 'M').length).toBe(6);
+    expect(athletes.filter((a) => a.genderDivision === 'F').length).toBe(40);
+    expect(athletes.filter((a) => a.genderDivision === 'M').length).toBe(40);
   });
 
   it('keeps coach UI fixes intact across Inspector, MeetDay, Builder, Stopwatch, Messaging & CSS', () => {

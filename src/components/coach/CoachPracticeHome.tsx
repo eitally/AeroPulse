@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CoachComplexityTier,
   CoachEventGroup,
@@ -18,6 +18,7 @@ import {
   Bell,
   ClipboardText,
   MessageSquare,
+  Search,
   Shield,
   Target,
   Timer,
@@ -123,7 +124,86 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
   const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
   const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
+  const [dossierSearch, setDossierSearch] = useState('');
+  const [dossierFilter, setDossierFilter] = useState<
+    'ALL' | 'FLAGGED' | 'DISTANCE' | 'SPRINTS' | 'FIELD'
+  >('ALL');
   const hoverTimerRef = useRef<number | null>(null);
+
+  const athleteStatusById = useMemo(() => {
+    const map = new Map<string, 'RED' | 'AMBER' | 'GREEN'>();
+    const injuredIds = new Set<string>();
+    for (const c of activeTeam?.injuryCases || []) {
+      if (c.rtpStage === 'OUT' || c.rtpStage === 'MODIFIED') {
+        injuredIds.add(c.membershipId);
+        injuredIds.add(`team-mem-${c.membershipId}`);
+      }
+    }
+    const cutoffMs = Date.parse(`${todayIso}T00:00:00Z`) - 6 * 86_400_000;
+    for (const ath of scopedConnectedAthletes) {
+      const memId = ath.id.startsWith('team-mem-')
+        ? ath.id.slice('team-mem-'.length)
+        : ath.id;
+      const hasRecentPain = (ath.sessionCheckIns || []).some(
+        (chk) =>
+          chk.painFlag &&
+          Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs
+      );
+      if (
+        ath.teamMemberStatus === 'INJURED' ||
+        injuredIds.has(memId) ||
+        injuredIds.has(ath.id) ||
+        hasRecentPain
+      ) {
+        map.set(ath.id, 'RED');
+        continue;
+      }
+      const latestW =
+        ath.wellnessDays && ath.wellnessDays.length > 0
+          ? ath.wellnessDays[ath.wellnessDays.length - 1]
+          : null;
+      const tsb = latestW?.tsb ?? 0;
+      const hrv = latestW?.hrvRMSSD ?? 60;
+      const hasHighFatigueCheckIn = (ath.sessionCheckIns || []).some(
+        (chk) =>
+          Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs &&
+          (chk.rpe >= 9 || (typeof chk.sleepQuality === 'number' && chk.sleepQuality <= 2))
+      );
+      if (tsb < -20 || hrv < 48 || hasHighFatigueCheckIn) {
+        map.set(ath.id, 'AMBER');
+      } else {
+        map.set(ath.id, 'GREEN');
+      }
+    }
+    return map;
+  }, [activeTeam?.injuryCases, scopedConnectedAthletes, todayIso]);
+
+  const filteredDossierAthletes = useMemo(() => {
+    const q = dossierSearch.trim().toLowerCase();
+    return scopedConnectedAthletes.filter((ath) => {
+      if (dossierFilter === 'FLAGGED') {
+        const st = athleteStatusById.get(ath.id) || 'GREEN';
+        if (st === 'GREEN') return false;
+      } else if (dossierFilter === 'DISTANCE') {
+        if (ath.eventGroup !== 'DISTANCE' && ath.eventGroup !== 'MID_DISTANCE') return false;
+      } else if (dossierFilter === 'SPRINTS') {
+        if (ath.eventGroup !== 'SPRINTS' && ath.eventGroup !== 'HURDLES') return false;
+      } else if (dossierFilter === 'FIELD') {
+        if (
+          ath.eventGroup !== 'JUMPS' &&
+          ath.eventGroup !== 'POLE_VAULT' &&
+          ath.eventGroup !== 'THROWS' &&
+          ath.eventGroup !== 'MULTI'
+        ) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return `${ath.name} ${ath.eventGroup || ''} ${ath.primaryGoalSummary || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [scopedConnectedAthletes, dossierFilter, dossierSearch, athleteStatusById]);
 
   useEffect(() => {
     if (openRollCallSignal > 0) {
@@ -168,12 +248,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   if (homePane === 'ROLL_CALL') {
     return (
       <div className="space-y-3" data-testid="coach-roll-call-pane">
-        <div className="rounded-2xl liquid-glass px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             data-testid="coach-back-to-home-btn"
             onClick={() => setHomePane('OVERVIEW')}
-            className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Coach Home</span>
@@ -186,7 +266,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Daily Practice Ops" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-32 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+              <div className="h-32 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Practice Roll Call…
               </div>
             }
@@ -209,33 +289,20 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
-      <div className="lg:col-span-8 space-y-3 min-w-0">
-      {/* 1. LINKS TO FUNCTIONAL PANELS */}
+    <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-4 lg:space-y-0">
+      <div className="lg:col-span-8 space-y-4 min-w-0">
+      {/* 1. PRIMARY PRACTICE & MEET ACTIONS */}
       <section
         data-testid="coach-quick-ops-strip"
-        className="rounded-2xl liquid-glass mr-section-rule p-3 sm:p-4 space-y-2.5"
+        aria-label="Practice and meet actions"
+        className="rounded-xl liquid-glass p-4 sm:p-5 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase tracking-wider">
-              Today · {todayIso}
-            </span>
-            <h2 className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-              Quick Launch Panels
-            </h2>
-          </div>
-          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-            {scopedConnectedAthletes.length} active in scope
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <button
             type="button"
             data-testid="quick-ops-workouts-btn"
             onClick={onOpenWorkoutsTab}
-            className="min-h-[64px] rounded-xl ap-btn-primary mr-ink-stamp px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[68px] rounded-xl ap-btn-primary px-4 py-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <Target className="w-5 h-5 shrink-0" weight="bold" />
@@ -252,7 +319,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-roll-call-btn"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[68px] rounded-xl ap-btn-secondary px-4 py-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <ClipboardText className="w-5 h-5 ap-text-brand shrink-0" />
@@ -269,7 +336,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-meet-day-btn"
             onClick={onOpenMeetDayTab}
-            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[68px] rounded-xl ap-btn-secondary px-4 py-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
@@ -286,7 +353,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-roster-btn"
             onClick={onOpenRosterTab}
-            className="min-h-[64px] rounded-xl ap-btn-secondary px-3.5 py-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer"
+            className="min-h-[68px] rounded-xl ap-btn-secondary px-4 py-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer"
           >
             <div className="flex items-center justify-between gap-1.5">
               <Users className="w-5 h-5 ap-text-brand shrink-0" />
@@ -301,52 +368,143 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         </div>
       </section>
 
-      {/* Desktop Squad Dossier Selector Strip (feeds Live Dossier Rail on hover/pin) */}
+      {/* Desktop Squad Dossier Selector (searchable & filterable 80-athlete picker feeding Live Dossier Rail) */}
       {scopedConnectedAthletes.length > 0 && (
         <section
           data-testid="desktop-squad-hover-strip"
-          className="hidden lg:block rounded-2xl liquid-glass mr-section-rule px-3.5 py-2.5 space-y-2"
+          className="hidden lg:block rounded-xl liquid-glass p-4 sm:p-5 space-y-3"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-              Live Squad Dossier · Hover or click to pin (P)
-            </span>
-            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
-              {scopedConnectedAthletes.length} athletes
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                Squad Dossier
+              </h2>
+              <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                {filteredDossierAthletes.length} / {scopedConnectedAthletes.length}
+              </span>
+            </div>
+
+            <div className="relative flex-1 max-w-[240px]">
+              <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                data-testid="squad-dossier-search"
+                aria-label="Search roster for Squad Dossier"
+                value={dossierSearch}
+                onChange={(e) => setDossierSearch(e.target.value)}
+                placeholder="Search roster…"
+                className="w-full h-[34px] pl-8 pr-2.5 rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[var(--ap-school-accent)]"
+              />
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {scopedConnectedAthletes.slice(0, 12).map((ath) => {
-              const isPinned = pinnedAthleteId === ath.id;
-              const isHovered = hoveredAthleteId === ath.id;
+
+          <div
+            role="group"
+            aria-label="Filter Squad Dossier athletes"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {(
+              [
+                { id: 'ALL', label: 'All' },
+                { id: 'FLAGGED', label: 'Flagged' },
+                { id: 'DISTANCE', label: 'Distance' },
+                { id: 'SPRINTS', label: 'Sprints' },
+                { id: 'FIELD', label: 'Field' },
+              ] as const
+            ).map((pill) => {
+              const active = dossierFilter === pill.id;
               return (
                 <button
-                  key={ath.id}
+                  key={pill.id}
                   type="button"
-                  data-testid={`squad-hover-chip-${ath.id}`}
-                  onMouseEnter={() => scheduleHoverAthlete(ath.id)}
-                  onFocus={() => scheduleHoverAthlete(ath.id)}
-                  onClick={() => handleTogglePin(ath.id)}
-                  className={`mr-bracket-action cursor-pointer transition-colors ${
-                    isPinned
-                      ? '!border-[var(--ap-school-accent)] !bg-ap-clay/10 ap-text-brand'
-                      : isHovered
-                        ? 'border-ap-ink/35 dark:border-white/35'
-                        : ''
+                  aria-pressed={active}
+                  onClick={() => setDossierFilter(pill.id)}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'ap-nav-volt-active'
+                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
-                  {isPinned ? `[ Pinned · ${ath.name} ]` : `[ ${ath.name} ]`}
+                  {pill.label}
                 </button>
               );
             })}
           </div>
+
+          {filteredDossierAthletes.length === 0 ? (
+            <div className="rounded-lg ap-card-inset px-3.5 py-4 flex items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
+              <span>No athletes match this filter.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDossierSearch('');
+                  setDossierFilter('ALL');
+                }}
+                className="font-semibold ap-text-brand hover:underline cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+          ) : (
+            <div className="max-h-48 overflow-y-auto pr-1 grid grid-cols-2 xl:grid-cols-3 gap-1.5">
+              {filteredDossierAthletes.map((ath) => {
+                const isPinned = pinnedAthleteId === ath.id;
+                const isHovered = hoveredAthleteId === ath.id;
+                const status = athleteStatusById.get(ath.id) || 'GREEN';
+                const statusDotClass =
+                  status === 'RED'
+                    ? 'bg-[#B83A24] dark:bg-[#F07A65]'
+                    : status === 'AMBER'
+                      ? 'bg-amber-500 dark:bg-amber-400'
+                      : 'bg-[#1E4D36] dark:bg-[#4ade80]';
+                const statusLabel =
+                  status === 'RED'
+                    ? 'Injured or pain flag'
+                    : status === 'AMBER'
+                      ? 'Fatigue or caution flag'
+                      : 'Cleared';
+                return (
+                  <button
+                    key={ath.id}
+                    type="button"
+                    data-testid={`squad-hover-chip-${ath.id}`}
+                    aria-pressed={isPinned}
+                    title={`${ath.name} · ${statusLabel} — hover to preview, click to pin`}
+                    onMouseEnter={() => scheduleHoverAthlete(ath.id)}
+                    onFocus={() => scheduleHoverAthlete(ath.id)}
+                    onClick={() => handleTogglePin(ath.id)}
+                    className={`min-h-[34px] px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isPinned
+                        ? 'border-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)] text-ap-ink dark:text-ap-chalk font-bold'
+                        : isHovered
+                          ? 'border-ap-ink/30 dark:border-white/30 bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                          : 'border-ap-frame/15 dark:border-white/10 ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-frame/35 dark:hover:border-white/25'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
+                      />
+                      <span className="text-xs font-semibold truncate">{ath.name}</span>
+                    </span>
+                    {isPinned && (
+                      <span className="font-mono text-[10px] font-bold ap-text-brand shrink-0">
+                        Pinned
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
       {/* 2. ALERTS (HEALTH FLAGS, PENDING SPLITS, RSVP CONFLICTS, WEATHER/SCHEDULE) */}
       <section
         data-testid="coach-home-alerts"
-        className="rounded-2xl liquid-glass mr-section-rule p-3.5 sm:p-4 space-y-2.5"
+        className="rounded-xl liquid-glass p-4 sm:p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -358,9 +516,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           <button
             type="button"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="text-xs font-sans font-bold ap-text-brand underline cursor-pointer min-h-[44px] sm:min-h-[36px]"
+            className="text-xs font-sans font-bold ap-text-brand hover:underline cursor-pointer min-h-[44px] sm:min-h-[36px] inline-flex items-center"
           >
-            + Post Weather / Schedule Alert
+            + Weather / Schedule Alert
           </button>
         </div>
 
@@ -385,10 +543,10 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               <button
                 type="button"
                 onClick={onOpenRosterTab}
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl ap-card-inset px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <span className="truncate">
-                  All {scopedConnectedAthletes.length} connected athletes clear for full training today
+                  All {scopedConnectedAthletes.length} athletes cleared for training
                 </span>
                 <span className="font-mono text-2xs ap-text-brand shrink-0 underline">
                   Roster →
@@ -407,7 +565,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Timer className="w-4 h-4 shrink-0" />
                 <span className="truncate">
-                  Pending Splits ({effectivePendingTimingCount}) awaiting coach approval
+                  Pending Splits ({effectivePendingTimingCount}) awaiting approval
                 </span>
               </span>
               <span className="font-mono text-2xs shrink-0 underline">Review →</span>
@@ -417,7 +575,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               type="button"
               data-testid="quick-ops-pending-splits-btn"
               onClick={() => onOpenDelegateModal('REVIEW')}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3.5 py-1.5 flex items-center justify-between gap-2 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3.5 py-2 flex items-center justify-between gap-2 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
             >
               <span>Volunteer Splits Queue (0)</span>
               <span>Open Queue →</span>
@@ -579,12 +737,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       {/* 3. MESSAGING PREVIEW & CHANNEL LAUNCH */}
       <section
         data-testid="coach-home-messaging"
-        className="rounded-2xl liquid-glass mr-section-rule p-3 sm:p-4 space-y-2.5"
+        className="rounded-xl liquid-glass p-4 sm:p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
-            <h2 className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
               Team Messaging
             </h2>
           </div>
@@ -593,9 +751,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               type="button"
               data-testid="coach-home-open-messaging-btn"
               onClick={() => onOpenTeamMessages('ALL_TEAM')}
-              className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl ap-btn-secondary text-2xs sm:text-xs font-bold cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[34px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer"
             >
-              Open Team Chat →
+              Open Chat →
             </button>
           )}
         </div>
@@ -615,7 +773,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 key={ch.scope}
                 type="button"
                 onClick={() => onOpenTeamMessages(ch.scope)}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 {ch.label}
               </button>
@@ -624,8 +782,8 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         )}
 
         {recentMessages.length === 0 ? (
-          <p className="text-2xs text-ap-muted dark:text-ap-muted-dark rounded-xl ap-card-inset px-3 py-2">
-            No team messages sent yet. Tap Open Team Chat to message athletes, parents, or assistant coaches.
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark rounded-xl ap-card-inset px-3.5 py-2.5">
+            No team messages yet.
           </p>
         ) : (
           <div className="space-y-1.5">

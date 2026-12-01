@@ -395,9 +395,9 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left 8 cols: 400m Oval + 6 Field Sectors + Magnetic Race-Bib Tokens */}
+        {/* Left 8 cols: 400m Oval + Tangential 110mH Chute + 6 Field Sectors + Magnetic Race-Bib Tokens */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="border border-ap-frame/20 dark:border-ap-edge-dark bg-ap-surface-warm dark:bg-ap-obsidian p-3 rounded-[2px]">
+          <div className="border border-ap-frame/20 dark:border-ap-edge-dark bg-ap-surface-warm dark:bg-ap-obsidian p-3 rounded-xl">
             <svg
               data-testid="stadium-staging-svg"
               viewBox="0 0 720 340"
@@ -405,6 +405,37 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
               aria-label={`Interactive stadium staging diagram for ${meetTitle}`}
               className="w-full h-auto block"
             >
+              {/* Mondo Clay Track Surface + Tangential 110mH Extended Straightaway Chute */}
+              <rect
+                x="70"
+                y="44"
+                width="460"
+                height="252"
+                rx="126"
+                fill="#B83A24"
+                fillOpacity="0.11"
+              />
+              <rect
+                data-testid="stadium-110h-chute"
+                x="14"
+                y="259.6"
+                width="390"
+                height="36.4"
+                rx="2"
+                fill="#B83A24"
+                fillOpacity="0.11"
+              />
+              {/* Infield Pine Green Inner Field */}
+              <rect
+                x="106.4"
+                y="80.4"
+                width="387.2"
+                height="179.2"
+                rx="89.6"
+                fill="#1E4D36"
+                fillOpacity="0.08"
+              />
+
               {/* 8 Concentric Track Lanes */}
               {[0, 1, 2, 3, 4, 5, 6, 7].map((lane) => {
                 const inset = lane * 5.2;
@@ -419,10 +450,63 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                     fill="none"
                     stroke="currentColor"
                     strokeOpacity={lane === 0 || lane === 7 ? 0.38 : 0.14}
-                    strokeWidth={lane === 0 ? 1.4 : 0.7}
+                    strokeWidth={lane === 0 || lane === 7 ? 1.3 : 0.7}
                   />
                 );
               })}
+
+              {/* Tangential 110mH Extended Straightaway Chute Lane Lines (flush left of bottom straight) */}
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((lane) => {
+                const y = (296 - lane * 5.2).toFixed(1);
+                const isEdge = lane === 0 || lane === 7;
+                return (
+                  <line
+                    key={`chute-lane-${lane}`}
+                    x1="14"
+                    y1={y}
+                    x2="196"
+                    y2={y}
+                    stroke="currentColor"
+                    strokeOpacity={isEdge ? 0.38 : 0.14}
+                    strokeWidth={isEdge ? 1.3 : 0.7}
+                  />
+                );
+              })}
+              {/* Chute Left Cap + 110H Chute & Finish Chalk Marks */}
+              <line
+                x1="14"
+                y1="259.6"
+                x2="14"
+                y2="296"
+                stroke="currentColor"
+                strokeOpacity="0.38"
+                strokeWidth="1.3"
+              />
+              <line
+                x1="28"
+                y1="259.6"
+                x2="28"
+                y2="296"
+                stroke="currentColor"
+                strokeOpacity="0.55"
+                strokeWidth="1.5"
+                strokeDasharray="3 2"
+              />
+              <text x="16" y="311" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="currentColor" opacity="0.65">
+                110H CHUTE
+              </text>
+              <line
+                x1="404"
+                y1="259.6"
+                x2="404"
+                y2="296"
+                stroke="currentColor"
+                strokeOpacity="0.65"
+                strokeWidth="2.2"
+              />
+              <text x="404" y="311" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="currentColor" opacity="0.68">
+                FINISH
+              </text>
 
               {/* Infield Long/Triple Jump Runway */}
               <rect

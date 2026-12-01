@@ -46,6 +46,7 @@ import type { TeamHubSubView } from './coach/CoachTeamHubView';
 import type { CoachCommandAction } from './coach/CoachStarterCommandPalette';
 import type { ScheduledMeetItem } from '../utils/meetDayScheduleHelpers';
 import {
+  Search,
   Trophy,
 } from './icons/PhosphorIcons';
 
@@ -569,7 +570,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
   const [openRollCallSignal, setOpenRollCallSignal] = useState<number>(0);
   const [requestedMeetId, setRequestedMeetId] = useState<string | null>(null);
   const [requestedPlanningTab, setRequestedPlanningTab] = useState<
-    'MATRIX' | 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS' | null
+    'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS' | null
   >(null);
 
   useEffect(() => {
@@ -778,81 +779,72 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
 
   return (
     <div
-      className={`space-y-3 max-w-[1200px] mx-auto w-full lg:max-w-[1380px] mr-broadsheet-canvas lg:px-3.5 lg:py-2.5 lg:rounded-2xl ${broadsheetWatermarkClass}`}
+      className={`space-y-3 max-w-[1200px] mx-auto w-full lg:max-w-[1380px] mr-broadsheet-canvas lg:px-3.5 lg:py-2.5 lg:rounded-xl ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
-      {/* Compact 1-Line Coach Field Header — clustered left on wide monitors; omitted on Stopwatch */}
+      {/* Sleek borderless Coach Utility Strip (Scope Lens · Quick Jump ⌘K · Meet Day); omitted on Stopwatch */}
       {subTab !== 'STOPWATCH' && (
-        <section
+        <div
           data-testid="coach-compact-header"
-          className="rounded-2xl liquid-glass mr-masthead px-3.5 py-2 sm:px-4 max-w-full"
+          className="px-1 py-0.5 flex flex-wrap items-center justify-end gap-2 max-w-full"
         >
-          <div className="flex flex-wrap items-center gap-3 max-w-full">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk tracking-tight truncate">
-                {activeTeam ? `${activeTeam.brand.shortName || activeTeam.brand.name} · Coach` : 'Coach Workspace'}
-              </h1>
-              {activeTeam && (
-                <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-semibold bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt">
-                  {activeTeam.brand.joinCode}
-                </span>
+          {activeTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
+            <select
+              data-testid="coach-scope-lens-select"
+              aria-label="Coach Scope Lens"
+              value={coachLensId}
+              onChange={(e) => setCoachLensId(e.target.value)}
+              className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[210px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+            >
+              {isScopedSelfCoach && (
+                <option value="MY_SCOPE">
+                  My Group ({activeTeam.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
+                </option>
               )}
-              {activeTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
-                <select
-                  data-testid="coach-scope-lens-select"
-                  aria-label="Coach Scope Lens"
-                  value={coachLensId}
-                  onChange={(e) => setCoachLensId(e.target.value)}
-                  className="min-h-[44px] sm:h-[36px] sm:min-h-[36px] py-1 leading-tight max-w-[190px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
-                >
-                  {isScopedSelfCoach && (
-                    <option value="MY_SCOPE">
-                      My Group ({activeTeam.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
-                    </option>
-                  )}
-                  <option value="ALL_TEAM">All Coaches (Full Team)</option>
-                  {staffMembers
-                    .filter(
-                      (s) =>
-                        (s.coachEventGroups && s.coachEventGroups.length > 0) ||
-                        (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
-                    )
-                    .map((s) => (
-                      <option key={s.membershipId} value={s.membershipId}>
-                        {s.invitedName} — {s.coachSpecialtyTitle || s.coachEventGroups?.join('/')}
-                      </option>
-                    ))}
-                </select>
-              )}
-            </div>
+              <option value="ALL_TEAM">All Coaches (Full Team)</option>
+              {staffMembers
+                .filter(
+                  (s) =>
+                    (s.coachEventGroups && s.coachEventGroups.length > 0) ||
+                    (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
+                )
+                .map((s) => (
+                  <option key={s.membershipId} value={s.membershipId}>
+                    {s.invitedName} — {s.coachSpecialtyTitle || s.coachEventGroups?.join('/')}
+                  </option>
+                ))}
+            </select>
+          )}
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
-              <button
-                type="button"
-                data-testid="open-command-palette-btn"
-                onClick={() => setCommandPaletteOpen(true)}
-                title="Open Starter's Box Command Palette (⌘K)"
-                className="hidden lg:inline-flex mr-bracket-action cursor-pointer"
-              >
-                [ ⌘K Starter ]
-              </button>
-              {subTab !== 'TEAM_PLAN' && (
-                <button
-                  type="button"
-                  data-testid="coach-open-meet-packet-btn"
-                  onClick={() => {
-                    setMeetsPlanSubView('LIVE_MEET_DAY');
-                    setSubTab('TEAM_PLAN');
-                  }}
-                  className="min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Trophy className="w-3.5 h-3.5 ap-text-brand" />
-                  <span>Meet Day</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
+          <button
+            type="button"
+            data-testid="open-command-palette-btn"
+            onClick={() => setCommandPaletteOpen(true)}
+            title="Quick Jump (⌘K): search any athlete, jump to a meet, Roll Call, Team Chat, or Roster"
+            className="hidden lg:inline-flex items-center gap-2 min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            <span>Quick Jump</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#EDE9DF] dark:bg-[#242826] border border-ap-frame/15 dark:border-white/15 font-mono text-[10px] font-bold text-ap-muted dark:text-ap-muted-dark leading-none">
+              ⌘K
+            </kbd>
+          </button>
+
+          {subTab !== 'TEAM_PLAN' && (
+            <button
+              type="button"
+              data-testid="coach-open-meet-packet-btn"
+              onClick={() => {
+                setMeetsPlanSubView('LIVE_MEET_DAY');
+                setSubTab('TEAM_PLAN');
+              }}
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5 ap-text-brand" />
+              <span>Meet Day</span>
+            </button>
+          )}
+        </div>
       )}
 
       {/* 1. COACH HOME (PANEL LINKS, ALERTS, MESSAGING) */}
@@ -1371,7 +1363,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       )}
 
       {commandPaletteOpen && (
-        <WorkspaceErrorBoundary fallbackTitle="Starter's Box Command Palette" restoreTab="coach">
+        <WorkspaceErrorBoundary fallbackTitle="Quick Jump" restoreTab="coach">
           <Suspense fallback={null}>
             <CoachStarterCommandPalette
               isOpen={commandPaletteOpen}

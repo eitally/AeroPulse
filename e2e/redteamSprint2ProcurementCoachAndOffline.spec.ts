@@ -54,15 +54,16 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await page.getByTestId('clipboard-save-library-btn').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toContainText(/Saved .* Library/i);
 
-    // Switch to Team (Roster) subtab across Desktop header or MobileDock
+    // Switch to Team -> Readiness subtab across Desktop header or MobileDock
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     if (isMobile) {
       await page.getByTestId('mobile-dock-coach-roster').click();
     } else {
       await page.getByTestId('coach-subtab-roster').click();
     }
+    await page.getByTestId('team-subview-readiness').click();
     await expect(page.getByTestId('coach-execution-digest')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('coach-execution-digest')).toContainText('All (12)');
+    await expect(page.getByTestId('coach-execution-digest')).toContainText('All (80)');
     await expect(page.getByTestId('guardian-safety-alerts-banner')).toContainText('Maya Chen');
 
     // Post Guardian-CC Workout Comment
@@ -72,7 +73,8 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await page.getByTestId('workout-comment-submit').click();
     await expect(page.getByTestId('coach-workout-comments')).toContainText(note);
 
-    // Expand Compliance & Audit Log
+    // Expand Compliance & Audit Log on Roster tab
+    await page.getByTestId('team-subview-roster').click();
     await page.getByTestId('team-audit-log-btn').click();
     await expect(page.getByTestId('team-audit-log-panel')).toBeVisible();
     await expect(page.getByTestId('team-audit-log-panel')).toContainText('GUARDIAN_SAFETY_ALERT_SENT');
@@ -110,8 +112,8 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await expect(hub).toBeVisible({ timeout: 15000 });
     await expect(page.locator('a[href="#public-hub-main"]')).toHaveCount(1);
     await expect(hub).toContainText('Willow Glen High School XC');
-    await expect(hub).toContainText('5000m (5)');
-    await expect(hub).toContainText('1600m (4)');
+    await expect(hub).toContainText(/5000m \(\d+\)/);
+    await expect(hub).toContainText(/1600m \(\d+\)/);
     await expect(hub).toContainText('Coach Morales');
     await expect(hub).not.toContainText('Coach Coach Morales');
     await expect(page.locator('a[href="/privacy"]').first()).toBeVisible();

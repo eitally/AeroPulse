@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Lock,
@@ -35,6 +37,8 @@ function sanitizeCsvCell(raw: unknown): string {
   return `"${guarded.replace(/"/g, '""')}"`;
 }
 
+const ROSTER_PAGE_SIZE = 20;
+
 export interface TeamRosterAndAuditSectionProps {
   activeTeam: TeamSummaryWithRole;
   myTeams: TeamSummaryWithRole[];
@@ -52,6 +56,9 @@ export interface TeamRosterAndAuditSectionProps {
   onCopyText: (key: string, value: string) => void;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
   onBannerMessage: (msg: { tone: 'success' | 'info' | 'error'; text: string } | null) => void;
+  onHoverMember?: (membershipId: string) => void;
+  onSelectMember?: (membershipId: string) => void;
+  activeMemberId?: string | null;
 }
 
 export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps> = ({
@@ -71,6 +78,9 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   onCopyText,
   onTeamsUpdated,
   onBannerMessage,
+  onHoverMember,
+  onSelectMember,
+  activeMemberId,
 }) => {
   const [busyRosterMemberId, setBusyRosterMemberId] = useState<string | null>(null);
   const [isGraduatingClass, setIsGraduatingClass] = useState(false);
@@ -83,15 +93,42 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   const [rosterEventFilter, setRosterEventFilter] = useState<string>('ALL');
   const [rosterPodFilter, setRosterPodFilter] = useState<string>('ALL');
   const [rosterAwaitingParentOnly, setRosterAwaitingParentOnly] = useState(false);
+  const [includeStaffRows, setIncludeStaffRows] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAllMembers, setShowAllMembers] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
 
-  const existingPods = Array.from(
-    new Set(
-      activeTeam.memberships
-        .filter((m) => m.status !== 'REVOKED' && m.squadGroup?.trim())
-        .map((m) => m.squadGroup.trim())
-    )
-  ).sort();
+  const athleteCount = useMemo(
+    () =>
+      activeTeam.memberships.filter(
+        (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED'
+      ).length,
+    [activeTeam.memberships]
+  );
+  const staffRowCount = useMemo(
+    () =>
+      activeTeam.memberships.filter(
+        (m) => m.role !== 'ATHLETE' && m.status !== 'REVOKED'
+      ).length,
+    [activeTeam.memberships]
+  );
+
+  const existingPods = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          activeTeam.memberships
+            .filter(
+              (m) =>
+                m.status !== 'REVOKED' &&
+                m.squadGroup?.trim() &&
+                (athleteCount === 0 || includeStaffRows || m.role === 'ATHLETE')
+            )
+            .map((m) => m.squadGroup.trim())
+        )
+      ).sort(),
+    [activeTeam.memberships, athleteCount, includeStaffRows]
+  );
 
   const handleQuickPodChange = async (
     m: TeamSummaryWithRole['memberships'][number],
@@ -139,7 +176,19 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
     setShowAuditLog(false);
     setAuditEntries([]);
     setAuditLogError(null);
+    setCurrentPage(1);
+    setShowAllMembers(false);
   }, [activeTeam.brand.teamId]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    rosterSearchQuery,
+    rosterEventFilter,
+    rosterPodFilter,
+    rosterAwaitingParentOnly,
+    includeStaffRows,
+  ]);
 
   const applyUpdatedTeamSummary = (updatedTeam: TeamSummaryWithRole) => {
     onTeamsUpdated(
@@ -295,7 +344,12 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
       m.status !== 'REVOKED'
   ).length;
   const cleanSearch = rosterSearchQuery.trim().toLowerCase();
-  const filteredMemberships = activeTeam.memberships.filter((m) => {
+  const baseMemberPool =
+    athleteCount > 0 && !includeStaffRows
+      ? activeTeam.memberships.filter((m) => m.role === 'ATHLETE')
+      : activeTeam.memberships;
+
+  const filteredMemberships = baseMemberPool.filter((m) => {
     if (
       rosterAwaitingParentOnly &&
       !(
@@ -319,6 +373,18 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
     }
     return true;
   });
+
+  const totalFiltered = filteredMemberships.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / ROSTER_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIdx = showAllMembers ? 0 : (safePage - 1) * ROSTER_PAGE_SIZE;
+  const pageEndIdx = showAllMembers
+    ? totalFiltered
+    : Math.min(totalFiltered, pageStartIdx + ROSTER_PAGE_SIZE);
+  const visibleMemberships = showAllMembers
+    ? filteredMemberships
+    : filteredMemberships.slice(pageStartIdx, pageEndIdx);
+  const entityNoun = athleteCount > 0 && !includeStaffRows ? 'athletes' : 'members';
 
   const gradYears = activeTeam.memberships
     .filter(
@@ -384,14 +450,17 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   };
 
   return (
-    <div className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 overflow-hidden">
-      <div className="px-5 py-3 border-b border-stone-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
+      <div className="px-4 sm:px-5 py-3 border-b border-ap-frame/12 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-            {activeTeam.brand.name} — Roster ({filteredMemberships.length}
-            {filteredMemberships.length !== activeTeam.memberships.length
-              ? ` / ${activeTeam.memberships.length}`
-              : ''})
+          <h4 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+            {activeTeam.brand.name} — Roster{' '}
+            <span className="font-mono tabular-nums text-xs text-ap-muted dark:text-ap-muted-dark">
+              ({filteredMemberships.length}
+              {filteredMemberships.length !== baseMemberPool.length
+                ? ` / ${baseMemberPool.length}`
+                : ''})
+            </span>
           </h4>
           {awaitingParentCount > 0 && (
             <button
@@ -511,20 +580,22 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
         </div>
       )}
 
-      <div className="px-5 py-2.5 border-b border-stone-200/80 dark:border-slate-800 flex flex-wrap items-center gap-2 bg-stone-50/70 dark:bg-ap-carbon/60">
+      <div className="px-4 sm:px-5 py-3 border-b border-ap-frame/12 dark:border-ap-edge-dark flex flex-wrap items-center gap-2 bg-[#F6F3EC]/70 dark:bg-ap-carbon/60">
         <input
           type="search"
           aria-label="Search roster"
+          data-testid="roster-search-input"
           value={rosterSearchQuery}
           onChange={(e) => setRosterSearchQuery(e.target.value)}
-          placeholder="Search roster..."
-          className="flex-1 min-w-[170px] min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 text-xs text-slate-900 dark:text-slate-100"
+          placeholder="Search name or email..."
+          className="flex-1 min-w-[170px] min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 text-xs text-slate-900 dark:text-slate-100"
         />
         <select
           aria-label="Filter roster by event group"
+          data-testid="roster-event-filter"
           value={rosterEventFilter}
           onChange={(e) => setRosterEventFilter(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
+          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
         >
           <option value="ALL">All Events</option>
           {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
@@ -538,62 +609,97 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           data-testid="roster-pod-filter"
           value={rosterPodFilter}
           onChange={(e) => setRosterPodFilter(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
+          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
         >
-          <option value="ALL">All Pods</option>
+          <option value="ALL">All Squads</option>
           {existingPods.map((pod) => (
             <option key={pod} value={pod}>
               {pod}
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          aria-pressed={rosterAwaitingParentOnly}
-          onClick={() => setRosterAwaitingParentOnly((prev) => !prev)}
-          className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-xl text-xs font-mono font-semibold cursor-pointer ${
-            rosterAwaitingParentOnly
-              ? 'ap-nav-volt-active'
-              : 'ap-card-inset text-slate-700 dark:text-slate-200'
-          }`}
-        >
-          Awaiting Parent
-        </button>
+        {awaitingParentCount > 0 && (
+          <button
+            type="button"
+            aria-pressed={rosterAwaitingParentOnly}
+            onClick={() => setRosterAwaitingParentOnly((prev) => !prev)}
+            className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-lg text-xs font-mono font-semibold cursor-pointer ${
+              rosterAwaitingParentOnly
+                ? 'ap-nav-volt-active'
+                : 'ap-card-inset text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            Awaiting Parent
+          </button>
+        )}
+        {athleteCount > 0 && staffRowCount > 0 && (
+          <button
+            type="button"
+            data-testid="roster-include-staff-toggle"
+            aria-pressed={includeStaffRows}
+            onClick={() => setIncludeStaffRows((prev) => !prev)}
+            className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              includeStaffRows
+                ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
+                : 'ap-card-inset text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {includeStaffRows ? 'Athletes + Staff' : `+ Staff (${staffRowCount})`}
+          </button>
+        )}
       </div>
 
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-xs border-collapse">
-          <thead className="bg-stone-100 dark:bg-ap-carbon text-2xs font-mono uppercase text-slate-500">
+          <thead className="bg-stone-100/90 dark:bg-ap-carbon text-2xs font-mono uppercase text-slate-600 dark:text-slate-400">
             <tr>
-              <th className="py-2 px-4">Member</th>
-              <th className="py-2 px-3">Event Group &amp; Training Pod</th>
-              <th className="py-2 px-3">Status</th>
-              <th className="py-2 px-3">Readiness / Seed</th>
-              <th className="py-2 px-4 text-right">Actions</th>
+              <th className="py-2.5 px-4">Member</th>
+              <th className="py-2.5 px-3">Event Group &amp; Squad</th>
+              <th className="py-2.5 px-3">Status</th>
+              <th className="py-2.5 px-3">Readiness / Seed</th>
+              <th className="py-2.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200/70 dark:divide-slate-800">
-            {filteredMemberships.map((m) => {
-              const joinLink = m.magicJoinUrl || activeJoinUrl;
-              const isRowBusy = busyRosterMemberId === m.membershipId;
-              const eventGroupLabel =
-                COACH_EVENT_GROUP_OPTIONS.find((o) => o.id === m.eventGroup)?.shortLabel ||
-                (m.role === "ATHLETE" ? "All Events" : m.role.replace(/_/g, " "));
-              const podChoices = Array.from(
-                new Set([
-                  ...(m.squadGroup ? [m.squadGroup] : []),
-                  ...existingPods,
-                  "Pod A — Varsity",
-                  "Pod B — JV / Dev",
-                ])
-              );
+            {visibleMemberships.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-8 px-4 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
+                  No matching {entityNoun}. Try clearing your search or event filter.
+                </td>
+              </tr>
+            ) : (
+              visibleMemberships.map((m) => {
+                const joinLink = m.magicJoinUrl || activeJoinUrl;
+                const isRowBusy = busyRosterMemberId === m.membershipId;
+                const isActiveRow = Boolean(activeMemberId && activeMemberId === m.membershipId);
+                const eventGroupLabel =
+                  COACH_EVENT_GROUP_OPTIONS.find((o) => o.id === m.eventGroup)?.shortLabel ||
+                  (m.role === "ATHLETE" ? "All Events" : m.role.replace(/_/g, " "));
+                const podChoices = Array.from(
+                  new Set([
+                    ...(m.squadGroup ? [m.squadGroup] : []),
+                    ...existingPods,
+                    "Pod A — Varsity",
+                    "Pod B — JV / Dev",
+                  ])
+                );
 
-              return (
-                <tr
-                  key={m.membershipId}
-                  className="hover:bg-stone-50/70 dark:hover:bg-white/[0.02] transition-colors"
-                >
+                return (
+                  <tr
+                    key={m.membershipId}
+                    onMouseEnter={() => {
+                      if (m.role === 'ATHLETE') onHoverMember?.(m.membershipId);
+                    }}
+                    onClick={() => {
+                      if (m.role === 'ATHLETE') onSelectMember?.(m.membershipId);
+                    }}
+                    className={`transition-colors ${
+                      isActiveRow
+                        ? 'bg-[#B83A24]/8 dark:bg-[#D8FF2A]/8'
+                        : 'hover:bg-stone-50/90 dark:hover:bg-white/[0.03]'
+                    }`}
+                  >
                   <td className="py-2 px-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -706,7 +812,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     )}
                   </td>
 
-                  <td className="py-2 px-4 text-right">
+                  <td className="py-2 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                     {isActiveTeamCoach && (
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <ActionTooltip tip="Edit event group, training pod, status, FERPA photo release, and parent/emergency contacts.">
@@ -741,11 +847,60 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     )}
                   </td>
                 </tr>
-              );
-            })}
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
+
+      {totalFiltered > ROSTER_PAGE_SIZE && (
+        <div
+          data-testid="roster-pagination-bar"
+          className="px-4 sm:px-5 py-3 border-t border-ap-frame/12 dark:border-ap-edge-dark bg-[#F6F3EC]/60 dark:bg-ap-carbon/60 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+            Showing {pageStartIdx + 1}–{pageEndIdx} of {totalFiltered} {entityNoun}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!showAllMembers && (
+              <>
+                <button
+                  type="button"
+                  data-testid="roster-page-prev"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+                <span className="px-2 font-mono tabular-nums text-2xs font-bold text-ap-ink dark:text-ap-chalk">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  data-testid="roster-page-next"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              data-testid="roster-show-all-toggle"
+              onClick={() => setShowAllMembers((prev) => !prev)}
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-turf text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]/50 cursor-pointer"
+            >
+              {showAllMembers ? `Paginate (${ROSTER_PAGE_SIZE})` : `Show All ${totalFiltered}`}
+            </button>
+          </div>
+        </div>
+      )}
 
       {editingMemberId &&
         (() => {

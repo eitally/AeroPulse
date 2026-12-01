@@ -149,6 +149,7 @@ test.describe('THRESH Wave 3B: TRK-10 Progression/Kalman & TRK-11 Relay/FAT/Pass
       await expect(page.getByTestId('sync-status-banner')).toBeVisible({ timeout: 15000 });
       await page.getByRole('button', { name: 'Close Athletic.net and TFRRS sync modal' }).click();
       await page.getByTestId('coach-subtab-roster').click();
+      await page.getByTestId('team-subview-settings').click();
       const caraAudit = page.getByTestId('coach-cara-audit');
       await expect(caraAudit).toBeVisible({ timeout: 15000 });
       await expect(caraAudit).toContainText(/3\.0h Comp Day/i);

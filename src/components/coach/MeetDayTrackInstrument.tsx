@@ -3,13 +3,20 @@ import { RotateCcw, Timer } from '../icons/PhosphorIcons';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
 import {
+  CHUTE_100M_START_X,
+  CHUTE_110H_START_X,
   formatTrackClockDisplay,
   formatTrackSplitTime,
   getRaceEventSplitConfig,
+  OVAL_BASE_R,
+  OVAL_CX1,
+  OVAL_CX2,
+  OVAL_CY,
+  OVAL_LANE_STEP,
+  OVAL_START_FINISH_U,
   parseLaneIndex,
   pointForTrackEvent,
   pointOn400mOval,
-  OVAL_START_FINISH_U,
 } from '../../utils/splitTimeFormat';
 
 export interface MeetDayTrackInstrumentProps {
@@ -20,6 +27,7 @@ export interface MeetDayTrackInstrumentProps {
   splitsByRunner: Record<string, number[]>;
   totalRecordedRunners: number;
   isSavingHeat: boolean;
+  isPracticeMode?: boolean;
   maxSplitsOverride?: number;
   splitLabelsOverride?: string[];
   onToggleGun: () => void;
@@ -48,6 +56,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   splitsByRunner,
   totalRecordedRunners,
   isSavingHeat,
+  isPracticeMode,
   maxSplitsOverride,
   splitLabelsOverride,
   onToggleGun,
@@ -114,6 +123,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     onTapRunnerSplit(entryId);
   };
 
+  const effectiveIsPractice = Boolean(isPracticeMode ?? item.id.startsWith('practice-'));
   const eventConfig = getRaceEventSplitConfig(item.eventCode);
   const maxSplits =
     typeof maxSplitsOverride === 'number' && maxSplitsOverride > 0
@@ -123,6 +133,17 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     splitLabelsOverride && splitLabelsOverride.length > 0
       ? splitLabelsOverride
       : eventConfig.splitLabels;
+
+  // Authentic 8-lane stadium track & tangential 110mH chute geometry (viewBox 0 0 380 148)
+  const trackLaneCount = 8;
+  const trackInnerR = OVAL_BASE_R - OVAL_LANE_STEP / 2; // 40.9
+  const trackOuterR = OVAL_BASE_R + (trackLaneCount - 1) * OVAL_LANE_STEP + OVAL_LANE_STEP / 2; // 58.5
+  const trackStraightLen = OVAL_CX2 - OVAL_CX1; // 150
+  const trackCenterX = (OVAL_CX1 + OVAL_CX2) / 2; // 203
+  const chuteLeftX = 34;
+  const chuteTopY = OVAL_CY + trackInnerR; // 112.9
+  const chuteBottomY = OVAL_CY + trackOuterR; // 130.5
+  const chuteHeight = trackOuterR - trackInnerR; // 17.6
 
   const tapePins = item.athletes
     .map((ath) => {
@@ -313,58 +334,51 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               </div>
             </div>
 
-            {/* Custom 400m Oval Track SVG: Concentric Dotted Lane Lines + 110m Chute + Accurate Start Marks */}
+            {/* Custom 400m Stadium Oval Track SVG: Mondo Clay Surface, Infield Pine, 8 Lanes & Tangential 110mH Extended Chute */}
             <svg
               data-testid="meet-day-oval-svg"
-              viewBox="0 0 360 144"
+              viewBox="0 0 380 148"
               role="img"
               aria-label={`Live 400m oval track view for ${item.eventCode}`}
-              className="w-full max-w-[400px] h-auto block"
+              className="w-full max-w-[420px] h-auto block"
             >
-              {/* 110m Hurdles Chute Extension (bottom-left of finishing straight) */}
+              {/* Outer 400m Mondo Clay Track Surface */}
               <rect
-                x="72"
-                y="112"
-                width="44"
-                height="18"
-                rx="2"
-                fill="rgba(255,255,255,0.08)"
-              />
-              {/* 110mH Chute dotted lane guides */}
-              {[0, 1, 2, 3, 4, 5].map((laneIdx) => {
-                const y = 114 + laneIdx * 2.2;
-                return (
-                  <line
-                    key={`chute-lane-${laneIdx}`}
-                    x1="74"
-                    y1={y.toFixed(1)}
-                    x2="105"
-                    y2={y.toFixed(1)}
-                    stroke="rgba(255,255,255,0.16)"
-                    strokeWidth="0.6"
-                    strokeDasharray="2 3"
-                  />
-                );
-              })}
-
-              {/* Track surface band */}
-              <rect
-                x="44"
-                y="10"
-                width="272"
-                height="120"
-                rx="60"
-                fill="none"
-                stroke="rgba(255,255,255,0.13)"
-                strokeWidth="18"
+                x={(OVAL_CX1 - trackOuterR).toFixed(1)}
+                y={(OVAL_CY - trackOuterR).toFixed(1)}
+                width={(trackStraightLen + 2 * trackOuterR).toFixed(1)}
+                height={(2 * trackOuterR).toFixed(1)}
+                rx={trackOuterR.toFixed(1)}
+                fill="#9E2E1A"
               />
 
-              {/* Concentric Lightly Dotted/Dashed Lane Lines (6 Lanes) */}
-              {[0, 1, 2, 3, 4, 5].map((laneIdx) => {
-                const r = 44 + laneIdx * 2.2;
-                const x = 105 - r;
-                const y = 70 - r;
-                const w = 150 + 2 * r;
+              {/* Tangential 110mH / 100m Extended Straightaway Chute (flush left extension of home straight) */}
+              <rect
+                data-testid="oval-110h-chute"
+                x={chuteLeftX}
+                y={chuteTopY.toFixed(1)}
+                width={(OVAL_CX2 - chuteLeftX).toFixed(1)}
+                height={chuteHeight.toFixed(1)}
+                rx="1.5"
+                fill="#9E2E1A"
+              />
+
+              {/* Infield Pine Green Inner Field */}
+              <rect
+                x={(OVAL_CX1 - trackInnerR).toFixed(1)}
+                y={(OVAL_CY - trackInnerR).toFixed(1)}
+                width={(trackStraightLen + 2 * trackInnerR).toFixed(1)}
+                height={(2 * trackInnerR).toFixed(1)}
+                rx={trackInnerR.toFixed(1)}
+                fill="#173B2A"
+              />
+
+              {/* Concentric 8-Lane Oval Divider Lines */}
+              {Array.from({ length: trackLaneCount }, (_, laneIdx) => {
+                const r = trackInnerR + laneIdx * OVAL_LANE_STEP;
+                const x = OVAL_CX1 - r;
+                const y = OVAL_CY - r;
+                const w = trackStraightLen + 2 * r;
                 const h = 2 * r;
                 return (
                   <rect
@@ -376,95 +390,222 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     height={h.toFixed(1)}
                     rx={r.toFixed(1)}
                     fill="none"
-                    stroke={laneIdx === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.17)'}
-                    strokeWidth={laneIdx === 0 ? '0.9' : '0.65'}
-                    strokeDasharray={laneIdx === 0 ? undefined : '2.5 3.5'}
+                    stroke={laneIdx === 0 ? 'rgba(246,243,236,0.72)' : 'rgba(246,243,236,0.28)'}
+                    strokeWidth={laneIdx === 0 ? '1' : '0.6'}
                   />
                 );
               })}
 
-              {/* 110mH Start Line Mark */}
-              {eventConfig.eventCode === '110mH' && (
-                <>
-                  <line
-                    data-testid="oval-start-mark-110mh"
-                    x1="84"
-                    y1="111"
-                    x2="84"
-                    y2="132"
-                    stroke="var(--ap-school-accent-dark, #E06B55)"
-                    strokeWidth="2"
-                  />
-                  <text x="84" y="141" textAnchor="middle" fill="rgba(255,255,255,0.78)" fontSize="9.5" fontFamily="monospace">
-                    110mH START
-                  </text>
-                </>
-              )}
+              {/* Outer Track Rail */}
+              <rect
+                x={(OVAL_CX1 - trackOuterR).toFixed(1)}
+                y={(OVAL_CY - trackOuterR).toFixed(1)}
+                width={(trackStraightLen + 2 * trackOuterR).toFixed(1)}
+                height={(2 * trackOuterR).toFixed(1)}
+                rx={trackOuterR.toFixed(1)}
+                fill="none"
+                stroke="rgba(246,243,236,0.58)"
+                strokeWidth="0.95"
+              />
 
-              {/* Mile / 4xMile -9m Waterfall Start Mark */}
-              {(eventConfig.eventCode === 'Mile' || eventConfig.eventCode === '4xMile') && (() => {
-                const pInner = pointOn400mOval(OVAL_START_FINISH_U - 9 / 400, 0);
-                const pOuter = pointOn400mOval(OVAL_START_FINISH_U - 9 / 400, 6);
+              {/* Tangential Chute Horizontal Lane Lines (continuing flush past left curve) */}
+              {Array.from({ length: trackLaneCount + 1 }, (_, k) => {
+                const y = chuteTopY + k * OVAL_LANE_STEP;
+                const isEdge = k === 0 || k === trackLaneCount;
+                return (
+                  <line
+                    key={`chute-lane-${k}`}
+                    x1={chuteLeftX}
+                    y1={y.toFixed(1)}
+                    x2={k === 0 ? OVAL_CX1 : OVAL_CX2}
+                    y2={y.toFixed(1)}
+                    stroke={isEdge ? 'rgba(246,243,236,0.62)' : 'rgba(246,243,236,0.28)'}
+                    strokeWidth={isEdge ? '0.95' : '0.6'}
+                  />
+                );
+              })}
+              {/* Left End Cap of 110mH Chute */}
+              <line
+                x1={chuteLeftX}
+                y1={chuteTopY.toFixed(1)}
+                x2={chuteLeftX}
+                y2={chuteBottomY.toFixed(1)}
+                stroke="rgba(246,243,236,0.62)"
+                strokeWidth="0.95"
+              />
+
+              {/* 110mH Start Chalk Line (far left on tangential chute) */}
+              <line
+                data-testid={eventConfig.eventCode === '110mH' ? 'oval-start-mark-110mh' : undefined}
+                x1={CHUTE_110H_START_X}
+                y1={chuteTopY.toFixed(1)}
+                x2={CHUTE_110H_START_X}
+                y2={chuteBottomY.toFixed(1)}
+                stroke={eventConfig.eventCode === '110mH' ? '#D8FF2A' : 'rgba(246,243,236,0.72)'}
+                strokeWidth={eventConfig.eventCode === '110mH' ? '2.2' : '1.1'}
+              />
+              <text
+                x={CHUTE_110H_START_X}
+                y="142"
+                textAnchor="middle"
+                fill={eventConfig.eventCode === '110mH' ? '#D8FF2A' : 'rgba(246,243,236,0.68)'}
+                fontSize="8.5"
+                fontWeight={eventConfig.eventCode === '110mH' ? '700' : '600'}
+                fontFamily="monospace"
+              >
+                110H
+              </text>
+
+              {/* 100m / 100mH Start Chalk Line */}
+              <line
+                x1={CHUTE_100M_START_X}
+                y1={chuteTopY.toFixed(1)}
+                x2={CHUTE_100M_START_X}
+                y2={chuteBottomY.toFixed(1)}
+                stroke={
+                  eventConfig.eventCode === '100m' || eventConfig.eventCode === '100mH'
+                    ? '#D8FF2A'
+                    : 'rgba(246,243,236,0.65)'
+                }
+                strokeWidth={
+                  eventConfig.eventCode === '100m' || eventConfig.eventCode === '100mH' ? '2.2' : '1.1'
+                }
+              />
+              <text
+                x={CHUTE_100M_START_X}
+                y="142"
+                textAnchor="middle"
+                fill={
+                  eventConfig.eventCode === '100m' || eventConfig.eventCode === '100mH'
+                    ? '#D8FF2A'
+                    : 'rgba(246,243,236,0.68)'
+                }
+                fontSize="8.5"
+                fontWeight={
+                  eventConfig.eventCode === '100m' || eventConfig.eventCode === '100mH' ? '700' : '600'
+                }
+                fontFamily="monospace"
+              >
+                100m
+              </text>
+
+              {/* 200m Curve Start Chalk Mark */}
+              {(() => {
+                const pInner = pointOn400mOval(OVAL_START_FINISH_U - 0.5, 0);
+                const pOuter = pointOn400mOval(OVAL_START_FINISH_U - 0.5, 7);
+                const is200 = eventConfig.eventCode === '200m';
                 return (
                   <>
                     <line
-                      data-testid="oval-start-mark-mile"
+                      data-testid={is200 ? 'oval-start-mark-200m' : undefined}
                       x1={pInner.x.toFixed(1)}
                       y1={pInner.y.toFixed(1)}
                       x2={pOuter.x.toFixed(1)}
                       y2={pOuter.y.toFixed(1)}
-                      stroke="var(--ap-school-accent-dark, #E06B55)"
-                      strokeWidth="2"
+                      stroke={is200 ? '#D8FF2A' : 'rgba(246,243,236,0.62)'}
+                      strokeWidth={is200 ? '2.2' : '1.1'}
                     />
                     <text
-                      x={(pInner.x - 18).toFixed(1)}
-                      y="141"
+                      x={(pOuter.x - 4).toFixed(1)}
+                      y="10"
                       textAnchor="middle"
-                      fill="rgba(255,255,255,0.78)"
-                      fontSize="9.5"
+                      fill={is200 ? '#D8FF2A' : 'rgba(246,243,236,0.68)'}
+                      fontSize="8.5"
+                      fontWeight={is200 ? '700' : '600'}
                       fontFamily="monospace"
                     >
-                      MILE (-9m)
+                      200m
                     </text>
                   </>
                 );
               })()}
 
-              {/* 1500m 300m-Waterfall Start Mark */}
-              {eventConfig.eventCode === '1500m' && (() => {
-                const pInner = pointOn400mOval(OVAL_START_FINISH_U + 100 / 400, 0);
-                const pOuter = pointOn400mOval(OVAL_START_FINISH_U + 100 / 400, 6);
-                return (
-                  <line
-                    data-testid="oval-start-mark-1500m"
-                    x1={pInner.x.toFixed(1)}
-                    y1={pInner.y.toFixed(1)}
-                    x2={pOuter.x.toFixed(1)}
-                    y2={pOuter.y.toFixed(1)}
-                    stroke="var(--ap-school-accent-dark, #E06B55)"
-                    strokeWidth="2"
-                  />
-                );
-              })()}
+              {/* Official Meet Mile / 4xMile -9m Waterfall Start Mark */}
+              {!effectiveIsPractice &&
+                (eventConfig.eventCode === 'Mile' || eventConfig.eventCode === '4xMile') &&
+                (() => {
+                  const pInner = pointOn400mOval(OVAL_START_FINISH_U - 9 / 400, 0);
+                  const pOuter = pointOn400mOval(OVAL_START_FINISH_U - 9 / 400, 7);
+                  return (
+                    <>
+                      <line
+                        data-testid="oval-start-mark-mile"
+                        x1={pInner.x.toFixed(1)}
+                        y1={pInner.y.toFixed(1)}
+                        x2={pOuter.x.toFixed(1)}
+                        y2={pOuter.y.toFixed(1)}
+                        stroke="#D8FF2A"
+                        strokeWidth="2"
+                      />
+                      <text
+                        x={(pInner.x - 22).toFixed(1)}
+                        y="142"
+                        textAnchor="middle"
+                        fill="#D8FF2A"
+                        fontSize="8.5"
+                        fontFamily="monospace"
+                      >
+                        MILE (-9m)
+                      </text>
+                    </>
+                  );
+                })()}
 
-              {/* Primary Start / Finish Line */}
-              <line x1="255" y1="112" x2="255" y2="132" stroke="#FFFFFF" strokeWidth="2.5" />
+              {/* Official Meet 1500m 300m-Waterfall Start Mark */}
+              {!effectiveIsPractice &&
+                eventConfig.eventCode === '1500m' &&
+                (() => {
+                  const pInner = pointOn400mOval(OVAL_START_FINISH_U + 100 / 400, 0);
+                  const pOuter = pointOn400mOval(OVAL_START_FINISH_U + 100 / 400, 7);
+                  return (
+                    <line
+                      data-testid="oval-start-mark-1500m"
+                      x1={pInner.x.toFixed(1)}
+                      y1={pInner.y.toFixed(1)}
+                      x2={pOuter.x.toFixed(1)}
+                      y2={pOuter.y.toFixed(1)}
+                      stroke="#D8FF2A"
+                      strokeWidth="2"
+                    />
+                  );
+                })()}
+
+              {/* Primary Start / Finish Checkered Chalk Line */}
+              <line
+                x1={OVAL_CX2}
+                y1={chuteTopY.toFixed(1)}
+                x2={OVAL_CX2}
+                y2={chuteBottomY.toFixed(1)}
+                stroke="#F6F3EC"
+                strokeWidth="3"
+              />
+              <line
+                x1={OVAL_CX2}
+                y1={chuteTopY.toFixed(1)}
+                x2={OVAL_CX2}
+                y2={chuteBottomY.toFixed(1)}
+                stroke="#121413"
+                strokeWidth="2"
+                strokeDasharray="2.2 2.2"
+              />
               <text
-                x="255"
-                y="141"
+                x={OVAL_CX2}
+                y="142"
                 textAnchor="middle"
-                fill="rgba(255,255,255,0.75)"
-                fontSize="9.5"
+                fill="#F6F3EC"
+                fontSize="9"
                 fontWeight="700"
                 fontFamily="monospace"
               >
-                FINISH
+                S/F
               </text>
+
+              {/* Infield Center Identity & Live Status */}
               <text
-                x="180"
-                y="68"
+                x={trackCenterX}
+                y="69"
                 textAnchor="middle"
-                fill="rgba(255,255,255,0.3)"
+                fill="rgba(246,243,236,0.45)"
                 fontSize="11"
                 fontWeight="800"
                 letterSpacing="3"
@@ -472,11 +613,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 {schoolMonogram} · 400M
               </text>
               <text
-                x="180"
-                y="83"
+                x={trackCenterX}
+                y="84"
                 textAnchor="middle"
-                fill="rgba(255,255,255,0.62)"
-                fontSize="10"
+                fill="rgba(246,243,236,0.8)"
+                fontSize="9.5"
                 fontFamily="monospace"
               >
                 {replayMs !== null
@@ -485,6 +626,8 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     ? 'LIVE LAP TRACKING'
                     : 'READY ON MARKS'}
               </text>
+
+              {/* Live Runner Dots */}
               {item.athletes.slice(0, 8).map((ath, idx) => {
                 const splits = splitsByRunner[ath.entryId] || [];
                 const effectiveSplitsCount =
@@ -501,6 +644,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   maxSplits,
                   estLapMs: eventConfig.estLapMs,
                   distanceMeters: eventConfig.distanceMeters,
+                  isPractice: effectiveIsPractice,
                 });
                 return (
                   <circle
@@ -508,10 +652,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     data-testid={`oval-runner-dot-${idx}`}
                     cx={pos.x.toFixed(1)}
                     cy={pos.y.toFixed(1)}
-                    r={idx === 0 ? 5.2 : 4}
-                    fill={idx === 0 ? 'var(--ap-school-accent-dark, #E06B55)' : '#F7F5F0'}
-                    stroke="#141514"
-                    strokeWidth="1.6"
+                    r={idx === 0 ? 4.8 : 3.8}
+                    fill={idx === 0 ? '#D8FF2A' : '#F6F3EC'}
+                    stroke="#121413"
+                    strokeWidth="1.5"
                   />
                 );
               })}

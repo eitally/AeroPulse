@@ -102,13 +102,14 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     await modal.getByTestId('roster-contacts-save-btn').click();
     await expect(modal).toHaveCount(0);
 
-    // Meet Planning: Roster x Event Matrix + Strict Sign-Off Gate with Head Coach Override
+    // Meet Planning: Clean Entries & Stadium Staging (wide matrix grid removed) + Strict Sign-Off Gate
     await page.getByTestId('coach-subtab-team_plan').click();
     await expect(page.getByTestId('meet-publish-plan-btn')).toBeDisabled();
     await page.getByTestId('meet-head-coach-override-btn').click();
     await expect(page.getByTestId('meet-publish-plan-btn')).toBeEnabled();
-    await page.getByTestId('meets-subview-matrix').click();
-    await expect(page.getByTestId('meet-lineup-matrix-panel')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId('meet-lineup-carryover-btn')).toBeVisible();
+    await expect(page.getByTestId('meets-subview-matrix')).toHaveCount(0);
+    await page.getByTestId('meets-subview-stadium').click();
+    await expect(page.getByTestId('stadium-staging-svg')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('stadium-110h-chute')).toBeVisible();
   });
 });

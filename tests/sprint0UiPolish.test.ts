@@ -174,7 +174,7 @@ describe('Track C Sprint 0 UI, Brand & Mobile Polish Guards', () => {
     expect(squad.brand.shortName).toBe('WGHS XC');
     expect(squad.brand.coachDisplayName).toBe('Coach Morales');
     const athletes = squad.memberships.filter((m) => m.role === 'ATHLETE');
-    expect(athletes).toHaveLength(12);
+    expect(athletes).toHaveLength(80);
     expect(athletes.some((a) => a.invitedName === 'Maya Chen')).toBe(true);
     expect(squad.fieldMarkLogs?.map((f) => f.eventCode)).toEqual(['LJ', 'HJ', 'PV', 'SP']);
     expect((squad.announcements || []).length).toBeGreaterThanOrEqual(2);

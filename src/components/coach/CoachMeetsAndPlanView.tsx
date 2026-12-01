@@ -90,14 +90,6 @@ const MeetDayHeatAndFlightModal = lazyWithRetry(
   { chunkKey: 'MeetDayHeatAndFlightModal', restoreTab: 'coach' }
 );
 
-const MeetLineupMatrixPanel = lazyWithRetry(
-  () =>
-    import('./MeetLineupMatrixPanel').then((m) => ({
-      default: m.MeetLineupMatrixPanel,
-    })),
-  { chunkKey: 'MeetLineupMatrixPanel', restoreTab: 'coach' }
-);
-
 const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
   () =>
     import('../track/ScholasticRelayAndTopTimesPanel').then((m) => ({
@@ -115,7 +107,7 @@ const StadiumStagingCanvas = lazyWithRetry(
 );
 
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
-type PlanningDetailTab = 'MATRIX' | 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
+type PlanningDetailTab = 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
 
 const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
   { id: 'ALL', label: 'All Event Groups' },
@@ -299,7 +291,14 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       setSelectedMeetId(externalSelectMeetId);
     }
     if (externalPlanningDetailTab) {
-      setPlanningDetailTab(externalPlanningDetailTab);
+      const validTab: PlanningDetailTab =
+        externalPlanningDetailTab === 'ENTRIES' ||
+        externalPlanningDetailTab === 'STADIUM' ||
+        externalPlanningDetailTab === 'RELAYS' ||
+        externalPlanningDetailTab === 'LOGISTICS'
+          ? externalPlanningDetailTab
+          : 'ENTRIES';
+      setPlanningDetailTab(validTab);
     }
     onConsumedExternalNavigation?.();
   }, [externalSelectMeetId, externalPlanningDetailTab, onConsumedExternalNavigation]);
@@ -346,8 +345,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const [publishedAtByMeet, setPublishedAtByMeet] = useState<Record<string, string>>({});
   const [publishedNoticeByMeet, setPublishedNoticeByMeet] = useState<Record<string, string>>({});
   const [isPublishingMeet, setIsPublishingMeet] = useState(false);
-  const [isSavingMatrix, setIsSavingMatrix] = useState(false);
-  const [matrixSaveFeedback, setMatrixSaveFeedback] = useState<string | null>(null);
 
   const persistActiveMeetPacket = useCallback(
     async (
@@ -876,7 +873,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
               {!selectedMeet ? (
                 <div
                   data-testid="meet-planning-empty-state"
-                  className="rounded-2xl liquid-glass p-6 text-center space-y-2.5"
+                  className="rounded-xl liquid-glass p-6 text-center space-y-2.5"
                 >
                   <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
                   <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -888,16 +885,16 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 </div>
               ) : (
                 <>
-                  {/* Editorial Selected-Meet Header (No duplicate Open Meet Day button!) */}
+                  {/* Editorial Selected-Meet Header */}
                   <div
                     data-testid="selected-meet-planning-header"
-                    className="rounded-2xl liquid-glass mr-masthead p-4 space-y-3.5"
+                    className="rounded-xl liquid-glass mr-masthead p-4 sm:p-5 space-y-3.5"
                   >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
                       {selectedMeet.title}
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
+                    <span className="px-2.5 py-0.5 rounded-md font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
                       {formatMeetShortDate(selectedMeet.date)}
                     </span>
                     {selectedMeet.locationName && (
@@ -913,7 +910,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     {effectivePublishedAt && (
                       <span
                         data-testid="meet-published-badge"
-                        className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime"
+                        className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold ap-status-prime"
                       >
                         Published ✓{' '}
                         {new Date(effectivePublishedAt).toLocaleDateString('en-US', {
@@ -939,7 +936,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   {/* Strict Multi-Coach Area Readiness Sign-Off Gate + Head Coach Override */}
                   <div
                     data-testid="meet-coach-readiness-strip"
-                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-2"
+                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
@@ -972,7 +969,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                             data-testid="meet-head-coach-override-btn"
                             aria-pressed={hasHeadCoachOverride}
                             onClick={() => void handleToggleHeadCoachOverride()}
-                            className={`min-h-[44px] sm:!min-h-[32px] px-2.5 rounded-lg text-2xs font-bold cursor-pointer ${
+                            className={`min-h-[44px] sm:!min-h-[32px] px-3 rounded-lg text-2xs font-bold cursor-pointer ${
                               hasHeadCoachOverride
                                 ? 'ap-status-caution border border-amber-500/40'
                                 : 'ap-btn-secondary min-h-[44px] sm:!min-h-[32px]'
@@ -1012,13 +1009,13 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       <div
                         role="status"
                         data-testid="meet-publish-feedback"
-                        className="rounded-lg ap-status-prime px-2.5 py-1 text-2xs font-semibold"
+                        className="rounded-lg ap-status-prime px-3 py-1.5 text-2xs font-semibold"
                       >
                         {publishedNoticeByMeet[selectedMeet.id]}
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mr-signoff-keyway px-2.5 py-1.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg mr-signoff-keyway px-3 py-2">
                       {MEET_READINESS_AREAS.map((area) => {
                         const signOffInfo = selectedMeet.coachAreaSignOffs?.[area.id];
                         const signed = Boolean(signOffInfo);
@@ -1051,7 +1048,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                             }`}
                           >
                             <span
-                              className={`w-4 h-4 rounded-[4px] inline-flex items-center justify-center text-[10px] font-black border ${
+                              className={`w-4 h-4 rounded inline-flex items-center justify-center text-[10px] font-black border ${
                                 signed
                                   ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
                                   : 'border-ap-frame/35 dark:border-white/30'
@@ -1072,11 +1069,11 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Clean Underline Sub-Tabs (`Entries & Heats | Lineup Matrix | Relays | Transport & Live Link`) */}
+                  {/* Clean Underline Sub-Tabs (`Entries | Stadium Staging | Relays | Logistics`) */}
                   <div
                     role="tablist"
                     aria-label="Selected Meet Planning Sections"
-                    className="flex flex-wrap items-center gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1"
+                    className="flex flex-wrap items-center gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1.5"
                   >
                     <button
                       type="button"
@@ -1090,22 +1087,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                       }`}
                     >
-                      Entries &amp; Heats
-                    </button>
-
-                    <button
-                      type="button"
-                      role="tab"
-                      data-testid="meets-subview-matrix"
-                      aria-selected={planningDetailTab === 'MATRIX'}
-                      onClick={() => setPlanningDetailTab('MATRIX')}
-                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
-                        planningDetailTab === 'MATRIX'
-                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
-                    >
-                      Roster × Event Matrix
+                      Entries
                     </button>
 
                     <button
@@ -1152,71 +1134,16 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                       }`}
                     >
-                      Transport &amp; Live Link
+                      Logistics
                     </button>
                   </div>
                 </div>
-
-                {planningDetailTab === 'MATRIX' && (
-                  <WorkspaceErrorBoundary fallbackTitle="Roster × Event Matrix" restoreTab="coach">
-                    <Suspense
-                      fallback={
-                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                          Loading Roster × Event Matrix…
-                        </div>
-                      }
-                    >
-                      <MeetLineupMatrixPanel
-                        meetTitle={selectedMeet.title}
-                        activeTeam={activeTeam}
-                        connectedAthletes={connectedAthletesOnly}
-                        entries={activeMeetSnapshot.entries}
-                        previousMeetTitle={previousMeet?.title}
-                        previousMeetEntries={previousMeetEntries}
-                        allowedEventGroups={effectiveMeetGroups}
-                        meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
-                        isSaving={isSavingMatrix}
-                        saveFeedback={matrixSaveFeedback}
-                        onSaveLineup={() => {
-                          setIsSavingMatrix(true);
-                          setMatrixSaveFeedback(null);
-                          void persistActiveMeetPacket(selectedMeet, activeMeetSnapshot, {
-                            syncServer: true,
-                          })
-                            .then(() => {
-                              setMatrixSaveFeedback(
-                                `Saved ${activeMeetSnapshot.entries.length} entries for ${selectedMeet.title} ✓`
-                              );
-                            })
-                            .finally(() => setIsSavingMatrix(false));
-                        }}
-                        onEntriesChange={(nextEntries) => {
-                          const nextSnapshot = {
-                            entries: nextEntries,
-                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
-                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
-                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
-                          };
-                          handleEntriesSnapshotChange({
-                            meetKey: selectedMeet.id,
-                            ...nextSnapshot,
-                          });
-                          setMatrixSaveFeedback(null);
-                          // Auto-save on toggle so Matrix edits survive page reload and tab switching
-                          void persistActiveMeetPacket(selectedMeet, nextSnapshot, {
-                            syncServer: true,
-                          });
-                        }}
-                      />
-                    </Suspense>
-                  </WorkspaceErrorBoundary>
-                )}
 
                 {planningDetailTab === 'STADIUM' && (
                   <WorkspaceErrorBoundary fallbackTitle="Stadium Staging Canvas" restoreTab="coach">
                     <Suspense
                       fallback={
-                        <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                        <div className="h-80 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                           Loading Stadium Staging Canvas…
                         </div>
                       }

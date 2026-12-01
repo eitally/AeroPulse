@@ -31,9 +31,11 @@ test.describe('Simplified Coach Onboarding & Illustrated Coach Guide (Desktop & 
 
     await openCoachRosterTab(page);
 
-    // Seeded 12-athlete Willow Glen demo squad is ready immediately
+    // Seeded 80-athlete Willow Glen demo squad is ready immediately; check Readiness digest then Settings -> Create Team
+    await page.getByTestId('team-subview-readiness').click();
     await expect(page.getByTestId('coach-execution-digest')).toContainText('Maya Chen');
 
+    await page.getByTestId('team-subview-settings').click();
     const createBtn = page.getByTestId('team-create-new-btn');
     await expect(createBtn).toBeVisible({ timeout: 10000 });
     await createBtn.click();
