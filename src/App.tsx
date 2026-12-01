@@ -98,7 +98,11 @@ import {
 } from './utils/workspaceRouting';
 import { useDelegatedTimingRoute } from './utils/delegatedTimingRoute';
 import { useFanViewRoute } from './utils/fanViewRoute';
-import { getPublicMeetSlugFromLocation, sanitizePublicMeetSlug } from './utils/publicMeetRoute';
+import {
+  getFieldOfficialPassCodeFromLocation,
+  getPublicMeetSlugFromLocation,
+  sanitizePublicMeetSlug,
+} from './utils/publicMeetRoute';
 
 export { parseWorkspaceHash };
 
@@ -112,14 +116,19 @@ export default function App() {
   const { delegatedPassCode, closeDelegatedPass } = useDelegatedTimingRoute();
   const { isFanRoute, openFanView, closeFanView } = useFanViewRoute();
   const [publicMeetSlug, setPublicMeetSlug] = useState<string | null>(() => getPublicMeetSlugFromLocation());
+  const [fieldOfficialPassCode, setFieldOfficialPassCode] = useState<string | null>(() => getFieldOfficialPassCodeFromLocation());
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncMeet = () => setPublicMeetSlug(getPublicMeetSlugFromLocation());
+    const syncMeet = () => {
+      setPublicMeetSlug(getPublicMeetSlugFromLocation());
+      setFieldOfficialPassCode(getFieldOfficialPassCodeFromLocation());
+    };
     window.addEventListener('popstate', syncMeet);
     return () => window.removeEventListener('popstate', syncMeet);
   }, []);
   const openPublicMeetCompanion = useCallback((slug: string) => {
     const clean = sanitizePublicMeetSlug(slug) || 'new';
+    setFieldOfficialPassCode(null);
     setPublicMeetSlug(clean);
     try { window.history.pushState(null, '', `/meet/${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
   }, []);
@@ -127,6 +136,18 @@ export default function App() {
     setPublicMeetSlug(null);
     try { window.history.pushState(null, '', '/'); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
   }, []);
+  const closeFieldOfficialPass = useCallback(() => {
+    setFieldOfficialPassCode(null);
+    try { window.history.pushState(null, '', '/'); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
+  }, []);
+  const onBackToMeetFromFieldPass = useCallback((meetSlug?: string) => {
+    setFieldOfficialPassCode(null);
+    if (meetSlug) {
+      openPublicMeetCompanion(meetSlug);
+    } else {
+      try { window.history.pushState(null, '', '/'); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
+    }
+  }, [openPublicMeetCompanion]);
   const openFanStopwatchFromMeet = useCallback((meetSlug?: string) => {
     const clean = meetSlug ? sanitizePublicMeetSlug(meetSlug) : '';
     setPublicMeetSlug(null);
@@ -1297,6 +1318,7 @@ export default function App() {
   const isWorkspaceRendered = Boolean(
     !publicTeamSlug &&
       !publicMeetSlug &&
+      !fieldOfficialPassCode &&
       !isBrandRoute &&
       !isShareRoute &&
       (isSampleDemoMode ||
@@ -1710,7 +1732,7 @@ export default function App() {
     !isSampleDemoMode &&
       (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
   );
-  if (publicTeamSlug || publicMeetSlug || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
+  if (publicTeamSlug || publicMeetSlug || fieldOfficialPassCode || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
     const hasWorkspace =
       isSampleDemoMode ||
       (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
@@ -1718,6 +1740,7 @@ export default function App() {
       <PublicStandaloneRoutes
         publicTeamSlug={publicTeamSlug}
         publicMeetSlug={publicMeetSlug}
+        fieldOfficialPassCode={fieldOfficialPassCode}
         delegatedPassCode={delegatedPassCode}
         isFanRoute={isFanRoute}
         isBrandRoute={isBrandRoute}
@@ -1733,6 +1756,8 @@ export default function App() {
         onOpenFanStopwatchFromMeet={openFanStopwatchFromMeet}
         onOpenMeetSlug={openPublicMeetCompanion}
         closePublicMeetCompanion={closePublicMeetCompanion}
+        onBackToMeetFromFieldPass={onBackToMeetFromFieldPass}
+        closeFieldOfficialPass={closeFieldOfficialPass}
         isAuthenticatedCoach={Boolean(!isSampleDemoMode && (currentUser || hasStravaClientCredentials()) && canAccessCoachWorkspace)}
         activeTeamId={effectiveActiveTeamId}
         activeTeamName={effectiveActiveTeam?.brand?.name || null}

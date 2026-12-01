@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  FileText,
   Flag,
   MapPin,
   Moon,
@@ -17,22 +18,36 @@ import {
   Sparkles,
   Sun,
   Timer,
+  Trophy,
   Upload,
   Users,
   X,
+  Zap,
 } from '../icons/PhosphorIcons';
 import { AeroPulseLogo } from '../AeroPulseLogo';
 import type {
+  PublicFieldOfficialPassPayload,
+  PublicFieldOfficialPassSummary,
   PublicMeetHeatGroup,
   PublicMeetParticipantEntry,
   PublicMeetProgramPayload,
+  PublicMeetScoringFormat,
 } from '../../types';
 import {
+  buildFieldOfficialPassUrl,
   buildPublicMeetCompanionUrl,
   sanitizePublicMeetSlug,
   saveFanStopwatchHeatPreset,
 } from '../../utils/publicMeetRoute';
 import { applyDelayToMeetTimeString } from '../../physiology/meetDayOpsEngine';
+import {
+  computeMeetTeamScoreboard,
+  evaluateStadiumThermalAndWind,
+  formatOrdinalPlace,
+  formatWindMps,
+  mergeFinishLynxLifIntoMeet,
+  parseFinishLynxLif,
+} from '../../physiology/lynxAndMeetScoringEngine';
 import { generateQrCodeSvgMarkup, generateQrMatrix } from '../../utils/qrCodeSvg';
 import { isSafePublicHttpsUrl } from '../../utils/liveTimingUrl';
 import { getSavedIntervalsHeaders } from '../../utils/telemetryStorage';
@@ -56,10 +71,41 @@ export interface PublicMeetCompanionPageProps {
   activeTeamName?: string | null;
 }
 
-type CompanionTab = 'HEATS' | 'WATCHLIST' | 'LOGISTICS';
+type CompanionTab = 'HEATS' | 'SCOREBOARD' | 'WATCHLIST' | 'LOGISTICS';
 
 const WATCHLIST_STORAGE_KEY = 'meetready_meet_watchlist_v1';
 const DELAY_PRESETS_MINUTES = [0, 10, 15, 20, 30] as const;
+const SCORING_FORMAT_OPTIONS: ReadonlyArray<{ id: PublicMeetScoringFormat; label: string }> = [
+  { id: 'NFHS_DUAL_5_3_1', label: 'NFHS Dual 5-3-1' },
+  { id: 'INVITATIONAL_6_PLACE', label: 'Invite 6-Place' },
+  { id: 'INVITATIONAL_8_PLACE', label: 'Invite 8-Place' },
+];
+
+function formatCountdownMmSs(remainingMs: number): string {
+  const totalSecs = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatCoachLapSplit(sec: number): string {
+  return Number.isFinite(sec) && sec >= 0 ? sec.toFixed(1) : '0.0';
+}
+
+async function copyTextToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
 
 function buildWatchlistAthleteKey(
   meetSlug: string,
@@ -223,7 +269,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
   const [pasteRawText, setPasteRawText] = useState<string>('');
   const [pasteError, setPasteError] = useState<string | null>(null);
 
-  // Logistics / Share / Publish state
+  // Logistics / Share / Publish / Scoreboard / Weather / LIF / Field Pass state
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
@@ -231,6 +277,42 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
     tone: 'ok' | 'error';
     text: string;
   } | null>(null);
+  const [scoringFormat, setScoringFormat] = useState<PublicMeetScoringFormat>(
+    () => program?.scoringFormat || 'INVITATIONAL_6_PLACE'
+  );
+  const [lightningNowMs, setLightningNowMs] = useState<number>(() => Date.now());
+  const [lifRawText, setLifRawText] = useState<string>('');
+  const [isPushingLif, setIsPushingLif] = useState<boolean>(false);
+  const [lifNotice, setLifNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [copiedFieldPassCode, setCopiedFieldPassCode] = useState<string | null>(null);
+  const [mintFieldHeatKey, setMintFieldHeatKey] = useState<string>('');
+  const [isMintingFieldPass, setIsMintingFieldPass] = useState<boolean>(false);
+  const [fieldPassNotice, setFieldPassNotice] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Sync scoring format when a new meet loads with an explicit format
+  useEffect(() => {
+    if (program?.scoringFormat) {
+      setScoringFormat(program.scoringFormat);
+    }
+  }, [program?.slug, program?.scoringFormat]);
+
+  // 1-second live NFHS lightning shelter countdown ticker
+  const lightningHoldIso =
+    program?.weatherStatus?.lightningActive && program?.weatherStatus?.lightningHoldUntilIso
+      ? program.weatherStatus.lightningHoldUntilIso
+      : null;
+
+  useEffect(() => {
+    if (!lightningHoldIso) return;
+    setLightningNowMs(Date.now());
+    const id = window.setInterval(() => {
+      setLightningNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [lightningHoldIso]);
 
   // Load meet program when slug changes
   useEffect(() => {
@@ -511,18 +593,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
   );
 
   const handleCopyMeetLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = shareUrl;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
+    await copyTextToClipboard(shareUrl);
     setCopiedLink(true);
     setShareFeedback('Meet link copied to clipboard.');
     window.setTimeout(() => {
@@ -626,26 +697,183 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
     }
   }, [program, isAuthenticatedCoach, activeTeamId, activeTeamName, delayMinutes, cleanSlug, onOpenMeetSlug]);
 
-  const venueMapsUrl = program
-    ? buildVenueMapsUrl(program.venueName, program.venueAddress)
-    : null;
-  const hasSafeLiveResultsUrl = Boolean(
-    program?.liveResultsUrl && isSafePublicHttpsUrl(program.liveResultsUrl)
+  const scoreboard = useMemo(
+    () => (program ? computeMeetTeamScoreboard(program, scoringFormat) : null),
+    [program, scoringFormat]
   );
+
+  const weatherEval = useMemo(() => {
+    if (!program?.weatherStatus) return null;
+    return evaluateStadiumThermalAndWind({
+      tempF: program.weatherStatus.tempF,
+      dewPointF: program.weatherStatus.dewPointF,
+      windMps: program.weatherStatus.windMps,
+    });
+  }, [program?.weatherStatus]);
+
+  const lightningRemainingMs = useMemo(() => {
+    if (!lightningHoldIso) return 0;
+    const untilMs = Date.parse(lightningHoldIso);
+    if (!Number.isFinite(untilMs)) return 0;
+    return Math.max(0, untilMs - lightningNowMs);
+  }, [lightningHoldIso, lightningNowMs]);
+
+  const fieldHeats = useMemo(
+    () => (program?.heats || []).filter((h) => h.isField),
+    [program?.heats]
+  );
+
+  useEffect(() => {
+    if (fieldHeats.length > 0 && !fieldHeats.some((h) => h.heatKey === mintFieldHeatKey)) {
+      setMintFieldHeatKey(fieldHeats[0].heatKey);
+    }
+  }, [fieldHeats, mintFieldHeatKey]);
+
+  const handleMergeLifText = useCallback(
+    async (rawLif: string, fileName?: string) => {
+      if (!program) return;
+      const trimmed = rawLif.trim();
+      if (!trimmed) {
+        setLifNotice({ tone: 'error', text: 'Paste FinishLynx .lif text or drop a .lif file first.' });
+        return;
+      }
+      const parsed = parseFinishLynxLif(trimmed);
+      if (parsed.rows.length === 0) {
+        setLifNotice({ tone: 'error', text: 'No FinishLynx result rows detected. Include an event header line and result rows.' });
+        return;
+      }
+
+      const merged = mergeFinishLynxLifIntoMeet(program, parsed);
+      saveLocalUniversalMeet(merged);
+      setProgram(merged);
+      setRecentMeets(listLocalUniversalMeets());
+
+      if (isAuthenticatedCoach && program.sourceKind === 'HOST_PUBLISHED') {
+        setIsPushingLif(true);
+        try {
+          const resp = await fetch(`/api/meets/public/${encodeURIComponent(program.slug)}/timer-pulse`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', ...getSavedIntervalsHeaders() },
+            body: JSON.stringify({ rawLifText: trimmed, ...(fileName ? { fileName } : {}) }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok) {
+            const remote = extractRemoteMeetProgram(data);
+            if (remote) {
+              saveLocalUniversalMeet(remote);
+              setProgram(remote);
+            }
+            setLifNotice({
+              tone: 'ok',
+              text: `Official FAT pushed live (${parsed.eventLabel} Heat ${parsed.heatNumber} · ${parsed.rows.length} marks) — Scoreboard updated ✓`,
+            });
+            setLifRawText('');
+            return;
+          }
+        } catch {
+          // Local merge already succeeded
+        } finally {
+          setIsPushingLif(false);
+        }
+      }
+
+      setLifNotice({
+        tone: 'ok',
+        text: `Merged ${parsed.rows.length} Official FAT marks (${parsed.eventLabel} Heat ${parsed.heatNumber}) — Heats & Scoreboard updated locally ✓`,
+      });
+      setLifRawText('');
+    },
+    [program, isAuthenticatedCoach]
+  );
+
+  const handleLifFileUpload = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        setLifRawText(text);
+        await handleMergeLifText(text, file.name);
+      } catch {
+        setLifNotice({ tone: 'error', text: 'Could not read that .lif file.' });
+      }
+    },
+    [handleMergeLifText]
+  );
+
+  const handleCopyFieldPassLink = useCallback(async (passCode: string) => {
+    await copyTextToClipboard(buildFieldOfficialPassUrl(passCode));
+    setCopiedFieldPassCode(passCode);
+    window.setTimeout(() => setCopiedFieldPassCode(null), 2000);
+  }, []);
+
+  const handleMintFieldPassFromCompanion = useCallback(async () => {
+    if (!program || !isAuthenticatedCoach || !activeTeamId) return;
+    const heat = fieldHeats.find((h) => h.heatKey === mintFieldHeatKey) || fieldHeats[0];
+    if (!heat) return;
+
+    setIsMintingFieldPass(true);
+    setFieldPassNotice(null);
+    const isVertical = /^(?:hj|pv)$/i.test(heat.eventCode);
+    try {
+      const resp = await fetch(`/api/meets/public/${encodeURIComponent(program.slug)}/field-passes`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...getSavedIntervalsHeaders() },
+        body: JSON.stringify({ heatKey: heat.heatKey }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        passCode?: string;
+        pass?: PublicFieldOfficialPassPayload;
+        error?: string;
+      };
+      if (!resp.ok) {
+        setFieldPassNotice({ tone: 'error', text: data.error || 'Could not mint volunteer field pass (publish meet first).' });
+        return;
+      }
+      const code = data.pass?.passCode || data.passCode;
+      if (code) {
+        const minted: PublicFieldOfficialPassSummary = {
+          passCode: code,
+          eventCode: data.pass?.eventCode || heat.eventCode,
+          eventLabel: data.pass?.eventLabel || heat.eventLabel,
+          division: data.pass?.division || heat.division,
+          flightNumber: data.pass?.flightNumber || heat.heatOrFlightNumber,
+          isVertical: data.pass?.isVertical ?? isVertical,
+          requirePin: data.pass?.requirePin ?? false,
+          athleteCount: data.pass?.athletes?.length || heat.participants.length,
+          markedCount: data.pass?.athletes?.filter((a) => (a.attempts || []).length > 0).length || 0,
+          updatedAt: data.pass?.updatedAt || new Date().toISOString(),
+        };
+        const nextPasses = [minted, ...(program.activeFieldPasses || []).filter((fp) => fp.passCode !== code)];
+        const updated = { ...program, activeFieldPasses: nextPasses };
+        saveLocalUniversalMeet(updated);
+        setProgram(updated);
+      }
+      setFieldPassNotice({ tone: 'ok', text: `Minted volunteer field pass for ${heat.eventLabel} Flight ${heat.heatOrFlightNumber} ✓` });
+    } catch {
+      setFieldPassNotice({ tone: 'error', text: 'Network error while minting field pass.' });
+    } finally {
+      setIsMintingFieldPass(false);
+    }
+  }, [program, isAuthenticatedCoach, activeTeamId, fieldHeats, mintFieldHeatKey]);
+
+  const venueMapsUrl = program ? buildVenueMapsUrl(program.venueName, program.venueAddress) : null;
+  const hasSafeLiveResultsUrl = Boolean(program?.liveResultsUrl && isSafePublicHttpsUrl(program.liveResultsUrl));
 
   // Canonical surface classes (Stadium Chalk / Track Asphalt — zero backdrop-blur)
   const pageBg = isDark ? 'bg-[#121413] text-[#F6F3EC]' : 'bg-[#F6F3EC] text-[#121413]';
-  const headerBg = isDark
-    ? 'bg-[#161917] border-[#2C312E]'
-    : 'bg-[#FAF8F4] border-[#CFC9BC]';
-  const cardBg = isDark
-    ? 'bg-[#1A1D1B] border-[#2C312E]'
-    : 'bg-[#FFFFFF] border-[#CFC9BC]';
-  const insetBg = isDark
-    ? 'bg-[#151816] border-[#2C312E]'
-    : 'bg-[#F6F3EC] border-[#CFC9BC]';
+  const headerBg = isDark ? 'bg-[#161917] border-[#2C312E]' : 'bg-[#FAF8F4] border-[#CFC9BC]';
+  const cardBg = isDark ? 'bg-[#1A1D1B] border-[#2C312E]' : 'bg-[#FFFFFF] border-[#CFC9BC]';
+  const insetBg = isDark ? 'bg-[#151816] border-[#2C312E]' : 'bg-[#F6F3EC] border-[#CFC9BC]';
   const mutedText = isDark ? 'text-[#A39E93]' : 'text-[#57544D]';
   const secondaryText = isDark ? 'text-[#D6D1C7]' : 'text-[#2C2A26]';
+  const btnSurface = isDark
+    ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
+    : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]';
   const inputClasses = isDark
     ? 'bg-[#121413] border-[#2C312E] text-[#F6F3EC] placeholder:text-[#A39E93] focus:border-[#D8FF2A]'
     : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#121413] placeholder:text-[#57544D] focus:border-[#B83A24]';
@@ -681,11 +909,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               onClick={() => setShowPasteStudio((prev) => !prev)}
               aria-pressed={showPasteStudio}
               className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                showPasteStudio
-                  ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                  : isDark
-                    ? 'bg-[#1A1D1B] border-[#2C312E] text-[#F6F3EC] hover:bg-[#242826]'
-                    : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#121413] hover:bg-[#EDE9DF]'
+                showPasteStudio ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
               }`}
             >
               <ClipboardPaste className="w-4 h-4 shrink-0" />
@@ -696,11 +920,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               type="button"
               onClick={onToggleDark}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className={`min-w-[44px] min-h-[44px] p-2 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer ${
-                isDark
-                  ? 'bg-[#1A1D1B] border-[#2C312E] text-[#F6F3EC] hover:bg-[#242826]'
-                  : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#121413] hover:bg-[#EDE9DF]'
-              }`}
+              className={`min-w-[44px] min-h-[44px] p-2 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer ${btnSurface}`}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -708,11 +928,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             <button
               type="button"
               onClick={onExitCompanion}
-              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                isDark
-                  ? 'bg-[#1A1D1B] border-[#2C312E] text-[#F6F3EC] hover:bg-[#242826]'
-                  : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#121413] hover:bg-[#EDE9DF]'
-              }`}
+              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${btnSurface}`}
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Home</span>
@@ -773,57 +989,23 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
             <form onSubmit={handleBuildFromPaste} className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block space-y-1">
-                  <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${secondaryText}`}>
-                    Meet Title
-                  </span>
-                  <input
-                    type="text"
-                    value={pasteMeetTitle}
-                    onChange={(e) => setPasteMeetTitle(e.target.value)}
-                    placeholder="e.g. Valley Classic Invitational"
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${secondaryText}`}>
-                    Venue Name
-                  </span>
-                  <input
-                    type="text"
-                    value={pasteVenueName}
-                    onChange={(e) => setPasteVenueName(e.target.value)}
-                    placeholder="e.g. Valley Stadium Track"
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${secondaryText}`}>
-                    Live Timing URL (Optional)
-                  </span>
-                  <input
-                    type="url"
-                    value={pasteLiveUrl}
-                    onChange={(e) => setPasteLiveUrl(e.target.value)}
-                    placeholder="https://live.athletic.net/meets/..."
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${secondaryText}`}>
-                    Timing Company Name (Optional)
-                  </span>
-                  <input
-                    type="text"
-                    value={pasteTimingCompany}
-                    onChange={(e) => setPasteTimingCompany(e.target.value)}
-                    placeholder="e.g. Finished Results, AthleticLIVE"
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
-                  />
-                </label>
+                {([
+                  ['Meet Title', 'text', pasteMeetTitle, setPasteMeetTitle, 'e.g. Valley Classic Invitational'],
+                  ['Venue Name', 'text', pasteVenueName, setPasteVenueName, 'e.g. Valley Stadium Track'],
+                  ['Live Timing URL (Optional)', 'url', pasteLiveUrl, setPasteLiveUrl, 'https://live.athletic.net/meets/...'],
+                  ['Timing Company Name (Optional)', 'text', pasteTimingCompany, setPasteTimingCompany, 'e.g. Finished Results, AthleticLIVE'],
+                ] as const).map(([label, type, val, setter, ph]) => (
+                  <label key={label} className="block space-y-1">
+                    <span className={`text-xs font-mono font-semibold uppercase tracking-wider ${secondaryText}`}>{label}</span>
+                    <input
+                      type={type}
+                      value={val}
+                      onChange={(e) => setter(e.target.value)}
+                      placeholder={ph}
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
+                    />
+                  </label>
+                ))}
               </div>
 
               <label className="block space-y-1">
@@ -1007,6 +1189,80 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 )}
               </div>
 
+              {/* Live Stadium Conditions & 30:00 NFHS Lightning Countdown Banner */}
+              {program.weatherStatus && weatherEval && (
+                <div data-testid="meet-weather-banner" className="space-y-2">
+                  {program.weatherStatus.lightningActive && lightningRemainingMs > 0 && (
+                    <div
+                      role="alert"
+                      data-testid="meet-lightning-countdown"
+                      className="rounded-lg px-3.5 py-2.5 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
+                    >
+                      <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
+                        <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
+                        <span>
+                          ⚡ LIGHTNING SHELTER · {formatCountdownMmSs(lightningRemainingMs)} TO ALL-CLEAR
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#F6F3EC]">
+                        NFHS 30:00 Rule
+                      </span>
+                    </div>
+                  )}
+
+                  <div
+                    className={`rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums ${insetBg}`}
+                  >
+                    <span className="font-bold uppercase tracking-wider text-[11px]">
+                      Stadium Conditions
+                    </span>
+                    {weatherEval.tempF !== undefined && (
+                      <span>
+                        Temp: <strong>{weatherEval.tempF}°F</strong>
+                      </span>
+                    )}
+                    {weatherEval.dewPointF !== undefined && (
+                      <span>
+                        Dew: <strong>{weatherEval.dewPointF}°F</strong>
+                      </span>
+                    )}
+                    {weatherEval.thermalSum !== undefined && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>
+                          Hadley Sum: <strong>{weatherEval.thermalSum}</strong>
+                        </span>
+                        {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#B83A24] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                            HEAT ABORT
+                          </span>
+                        )}
+                        {weatherEval.thermalAdvisory === 'CAUTION' && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#92400E] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                            CAUTION
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {weatherEval.windMps !== undefined && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>
+                          Wind: <strong>{formatWindMps(weatherEval.windMps)} m/s</strong>
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${
+                            weatherEval.isWindLegal
+                              ? 'bg-[#1E4D36] text-white'
+                              : 'bg-[#B83A24] text-white'
+                          }`}
+                        >
+                          {weatherEval.isWindLegal ? 'Legal' : 'Wind-Aided'}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Live Status Ticker: Now on Track & First Call */}
               {(program.nowOnTrackLabel || program.firstCallLabel) && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -1066,11 +1322,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         aria-pressed={active}
                         onClick={() => setDelayMinutes(mins)}
                         className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                            : isDark
-                              ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                              : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
+                          active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
                         }`}
                       >
                         {mins === 0 ? 'On Time (0m)' : `+${mins}m`}
@@ -1081,62 +1333,32 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               </div>
             </section>
 
-            {/* 3 Clean Section Tabs */}
-            <nav
-              aria-label="Meet companion sections"
-              className="grid grid-cols-3 gap-2"
-              role="tablist"
-            >
-              <button
-                type="button"
-                role="tab"
-                data-testid="meet-tab-heats"
-                aria-selected={activeTab === 'HEATS'}
-                onClick={() => setActiveTab('HEATS')}
-                className={`min-h-[44px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
-                  activeTab === 'HEATS'
-                    ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                    : isDark
-                      ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                      : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
-                }`}
-              >
-                Heats &amp; Flights
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                data-testid="meet-tab-watchlist"
-                aria-selected={activeTab === 'WATCHLIST'}
-                onClick={() => setActiveTab('WATCHLIST')}
-                className={`min-h-[44px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold border transition-colors cursor-pointer font-mono tabular-nums ${
-                  activeTab === 'WATCHLIST'
-                    ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                    : isDark
-                      ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                      : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
-                }`}
-              >
-                My Watchlist ({followedCount})
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                data-testid="meet-tab-logistics"
-                aria-selected={activeTab === 'LOGISTICS'}
-                onClick={() => setActiveTab('LOGISTICS')}
-                className={`min-h-[44px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
-                  activeTab === 'LOGISTICS'
-                    ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                    : isDark
-                      ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                      : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
-                }`}
-              >
-                Logistics &amp; Gate QR
-              </button>
+            {/* 4 Clean Section Tabs */}
+            <nav aria-label="Meet companion sections" className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist">
+              {([
+                { id: 'HEATS', testId: 'meet-tab-heats', label: 'Heats & Flights' },
+                { id: 'SCOREBOARD', testId: 'meet-tab-scoreboard', label: 'Scoreboard', icon: true },
+                { id: 'WATCHLIST', testId: 'meet-tab-watchlist', label: `My Watchlist (${followedCount})`, mono: true },
+                { id: 'LOGISTICS', testId: 'meet-tab-logistics', label: 'Logistics & Gate QR' },
+              ] as const).map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    data-testid={tab.testId}
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`min-h-[44px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold border transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                      'mono' in tab && tab.mono ? 'font-mono tabular-nums ' : ''
+                    }${active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface}`}
+                  >
+                    {'icon' in tab && tab.icon && <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
             {/* TAB 1: Heats & Flights */}
@@ -1254,6 +1476,11 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                 <span className="px-2 py-0.5 rounded text-xs font-mono font-bold tabular-nums bg-[#B83A24] text-white">
                                   {heat.isField ? 'Flight' : 'Heat'} {heat.heatOrFlightNumber}
                                 </span>
+                                {heat.isScoredOfficial && (
+                                  <span className="px-2 py-0.5 rounded text-[11px] font-mono font-extrabold uppercase tracking-wider bg-[#1E4D36] text-white">
+                                    OFFICIAL FAT
+                                  </span>
+                                )}
                               </div>
 
                               <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono tabular-nums ${mutedText}`}>
@@ -1265,6 +1492,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                 {adjustedStartTime && (
                                   <span>
                                     Start: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedStartTime}</strong>
+                                  </span>
+                                )}
+                                {heat.windMps !== undefined && (
+                                  <span>
+                                    Wind: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{formatWindMps(heat.windMps)} m/s</strong>
+                                    {heat.windMps > 2.0 ? ' (Wind-Aided)' : ''}
                                   </span>
                                 )}
                                 <span>{participants.length} {participants.length === 1 ? 'entry' : 'entries'}</span>
@@ -1290,75 +1523,121 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                               const slotText =
                                 p.laneOrHip ||
                                 (p.order !== undefined ? `#${p.order}` : '—');
+                              const placeLabel =
+                                p.place ||
+                                (p.placeNumeric !== undefined ? formatOrdinalPlace(p.placeNumeric) : '');
+                              const coachSplitRecords = (p.coachSplits || []).filter(
+                                (s) => s.timingProvenance === 'COACH_HAND_TIMED'
+                              );
 
                               return (
-                                <li
-                                  key={p.id}
-                                  className="px-4 py-2.5 flex items-center justify-between gap-3"
-                                >
-                                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <span
-                                      className={`w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-2 py-1 rounded text-center border ${
-                                        isDark
-                                          ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
-                                          : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26]'
-                                      }`}
-                                    >
-                                      {slotText}
-                                    </span>
+                                <li key={p.id} className="px-4 py-2.5 space-y-2">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                                      <span
+                                        className={`w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-2 py-1 rounded text-center border ${
+                                          isDark
+                                            ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
+                                            : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26]'
+                                        }`}
+                                      >
+                                        {slotText}
+                                      </span>
 
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                        <span className="text-sm font-bold truncate">
-                                          {p.athleteName}
-                                        </span>
-                                        {p.bibNumber && (
-                                          <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
-                                            Bib #{p.bibNumber}
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                          <span className="text-sm font-bold truncate">
+                                            {p.athleteName}
                                           </span>
+                                          {p.bibNumber && (
+                                            <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
+                                              Bib #{p.bibNumber}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className={`text-xs truncate ${mutedText}`}>
+                                          {p.schoolName}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                      <div className="text-right font-mono tabular-nums">
+                                        {p.officialResult ? (
+                                          <>
+                                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                              <span className="px-1.5 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                                                OFFICIAL FAT
+                                              </span>
+                                              <span className="text-xs font-extrabold">
+                                                {p.officialResult}
+                                              </span>
+                                            </div>
+                                            <div className={`text-[11px] ${mutedText}`}>
+                                              {[placeLabel, p.wind ? `Wind ${p.wind}` : '']
+                                                .filter(Boolean)
+                                                .join(' · ') || 'Official FAT'}
+                                            </div>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <div className="text-xs font-bold">
+                                              {p.seedMark || 'NT'}
+                                            </div>
+                                            <div className={`text-[11px] ${mutedText}`}>Seed</div>
+                                          </>
                                         )}
                                       </div>
-                                      <div className={`text-xs truncate ${mutedText}`}>
-                                        {p.schoolName}
-                                      </div>
+
+                                      <button
+                                        type="button"
+                                        data-testid="meet-follow-athlete-btn"
+                                        aria-pressed={isFollowed}
+                                        aria-label={
+                                          isFollowed
+                                            ? `Remove ${p.athleteName} from My Watchlist`
+                                            : `Follow ${p.athleteName} in My Watchlist`
+                                        }
+                                        onClick={() => toggleFollowParticipant(p)}
+                                        className={`min-w-[44px] min-h-[44px] rounded-lg border inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
+                                          isFollowed
+                                            ? 'bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A]'
+                                            : isDark
+                                              ? 'bg-[#151816] border-[#2C312E] text-[#A39E93] hover:text-[#F6F3EC]'
+                                              : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#57544D] hover:text-[#121413]'
+                                        }`}
+                                      >
+                                        <span aria-hidden="true">{isFollowed ? '★' : '☆'}</span>
+                                      </button>
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center gap-2.5 shrink-0">
-                                    <div className="text-right font-mono tabular-nums">
-                                      <div className="text-xs font-bold">
-                                        {p.officialResult || p.seedMark || 'NT'}
-                                      </div>
-                                      <div className={`text-[11px] ${mutedText}`}>
-                                        {p.officialResult
-                                          ? p.place
-                                            ? `FAT · ${p.place}`
-                                            : 'Official FAT'
-                                          : 'Seed'}
-                                      </div>
+                                  {/* Coach-Timed Splits (Unofficial) — never overwrites Official FAT */}
+                                  {coachSplitRecords.length > 0 && (
+                                    <div className="pl-0 sm:pl-[76px] space-y-1">
+                                      {coachSplitRecords.map((split, sIdx) => (
+                                        <div
+                                          key={`${p.id}-csplit-${sIdx}`}
+                                          className={`rounded-md border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums ${insetBg}`}
+                                        >
+                                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                            <span className="font-bold text-[#B83A24] dark:text-[#F07A65]">
+                                              Coach-Timed Splits (Unofficial):
+                                            </span>
+                                            <span>
+                                              {split.lapSplitsSecs.map(formatCoachLapSplit).join(' · ')}
+                                            </span>
+                                            {split.displayTotal && (
+                                              <span className="font-bold">({split.displayTotal})</span>
+                                            )}
+                                          </div>
+                                          <span className={`text-[11px] ${mutedText}`}>
+                                            {split.capturedByLabel}
+                                          </span>
+                                        </div>
+                                      ))}
                                     </div>
-
-                                    <button
-                                      type="button"
-                                      data-testid="meet-follow-athlete-btn"
-                                      aria-pressed={isFollowed}
-                                      aria-label={
-                                        isFollowed
-                                          ? `Remove ${p.athleteName} from My Watchlist`
-                                          : `Follow ${p.athleteName} in My Watchlist`
-                                      }
-                                      onClick={() => toggleFollowParticipant(p)}
-                                      className={`min-w-[44px] min-h-[44px] rounded-lg border inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
-                                        isFollowed
-                                          ? 'bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A]'
-                                          : isDark
-                                            ? 'bg-[#151816] border-[#2C312E] text-[#A39E93] hover:text-[#F6F3EC]'
-                                            : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#57544D] hover:text-[#121413]'
-                                      }`}
-                                    >
-                                      <span aria-hidden="true">{isFollowed ? '★' : '☆'}</span>
-                                    </button>
-                                  </div>
+                                  )}
                                 </li>
                               );
                             })}
@@ -1368,6 +1647,118 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     })}
                   </div>
                 )}
+              </section>
+            )}
+
+            {/* TAB 2: Live Team Scoreboard */}
+            {activeTab === 'SCOREBOARD' && scoreboard && (
+              <section className="space-y-4">
+                <div className={`rounded-xl border p-4 sm:p-5 space-y-4 ${cardBg}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <h2 className="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
+                        <Trophy className="w-5 h-5 text-[#B83A24] dark:text-[#F07A65]" aria-hidden="true" />
+                        <span>Live Team Scoreboard &amp; Clinch Tracker</span>
+                      </h2>
+                      <p className={`text-xs font-mono tabular-nums ${mutedText}`}>
+                        {scoreboard.scoredEventsCount} of {scoreboard.totalEventsCount} events scored official · {scoreboard.remainingEventsCount} remaining
+                      </p>
+                    </div>
+
+                    <div role="group" aria-label="Meet scoring format" className="flex flex-wrap items-center gap-1.5">
+                      {SCORING_FORMAT_OPTIONS.map((opt) => {
+                        const active = scoringFormat === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setScoringFormat(opt.id)}
+                            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#121413] border-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:border-[#F6F3EC] dark:text-[#121413]'
+                                : btnSurface
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Clinch Scenario Banner */}
+                  {scoreboard.clinchHeadline && (
+                    <div
+                      data-testid="meet-scoreboard-clinch"
+                      className={`rounded-lg border px-4 py-3 text-sm font-bold flex flex-wrap items-center gap-2 ${
+                        scoreboard.teams[0]?.clinched ? 'bg-[#1E4D36] border-[#1E4D36] text-white' : insetBg
+                      }`}
+                    >
+                      {scoreboard.teams[0]?.clinched && (
+                        <span className="px-2 py-0.5 rounded bg-[#D8FF2A] text-[#121413] text-xs font-mono font-extrabold uppercase tracking-wider">
+                          CLINCHED
+                        </span>
+                      )}
+                      <span className="font-mono tabular-nums">{scoreboard.clinchHeadline}</span>
+                    </div>
+                  )}
+
+                  {/* Standings Table */}
+                  {scoreboard.teams.length === 0 ? (
+                    <p className={`text-sm ${mutedText}`}>No teams found in this meet program yet.</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-sm">
+                        <thead>
+                          <tr
+                            className={`border-b text-xs font-mono uppercase tracking-wider ${
+                              isDark
+                                ? 'border-[#2C312E] text-[#A39E93]'
+                                : 'border-[#CFC9BC] text-[#57544D]'
+                            }`}
+                          >
+                            <th className="py-2.5 pr-3">Rank</th>
+                            <th className="py-2.5 pr-3">School</th>
+                            <th className="py-2.5 px-3 text-right">Official Pts</th>
+                            <th className="py-2.5 px-3 text-right">Virtual Seed Proj</th>
+                            <th className="py-2.5 px-3 text-right">Scored</th>
+                            <th className="py-2.5 pl-3 text-right">1st Places</th>
+                          </tr>
+                        </thead>
+                        <tbody className={`divide-y font-mono tabular-nums ${isDark ? 'divide-[#2C312E]' : 'divide-[#EDE9DF]'}`}>
+                          {scoreboard.teams.map((row, rIdx) => (
+                            <tr key={row.schoolName}>
+                              <td className="py-3 pr-3 font-bold">{rIdx + 1}</td>
+                              <td className="py-3 pr-3 font-sans font-bold">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span>{row.schoolName}</span>
+                                  {row.clinched && (
+                                    <span className="px-2 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-mono font-extrabold uppercase tracking-wider">
+                                      CLINCHED
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 text-right font-extrabold text-base">
+                                {row.officialPoints}
+                              </td>
+                              <td className={`py-3 px-3 text-right font-semibold ${secondaryText}`}>
+                                {row.virtualProjectedPoints}
+                              </td>
+                              <td className={`py-3 px-3 text-right ${mutedText}`}>
+                                {row.scoredEventsCount}
+                              </td>
+                              <td className={`py-3 pl-3 text-right ${mutedText}`}>
+                                {row.firstPlaces}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </section>
             )}
 
@@ -1454,123 +1845,299 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               </section>
             )}
 
-            {/* TAB 3: Logistics & Gate QR */}
+            {/* TAB 4: Logistics & Gate QR */}
             {activeTab === 'LOGISTICS' && (
-              <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Visiting Coach & Spectator Logistics */}
-                <div className={`rounded-xl border p-5 space-y-4 ${cardBg}`}>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-extrabold">Visiting Coach &amp; Spectator Logistics</h2>
-                    <p className={`text-sm leading-relaxed ${secondaryText}`}>
-                      {program.visitingLogisticsNote ||
-                        'Team buses and visiting spectators should check in at the main stadium gate. Athletes report to the clerk of the course on First Call.'}
-                    </p>
-                  </div>
-
-                  {venueMapsUrl && (
-                    <a
-                      href={venueMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`min-h-[44px] px-4 py-2.5 rounded-lg border text-sm font-bold inline-flex items-center gap-2 transition-colors ${insetBg} hover:border-[#B83A24]`}
-                    >
-                      <MapPin className="w-4 h-4 text-[#B83A24] dark:text-[#F07A65]" />
-                      <span>Open Venue in Google Maps ↗</span>
-                    </a>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyMeetLink}
-                      className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] cursor-pointer"
-                    >
-                      {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedLink ? 'Copied!' : 'Copy Meet Link'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleShareMeet}
-                      className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                        isDark
-                          ? 'bg-[#151816] border-[#2C312E] text-[#F6F3EC]'
-                          : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#121413]'
-                      }`}
-                    >
-                      <ShareNetwork className="w-4 h-4" />
-                      <span>Share Meet</span>
-                    </button>
-                  </div>
-
-                  {shareFeedback && (
-                    <p role="status" className="text-xs font-mono font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
-                      {shareFeedback}
-                    </p>
-                  )}
-
-                  {/* Authenticated Coach 1-Click Publish */}
-                  {isAuthenticatedCoach &&
-                    Boolean(activeTeamId) &&
-                    program.sourceKind !== 'HOST_PUBLISHED' &&
-                    program.slug !== 'valley-classic-2026' && (
-                    <div className={`rounded-lg border p-3.5 space-y-2.5 ${insetBg}`}>
-                      <p className="text-xs font-bold">
-                        Coach Action: Make this pasted meet scannable by every visiting school
+              <section className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Visiting Coach & Spectator Logistics */}
+                  <div className={`rounded-xl border p-5 space-y-4 ${cardBg}`}>
+                    <div className="space-y-1">
+                      <h2 className="text-base font-extrabold">Visiting Coach &amp; Spectator Logistics</h2>
+                      <p className={`text-sm leading-relaxed ${secondaryText}`}>
+                        {program.visitingLogisticsNote ||
+                          'Team buses and visiting spectators should check in at the main stadium gate. Athletes report to the clerk of the course on First Call.'}
                       </p>
+                    </div>
+
+                    {program.visitingLogistics && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {([
+                          ['Visiting Bus Drop-Off', program.visitingLogistics.visitingBusDropOff],
+                          ['Spectator Parking', program.visitingLogistics.spectatorParking],
+                          ['Gate Fee / Admission', program.visitingLogistics.gateFeeNote],
+                          ["Coaches' Meeting", program.visitingLogistics.coachesMeetingNote],
+                          ['Team Tent Map', program.visitingLogistics.tentMapNote],
+                        ] as const)
+                          .filter(([, val]) => Boolean(val && val.trim()))
+                          .map(([label, val]) => (
+                            <div key={label} className={`rounded-lg border p-3 space-y-0.5 ${insetBg}`}>
+                              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
+                                {label}
+                              </div>
+                              <div className={`text-xs font-medium leading-snug ${secondaryText}`}>{val}</div>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+
+                    {venueMapsUrl && (
+                      <a
+                        href={venueMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`min-h-[44px] px-4 py-2.5 rounded-lg border text-sm font-bold inline-flex items-center gap-2 transition-colors ${insetBg} hover:border-[#B83A24]`}
+                      >
+                        <MapPin className="w-4 h-4 text-[#B83A24] dark:text-[#F07A65]" />
+                        <span>Open Venue in Google Maps ↗</span>
+                      </a>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
                       <button
                         type="button"
-                        disabled={isPublishing}
-                        onClick={handlePublishLiveMeet}
-                        className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-60 text-white cursor-pointer"
+                        onClick={handleCopyMeetLink}
+                        className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] cursor-pointer"
                       >
-                        <Upload className="w-4 h-4" />
-                        <span>
-                          {isPublishing
-                            ? 'Publishing Live Link…'
-                            : `Publish Live /meet/${program.slug} Link`}
-                        </span>
+                        {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        <span>{copiedLink ? 'Copied!' : 'Copy Meet Link'}</span>
                       </button>
-                      {publishNotice && (
+
+                      <button
+                        type="button"
+                        onClick={handleShareMeet}
+                        className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer ${insetBg}`}
+                      >
+                        <ShareNetwork className="w-4 h-4" />
+                        <span>Share Meet</span>
+                      </button>
+                    </div>
+
+                    {shareFeedback && (
+                      <p role="status" className="text-xs font-mono font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
+                        {shareFeedback}
+                      </p>
+                    )}
+
+                    {/* Authenticated Coach 1-Click Publish */}
+                    {isAuthenticatedCoach &&
+                      Boolean(activeTeamId) &&
+                      program.sourceKind !== 'HOST_PUBLISHED' &&
+                      program.slug !== 'valley-classic-2026' && (
+                      <div className={`rounded-lg border p-3.5 space-y-2.5 ${insetBg}`}>
+                        <p className="text-xs font-bold">
+                          Coach Action: Make this pasted meet scannable by every visiting school
+                        </p>
+                        <button
+                          type="button"
+                          disabled={isPublishing}
+                          onClick={handlePublishLiveMeet}
+                          className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-60 text-white cursor-pointer"
+                        >
+                          <Upload className="w-4 h-4" />
+                          <span>
+                            {isPublishing
+                              ? 'Publishing Live Link…'
+                              : `Publish Live /meet/${program.slug} Link`}
+                          </span>
+                        </button>
+                        {publishNotice && (
+                          <p
+                            role="status"
+                            className={`text-xs font-semibold ${
+                              publishNotice.tone === 'ok'
+                                ? 'text-[#1E4D36] dark:text-[#86EFAC]'
+                                : 'text-[#8F2A18] dark:text-[#F07A65]'
+                            }`}
+                          >
+                            {publishNotice.text}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Printable Stadium Gate QR Poster */}
+                  <div className={`rounded-xl border p-5 flex flex-col items-center text-center space-y-3.5 ${cardBg}`}>
+                    <div className="space-y-1">
+                      <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
+                        Printable Stadium Gate QR Poster
+                      </p>
+                      <h2 className="text-base font-extrabold">{program.meetTitle}</h2>
+                    </div>
+
+                    <MeetQrSvg
+                      url={shareUrl}
+                      size={196}
+                      label={`QR code for ${program.meetTitle} MeetReady companion`}
+                    />
+
+                    <p className={`text-xs font-mono break-all ${mutedText}`}>{shareUrl}</p>
+
+                    <button
+                      type="button"
+                      onClick={handlePrintGatePoster}
+                      className="min-h-[44px] px-4 py-2.5 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
+                    >
+                      Print Stadium Gate Poster
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Volunteer Field-Official Pads */}
+                <div
+                  data-testid="meet-active-field-passes"
+                  className={`rounded-xl border p-5 space-y-3.5 ${cardBg}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h2 className="text-base font-extrabold">Active Volunteer Field-Official Pads</h2>
+                      <p className={`text-xs ${mutedText}`}>
+                        Zero-login mobile scoring pads for field judges — marks flow straight to Live Scoreboard &amp; FieldLynx <code className="font-mono">.lff</code>.
+                      </p>
+                    </div>
+                  </div>
+
+                  {program.activeFieldPasses && program.activeFieldPasses.length > 0 ? (
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {program.activeFieldPasses.map((fp) => (
+                        <li
+                          key={fp.passCode}
+                          className={`rounded-lg border p-3 flex flex-col justify-between gap-2.5 ${insetBg}`}
+                        >
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-extrabold">
+                              {fp.eventLabel} · {fp.division} · Flight {fp.flightNumber}
+                            </div>
+                            <div className={`text-xs font-mono tabular-nums ${mutedText}`}>
+                              /field-pass/{fp.passCode} · {fp.markedCount}/{fp.athleteCount} marked
+                              {fp.requirePin ? ' · PIN' : ''}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={`/field-pass/${encodeURIComponent(fp.passCode)}`}
+                              className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white"
+                            >
+                              <span>Launch Field Pad ↗</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyFieldPassLink(fp.passCode)}
+                              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer ${cardBg}`}
+                            >
+                              {copiedFieldPassCode === fp.passCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              <span>{copiedFieldPassCode === fp.passCode ? 'Copied' : 'Copy Pad Link'}</span>
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={`text-xs ${mutedText}`}>
+                      No volunteer field-official pads active yet for this meet.
+                    </p>
+                  )}
+
+                  {isAuthenticatedCoach && Boolean(activeTeamId) && fieldHeats.length > 0 && (
+                    <div className={`pt-3 border-t flex flex-wrap items-center gap-2 ${isDark ? 'border-[#2C312E]' : 'border-[#CFC9BC]'}`}>
+                      <select
+                        aria-label="Select field flight to mint pass"
+                        value={mintFieldHeatKey}
+                        onChange={(e) => setMintFieldHeatKey(e.target.value)}
+                        className={`min-h-[44px] flex-1 min-w-[200px] px-3 rounded-lg border text-xs font-semibold outline-none ${inputClasses}`}
+                      >
+                        {fieldHeats.map((h) => (
+                          <option key={h.heatKey} value={h.heatKey}>
+                            {h.eventLabel} · {h.division} · Flight {h.heatOrFlightNumber} ({h.participants.length})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={isMintingFieldPass}
+                        onClick={() => void handleMintFieldPassFromCompanion()}
+                        className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
+                      >
+                        {isMintingFieldPass ? 'Minting…' : 'Mint Field Pass'}
+                      </button>
+                      {fieldPassNotice && (
                         <p
                           role="status"
-                          className={`text-xs font-semibold ${
-                            publishNotice.tone === 'ok'
+                          className={`w-full text-xs font-semibold ${
+                            fieldPassNotice.tone === 'ok'
                               ? 'text-[#1E4D36] dark:text-[#86EFAC]'
                               : 'text-[#8F2A18] dark:text-[#F07A65]'
                           }`}
                         >
-                          {publishNotice.text}
+                          {fieldPassNotice.text}
                         </p>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Printable Stadium Gate QR Poster */}
-                <div className={`rounded-xl border p-5 flex flex-col items-center text-center space-y-3.5 ${cardBg}`}>
-                  <div className="space-y-1">
-                    <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
-                      Printable Stadium Gate QR Poster
-                    </p>
-                    <h2 className="text-base font-extrabold">{program.meetTitle}</h2>
+                {/* Press-Box FinishLynx .lif Drop-In */}
+                <div
+                  data-testid="meet-lif-dropin-card"
+                  className={`rounded-xl border p-5 space-y-3 ${cardBg}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h2 className="text-base font-extrabold inline-flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-[#B83A24] dark:text-[#F07A65]" aria-hidden="true" />
+                        <span>Press-Box FinishLynx <code className="font-mono">.lif</code> Drop-In</span>
+                      </h2>
+                      <p className={`text-xs ${mutedText}`}>
+                        Paste or upload a FinishLynx <code className="font-mono">.lif</code> result file to merge Official FAT marks and update the Live Scoreboard immediately — preserving all Coach-Timed Splits.
+                      </p>
+                    </div>
+                    <label className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer shrink-0">
+                      <Upload className="w-4 h-4 shrink-0" />
+                      <span>Upload .LIF File</span>
+                      <input
+                        type="file"
+                        accept=".lif,.txt,.csv"
+                        data-testid="meet-lif-file-input"
+                        disabled={isPushingLif}
+                        onChange={(e) => void handleLifFileUpload(e)}
+                        className="sr-only"
+                      />
+                    </label>
                   </div>
 
-                  <MeetQrSvg
-                    url={shareUrl}
-                    size={196}
-                    label={`QR code for ${program.meetTitle} MeetReady companion`}
+                  <textarea
+                    rows={4}
+                    data-testid="meet-lif-textarea"
+                    value={lifRawText}
+                    onChange={(e) => setLifRawText(e.target.value)}
+                    placeholder={`1,1,1,Girls 1600m Run Varsity,+0.8\n1,104,1,Lin,Maya,Willow Glen HS,4:56.82\n2,211,2,Reyes,Sofia,Northview HS,5:01.14`}
+                    aria-label="Paste FinishLynx .lif result text"
+                    className={`w-full p-3 rounded-lg border text-xs font-mono outline-none ${inputClasses}`}
                   />
 
-                  <p className={`text-xs font-mono break-all ${mutedText}`}>{shareUrl}</p>
-
-                  <button
-                    type="button"
-                    onClick={handlePrintGatePoster}
-                    className="min-h-[44px] px-4 py-2.5 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
-                  >
-                    Print Stadium Gate Poster
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={isPushingLif}
+                      data-testid="meet-lif-merge-btn"
+                      onClick={() => void handleMergeLifText(lifRawText)}
+                      className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
+                    >
+                      {isPushingLif ? 'Merging Official FAT…' : 'Merge Official .LIF Results'}
+                    </button>
+                    {lifNotice && (
+                      <p
+                        role="status"
+                        className={`text-xs font-mono font-semibold ${
+                          lifNotice.tone === 'ok'
+                            ? 'text-[#1E4D36] dark:text-[#86EFAC]'
+                            : 'text-[#8F2A18] dark:text-[#F07A65]'
+                        }`}
+                      >
+                        {lifNotice.text}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </section>
             )}

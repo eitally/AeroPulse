@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Sprint B — Universal Meet Companion (/meet/:slug)', () => {
-  test('zero-login away visitor filters by opposing school, stars an athlete, adjusts rolling delay, and launches pre-loaded Fan Stopwatch with Split Card PNG', async ({
+test.describe('Sprint B — Universal Meet Companion (/meet/:slug) & Volunteer Field Pass (/field-pass/:code)', () => {
+  test('zero-login away visitor filters by opposing school, stars an athlete, adjusts rolling delay, inspects Scoreboard & FAT+Splits, and launches pre-loaded Fan Stopwatch', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop flow');
@@ -10,25 +10,36 @@ test.describe('Sprint B — Universal Meet Companion (/meet/:slug)', () => {
     await expect(page.getByTestId('public-meet-companion-page')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Valley Classic Invitational')).toBeVisible();
 
-    // Filter to opposing school (Northview HS)
-    await page.getByRole('button', { name: 'Northview HS', exact: true }).click();
+    // Stadium weather & conditions banner renders
+    await expect(page.getByTestId('meet-weather-banner')).toBeVisible();
 
-    // Adjust rolling delay (+15m)
+    // Official FAT badge & Coach-Timed Splits render on Girls 1600m Heat 1
+    await expect(page.getByText(/OFFICIAL FAT/i).first()).toBeVisible();
+    await expect(page.getByText(/Coach-Timed Splits/i).first()).toBeVisible();
+
+    // Scoreboard tab renders live team standings & clinch banner + dual format toggle
+    await page.getByTestId('meet-tab-scoreboard').click();
+    await expect(page.getByTestId('meet-scoreboard-clinch')).toBeVisible();
+    await page.getByRole('button', { name: /NFHS Dual 5-3-1/i }).click();
+
+    // Logistics & Gate QR tab renders Visiting Logistics, Active Field Passes & .lif drop-in
+    await page.getByTestId('meet-tab-logistics').click();
+    await expect(page.getByTestId('meet-active-field-passes')).toBeVisible();
+    await expect(page.getByTestId('meet-lif-dropin-card')).toBeVisible();
+
+    // Return to Heats, filter to opposing school (Northview HS), adjust rolling delay (+15m), star athlete
+    await page.getByTestId('meet-tab-heats').click();
+    await page.getByRole('button', { name: 'Northview HS', exact: true }).click();
     await page.getByTestId('meet-delay-selector').getByRole('button', { name: /\+15m/i }).click();
 
-    // Star an athlete into My Watchlist
     const followBtn = page.getByTestId('meet-follow-athlete-btn').first();
     await expect(followBtn).toBeVisible();
     await followBtn.click();
     await expect(followBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // Switch to My Watchlist tab and verify athlete appears with zero login
+    // Verify My Watchlist shows followed Northview athlete with zero login
     await page.getByTestId('meet-tab-watchlist').click();
     await expect(page.getByText(/Northview HS/i).first()).toBeVisible();
-
-    // Switch to Logistics & Gate QR tab and verify QR code renders
-    await page.getByTestId('meet-tab-logistics').click();
-    await expect(page.locator('svg').first()).toBeVisible();
 
     // Return to Heats and click 1-tap "Time This Heat" into pre-loaded Fan Stopwatch
     await page.getByTestId('meet-tab-heats').click();
@@ -67,5 +78,32 @@ test.describe('Sprint B — Universal Meet Companion (/meet/:slug)', () => {
     await expect(page.getByTestId('meet-tab-heats')).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('button', { name: 'Northview HS', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Willow Glen HS', exact: true })).toBeVisible();
+  });
+
+  test('zero-login Volunteer Field-Official Pad (/field-pass/DEMO-LJ-F1) records horizontal mark, FOUL, Check-Out, ranks live & exports .LFF', async ({
+    page,
+  }) => {
+    test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop flow');
+
+    await page.goto('/field-pass/DEMO-LJ-F1');
+    await expect(page.getByTestId('delegated-field-pass-page')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Long Jump/i).first()).toBeVisible();
+
+    // Record a horizontal jump mark + wind, then FOUL on trial 2
+    const markInput = page.locator('input[placeholder*="21-04"], input[aria-label*="Mark"], input[placeholder*="6.52"]').first();
+    await expect(markInput).toBeVisible();
+    await markInput.fill('18-06.5');
+    await page.getByRole('button', { name: /Record Mark/i }).click();
+    await page.getByTestId('field-pass-foul-btn').click();
+
+    // Toggle track Check-Out on an athlete
+    const checkoutBtn = page.getByTestId('field-pass-checkout-btn-0');
+    await expect(checkoutBtn).toBeVisible();
+    await checkoutBtn.click();
+
+    // Download FieldLynx .LFF works cleanly offline
+    await expect(page.getByTestId('field-pass-download-lff-btn')).toBeVisible();
+    await page.getByTestId('field-pass-download-lff-btn').click();
+    await expect(page.getByTestId('field-pass-toast')).toBeVisible();
   });
 });

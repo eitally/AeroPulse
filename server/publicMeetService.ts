@@ -1,12 +1,32 @@
 import crypto from 'node:crypto';
 import type {
+  FieldOfficialAthleteMarks,
+  FieldOfficialAttemptRecord,
+  PublicFieldOfficialPassPayload,
+  PublicFieldOfficialPassSummary,
+  PublicMeetCapturedSplit,
   PublicMeetHeatGroup,
   PublicMeetParticipantEntry,
   PublicMeetProgramPayload,
+  PublicMeetScoringFormat,
   PublicMeetTimingProvenance,
+  PublicMeetVisitingLogistics,
+  PublicMeetWeatherStatus,
   TeamMembershipRecord,
 } from '../src/types.ts';
 import { resolveAthleteAgeTier } from '../src/physiology/ageAndComplianceEngine.ts';
+import {
+  computeMeetTeamScoreboard,
+  evaluateStadiumThermalAndWind,
+  formatNfhsHandTimedDisplay,
+  formatOrdinalPlace,
+  formatWindMps,
+  generateFieldLynxLffExport,
+  mergeFinishLynxLifIntoMeet,
+  parseFinishLynxLif,
+  rankFieldOfficialMarks,
+  roundHandTimeUpToSlowerTenth,
+} from '../src/physiology/lynxAndMeetScoringEngine.ts';
 import {
   buildSampleUniversalMeetProgram,
   groupPublicMeetEntriesIntoHeats,
@@ -14,9 +34,17 @@ import {
   parseUniversalMeetProgram,
   TIMING_PROVENANCE_NOTICE,
 } from '../src/physiology/universalMeetParser.ts';
-import { sanitizePublicMeetSlug } from '../src/utils/publicMeetRoute.ts';
-import { isSafeHttpsUrl } from './securityUtils.ts';
-import { loadTeamDocRaw, type StoredTeamDocument } from './teamStoreCore.ts';
+import {
+  sanitizeFieldPassCode,
+  sanitizePublicMeetSlug,
+} from '../src/utils/publicMeetRoute.ts';
+import { isSafeHttpsUrl, timingSafeStringEqual } from './securityUtils.ts';
+import {
+  hashToken,
+  loadTeamDocRaw,
+  loadTeamDocsForCaller,
+  type StoredTeamDocument,
+} from './teamStoreCore.ts';
 import {
   appendAuditLogAsync,
   loadTenantVaultAsync,
@@ -25,6 +53,7 @@ import {
 } from './tokenVault.ts';
 
 const SAMPLE_MEET_SLUG = 'valley-classic-2026';
+const SAMPLE_FIELD_PASS_CODE = 'DEMO-LJ-F1';
 
 const ALLOWED_TIMING_PROVENANCE: ReadonlySet<PublicMeetTimingProvenance> = new Set([
   'OFFICIAL_FAT',
@@ -38,15 +67,35 @@ const ALLOWED_SOURCE_KINDS: ReadonlySet<PublicMeetProgramPayload['sourceKind']> 
   'SAMPLE_DEMO',
 ]);
 
+const ALLOWED_SCORING_FORMATS: ReadonlySet<PublicMeetScoringFormat> = new Set([
+  'NFHS_DUAL_5_3_1',
+  'INVITATIONAL_8_PLACE',
+  'INVITATIONAL_6_PLACE',
+]);
+
 interface StoredPublicMeetDocument extends PublicMeetProgramPayload {
   ownerTeamId?: string;
   publishedBySid?: string;
+  timerPulseTokenHash?: string;
+}
+
+interface StoredFieldOfficialPassDocument extends PublicFieldOfficialPassPayload {
+  ownerTeamId?: string;
+  pinHash?: string;
+  createdBySid?: string;
 }
 
 function sanitizeOptionalText(raw: unknown, maxLen: number): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim().slice(0, maxLen);
   return trimmed || undefined;
+}
+
+function stripEmailsFromPublicLabel(raw: string): string {
+  return raw
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function sanitizeOptionalPositiveInt(
@@ -61,12 +110,30 @@ function sanitizeOptionalPositiveInt(
   return rounded >= min && rounded <= max ? rounded : undefined;
 }
 
+function sanitizeOptionalFiniteNumber(
+  raw: unknown,
+  min: number,
+  max: number,
+  decimals = 3
+): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < min || num > max) return undefined;
+  const factor = 10 ** decimals;
+  return Math.round(num * factor) / factor;
+}
+
 type PublicMeetGenderDivision = 'M' | 'F' | 'NONBINARY';
 
 function sanitizeGenderDivision(raw: unknown): PublicMeetGenderDivision | undefined {
   const s = String(raw || '').trim().toUpperCase();
   if (s === 'M' || s === 'F' || s === 'NONBINARY') return s;
   return undefined;
+}
+
+function sanitizeScoringFormat(raw: unknown): PublicMeetScoringFormat | undefined {
+  const s = sanitizeOptionalText(raw, 32) as PublicMeetScoringFormat | undefined;
+  return s && ALLOWED_SCORING_FORMATS.has(s) ? s : undefined;
 }
 
 function sanitizeOpaqueParticipantId(raw: unknown, fallbackIdx: number): string {
@@ -85,6 +152,148 @@ function sanitizeOpaqueParticipantId(raw: unknown, fallbackIdx: number): string 
   return candidate;
 }
 
+function projectVisitingLogisticsAllowlist(
+  raw: unknown
+): PublicMeetVisitingLogistics | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const visitingBusDropOff = sanitizeOptionalText(obj.visitingBusDropOff, 240);
+  const spectatorParking = sanitizeOptionalText(obj.spectatorParking, 240);
+  const gateFeeNote = sanitizeOptionalText(obj.gateFeeNote, 240);
+  const coachesMeetingNote = sanitizeOptionalText(obj.coachesMeetingNote, 240);
+  const tentMapNote = sanitizeOptionalText(obj.tentMapNote, 240);
+
+  if (
+    !visitingBusDropOff &&
+    !spectatorParking &&
+    !gateFeeNote &&
+    !coachesMeetingNote &&
+    !tentMapNote
+  ) {
+    return undefined;
+  }
+
+  return {
+    ...(visitingBusDropOff ? { visitingBusDropOff } : {}),
+    ...(spectatorParking ? { spectatorParking } : {}),
+    ...(gateFeeNote ? { gateFeeNote } : {}),
+    ...(coachesMeetingNote ? { coachesMeetingNote } : {}),
+    ...(tentMapNote ? { tentMapNote } : {}),
+  };
+}
+
+function projectWeatherStatusAllowlist(raw: unknown): PublicMeetWeatherStatus | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const tempF = sanitizeOptionalFiniteNumber(obj.tempF, -40, 140, 1);
+  const dewPointF = sanitizeOptionalFiniteNumber(obj.dewPointF, -40, 110, 1);
+  const windMps = sanitizeOptionalFiniteNumber(obj.windMps, -20, 20, 1);
+  const lightningActive = typeof obj.lightningActive === 'boolean' ? obj.lightningActive : undefined;
+  const lightningHoldUntilIso = sanitizeOptionalText(obj.lightningHoldUntilIso, 40);
+  const updatedAt = sanitizeOptionalText(obj.updatedAt, 40) || new Date().toISOString();
+
+  if (
+    tempF === undefined &&
+    dewPointF === undefined &&
+    windMps === undefined &&
+    lightningActive === undefined &&
+    !lightningHoldUntilIso
+  ) {
+    return undefined;
+  }
+
+  const evaluated = evaluateStadiumThermalAndWind({
+    ...(tempF !== undefined ? { tempF } : {}),
+    ...(dewPointF !== undefined ? { dewPointF } : {}),
+    ...(windMps !== undefined ? { windMps } : {}),
+  });
+
+  return {
+    ...(evaluated.tempF !== undefined ? { tempF: evaluated.tempF } : {}),
+    ...(evaluated.dewPointF !== undefined ? { dewPointF: evaluated.dewPointF } : {}),
+    ...(evaluated.windMps !== undefined ? { windMps: evaluated.windMps } : {}),
+    ...(evaluated.thermalSum !== undefined ? { thermalSum: evaluated.thermalSum } : {}),
+    thermalAdvisory: evaluated.thermalAdvisory,
+    ...(lightningActive !== undefined ? { lightningActive } : {}),
+    ...(lightningHoldUntilIso ? { lightningHoldUntilIso } : {}),
+    updatedAt,
+  };
+}
+
+function projectCapturedSplitsAllowlist(
+  raw: unknown,
+  fallbackParticipantId: string
+): PublicMeetCapturedSplit[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: PublicMeetCapturedSplit[] = [];
+  for (let i = 0; i < raw.length && out.length < 25; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const sObj = item as Record<string, unknown>;
+    const eventCode = sanitizeOptionalText(sObj.eventCode, 32);
+    const totalSecs = sanitizeOptionalFiniteNumber(sObj.totalSecs, 0.1, 86400, 3);
+    if (!eventCode || totalSecs === undefined) continue;
+
+    const rawLaps = Array.isArray(sObj.lapSplitsSecs) ? sObj.lapSplitsSecs : [];
+    const lapSplitsSecs: number[] = [];
+    for (let l = 0; l < rawLaps.length && lapSplitsSecs.length < 64; l += 1) {
+      const lapVal = sanitizeOptionalFiniteNumber(rawLaps[l], 0.1, 86400, 2);
+      if (lapVal !== undefined) lapSplitsSecs.push(lapVal);
+    }
+
+    const heatOrFlightNumber = sanitizeOptionalPositiveInt(sObj.heatOrFlightNumber, 1, 200) || 1;
+    const displayTotal =
+      sanitizeOptionalText(sObj.displayTotal, 24) || formatNfhsHandTimedDisplay(totalSecs);
+    const rawLabel = sanitizeOptionalText(sObj.capturedByLabel, 80) || 'Coach Hand-Timed';
+    const capturedByLabel = stripEmailsFromPublicLabel(rawLabel) || 'Coach Hand-Timed';
+    const capturedAt = sanitizeOptionalText(sObj.capturedAt, 40) || new Date().toISOString();
+
+    out.push({
+      participantId: sanitizeOpaqueParticipantId(sObj.participantId, 0) || fallbackParticipantId,
+      eventCode,
+      heatOrFlightNumber,
+      lapSplitsSecs,
+      totalSecs,
+      displayTotal,
+      capturedByLabel,
+      timingProvenance: 'COACH_HAND_TIMED',
+      capturedAt,
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function projectActiveFieldPassesAllowlist(
+  raw: unknown
+): PublicFieldOfficialPassSummary[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: PublicFieldOfficialPassSummary[] = [];
+  const seenCodes = new Set<string>();
+  for (let i = 0; i < raw.length && out.length < 60; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const pObj = item as Record<string, unknown>;
+    const passCode = sanitizeFieldPassCode(String(pObj.passCode || ''));
+    const eventCode = sanitizeOptionalText(pObj.eventCode, 32);
+    if (!passCode || !eventCode || seenCodes.has(passCode)) continue;
+    seenCodes.add(passCode);
+
+    out.push({
+      passCode,
+      eventCode,
+      eventLabel: sanitizeOptionalText(pObj.eventLabel, 64) || eventCode,
+      division: sanitizeOptionalText(pObj.division, 32) || 'Varsity',
+      flightNumber: sanitizeOptionalPositiveInt(pObj.flightNumber, 1, 100) || 1,
+      isVertical: pObj.isVertical === true,
+      requirePin: pObj.requirePin === true,
+      athleteCount: sanitizeOptionalPositiveInt(pObj.athleteCount, 0, 500) ?? 0,
+      markedCount: sanitizeOptionalPositiveInt(pObj.markedCount, 0, 500) ?? 0,
+      updatedAt: sanitizeOptionalText(pObj.updatedAt, 40) || new Date().toISOString(),
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 function projectParticipantEntryAllowlist(
   raw: unknown,
   fallbackIdx: number
@@ -95,6 +304,7 @@ function projectParticipantEntryAllowlist(
   const eventCode = sanitizeOptionalText(obj.eventCode, 32);
   if (!athleteName || !eventCode) return null;
 
+  const id = sanitizeOpaqueParticipantId(obj.id, fallbackIdx);
   const eventLabel = sanitizeOptionalText(obj.eventLabel, 64) || eventCode;
   const division = sanitizeOptionalText(obj.division, 32) || 'Varsity';
   const genderDivision = sanitizeGenderDivision(obj.genderDivision);
@@ -106,8 +316,12 @@ function projectParticipantEntryAllowlist(
   const schoolName = sanitizeOptionalText(obj.schoolName, 72) || 'Unattached';
   const seedMark = sanitizeOptionalText(obj.seedMark, 32);
   const officialResult = sanitizeOptionalText(obj.officialResult, 32);
+  const officialTimeSecs = sanitizeOptionalFiniteNumber(obj.officialTimeSecs, 0.1, 86400, 3);
+  const officialMarkMeters = sanitizeOptionalFiniteNumber(obj.officialMarkMeters, 0.01, 200, 3);
   const place = sanitizeOptionalText(obj.place, 16);
+  const placeNumeric = sanitizeOptionalPositiveInt(obj.placeNumeric, 1, 1000);
   const wind = sanitizeOptionalText(obj.wind, 16);
+  const reactionTime = sanitizeOptionalText(obj.reactionTime, 16);
   const eventStartTime = sanitizeOptionalText(obj.eventStartTime, 24);
   const checkInCallTime = sanitizeOptionalText(obj.checkInCallTime, 24);
   const isRelay = obj.isRelay === true;
@@ -117,9 +331,10 @@ function projectParticipantEntryAllowlist(
     | undefined;
   const timingProvenance =
     rawProv && ALLOWED_TIMING_PROVENANCE.has(rawProv) ? rawProv : undefined;
+  const coachSplits = projectCapturedSplitsAllowlist(obj.coachSplits, id);
 
   return {
-    id: sanitizeOpaqueParticipantId(obj.id, fallbackIdx),
+    id,
     eventCode,
     eventLabel,
     division,
@@ -133,21 +348,26 @@ function projectParticipantEntryAllowlist(
     schoolName,
     ...(seedMark ? { seedMark } : {}),
     ...(officialResult ? { officialResult } : {}),
+    ...(officialTimeSecs !== undefined ? { officialTimeSecs } : {}),
+    ...(officialMarkMeters !== undefined ? { officialMarkMeters } : {}),
     ...(place ? { place } : {}),
+    ...(placeNumeric !== undefined ? { placeNumeric } : {}),
     ...(wind ? { wind } : {}),
+    ...(reactionTime ? { reactionTime } : {}),
     ...(eventStartTime ? { eventStartTime } : {}),
     ...(checkInCallTime ? { checkInCallTime } : {}),
     ...(isRelay ? { isRelay: true } : {}),
     ...(relayTeamCode ? { relayTeamCode } : {}),
     ...(timingProvenance ? { timingProvenance } : {}),
+    ...(coachSplits ? { coachSplits } : {}),
   };
 }
 
 /**
  * Strict FERPA / COPPA / SafeSport directory allowlist serializer.
  * Copies ONLY public meet directory fields and strips any accidental PII, DOB, contact info,
- * bus/travel logistics, RSVPs, injury/RTP/clinical notes, weight/body-comp, Strava telemetry,
- * or internal joinCode / membershipId / userSid identifiers.
+ * bus departure/return times, RSVPs, injury/RTP/clinical notes, weight/body-comp, Strava telemetry,
+ * or internal joinCode / membershipId / userSid / timerPulseTokenHash secrets.
  */
 export function projectPublicMeetCompanionPayload(
   raw: PublicMeetProgramPayload
@@ -168,6 +388,10 @@ export function projectPublicMeetCompanionPayload(
   const timingCompanyName = sanitizeOptionalText(obj.timingCompanyName, 100);
   const hostTeamName = sanitizeOptionalText(obj.hostTeamName, 100);
   const visitingLogisticsNote = sanitizeOptionalText(obj.visitingLogisticsNote, 500);
+  const visitingLogistics = projectVisitingLogisticsAllowlist(obj.visitingLogistics);
+  const weatherStatus = projectWeatherStatusAllowlist(obj.weatherStatus);
+  const scoringFormat = sanitizeScoringFormat(obj.scoringFormat);
+  const activeFieldPasses = projectActiveFieldPassesAllowlist(obj.activeFieldPasses);
 
   const rawDelay = Number(obj.meetDelayMinutes ?? 0);
   const meetDelayMinutes = Number.isFinite(rawDelay)
@@ -231,10 +455,12 @@ export function projectPublicMeetCompanionPayload(
       `${eventCode.toLowerCase()}-${(genderDivision || 'open').toLowerCase()}-${division
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')}-${isField ? 'f' : 'h'}${heatOrFlightNumber}`;
+    const windMps = sanitizeOptionalFiniteNumber(hObj.windMps, -20, 20, 1);
     const eventStartTime =
       sanitizeOptionalText(hObj.eventStartTime, 24) || firstP.eventStartTime;
     const checkInCallTime =
       sanitizeOptionalText(hObj.checkInCallTime, 24) || firstP.checkInCallTime;
+    const isScoredOfficial = hObj.isScoredOfficial === true;
 
     heats.push({
       heatKey,
@@ -244,15 +470,17 @@ export function projectPublicMeetCompanionPayload(
       ...(genderDivision ? { genderDivision } : {}),
       isField,
       heatOrFlightNumber,
+      ...(windMps !== undefined ? { windMps } : {}),
       ...(eventStartTime ? { eventStartTime } : {}),
       ...(checkInCallTime ? { checkInCallTime } : {}),
+      ...(isScoredOfficial ? { isScoredOfficial: true } : {}),
       participants: projectedParticipants,
     });
   }
 
   const schools = Array.from(schoolSet).sort((a, b) => a.localeCompare(b));
 
-  return {
+  const projectedBase: PublicMeetProgramPayload = {
     slug,
     meetTitle,
     meetDate,
@@ -262,6 +490,10 @@ export function projectPublicMeetCompanionPayload(
     ...(timingCompanyName ? { timingCompanyName } : {}),
     ...(hostTeamName ? { hostTeamName } : {}),
     ...(visitingLogisticsNote ? { visitingLogisticsNote } : {}),
+    ...(visitingLogistics ? { visitingLogistics } : {}),
+    ...(weatherStatus ? { weatherStatus } : {}),
+    ...(scoringFormat ? { scoringFormat } : {}),
+    ...(activeFieldPasses ? { activeFieldPasses } : {}),
     meetDelayMinutes,
     ...(nowOnTrackLabel ? { nowOnTrackLabel } : {}),
     ...(firstCallLabel ? { firstCallLabel } : {}),
@@ -272,6 +504,13 @@ export function projectPublicMeetCompanionPayload(
     timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
     updatedAt,
   };
+
+  // Always recompute scoreboard from sanitized allowlisted heats so no poisoned fields can leak
+  if (heats.length > 0) {
+    projectedBase.scoreboard = computeMeetTeamScoreboard(projectedBase, scoringFormat);
+  }
+
+  return projectedBase;
 }
 
 function isActiveCoachingStaff(doc: StoredTeamDocument, callerSid: string): boolean {
@@ -428,6 +667,47 @@ function enforceFerpaSafeNamingOnEntry(params: {
   return entry;
 }
 
+function mintTimerPulseToken(): string {
+  return `mr_tp_${crypto.randomBytes(24).toString('hex')}`;
+}
+
+async function authorizeMeetOperator(params: {
+  existing: StoredPublicMeetDocument;
+  callerSid?: string;
+  timerToken?: string;
+}): Promise<{ ok: boolean; status?: number; actorSid?: string; viaToken?: boolean; error?: string }> {
+  const cleanToken = typeof params.timerToken === 'string' ? params.timerToken.trim() : '';
+  const cleanSid = typeof params.callerSid === 'string' ? params.callerSid.trim() : '';
+
+  if (!cleanToken && !cleanSid) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Authentication or X-MeetReady-Timer-Token header is required.',
+    };
+  }
+
+  if (cleanToken && params.existing.timerPulseTokenHash) {
+    const providedHash = hashToken(cleanToken);
+    if (timingSafeStringEqual(providedHash, params.existing.timerPulseTokenHash)) {
+      return { ok: true, actorSid: 'timer_pulse_bridge', viaToken: true };
+    }
+  }
+
+  if (cleanSid && params.existing.ownerTeamId) {
+    const teamDoc = await loadTeamDocRaw(params.existing.ownerTeamId);
+    if (teamDoc && isActiveCoachingStaff(teamDoc, cleanSid)) {
+      return { ok: true, actorSid: cleanSid, viaToken: false };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    error: 'Invalid timer pulse token or insufficient coaching staff permissions.',
+  };
+}
+
 export async function getPublicMeetCompanionBySlug(
   slug: string
 ): Promise<PublicMeetProgramPayload | null> {
@@ -456,6 +736,7 @@ export async function publishPublicMeetCompanion(params: {
   status?: number;
   slug?: string;
   meet?: PublicMeetProgramPayload;
+  timerPulseToken?: string;
   error?: string;
 }> {
   const cleanTeamId = String(params.teamId || '').trim();
@@ -504,6 +785,9 @@ export async function publishPublicMeetCompanion(params: {
 
   const rawLiveUrl = sanitizeOptionalText(input.liveResultsUrl, 500);
   const safeLiveUrl = rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : undefined;
+  const visitingLogistics = projectVisitingLogisticsAllowlist(input.visitingLogistics);
+  const weatherStatus = projectWeatherStatusAllowlist(input.weatherStatus);
+  const scoringFormat = sanitizeScoringFormat(input.scoringFormat);
 
   const externalOfficialFeed =
     input.externalOfficialFeed === true ||
@@ -563,6 +847,9 @@ export async function publishPublicMeetCompanion(params: {
 
     basePayload = {
       ...parsed,
+      ...(visitingLogistics ? { visitingLogistics } : {}),
+      ...(weatherStatus ? { weatherStatus } : {}),
+      ...(scoringFormat ? { scoringFormat } : {}),
       heats: ferpaHeats,
       sourceKind: 'HOST_PUBLISHED',
     };
@@ -655,6 +942,9 @@ export async function publishPublicMeetCompanion(params: {
       ...(sanitizeOptionalText(input.visitingLogisticsNote, 500)
         ? { visitingLogisticsNote: sanitizeOptionalText(input.visitingLogisticsNote, 500) }
         : {}),
+      ...(visitingLogistics ? { visitingLogistics } : {}),
+      ...(weatherStatus ? { weatherStatus } : {}),
+      ...(scoringFormat ? { scoringFormat } : {}),
       meetDelayMinutes:
         typeof input.meetDelayMinutes === 'number' && Number.isFinite(input.meetDelayMinutes)
           ? Math.max(0, Math.min(240, Math.round(input.meetDelayMinutes)))
@@ -674,8 +964,6 @@ export async function publishPublicMeetCompanion(params: {
     };
   }
 
-  const projected = projectPublicMeetCompanionPayload(basePayload);
-
   return withVaultLock(`public_meet:${slug}`, async () => {
     const existing = await loadTenantVaultAsync<StoredPublicMeetDocument | null>(
       `public_meet:${slug}`,
@@ -689,10 +977,26 @@ export async function publishPublicMeetCompanion(params: {
       };
     }
 
+    const shouldMintToken =
+      !existing?.timerPulseTokenHash || input.rotateTimerToken === true;
+    const newlyMintedToken = shouldMintToken ? mintTimerPulseToken() : undefined;
+    const timerPulseTokenHash = newlyMintedToken
+      ? hashToken(newlyMintedToken)
+      : existing?.timerPulseTokenHash;
+
+    const mergedBase: PublicMeetProgramPayload = {
+      ...basePayload,
+      ...(!basePayload.activeFieldPasses && existing?.activeFieldPasses
+        ? { activeFieldPasses: existing.activeFieldPasses }
+        : {}),
+    };
+    const projected = projectPublicMeetCompanionPayload(mergedBase);
+
     const storedDoc: StoredPublicMeetDocument = {
       ...projected,
       ownerTeamId: cleanTeamId,
       publishedBySid: params.callerSid,
+      ...(timerPulseTokenHash ? { timerPulseTokenHash } : {}),
     };
     await saveTenantVaultAsync(`public_meet:${slug}`, storedDoc);
 
@@ -705,6 +1009,7 @@ export async function publishPublicMeetCompanion(params: {
         meetTitle: projected.meetTitle,
         schoolCount: projected.schools.length,
         participantCount: projected.participantCount,
+        timerTokenMinted: Boolean(newlyMintedToken),
       },
     });
 
@@ -712,6 +1017,7 @@ export async function publishPublicMeetCompanion(params: {
       ok: true,
       slug,
       meet: projected,
+      ...(newlyMintedToken ? { timerPulseToken: newlyMintedToken } : {}),
     };
   });
 }
@@ -787,6 +1093,9 @@ export async function updatePublicMeetLiveStatus(params: {
       ...projected,
       ownerTeamId: existing.ownerTeamId,
       publishedBySid: existing.publishedBySid,
+      ...(existing.timerPulseTokenHash
+        ? { timerPulseTokenHash: existing.timerPulseTokenHash }
+        : {}),
     };
 
     await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
@@ -808,4 +1117,1066 @@ export async function updatePublicMeetLiveStatus(params: {
       meet: projected,
     };
   });
+}
+
+function mergeRawEvtNonDestructively(
+  base: PublicMeetProgramPayload,
+  rawEvtText: string
+): PublicMeetProgramPayload {
+  const parsedEvt = parseUniversalMeetProgram(rawEvtText, {
+    slug: base.slug,
+    meetTitle: base.meetTitle,
+    meetDate: base.meetDate,
+    sourceKind: base.sourceKind,
+  });
+  if (parsedEvt.heats.length === 0) return base;
+
+  const existingByKey = new Map<string, PublicMeetHeatGroup>();
+  for (const h of base.heats) {
+    existingByKey.set(h.heatKey, {
+      ...h,
+      participants: h.participants.map((p) => ({
+        ...p,
+        ...(p.coachSplits ? { coachSplits: [...p.coachSplits] } : {}),
+      })),
+    });
+  }
+
+  for (const incomingHeat of parsedEvt.heats) {
+    const cur = existingByKey.get(incomingHeat.heatKey);
+    if (!cur) {
+      existingByKey.set(incomingHeat.heatKey, incomingHeat);
+    } else {
+      // Preserve existing official results & coach splits for already-listed athletes
+      for (const incP of incomingHeat.participants) {
+        const exists = cur.participants.some(
+          (p) =>
+            (incP.bibNumber && p.bibNumber && p.bibNumber === incP.bibNumber) ||
+            (normalizeNameMatchKey(p.athleteName) === normalizeNameMatchKey(incP.athleteName) &&
+              normalizeSchoolMatchKey(p.schoolName) === normalizeSchoolMatchKey(incP.schoolName))
+        );
+        if (!exists) {
+          cur.participants.push(incP);
+        }
+      }
+    }
+  }
+
+  const mergedHeats = Array.from(existingByKey.values());
+  const schoolSet = new Set<string>();
+  let totalParticipants = 0;
+  for (const h of mergedHeats) {
+    for (const p of h.participants) {
+      schoolSet.add(p.schoolName);
+      totalParticipants += 1;
+    }
+  }
+
+  return {
+    ...base,
+    heats: mergedHeats,
+    schools: Array.from(schoolSet).sort((a, b) => a.localeCompare(b)),
+    participantCount: totalParticipants,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Ingests live FinishLynx `.lif` results, updated `lynx.evt` heats, rolling status,
+ * or stadium thermal/weather updates via either authenticated host coaching staff OR
+ * a timing-safe SHA-256 `X-MeetReady-Timer-Token` header.
+ */
+export async function applyPublicMeetTimerPulse(params: {
+  callerSid?: string;
+  timerToken?: string;
+  slug: string;
+  rawLifText?: string;
+  rawEvtText?: string;
+  meetDelayMinutes?: number;
+  nowOnTrackLabel?: string;
+  firstCallLabel?: string;
+  scoringFormat?: PublicMeetScoringFormat;
+  weatherStatus?: {
+    tempF?: number;
+    dewPointF?: number;
+    windMps?: number;
+    lightningActive?: boolean;
+    lightningHoldUntilIso?: string;
+  };
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  meet?: PublicMeetProgramPayload;
+  mergedRowsCount?: number;
+  error?: string;
+}> {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: 'Valid meet slug is required.' };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: 'Sample demo meet cannot be modified.' };
+  }
+
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync<StoredPublicMeetDocument | null>(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: 'Public meet not found.' };
+    }
+
+    const auth = await authorizeMeetOperator({
+      existing,
+      callerSid: params.callerSid,
+      timerToken: params.timerToken,
+    });
+    if (!auth.ok) {
+      return { ok: false, status: auth.status || 403, error: auth.error };
+    }
+
+    let working = projectPublicMeetCompanionPayload(existing);
+    let mergedRowsCount = 0;
+
+    if (typeof params.rawEvtText === 'string' && params.rawEvtText.trim()) {
+      working = mergeRawEvtNonDestructively(working, params.rawEvtText.trim());
+    }
+
+    if (typeof params.rawLifText === 'string' && params.rawLifText.trim()) {
+      const parsedLif = parseFinishLynxLif(params.rawLifText);
+      if (parsedLif.rows.length > 0) {
+        working = mergeFinishLynxLifIntoMeet(working, parsedLif);
+        mergedRowsCount = parsedLif.rows.length;
+      }
+    }
+
+    if (typeof params.meetDelayMinutes === 'number' && Number.isFinite(params.meetDelayMinutes)) {
+      working.meetDelayMinutes = Math.max(0, Math.min(240, Math.round(params.meetDelayMinutes)));
+    }
+
+    if (params.nowOnTrackLabel !== undefined) {
+      const cleanNow = sanitizeOptionalText(params.nowOnTrackLabel, 120);
+      if (cleanNow) working.nowOnTrackLabel = cleanNow;
+    }
+
+    if (params.firstCallLabel !== undefined) {
+      const cleanFirst = sanitizeOptionalText(params.firstCallLabel, 120);
+      if (cleanFirst) working.firstCallLabel = cleanFirst;
+    }
+
+    const nextScoringFormat = sanitizeScoringFormat(params.scoringFormat);
+    if (nextScoringFormat) {
+      working.scoringFormat = nextScoringFormat;
+    }
+
+    if (params.weatherStatus && typeof params.weatherStatus === 'object') {
+      const prevWeather = working.weatherStatus;
+      const tempF =
+        sanitizeOptionalFiniteNumber(params.weatherStatus.tempF, -40, 140, 1) ??
+        prevWeather?.tempF;
+      const dewPointF =
+        sanitizeOptionalFiniteNumber(params.weatherStatus.dewPointF, -40, 110, 1) ??
+        prevWeather?.dewPointF;
+      const windMps =
+        sanitizeOptionalFiniteNumber(params.weatherStatus.windMps, -20, 20, 1) ??
+        prevWeather?.windMps;
+      const evaluated = evaluateStadiumThermalAndWind({
+        ...(tempF !== undefined ? { tempF } : {}),
+        ...(dewPointF !== undefined ? { dewPointF } : {}),
+        ...(windMps !== undefined ? { windMps } : {}),
+      });
+      const lightningActive =
+        typeof params.weatherStatus.lightningActive === 'boolean'
+          ? params.weatherStatus.lightningActive
+          : prevWeather?.lightningActive;
+      let lightningHoldUntilIso = sanitizeOptionalText(
+        params.weatherStatus.lightningHoldUntilIso,
+        40
+      );
+      if (lightningActive === true && !lightningHoldUntilIso) {
+        lightningHoldUntilIso = new Date(Date.now() + 30 * 60_000).toISOString();
+      } else if (lightningActive === false) {
+        lightningHoldUntilIso = undefined;
+      }
+
+      working.weatherStatus = {
+        ...(evaluated.tempF !== undefined ? { tempF: evaluated.tempF } : {}),
+        ...(evaluated.dewPointF !== undefined ? { dewPointF: evaluated.dewPointF } : {}),
+        ...(evaluated.windMps !== undefined ? { windMps: evaluated.windMps } : {}),
+        ...(evaluated.thermalSum !== undefined ? { thermalSum: evaluated.thermalSum } : {}),
+        thermalAdvisory: evaluated.thermalAdvisory,
+        ...(lightningActive !== undefined ? { lightningActive } : {}),
+        ...(lightningHoldUntilIso ? { lightningHoldUntilIso } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    working.updatedAt = new Date().toISOString();
+    working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
+
+    const projected = projectPublicMeetCompanionPayload(working);
+    const storedDoc: StoredPublicMeetDocument = {
+      ...projected,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...(existing.timerPulseTokenHash
+        ? { timerPulseTokenHash: existing.timerPulseTokenHash }
+        : {}),
+    };
+
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
+
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: auth.actorSid || 'timer_pulse_bridge',
+        action: 'PUBLIC_MEET_TIMER_PULSE',
+        targetId: cleanSlug,
+        metadata: {
+          viaToken: Boolean(auth.viaToken),
+          mergedRowsCount,
+          hasWeatherUpdate: Boolean(params.weatherStatus),
+          meetDelayMinutes: projected.meetDelayMinutes,
+        },
+      });
+    }
+
+    return {
+      ok: true,
+      meet: projected,
+      mergedRowsCount,
+    };
+  });
+}
+
+/**
+ * Allows ANY authenticated MeetReady coach (host OR visiting school coach) to attach
+ * NFHS slower-tenth `COACH_HAND_TIMED` lap splits underneath matching heat participants.
+ *
+ * IMMUTABLE FAT INVARIANT: Never modifies `officialResult`, `officialTimeSecs`, `place`,
+ * `placeNumeric`, or `timingProvenance` on any participant!
+ */
+export async function submitPublicMeetCoachSplits(params: {
+  callerSid: string;
+  slug: string;
+  eventCode: string;
+  heatOrFlightNumber: number;
+  splits: Array<{
+    participantId: string;
+    lapSplitsSecs: number[];
+    totalSecs: number;
+  }>;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  meet?: PublicMeetProgramPayload;
+  attachedCount?: number;
+  error?: string;
+}> {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: 'Valid meet slug is required.' };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: 'Sample demo meet cannot be modified.' };
+  }
+
+  const callerSid = String(params.callerSid || '').trim();
+  if (!callerSid) {
+    return { ok: false, status: 401, error: 'Coach authentication required.' };
+  }
+
+  // Verify caller is an active coach on ANY MeetReady team (host OR visiting school coach)
+  const callerTeams = await loadTeamDocsForCaller(callerSid);
+  let coachTeamDoc: StoredTeamDocument | null = null;
+  let coachMembership: TeamMembershipRecord | null = null;
+
+  for (const doc of callerTeams) {
+    if (isActiveCoachingStaff(doc, callerSid)) {
+      coachTeamDoc = doc;
+      coachMembership =
+        (doc.memberships || []).find(
+          (m) => m.userSid === callerSid && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+        ) || null;
+      break;
+    }
+  }
+
+  if (!coachTeamDoc) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Active coaching staff role on a MeetReady team is required to attach coach splits.',
+    };
+  }
+
+  const splitsInput = Array.isArray(params.splits) ? params.splits : [];
+  if (splitsInput.length === 0 || splitsInput.length > 50) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Provide between 1 and 50 participant split entries.',
+    };
+  }
+
+  const coachNameClean = stripEmailsFromPublicLabel(
+    sanitizeOptionalText(coachMembership?.invitedName, 40) || 'Coach'
+  );
+  const schoolLabelClean = stripEmailsFromPublicLabel(
+    sanitizeOptionalText(coachTeamDoc.brand.shortName || coachTeamDoc.brand.name, 40) || 'Team'
+  );
+  const capturedByLabel = `${coachNameClean || 'Coach'} · ${schoolLabelClean}`.slice(0, 80);
+
+  const reqEventCode = sanitizeOptionalText(params.eventCode, 32) || '';
+  const reqHeatNum = sanitizeOptionalPositiveInt(params.heatOrFlightNumber, 1, 200) || 1;
+
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync<StoredPublicMeetDocument | null>(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: 'Public meet not found.' };
+    }
+
+    const working = projectPublicMeetCompanionPayload(existing);
+    const nowIso = new Date().toISOString();
+    let attachedCount = 0;
+
+    for (const splitItem of splitsInput) {
+      const pid = String(splitItem?.participantId || '').trim();
+      const rawTotal = Number(splitItem?.totalSecs);
+      if (!pid || !Number.isFinite(rawTotal) || rawTotal <= 0 || rawTotal > 86400) continue;
+
+      const rawLaps = Array.isArray(splitItem.lapSplitsSecs) ? splitItem.lapSplitsSecs : [];
+      const cleanLaps: number[] = [];
+      for (const l of rawLaps) {
+        const v = Number(l);
+        if (Number.isFinite(v) && v > 0 && v <= 86400 && cleanLaps.length < 64) {
+          cleanLaps.push(Math.round(v * 100) / 100);
+        }
+      }
+
+      const roundedTotalSecs = roundHandTimeUpToSlowerTenth(rawTotal);
+      const displayTotal = formatNfhsHandTimedDisplay(rawTotal);
+
+      for (const heat of working.heats) {
+        const participant = heat.participants.find((p) => p.id === pid);
+        if (!participant) continue;
+
+        const record: PublicMeetCapturedSplit = {
+          participantId: participant.id,
+          eventCode: reqEventCode || heat.eventCode,
+          heatOrFlightNumber: reqHeatNum || heat.heatOrFlightNumber,
+          lapSplitsSecs: cleanLaps,
+          totalSecs: roundedTotalSecs,
+          displayTotal,
+          capturedByLabel,
+          timingProvenance: 'COACH_HAND_TIMED',
+          capturedAt: nowIso,
+        };
+
+        const existingSplits = Array.isArray(participant.coachSplits)
+          ? [...participant.coachSplits]
+          : [];
+        const dupIdx = existingSplits.findIndex(
+          (s) =>
+            s.capturedByLabel === capturedByLabel &&
+            s.eventCode.toLowerCase() === record.eventCode.toLowerCase() &&
+            s.heatOrFlightNumber === record.heatOrFlightNumber
+        );
+        if (dupIdx !== -1) {
+          existingSplits[dupIdx] = record;
+        } else if (existingSplits.length < 25) {
+          existingSplits.push(record);
+        } else {
+          existingSplits[existingSplits.length - 1] = record;
+        }
+
+        // IMMUTABLE FAT INVARIANT: Only attach coachSplits — never touch officialResult or place
+        participant.coachSplits = existingSplits;
+        attachedCount += 1;
+        break;
+      }
+    }
+
+    if (attachedCount === 0) {
+      return {
+        ok: false,
+        status: 404,
+        error: 'No matching participants found for the submitted splits.',
+      };
+    }
+
+    working.updatedAt = nowIso;
+    const projected = projectPublicMeetCompanionPayload(working);
+    const storedDoc: StoredPublicMeetDocument = {
+      ...projected,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...(existing.timerPulseTokenHash
+        ? { timerPulseTokenHash: existing.timerPulseTokenHash }
+        : {}),
+    };
+
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
+
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: callerSid,
+        action: 'PUBLIC_MEET_COACH_SPLITS_ATTACHED',
+        targetId: cleanSlug,
+        metadata: {
+          attachedCount,
+          coachTeamId: coachTeamDoc.brand.teamId,
+          eventCode: reqEventCode,
+          heatOrFlightNumber: reqHeatNum,
+        },
+      });
+    }
+
+    return {
+      ok: true,
+      meet: projected,
+      attachedCount,
+    };
+  });
+}
+
+function isVerticalFieldEventCode(eventCode: string): boolean {
+  return /^(?:hj|pv|high\s*jump|pole\s*vault)$/i.test(String(eventCode || '').trim());
+}
+
+function getDefaultBarProgression(eventCode: string): number[] | undefined {
+  const code = String(eventCode || '').trim().toUpperCase();
+  if (code === 'HJ') {
+    return [1.42, 1.47, 1.52, 1.57, 1.62, 1.67, 1.72, 1.77, 1.82];
+  }
+  if (code === 'PV') {
+    return [2.44, 2.59, 2.74, 2.9, 3.05, 3.2, 3.35, 3.51];
+  }
+  return undefined;
+}
+
+function buildSampleDemoFieldPass(): PublicFieldOfficialPassPayload {
+  const rawAthletes: FieldOfficialAthleteMarks[] = [
+    {
+      participantId: 'vc_25',
+      athleteName: 'Priya Nair',
+      schoolName: 'Northview HS',
+      bibNumber: '381',
+      order: 1,
+      seedMark: '18-04.00',
+      attempts: [
+        { attemptNumber: 1, markMeters: 5.46, displayMark: '5.46m', windMps: 1.1 },
+        { attemptNumber: 2, markMeters: 5.62, displayMark: '5.62m', windMps: 1.4 },
+        { attemptNumber: 3, isFoul: true },
+      ],
+    },
+    {
+      participantId: 'vc_26',
+      athleteName: 'Elena Ruiz',
+      schoolName: 'Lincoln HS',
+      bibNumber: '282',
+      order: 2,
+      seedMark: '17-10.50',
+      attempts: [
+        { attemptNumber: 1, markMeters: 5.38, displayMark: '5.38m', windMps: 0.8 },
+        { attemptNumber: 2, isPass: true },
+        { attemptNumber: 3, markMeters: 5.49, displayMark: '5.49m', windMps: 1.2 },
+      ],
+    },
+    {
+      participantId: 'vc_27',
+      athleteName: 'Ava Patel',
+      schoolName: 'Willow Glen HS',
+      bibNumber: '185',
+      order: 3,
+      seedMark: '17-07.25',
+      attempts: [],
+    },
+    {
+      participantId: 'vc_28',
+      athleteName: 'Nadia Gomez',
+      schoolName: 'Oak Grove HS',
+      bibNumber: '488',
+      order: 4,
+      seedMark: '17-02.00',
+      attempts: [],
+    },
+  ];
+
+  return {
+    passCode: SAMPLE_FIELD_PASS_CODE,
+    meetSlug: SAMPLE_MEET_SLUG,
+    meetTitle: 'Valley Classic Invitational',
+    meetDate: '2026-04-18',
+    eventCode: 'LJ',
+    eventLabel: 'Long Jump',
+    division: 'Varsity',
+    flightNumber: 1,
+    isVertical: false,
+    requirePin: false,
+    athletes: rankFieldOfficialMarks(rawAthletes, false),
+    updatedAt: '2026-04-18T16:45:00.000Z',
+  };
+}
+
+function projectFieldOfficialPassPayload(
+  doc: StoredFieldOfficialPassDocument
+): PublicFieldOfficialPassPayload {
+  const {
+    ownerTeamId: _dropOwner,
+    pinHash: _dropPinHash,
+    createdBySid: _dropCreator,
+    ...clean
+  } = doc;
+  return {
+    passCode: sanitizeFieldPassCode(clean.passCode),
+    meetSlug: sanitizePublicMeetSlug(clean.meetSlug),
+    meetTitle: sanitizeOptionalText(clean.meetTitle, 120) || 'Track & Field Meet',
+    meetDate: sanitizeOptionalText(clean.meetDate, 10) || new Date().toISOString().slice(0, 10),
+    eventCode: sanitizeOptionalText(clean.eventCode, 32) || 'LJ',
+    eventLabel: sanitizeOptionalText(clean.eventLabel, 64) || 'Field Event',
+    division: sanitizeOptionalText(clean.division, 32) || 'Varsity',
+    flightNumber: Math.max(1, Math.round(clean.flightNumber || 1)),
+    isVertical: clean.isVertical === true,
+    requirePin: clean.requirePin === true,
+    ...(Array.isArray(clean.barProgressionMeters) && clean.barProgressionMeters.length > 0
+      ? { barProgressionMeters: clean.barProgressionMeters }
+      : {}),
+    athletes: Array.isArray(clean.athletes) ? clean.athletes : [],
+    updatedAt: sanitizeOptionalText(clean.updatedAt, 40) || new Date().toISOString(),
+  };
+}
+
+function sanitizeFieldAttempts(
+  rawAttempts: unknown,
+  isVertical: boolean
+): FieldOfficialAttemptRecord[] {
+  if (!Array.isArray(rawAttempts)) return [];
+  const out: FieldOfficialAttemptRecord[] = [];
+  for (let i = 0; i < rawAttempts.length && out.length < 36; i += 1) {
+    const item = rawAttempts[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const aObj = item as Record<string, unknown>;
+    const attemptNumber = sanitizeOptionalPositiveInt(aObj.attemptNumber, 1, 36) ?? out.length + 1;
+    const markMeters = sanitizeOptionalFiniteNumber(aObj.markMeters, 0.01, 200, 3);
+    const displayMark = sanitizeOptionalText(aObj.displayMark, 24);
+    const windMps = sanitizeOptionalFiniteNumber(aObj.windMps, -20, 20, 1);
+    const isFoul = aObj.isFoul === true;
+    const isPass = aObj.isPass === true;
+    const barHeightMeters = sanitizeOptionalFiniteNumber(aObj.barHeightMeters, 0.5, 10, 3);
+    const rawOutcome = sanitizeOptionalText(aObj.outcome, 12)?.toUpperCase();
+    const outcome: 'CLEAR' | 'MISS' | 'PASS' | undefined =
+      rawOutcome === 'CLEAR' || rawOutcome === 'MISS' || rawOutcome === 'PASS'
+        ? rawOutcome
+        : undefined;
+
+    out.push({
+      attemptNumber,
+      ...(markMeters !== undefined ? { markMeters } : {}),
+      ...(displayMark ? { displayMark } : {}),
+      ...(!isVertical && windMps !== undefined ? { windMps } : {}),
+      ...(isFoul ? { isFoul: true } : {}),
+      ...(isPass ? { isPass: true } : {}),
+      ...(isVertical && barHeightMeters !== undefined ? { barHeightMeters } : {}),
+      ...(isVertical && outcome ? { outcome } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * Creates a Zero-Login Volunteer Field-Official Pass for a field flight on a published meet.
+ */
+export async function createPublicFieldOfficialPass(params: {
+  callerSid?: string;
+  timerToken?: string;
+  slug: string;
+  heatKey: string;
+  pin?: string;
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  passCode?: string;
+  pass?: PublicFieldOfficialPassPayload;
+  error?: string;
+}> {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: 'Valid meet slug is required.' };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: 'Use DEMO-LJ-F1 for the sample demo meet.' };
+  }
+
+  const cleanHeatKey = sanitizeOptionalText(params.heatKey, 80);
+  if (!cleanHeatKey) {
+    return { ok: false, status: 400, error: 'heatKey is required.' };
+  }
+
+  const cleanPin = typeof params.pin === 'string' ? params.pin.trim() : '';
+  if (cleanPin && !/^[a-zA-Z0-9]{4,8}$/.test(cleanPin)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Optional official PIN must be 4 to 8 letters or digits.',
+    };
+  }
+
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync<StoredPublicMeetDocument | null>(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: 'Public meet not found.' };
+    }
+
+    const auth = await authorizeMeetOperator({
+      existing,
+      callerSid: params.callerSid,
+      timerToken: params.timerToken,
+    });
+    if (!auth.ok) {
+      return { ok: false, status: auth.status || 403, error: auth.error };
+    }
+
+    const targetHeat = existing.heats.find((h) => h.heatKey === cleanHeatKey);
+    if (!targetHeat) {
+      return { ok: false, status: 404, error: 'Flight or heat not found in meet program.' };
+    }
+
+    const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
+    const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'FLD';
+    const passCode = sanitizeFieldPassCode(
+      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`
+    );
+    const nowIso = new Date().toISOString();
+
+    const athletes: FieldOfficialAthleteMarks[] = targetHeat.participants.map((p, idx) => ({
+      participantId: p.id,
+      athleteName: p.athleteName,
+      schoolName: p.schoolName,
+      ...(p.bibNumber ? { bibNumber: p.bibNumber } : {}),
+      order: p.order ?? idx + 1,
+      ...(p.seedMark ? { seedMark: p.seedMark } : {}),
+      attempts: [],
+    }));
+
+    const barProgressionMeters = isVertical
+      ? getDefaultBarProgression(targetHeat.eventCode)
+      : undefined;
+
+    const passDoc: StoredFieldOfficialPassDocument = {
+      passCode,
+      meetSlug: cleanSlug,
+      meetTitle: existing.meetTitle,
+      meetDate: existing.meetDate,
+      eventCode: targetHeat.eventCode,
+      eventLabel: targetHeat.eventLabel,
+      division: targetHeat.division,
+      flightNumber: targetHeat.heatOrFlightNumber,
+      isVertical,
+      requirePin: Boolean(cleanPin),
+      ...(cleanPin ? { pinHash: hashToken(cleanPin) } : {}),
+      ...(barProgressionMeters ? { barProgressionMeters } : {}),
+      athletes,
+      updatedAt: nowIso,
+      ownerTeamId: existing.ownerTeamId,
+      createdBySid: auth.actorSid,
+    };
+
+    await saveTenantVaultAsync(`public_field_pass:${passCode}`, passDoc);
+
+    const summary: PublicFieldOfficialPassSummary = {
+      passCode,
+      eventCode: passDoc.eventCode,
+      eventLabel: passDoc.eventLabel,
+      division: passDoc.division,
+      flightNumber: passDoc.flightNumber,
+      isVertical: passDoc.isVertical,
+      requirePin: passDoc.requirePin,
+      athleteCount: athletes.length,
+      markedCount: 0,
+      updatedAt: nowIso,
+    };
+
+    const nextPasses = [
+      ...(existing.activeFieldPasses || []).filter((fp) => fp.passCode !== passCode),
+      summary,
+    ];
+    const updatedMeet = projectPublicMeetCompanionPayload({
+      ...existing,
+      activeFieldPasses: nextPasses,
+      updatedAt: nowIso,
+    });
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, {
+      ...updatedMeet,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...(existing.timerPulseTokenHash
+        ? { timerPulseTokenHash: existing.timerPulseTokenHash }
+        : {}),
+    });
+
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: auth.actorSid || 'timer_pulse_bridge',
+        action: 'PUBLIC_FIELD_PASS_CREATED',
+        targetId: passCode,
+        metadata: {
+          meetSlug: cleanSlug,
+          eventCode: passDoc.eventCode,
+          flightNumber: passDoc.flightNumber,
+          requirePin: passDoc.requirePin,
+        },
+      });
+    }
+
+    return {
+      ok: true,
+      passCode,
+      pass: projectFieldOfficialPassPayload(passDoc),
+    };
+  });
+}
+
+/**
+ * Loads a Zero-Login Field-Official Pass by passCode, enforcing optional PIN gate.
+ */
+export async function getPublicFieldOfficialPass(params: {
+  passCode: string;
+  pin?: string;
+}): Promise<{
+  ok: boolean;
+  requiresPin?: boolean;
+  invalidPin?: boolean;
+  pass?: PublicFieldOfficialPassPayload;
+  status?: number;
+  error?: string;
+}> {
+  const cleanCode = sanitizeFieldPassCode(params.passCode);
+  if (!cleanCode) {
+    return { ok: false, status: 400, error: 'Valid passCode is required.' };
+  }
+
+  if (cleanCode === SAMPLE_FIELD_PASS_CODE) {
+    return {
+      ok: true,
+      requiresPin: false,
+      pass: buildSampleDemoFieldPass(),
+    };
+  }
+
+  const doc = await loadTenantVaultAsync<StoredFieldOfficialPassDocument | null>(
+    `public_field_pass:${cleanCode}`,
+    null
+  );
+  if (!doc) {
+    return { ok: false, status: 404, error: 'Field official pass not found.' };
+  }
+
+  if (doc.requirePin && doc.pinHash) {
+    const providedPin = typeof params.pin === 'string' ? params.pin.trim() : '';
+    if (!providedPin) {
+      return {
+        ok: false,
+        status: 401,
+        requiresPin: true,
+        error: 'Official PIN is required to access this flight sheet.',
+      };
+    }
+    if (!timingSafeStringEqual(hashToken(providedPin), doc.pinHash)) {
+      return {
+        ok: false,
+        status: 403,
+        requiresPin: true,
+        invalidPin: true,
+        error: 'Invalid official PIN.',
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    requiresPin: false,
+    pass: projectFieldOfficialPassPayload(doc),
+  };
+}
+
+/**
+ * Saves volunteer field official marks, ranks via `rankFieldOfficialMarks`,
+ * AND merges official best marks & places back onto the parent `/meet/:slug` flight
+ * and recomputes the live team `scoreboard`!
+ */
+export async function submitPublicFieldOfficialMarks(params: {
+  passCode: string;
+  pin?: string;
+  athletes: FieldOfficialAthleteMarks[];
+}): Promise<{
+  ok: boolean;
+  requiresPin?: boolean;
+  invalidPin?: boolean;
+  pass?: PublicFieldOfficialPassPayload;
+  meet?: PublicMeetProgramPayload;
+  status?: number;
+  error?: string;
+}> {
+  const cleanCode = sanitizeFieldPassCode(params.passCode);
+  if (!cleanCode) {
+    return { ok: false, status: 400, error: 'Valid passCode is required.' };
+  }
+
+  const incomingAthletes = Array.isArray(params.athletes) ? params.athletes : [];
+  if (incomingAthletes.length === 0) {
+    return { ok: false, status: 400, error: 'athletes array is required.' };
+  }
+
+  // Sample demo pass supports stateless interactive preview without mutating vault
+  if (cleanCode === SAMPLE_FIELD_PASS_CODE) {
+    const sample = buildSampleDemoFieldPass();
+    const incomingById = new Map(incomingAthletes.map((a) => [a.participantId, a]));
+    const updatedAthletes = sample.athletes.map((orig) => {
+      const inc = incomingById.get(orig.participantId);
+      if (!inc) return orig;
+      return {
+        ...orig,
+        attempts: sanitizeFieldAttempts(inc.attempts, sample.isVertical),
+        ...(typeof inc.checkedOutForTrack === 'boolean'
+          ? { checkedOutForTrack: inc.checkedOutForTrack }
+          : {}),
+        ...(inc.checkedOutAtIso
+          ? { checkedOutAtIso: sanitizeOptionalText(inc.checkedOutAtIso, 40) }
+          : {}),
+      };
+    });
+    const ranked = rankFieldOfficialMarks(updatedAthletes, sample.isVertical);
+    return {
+      ok: true,
+      pass: {
+        ...sample,
+        athletes: ranked,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  const passResult = await withVaultLock(`public_field_pass:${cleanCode}`, async () => {
+    const doc = await loadTenantVaultAsync<StoredFieldOfficialPassDocument | null>(
+      `public_field_pass:${cleanCode}`,
+      null
+    );
+    if (!doc) {
+      return { ok: false as const, status: 404, error: 'Field official pass not found.' };
+    }
+
+    if (doc.requirePin && doc.pinHash) {
+      const providedPin = typeof params.pin === 'string' ? params.pin.trim() : '';
+      if (!providedPin) {
+        return {
+          ok: false as const,
+          status: 401,
+          requiresPin: true,
+          error: 'Official PIN is required to submit marks.',
+        };
+      }
+      if (!timingSafeStringEqual(hashToken(providedPin), doc.pinHash)) {
+        return {
+          ok: false as const,
+          status: 403,
+          requiresPin: true,
+          invalidPin: true,
+          error: 'Invalid official PIN.',
+        };
+      }
+    }
+
+    const incomingById = new Map<string, FieldOfficialAthleteMarks>();
+    for (const a of incomingAthletes) {
+      if (a && typeof a.participantId === 'string') {
+        incomingById.set(a.participantId, a);
+      }
+    }
+
+    // Strict allowlist: only update marks/checkout for athletes already registered on this pass
+    const mergedAthletes: FieldOfficialAthleteMarks[] = doc.athletes.map((orig) => {
+      const inc = incomingById.get(orig.participantId);
+      if (!inc) return orig;
+      return {
+        ...orig,
+        attempts: sanitizeFieldAttempts(inc.attempts, doc.isVertical),
+        ...(typeof inc.checkedOutForTrack === 'boolean'
+          ? { checkedOutForTrack: inc.checkedOutForTrack }
+          : {}),
+        ...(inc.checkedOutAtIso
+          ? { checkedOutAtIso: sanitizeOptionalText(inc.checkedOutAtIso, 40) }
+          : {}),
+      };
+    });
+
+    const ranked = rankFieldOfficialMarks(mergedAthletes, doc.isVertical);
+    const nowIso = new Date().toISOString();
+    const updatedDoc: StoredFieldOfficialPassDocument = {
+      ...doc,
+      athletes: ranked,
+      updatedAt: nowIso,
+    };
+
+    await saveTenantVaultAsync(`public_field_pass:${cleanCode}`, updatedDoc);
+    return {
+      ok: true as const,
+      updatedDoc,
+      nowIso,
+    };
+  });
+
+  if (!passResult.ok) {
+    return passResult;
+  }
+
+  const { updatedDoc, nowIso } = passResult;
+  const projectedPass = projectFieldOfficialPassPayload(updatedDoc);
+
+  // Merge ranked official field marks back onto the parent `/meet/:slug` flight + recompute scoreboard
+  let updatedParentMeet: PublicMeetProgramPayload | undefined;
+  const parentSlug = sanitizePublicMeetSlug(updatedDoc.meetSlug);
+  if (parentSlug && parentSlug !== SAMPLE_MEET_SLUG) {
+    updatedParentMeet = await withVaultLock(`public_meet:${parentSlug}`, async () => {
+      const meetDoc = await loadTenantVaultAsync<StoredPublicMeetDocument | null>(
+        `public_meet:${parentSlug}`,
+        null
+      );
+      if (!meetDoc) return undefined;
+
+      const working = projectPublicMeetCompanionPayload(meetDoc);
+      const rankedById = new Map(updatedDoc.athletes.map((a) => [a.participantId, a]));
+
+      let matchedFlight = working.heats.find(
+        (h) =>
+          h.eventCode.toLowerCase() === updatedDoc.eventCode.toLowerCase() &&
+          h.division.toLowerCase() === updatedDoc.division.toLowerCase() &&
+          h.heatOrFlightNumber === updatedDoc.flightNumber &&
+          h.isField
+      );
+      if (!matchedFlight) {
+        matchedFlight = working.heats.find((h) =>
+          h.participants.some((p) => rankedById.has(p.id))
+        );
+      }
+
+      if (matchedFlight) {
+        let anyScored = false;
+        matchedFlight.participants = matchedFlight.participants.map((p) => {
+          const rankedAth = rankedById.get(p.id);
+          if (!rankedAth) return p;
+          const hasMark = rankedAth.bestMarkMeters !== undefined;
+          if (hasMark) anyScored = true;
+          const formattedWind =
+            !updatedDoc.isVertical && rankedAth.bestWindMps !== undefined
+              ? formatWindMps(rankedAth.bestWindMps)
+              : undefined;
+          return {
+            ...p,
+            timingProvenance: 'OFFICIAL_FAT',
+            ...(rankedAth.bestDisplayMark ? { officialResult: rankedAth.bestDisplayMark } : {}),
+            ...(rankedAth.bestMarkMeters !== undefined
+              ? { officialMarkMeters: rankedAth.bestMarkMeters }
+              : {}),
+            ...(rankedAth.place !== undefined
+              ? { place: formatOrdinalPlace(rankedAth.place), placeNumeric: rankedAth.place }
+              : {}),
+            ...(formattedWind ? { wind: formattedWind } : {}),
+          };
+        });
+        if (anyScored) {
+          matchedFlight.isScoredOfficial = true;
+        }
+      }
+
+      const markedCount = updatedDoc.athletes.filter(
+        (a) => a.bestMarkMeters !== undefined || (a.attempts && a.attempts.length > 0)
+      ).length;
+
+      const summary: PublicFieldOfficialPassSummary = {
+        passCode: updatedDoc.passCode,
+        eventCode: updatedDoc.eventCode,
+        eventLabel: updatedDoc.eventLabel,
+        division: updatedDoc.division,
+        flightNumber: updatedDoc.flightNumber,
+        isVertical: updatedDoc.isVertical,
+        requirePin: updatedDoc.requirePin,
+        athleteCount: updatedDoc.athletes.length,
+        markedCount,
+        updatedAt: nowIso,
+      };
+
+      working.activeFieldPasses = [
+        ...(working.activeFieldPasses || []).filter((fp) => fp.passCode !== updatedDoc.passCode),
+        summary,
+      ];
+      working.updatedAt = nowIso;
+      working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
+
+      const projectedMeet = projectPublicMeetCompanionPayload(working);
+      await saveTenantVaultAsync(`public_meet:${parentSlug}`, {
+        ...projectedMeet,
+        ownerTeamId: meetDoc.ownerTeamId,
+        publishedBySid: meetDoc.publishedBySid,
+        ...(meetDoc.timerPulseTokenHash
+          ? { timerPulseTokenHash: meetDoc.timerPulseTokenHash }
+          : {}),
+      });
+
+      return projectedMeet;
+    });
+  }
+
+  return {
+    ok: true,
+    pass: projectedPass,
+    ...(updatedParentMeet ? { meet: updatedParentMeet } : {}),
+  };
+}
+
+/**
+ * Exports a Field-Official Pass as standard FieldLynx `.lff` / Hy-Tek MM8 results text.
+ */
+export async function exportPublicFieldOfficialLff(params: {
+  passCode: string;
+  pin?: string;
+}): Promise<{
+  ok: boolean;
+  requiresPin?: boolean;
+  invalidPin?: boolean;
+  filename?: string;
+  lffText?: string;
+  status?: number;
+  error?: string;
+}> {
+  const loaded = await getPublicFieldOfficialPass(params);
+  if (!loaded.ok || !loaded.pass) {
+    return {
+      ok: false,
+      status: loaded.status || 400,
+      ...(loaded.requiresPin ? { requiresPin: true } : {}),
+      ...(loaded.invalidPin ? { invalidPin: true } : {}),
+      error: loaded.error || 'Unable to load field official pass.',
+    };
+  }
+
+  const lffText = generateFieldLynxLffExport(loaded.pass);
+  const slugPart = sanitizePublicMeetSlug(loaded.pass.meetSlug) || 'meet';
+  const evPart = sanitizePublicMeetSlug(loaded.pass.eventCode) || 'field';
+  const filename = `${slugPart}-${evPart}-f${loaded.pass.flightNumber}.lff`;
+
+  return {
+    ok: true,
+    filename,
+    lffText,
+  };
 }

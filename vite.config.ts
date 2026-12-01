@@ -114,6 +114,8 @@ export default defineConfig(() => {
             '**/assets/ShareWorkoutPage-*',
             '**/assets/PublicTeamHubPage-*',
             '**/assets/PublicMeetCompanionPage-*',
+            '**/assets/DelegatedFieldPassPage-*',
+            '**/assets/lynxAndMeetScoringEngine-*',
             '**/assets/universalMeetParser-*',
             '**/assets/AICoachDrawer-*',
             '**/assets/ArchiveOnboardingWizard-*',

@@ -34,6 +34,13 @@ const PublicMeetCompanionPage = lazyWithRetry(
     })),
   { chunkKey: 'PublicMeetCompanionPage' }
 );
+const DelegatedFieldPassPage = lazyWithRetry(
+  () =>
+    import('./meet/DelegatedFieldPassPage').then((m) => ({
+      default: m.DelegatedFieldPassPage,
+    })),
+  { chunkKey: 'DelegatedFieldPassPage' }
+);
 const DelegatedTimingPadPage = lazyWithRetry(
   () =>
     import('./stopwatch/DelegatedTimingPadPage').then((m) => ({
@@ -55,6 +62,7 @@ const StravaAuthGate = lazyWithRetry(() => import('./StravaAuthGate'), {
 export interface PublicStandaloneRoutesProps {
   publicTeamSlug: string | null;
   publicMeetSlug: string | null;
+  fieldOfficialPassCode: string | null;
   delegatedPassCode: string | null;
   isFanRoute: boolean;
   isBrandRoute: boolean;
@@ -70,6 +78,8 @@ export interface PublicStandaloneRoutesProps {
   onOpenFanStopwatchFromMeet: (meetSlug?: string) => void;
   onOpenMeetSlug: (slug: string) => void;
   closePublicMeetCompanion: () => void;
+  onBackToMeetFromFieldPass: (meetSlug?: string) => void;
+  closeFieldOfficialPass: () => void;
   isAuthenticatedCoach?: boolean;
   activeTeamId?: string | null;
   activeTeamName?: string | null;
@@ -177,6 +187,33 @@ export const PublicStandaloneRoutes: React.FC<PublicStandaloneRoutesProps> = (pr
               isAuthenticatedCoach={props.isAuthenticatedCoach}
               activeTeamId={props.activeTeamId}
               activeTeamName={props.activeTeamName}
+            />
+          </React.Suspense>
+        </WorkspaceErrorBoundary>
+      </IconContext.Provider>
+    );
+  }
+
+  if (props.fieldOfficialPassCode) {
+    return (
+      <IconContext.Provider value={{ weight: 'duotone' }}>
+        <WorkspaceErrorBoundary
+          resetKey={`field-official-pass-${props.fieldOfficialPassCode}`}
+          fallbackTitle="Field Official Pad Needs Recovery"
+        >
+          <React.Suspense
+            fallback={
+              <div className="min-h-screen flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                Loading MeetReady Field Official Pad…
+              </div>
+            }
+          >
+            <DelegatedFieldPassPage
+              passCode={props.fieldOfficialPassCode}
+              isDark={props.isDark}
+              onToggleDark={props.onToggleDark}
+              onBackToMeet={props.onBackToMeetFromFieldPass}
+              onExit={props.closeFieldOfficialPass}
             />
           </React.Suspense>
         </WorkspaceErrorBoundary>

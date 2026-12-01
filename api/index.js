@@ -35601,12 +35601,1159 @@ analyticsRouter.get("/api/analytics/summary", async (req, res) => {
 // server/routers/publicMeetRouter.ts
 import express23 from "express";
 
-// server/publicMeetService.ts
-import crypto28 from "node:crypto";
-
 // src/utils/publicMeetRoute.ts
 function sanitizePublicMeetSlug(raw) {
   return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 72);
+}
+function sanitizeFieldPassCode(raw) {
+  return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 32);
+}
+
+// server/publicMeetService.ts
+import crypto28 from "node:crypto";
+
+// src/physiology/lynxAndMeetScoringEngine.ts
+var LYNX_EVENT_SPECS = [
+  { code: "55m", label: "55m Dash", category: "TRACK", lffEventNum: 1 },
+  { code: "60m", label: "60m Dash", category: "TRACK", lffEventNum: 2 },
+  { code: "100m", label: "100m Dash", category: "TRACK", lffEventNum: 3 },
+  { code: "200m", label: "200m Dash", category: "TRACK", lffEventNum: 4 },
+  { code: "400m", label: "400m Dash", category: "TRACK", lffEventNum: 5 },
+  { code: "800m", label: "800m Run", category: "TRACK", lffEventNum: 6 },
+  { code: "1500m", label: "1500m Run", category: "TRACK", lffEventNum: 7 },
+  { code: "1600m", label: "1600m / Mile", category: "TRACK", lffEventNum: 8 },
+  { code: "Mile", label: "1 Mile Run", category: "TRACK", lffEventNum: 9 },
+  { code: "3000m", label: "3000m Run", category: "TRACK", lffEventNum: 10 },
+  { code: "3000mSC", label: "3000m Steeplechase", category: "TRACK", lffEventNum: 11 },
+  { code: "3200m", label: "3200m / 2-Mile", category: "TRACK", lffEventNum: 12 },
+  { code: "5000m", label: "5000m Run", category: "TRACK", lffEventNum: 13 },
+  { code: "10000m", label: "10,000m Run", category: "TRACK", lffEventNum: 14 },
+  { code: "55mH", label: "55m Hurdles", category: "TRACK", lffEventNum: 15 },
+  { code: "60mH", label: "60m Hurdles", category: "TRACK", lffEventNum: 16 },
+  { code: "100mH", label: "100m Hurdles", category: "TRACK", lffEventNum: 17 },
+  { code: "110mH", label: "110m Hurdles", category: "TRACK", lffEventNum: 18 },
+  { code: "300mH", label: "300m Hurdles", category: "TRACK", lffEventNum: 19 },
+  { code: "400mH", label: "400m Hurdles", category: "TRACK", lffEventNum: 20 },
+  { code: "4x100m", label: "4\xD7100m Relay", category: "RELAY", lffEventNum: 21 },
+  { code: "4x200m", label: "4\xD7200m Relay", category: "RELAY", lffEventNum: 22 },
+  { code: "4x400m", label: "4\xD7400m Relay", category: "RELAY", lffEventNum: 23 },
+  { code: "4x800m", label: "4\xD7800m Relay", category: "RELAY", lffEventNum: 24 },
+  { code: "4x1600m", label: "4\xD71600m Relay", category: "RELAY", lffEventNum: 25 },
+  { code: "4xMile", label: "4\xD7Mile Relay", category: "RELAY", lffEventNum: 26 },
+  { code: "SMR", label: "Sprint Medley Relay (SMR)", category: "RELAY", lffEventNum: 27 },
+  { code: "DMR", label: "Distance Medley Relay (DMR)", category: "RELAY", lffEventNum: 28 },
+  { code: "LJ", label: "Long Jump", category: "FIELD", lffEventNum: 31 },
+  { code: "TJ", label: "Triple Jump", category: "FIELD", lffEventNum: 32 },
+  { code: "HJ", label: "High Jump", category: "FIELD", lffEventNum: 33 },
+  { code: "PV", label: "Pole Vault", category: "FIELD", lffEventNum: 34 },
+  { code: "SP", label: "Shot Put", category: "FIELD", lffEventNum: 35 },
+  { code: "DISCUS", label: "Discus", category: "FIELD", lffEventNum: 36 },
+  { code: "JAVELIN", label: "Javelin", category: "FIELD", lffEventNum: 37 },
+  { code: "HAMMER", label: "Hammer", category: "FIELD", lffEventNum: 38 },
+  { code: "WT", label: "Weight Throw", category: "FIELD", lffEventNum: 39 }
+];
+var SPEC_BY_LOWER = new Map(
+  LYNX_EVENT_SPECS.map((s) => [s.code.toLowerCase(), s])
+);
+var STATUS_CODE_SET = /* @__PURE__ */ new Set(["DNS", "DNF", "DQ", "FS"]);
+var NON_SCORING_MARK_SET = /* @__PURE__ */ new Set(["DNS", "DNF", "DQ", "FS", "NM", "NH", "ND", "NT", "SCR", "FOUL"]);
+function evaluateStadiumThermalAndWind(input) {
+  const tempF = typeof input.tempF === "number" && Number.isFinite(input.tempF) ? Math.round(input.tempF * 10) / 10 : void 0;
+  const dewPointF = typeof input.dewPointF === "number" && Number.isFinite(input.dewPointF) ? Math.round(input.dewPointF * 10) / 10 : void 0;
+  const windMps = typeof input.windMps === "number" && Number.isFinite(input.windMps) ? Math.round(input.windMps * 10) / 10 : void 0;
+  const thermalSum = tempF !== void 0 && dewPointF !== void 0 ? Math.round((tempF + dewPointF) * 10) / 10 : void 0;
+  let thermalAdvisory = "NORMAL";
+  if (thermalSum !== void 0) {
+    if (thermalSum >= 180) {
+      thermalAdvisory = "HEAT_ABORT";
+    } else if (thermalSum >= 150) {
+      thermalAdvisory = "CAUTION";
+    }
+  }
+  const isWindLegal = windMps === void 0 ? true : windMps <= 2;
+  return {
+    ...tempF !== void 0 ? { tempF } : {},
+    ...dewPointF !== void 0 ? { dewPointF } : {},
+    ...windMps !== void 0 ? { windMps } : {},
+    ...thermalSum !== void 0 ? { thermalSum } : {},
+    thermalAdvisory,
+    isWindLegal
+  };
+}
+function roundHandTimeUpToSlowerTenth(rawSecs) {
+  if (!Number.isFinite(rawSecs) || rawSecs <= 0) return 0;
+  return Math.ceil(Number((rawSecs * 10).toFixed(6))) / 10;
+}
+function formatNfhsHandTimedDisplay(rawSecs) {
+  if (!Number.isFinite(rawSecs) || rawSecs <= 0) return "0.0";
+  const totalTenths = Math.ceil(Number((rawSecs * 10).toFixed(6)));
+  const tenths = totalTenths % 10;
+  const wholeSecsTotal = Math.floor(totalTenths / 10);
+  const hours = Math.floor(wholeSecsTotal / 3600);
+  const mins = Math.floor(wholeSecsTotal % 3600 / 60);
+  const secs = wholeSecsTotal % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+  }
+  if (mins === 0) {
+    return `${secs}.${tenths}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}.${tenths}`;
+}
+function formatOrdinalPlace(place) {
+  const n = Math.round(place);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  const mod10 = n % 10;
+  if (mod10 === 1) return `${n}st`;
+  if (mod10 === 2) return `${n}nd`;
+  if (mod10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+function formatWindMps(windMps) {
+  if (typeof windMps !== "number" || !Number.isFinite(windMps)) return void 0;
+  const rounded = Math.round(windMps * 10) / 10;
+  if (rounded > 0) return `+${rounded.toFixed(1)}`;
+  if (rounded === 0) return "0.0";
+  return rounded.toFixed(1);
+}
+function parseCsvFields(line, delim) {
+  const out = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delim && !inQuotes) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+function escapeCsvField(val) {
+  const s = String(val ?? "");
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+function extractGender(raw) {
+  if (/\b(?:girls?|women'?s?|female)\b/i.test(raw)) return "F";
+  if (/\b(?:boys?|men'?s?|male)\b/i.test(raw)) return "M";
+  if (/\bnon[-\s]?binary\b/i.test(raw)) return "NONBINARY";
+  return void 0;
+}
+function extractDivision(raw) {
+  if (/\bfrosh\s*\/?\s*soph|\bf\/s\b|\bfreshman\b/i.test(raw)) return "Frosh/Soph";
+  if (/\bjunior\s+varsity|\bjv\b/i.test(raw)) return "Junior Varsity";
+  if (/\bopen\b/i.test(raw)) return "Open";
+  return "Varsity";
+}
+function extractLifEventCode(raw, genderHint) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  const g = extractGender(s) ?? genderHint;
+  const patterns = [
+    [/\b4\s*[x×]\s*1600(?:\s*(?:m|meters?))?\b/i, "4x1600m"],
+    [/\b4\s*[x×]\s*(?:1\s*)?mile\b/i, "4xMile"],
+    [/\b4\s*[x×]\s*100(?:\s*(?:m|meters?))?\b/i, "4x100m"],
+    [/\b4\s*[x×]\s*200(?:\s*(?:m|meters?))?\b/i, "4x200m"],
+    [/\b4\s*[x×]\s*400(?:\s*(?:m|meters?))?\b/i, "4x400m"],
+    [/\b4\s*[x×]\s*800(?:\s*(?:m|meters?))?\b/i, "4x800m"],
+    [/\b(?:sprint\s+medley(?:\s+relay)?|smr)\b/i, "SMR"],
+    [/\b(?:distance\s+medley(?:\s+relay)?|dmr)\b/i, "DMR"],
+    [/\b(?:3,?000\s*(?:m|meters?)?\s*(?:sc|steeple(?:chase)?)|steeple(?:chase)?)\b/i, "3000mSC"],
+    [/\b55\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "55mH"],
+    [/\b60\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "60mH"],
+    [/\b100\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "100mH"],
+    [/\b110\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, g === "F" ? "100mH" : "110mH"],
+    [/\b300\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "300mH"],
+    [/\b400\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "400mH"],
+    [/\b10,?000\s*(?:m|meters?)\b/i, "10000m"],
+    [/\b5,?000\s*(?:m|meters?)\b/i, "5000m"],
+    [/\b(?:3,?200\s*(?:m|meters?)|2\s*mile)\b/i, "3200m"],
+    [/\b3,?000\s*(?:m|meters?)\b/i, "3000m"],
+    [/\b1,?600\s*(?:m|meters?)\b/i, "1600m"],
+    [/\b(?:1\s*)?mile\b/i, "Mile"],
+    [/\b1,?500\s*(?:m|meters?)\b/i, "1500m"],
+    [/\b800\s*(?:m|meters?)\b/i, "800m"],
+    [/\b400\s*(?:m|meters?)\b/i, "400m"],
+    [/\b200\s*(?:m|meters?)\b/i, "200m"],
+    [/\b100\s*(?:m|meters?)\b/i, "100m"],
+    [/\b60\s*(?:m|meters?)\b/i, "60m"],
+    [/\b55\s*(?:m|meters?)\b/i, "55m"],
+    [/\b(?:long\s+jump|lj)\b/i, "LJ"],
+    [/\b(?:triple\s+jump|tj)\b/i, "TJ"],
+    [/\b(?:high\s+jump|hj)\b/i, "HJ"],
+    [/\b(?:pole\s+vault|pv)\b/i, "PV"],
+    [/\b(?:shot\s+put|sp)\b/i, "SP"],
+    [/\b(?:weight\s+throw|wt)\b/i, "WT"],
+    [/\bdiscus\b/i, "DISCUS"],
+    [/\bjavelin\b/i, "JAVELIN"],
+    [/\bhammer\b/i, "HAMMER"]
+  ];
+  for (const [re, code] of patterns) {
+    if (re.test(s)) return code;
+  }
+  return null;
+}
+function isFieldCode(eventCode) {
+  const spec = SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.category === "FIELD";
+  return /^(?:lj|tj|hj|pv|sp|wt|discus|javelin|hammer)$/i.test(String(eventCode || "").trim());
+}
+function isRelayCode(eventCode) {
+  const spec = SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.category === "RELAY";
+  return /^4x|^smr$|^dmr$/i.test(String(eventCode || "").trim());
+}
+function isUnlanedDistanceCode(eventCode) {
+  const c = String(eventCode || "").trim().toLowerCase();
+  if (c === "800m" || c === "1500m" || c === "1600m" || c === "mile" || c === "3000m" || c === "3000msc" || c === "3200m" || c === "5000m" || c === "10000m" || c === "4x800m" || c === "4x1600m" || c === "4xmile" || c === "dmr") {
+    return true;
+  }
+  const distMatch = c.match(/^(\d{3,5})m$/);
+  return Boolean(distMatch && Number(distMatch[1]) >= 800);
+}
+function resolveEventLabel(eventCode, fallbackTitle) {
+  const spec = SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.label;
+  return String(fallbackTitle || eventCode || "Track Event").trim();
+}
+function parseTrackTimeToSeconds(raw) {
+  const s = String(raw || "").trim();
+  if (!s || NON_SCORING_MARK_SET.has(s.toUpperCase())) return void 0;
+  const cleaned = s.replace(/[a-z]+$/i, "").trim();
+  if (!cleaned) return void 0;
+  const hms = cleaned.match(/^(\d{1,2}):(\d{2}):(\d{2}(?:\.\d{1,3})?)$/);
+  if (hms) {
+    const secs = Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+    return Number.isFinite(secs) && secs > 0 ? Math.round(secs * 1e3) / 1e3 : void 0;
+  }
+  const ms = cleaned.match(/^(\d{1,2}):(\d{2}(?:\.\d{1,3})?)$/);
+  if (ms) {
+    const secs = Number(ms[1]) * 60 + Number(ms[2]);
+    return Number.isFinite(secs) && secs > 0 ? Math.round(secs * 1e3) / 1e3 : void 0;
+  }
+  const secOnly = cleaned.match(/^(\d{1,4}(?:\.\d{1,3})?)$/);
+  if (secOnly) {
+    const secs = Number(secOnly[1]);
+    return Number.isFinite(secs) && secs > 0 ? Math.round(secs * 1e3) / 1e3 : void 0;
+  }
+  return void 0;
+}
+function parseFieldMarkToMeters2(raw) {
+  const s = String(raw || "").trim();
+  if (!s || NON_SCORING_MARK_SET.has(s.toUpperCase())) return void 0;
+  const dashFtIn = s.match(/^(\d{1,3})-(\d{1,2}(?:\.\d{1,2})?)$/);
+  if (dashFtIn) {
+    const feet = Number(dashFtIn[1]);
+    const inches = Number(dashFtIn[2]);
+    if (Number.isFinite(feet) && Number.isFinite(inches)) {
+      const meters = (feet * 12 + inches) * 0.0254;
+      return meters > 0 ? Math.round(meters * 1e3) / 1e3 : void 0;
+    }
+  }
+  const primeFtIn = s.match(/^(\d{1,3})'\s*(\d{1,2}(?:\.\d{1,2})?)"?$/);
+  if (primeFtIn) {
+    const feet = Number(primeFtIn[1]);
+    const inches = Number(primeFtIn[2]);
+    if (Number.isFinite(feet) && Number.isFinite(inches)) {
+      const meters = (feet * 12 + inches) * 0.0254;
+      return meters > 0 ? Math.round(meters * 1e3) / 1e3 : void 0;
+    }
+  }
+  const metric = s.match(/^(\d{1,3}(?:\.\d{1,3})?)\s*m?$/i);
+  if (metric) {
+    const meters = Number(metric[1]);
+    return Number.isFinite(meters) && meters > 0 ? Math.round(meters * 1e3) / 1e3 : void 0;
+  }
+  return void 0;
+}
+function parseWindFromHeaderCols(cols) {
+  for (let i = 4; i < cols.length; i += 1) {
+    const raw = (cols[i] || "").trim();
+    if (!raw || /^nwi$/i.test(raw)) continue;
+    const signedMatch = raw.match(/^(?:wind\s*[:=]?\s*)?([+-]\d{1,2}(?:\.\d{1,2})?)(?:\s*m\/s)?$/i);
+    if (signedMatch) {
+      const val = Number(signedMatch[1]);
+      if (Number.isFinite(val) && Math.abs(val) <= 15) return Math.round(val * 10) / 10;
+    }
+    if (i === 4) {
+      const plainDec = raw.match(/^(\d(?:\.\d{1,2}))(?:\s*m\/s)?$/i);
+      if (plainDec) {
+        const val = Number(plainDec[1]);
+        if (Number.isFinite(val) && Math.abs(val) <= 15) return Math.round(val * 10) / 10;
+      }
+    }
+  }
+  return void 0;
+}
+function parseFinishLynxLif(rawLif) {
+  const safeText = String(rawLif || "").replace(/^\uFEFF/, "");
+  const lines = safeText.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+  if (lines.length === 0) {
+    return {
+      eventNumber: 0,
+      roundNumber: 1,
+      heatNumber: 1,
+      eventTitle: "Track Event",
+      eventCode: "OPEN",
+      eventLabel: "Track Event",
+      division: "Varsity",
+      isWindLegal: true,
+      isField: false,
+      isRelay: false,
+      rows: []
+    };
+  }
+  const headerLine = lines[0];
+  const delim = headerLine.includes(";") && !headerLine.includes(",") ? ";" : ",";
+  const headerCols = parseCsvFields(headerLine, delim);
+  const eventNumber = Math.max(0, Number.parseInt(headerCols[0] || "0", 10) || 0);
+  const roundNumber = Math.max(1, Number.parseInt(headerCols[1] || "1", 10) || 1);
+  const heatNumber = Math.max(1, Number.parseInt(headerCols[2] || "1", 10) || 1);
+  const eventTitle = (headerCols[3] || "Track Event").trim();
+  const genderDivision = extractGender(eventTitle);
+  const division = extractDivision(eventTitle);
+  const eventCode = extractLifEventCode(eventTitle, genderDivision) || eventTitle.slice(0, 24) || "OPEN";
+  const eventLabel = resolveEventLabel(eventCode, eventTitle);
+  const windMps = parseWindFromHeaderCols(headerCols);
+  const wind = formatWindMps(windMps);
+  const isWindLegal = windMps === void 0 ? true : windMps <= 2;
+  const isField = isFieldCode(eventCode);
+  const isRelay = isRelayCode(eventCode);
+  const rows = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const rowLine = lines[i];
+    const rowDelim = rowLine.includes(";") && !rowLine.includes(",") ? ";" : delim;
+    const cols = parseCsvFields(rowLine, rowDelim);
+    if (cols.length < 4) continue;
+    const placeRaw = (cols[0] || "").trim();
+    const bibNumber = (cols[1] || "").trim() || void 0;
+    const lane = (cols[2] || "").trim() || void 0;
+    const lastName = (cols[3] || "").trim();
+    const firstName = (cols[4] || "").trim();
+    const affiliation = (cols[5] || "").trim();
+    const timeRaw = (cols[6] || "").trim();
+    const license = (cols[7] || "").trim() || void 0;
+    const delta = (cols[8] || "").trim() || void 0;
+    const reactionTime = (cols[9] || "").trim() || void 0;
+    if (!lastName && !firstName && !affiliation) continue;
+    const placeUpper = placeRaw.toUpperCase();
+    const timeUpper = timeRaw.toUpperCase();
+    let statusCode;
+    if (STATUS_CODE_SET.has(placeUpper)) {
+      statusCode = placeUpper;
+    } else if (STATUS_CODE_SET.has(timeUpper)) {
+      statusCode = timeUpper;
+    }
+    const parsedPlaceInt = /^\d{1,4}$/.test(placeRaw) ? Number.parseInt(placeRaw, 10) : void 0;
+    const placeNumeric = !statusCode && parsedPlaceInt && parsedPlaceInt > 0 ? parsedPlaceInt : void 0;
+    const place = statusCode ? statusCode : placeNumeric !== void 0 ? formatOrdinalPlace(placeNumeric) : placeRaw || void 0;
+    const officialTimeSecs = !statusCode ? parseTrackTimeToSeconds(timeRaw) : void 0;
+    const officialResult = statusCode || timeRaw || (place || "");
+    let athleteName = "";
+    let schoolName = affiliation || "Unattached";
+    let rowIsRelay = isRelay;
+    let relayTeamCode;
+    if (!firstName && lastName) {
+      const relayMatch = lastName.match(/^(.+?)\s+['"(\[]\s*([A-Z])\s*['")\]]$/i) || (isRelay ? lastName.match(/^(.+?)\s+([A-D])$/) : null);
+      if (relayMatch || isRelay) {
+        rowIsRelay = true;
+        relayTeamCode = relayMatch ? relayMatch[2].toUpperCase() : "A";
+        athleteName = lastName;
+        schoolName = affiliation || (relayMatch ? relayMatch[1].trim() : lastName);
+      } else {
+        athleteName = lastName;
+      }
+    } else {
+      athleteName = `${firstName} ${lastName}`.replace(/\s+/g, " ").trim();
+    }
+    const rawSplits = cols.slice(10).map((s) => s.trim()).filter((s) => s.length > 0);
+    const parsedSplitSecs = [];
+    for (const sp of rawSplits) {
+      const lead = sp.split(/\s+/)[0] || sp;
+      const sec = parseTrackTimeToSeconds(lead);
+      if (sec !== void 0) parsedSplitSecs.push(sec);
+    }
+    rows.push({
+      placeRaw,
+      ...place ? { place } : {},
+      ...placeNumeric !== void 0 ? { placeNumeric } : {},
+      ...bibNumber ? { bibNumber } : {},
+      ...lane ? { lane } : {},
+      lastName,
+      firstName,
+      athleteName,
+      schoolName,
+      ...rowIsRelay ? { isRelay: true, ...relayTeamCode ? { relayTeamCode } : {} } : {},
+      officialResult,
+      ...officialTimeSecs !== void 0 ? { officialTimeSecs } : {},
+      ...license ? { license } : {},
+      ...delta ? { delta } : {},
+      ...reactionTime ? { reactionTime } : {},
+      ...rawSplits.length > 0 ? { splits: rawSplits } : {},
+      ...parsedSplitSecs.length > 0 ? { splitSecs: parsedSplitSecs } : {},
+      ...statusCode ? { statusCode } : {}
+    });
+  }
+  return {
+    eventNumber,
+    roundNumber,
+    heatNumber,
+    eventTitle,
+    eventCode,
+    eventLabel,
+    ...genderDivision ? { genderDivision } : {},
+    division,
+    ...wind ? { wind } : {},
+    ...windMps !== void 0 ? { windMps } : {},
+    isWindLegal,
+    isField,
+    isRelay,
+    rows
+  };
+}
+function normalizeMatchText(raw) {
+  return String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function normalizeSchoolKey(raw) {
+  return String(raw || "").toLowerCase().replace(/\b(?:high\s+school|hs|track|field)\b/gi, " ").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function areEventCodesCompatible(codeA, codeB) {
+  const a = String(codeA || "").trim().toLowerCase();
+  const b = String(codeB || "").trim().toLowerCase();
+  if (a === b) return true;
+  if (a === "1600m" && b === "mile" || a === "mile" && b === "1600m") return true;
+  return false;
+}
+function normalizeBib(bib) {
+  const clean = String(bib || "").trim().replace(/^#/, "");
+  if (!clean) return "";
+  return clean.replace(/^0+(?=\d)/, "");
+}
+function formatHeatDisplayLabel(heat) {
+  const genderPrefix = heat.genderDivision === "F" ? "Girls " : heat.genderDivision === "M" ? "Boys " : "";
+  const unit = heat.isField ? "Flight" : "Heat";
+  return `${genderPrefix}${heat.eventCode} \xB7 ${unit} ${heat.heatOrFlightNumber}`;
+}
+function participantMatchesLifRow(p, row) {
+  const pBib = normalizeBib(p.bibNumber);
+  const rBib = normalizeBib(row.bibNumber);
+  if (pBib && rBib && pBib === rBib) return true;
+  const pName = normalizeMatchText(p.athleteName);
+  const rName = normalizeMatchText(row.athleteName);
+  const rReversed = row.firstName && row.lastName ? normalizeMatchText(`${row.lastName} ${row.firstName}`) : "";
+  const pSchool = normalizeSchoolKey(p.schoolName);
+  const rSchool = normalizeSchoolKey(row.schoolName);
+  const schoolsCompatible = !pSchool || !rSchool || pSchool === rSchool || pSchool.length >= 3 && rSchool.includes(pSchool) || rSchool.length >= 3 && pSchool.includes(rSchool);
+  if (schoolsCompatible && pName && (pName === rName || rReversed && pName === rReversed)) {
+    return true;
+  }
+  if ((p.isRelay || row.isRelay) && schoolsCompatible) {
+    const pCode = (p.relayTeamCode || "A").toUpperCase();
+    const rCode = (row.relayTeamCode || "A").toUpperCase();
+    if (pSchool && rSchool && pCode === rCode) {
+      return true;
+    }
+  }
+  return false;
+}
+function mergeFinishLynxLifIntoMeet(program, parsedLif) {
+  const clonedHeats = (program.heats || []).map((h) => ({
+    ...h,
+    participants: h.participants.map((p) => ({
+      ...p,
+      ...p.coachSplits ? { coachSplits: p.coachSplits.map((s) => ({ ...s, lapSplitsSecs: [...s.lapSplitsSecs] })) } : {}
+    }))
+  }));
+  let targetIdx = clonedHeats.findIndex((h) => {
+    if (!areEventCodesCompatible(h.eventCode, parsedLif.eventCode)) return false;
+    if (h.heatOrFlightNumber !== parsedLif.heatNumber) return false;
+    if (h.genderDivision && parsedLif.genderDivision && h.genderDivision !== parsedLif.genderDivision) {
+      return false;
+    }
+    return h.division.toLowerCase() === parsedLif.division.toLowerCase();
+  });
+  if (targetIdx === -1) {
+    targetIdx = clonedHeats.findIndex((h) => {
+      if (!areEventCodesCompatible(h.eventCode, parsedLif.eventCode)) return false;
+      if (h.heatOrFlightNumber !== parsedLif.heatNumber) return false;
+      if (h.genderDivision && parsedLif.genderDivision && h.genderDivision !== parsedLif.genderDivision) {
+        return false;
+      }
+      return true;
+    });
+  }
+  if (targetIdx === -1 && parsedLif.rows.length > 0) {
+    const rowBibs = new Set(parsedLif.rows.map((r) => normalizeBib(r.bibNumber)).filter(Boolean));
+    if (rowBibs.size > 0) {
+      targetIdx = clonedHeats.findIndex(
+        (h) => areEventCodesCompatible(h.eventCode, parsedLif.eventCode) && h.participants.some((p) => rowBibs.has(normalizeBib(p.bibNumber)))
+      );
+    }
+  }
+  let totalIds = clonedHeats.reduce((sum, h) => sum + h.participants.length, 0);
+  const nextOpaqueId = () => {
+    totalIds += 1;
+    return `pm_lif_${totalIds}`;
+  };
+  if (targetIdx !== -1) {
+    const heat = clonedHeats[targetIdx];
+    const matchedParticipantIndices = /* @__PURE__ */ new Set();
+    for (const row of parsedLif.rows) {
+      const pIdx = heat.participants.findIndex(
+        (p, idx) => !matchedParticipantIndices.has(idx) && participantMatchesLifRow(p, row)
+      );
+      if (pIdx !== -1) {
+        matchedParticipantIndices.add(pIdx);
+        const existing = heat.participants[pIdx];
+        heat.participants[pIdx] = {
+          ...existing,
+          timingProvenance: "OFFICIAL_FAT",
+          ...row.officialResult ? { officialResult: row.officialResult } : {},
+          ...row.officialTimeSecs !== void 0 ? { officialTimeSecs: row.officialTimeSecs } : {},
+          ...row.place ? { place: row.place } : {},
+          ...row.placeNumeric !== void 0 ? { placeNumeric: row.placeNumeric } : {},
+          ...parsedLif.wind ? { wind: parsedLif.wind } : {},
+          ...row.reactionTime ? { reactionTime: row.reactionTime } : {},
+          ...row.bibNumber && !existing.bibNumber ? { bibNumber: row.bibNumber } : {},
+          // Explicitly preserve existing coachSplits untouched
+          ...existing.coachSplits ? { coachSplits: existing.coachSplits } : {}
+        };
+      } else {
+        const laneFormatted = row.lane ? isUnlanedDistanceCode(heat.eventCode) ? `Box/Hip ${row.lane}` : `Lane ${row.lane}` : void 0;
+        heat.participants.push({
+          id: nextOpaqueId(),
+          eventCode: heat.eventCode,
+          eventLabel: heat.eventLabel,
+          division: heat.division,
+          ...heat.genderDivision ? { genderDivision: heat.genderDivision } : {},
+          ...heat.isField ? { flight: heat.heatOrFlightNumber } : { heat: heat.heatOrFlightNumber },
+          ...laneFormatted ? { laneOrHip: laneFormatted } : {},
+          ...row.bibNumber ? { bibNumber: row.bibNumber } : {},
+          athleteName: row.athleteName,
+          schoolName: row.schoolName,
+          officialResult: row.officialResult,
+          ...row.officialTimeSecs !== void 0 ? { officialTimeSecs: row.officialTimeSecs } : {},
+          ...row.place ? { place: row.place } : {},
+          ...row.placeNumeric !== void 0 ? { placeNumeric: row.placeNumeric } : {},
+          ...parsedLif.wind ? { wind: parsedLif.wind } : {},
+          ...row.reactionTime ? { reactionTime: row.reactionTime } : {},
+          ...heat.eventStartTime ? { eventStartTime: heat.eventStartTime } : {},
+          ...heat.checkInCallTime ? { checkInCallTime: heat.checkInCallTime } : {},
+          ...row.isRelay ? { isRelay: true, ...row.relayTeamCode ? { relayTeamCode: row.relayTeamCode } : {} } : {},
+          timingProvenance: "OFFICIAL_FAT"
+        });
+      }
+    }
+    if (parsedLif.windMps !== void 0) {
+      heat.windMps = parsedLif.windMps;
+    }
+    if (parsedLif.rows.length > 0) {
+      heat.isScoredOfficial = true;
+    }
+    heat.participants.sort((a, b) => {
+      const pa = a.placeNumeric ?? 9999;
+      const pb = b.placeNumeric ?? 9999;
+      if (pa !== pb) return pa - pb;
+      return a.athleteName.localeCompare(b.athleteName);
+    });
+  } else if (parsedLif.rows.length > 0) {
+    const gPart = (parsedLif.genderDivision || "open").toLowerCase();
+    const divPart = parsedLif.division.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const heatKey = `${parsedLif.eventCode.toLowerCase()}-${gPart}-${divPart}-${parsedLif.isField ? "f" : "h"}${parsedLif.heatNumber}`;
+    const newParticipants = parsedLif.rows.map((row) => {
+      const laneFormatted = row.lane ? isUnlanedDistanceCode(parsedLif.eventCode) ? `Box/Hip ${row.lane}` : `Lane ${row.lane}` : void 0;
+      return {
+        id: nextOpaqueId(),
+        eventCode: parsedLif.eventCode,
+        eventLabel: parsedLif.eventLabel,
+        division: parsedLif.division,
+        ...parsedLif.genderDivision ? { genderDivision: parsedLif.genderDivision } : {},
+        ...parsedLif.isField ? { flight: parsedLif.heatNumber } : { heat: parsedLif.heatNumber },
+        ...laneFormatted ? { laneOrHip: laneFormatted } : {},
+        ...row.bibNumber ? { bibNumber: row.bibNumber } : {},
+        athleteName: row.athleteName,
+        schoolName: row.schoolName,
+        officialResult: row.officialResult,
+        ...row.officialTimeSecs !== void 0 ? { officialTimeSecs: row.officialTimeSecs } : {},
+        ...row.place ? { place: row.place } : {},
+        ...row.placeNumeric !== void 0 ? { placeNumeric: row.placeNumeric } : {},
+        ...parsedLif.wind ? { wind: parsedLif.wind } : {},
+        ...row.reactionTime ? { reactionTime: row.reactionTime } : {},
+        ...row.isRelay ? { isRelay: true, ...row.relayTeamCode ? { relayTeamCode: row.relayTeamCode } : {} } : {},
+        timingProvenance: "OFFICIAL_FAT"
+      };
+    });
+    clonedHeats.push({
+      heatKey,
+      eventCode: parsedLif.eventCode,
+      eventLabel: parsedLif.eventLabel,
+      division: parsedLif.division,
+      ...parsedLif.genderDivision ? { genderDivision: parsedLif.genderDivision } : {},
+      isField: parsedLif.isField,
+      heatOrFlightNumber: parsedLif.heatNumber,
+      ...parsedLif.windMps !== void 0 ? { windMps: parsedLif.windMps } : {},
+      isScoredOfficial: true,
+      participants: newParticipants
+    });
+    targetIdx = clonedHeats.length - 1;
+  }
+  const schoolSet = /* @__PURE__ */ new Set();
+  let participantCount = 0;
+  for (const h of clonedHeats) {
+    for (const p of h.participants) {
+      schoolSet.add(p.schoolName);
+      participantCount += 1;
+    }
+  }
+  const schools = Array.from(schoolSet).sort((a, b) => a.localeCompare(b));
+  const finishedHeat = targetIdx !== -1 ? clonedHeats[targetIdx] : void 0;
+  const finishedLabel = finishedHeat ? formatHeatDisplayLabel(finishedHeat) : formatHeatDisplayLabel({
+    genderDivision: parsedLif.genderDivision,
+    eventCode: parsedLif.eventCode,
+    heatOrFlightNumber: parsedLif.heatNumber,
+    isField: parsedLif.isField
+  });
+  const nextUnscoredTrackHeat = clonedHeats.find(
+    (h, idx) => idx > targetIdx && !h.isField && !h.isScoredOfficial
+  ) ?? clonedHeats.find((h) => !h.isField && !h.isScoredOfficial);
+  const nextNowOnTrackLabel = nextUnscoredTrackHeat ? `${formatHeatDisplayLabel(nextUnscoredTrackHeat)} (after ${parsedLif.eventCode} H${parsedLif.heatNumber})`.slice(0, 120) : `${finishedLabel} \xB7 Official FAT`.slice(0, 120);
+  const draft = {
+    ...program,
+    schools,
+    heats: clonedHeats,
+    participantCount,
+    nowOnTrackLabel: nextNowOnTrackLabel,
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  return {
+    ...draft,
+    scoreboard: computeMeetTeamScoreboard(draft, draft.scoringFormat)
+  };
+}
+function getAttemptHeightMeters(att) {
+  if (typeof att.barHeightMeters === "number" && Number.isFinite(att.barHeightMeters) && att.barHeightMeters > 0) {
+    return Math.round(att.barHeightMeters * 1e3) / 1e3;
+  }
+  if (typeof att.markMeters === "number" && Number.isFinite(att.markMeters) && att.markMeters > 0) {
+    return Math.round(att.markMeters * 1e3) / 1e3;
+  }
+  return void 0;
+}
+function rankFieldOfficialMarks(athletes, isVertical) {
+  if (!Array.isArray(athletes) || athletes.length === 0) return [];
+  if (!isVertical) {
+    const evals = athletes.map((ath) => {
+      const attempts = Array.isArray(ath.attempts) ? ath.attempts : [];
+      const legalAttempts = [];
+      for (const att of attempts) {
+        if (att.isFoul || att.isPass) continue;
+        const mark = typeof att.markMeters === "number" && Number.isFinite(att.markMeters) && att.markMeters > 0 ? Math.round(att.markMeters * 1e3) / 1e3 : parseFieldMarkToMeters2(att.displayMark);
+        if (mark !== void 0 && mark > 0) {
+          legalAttempts.push({
+            mark,
+            display: att.displayMark?.trim() || `${mark.toFixed(2)}m`,
+            wind: typeof att.windMps === "number" && Number.isFinite(att.windMps) ? Math.round(att.windMps * 10) / 10 : void 0
+          });
+        }
+      }
+      legalAttempts.sort((a, b) => {
+        if (b.mark !== a.mark) return b.mark - a.mark;
+        const aLegal = a.wind === void 0 || a.wind <= 2 ? 1 : 0;
+        const bLegal = b.wind === void 0 || b.wind <= 2 ? 1 : 0;
+        if (bLegal !== aLegal) return bLegal - aLegal;
+        return (a.wind ?? 0) - (b.wind ?? 0);
+      });
+      const best = legalAttempts[0];
+      return {
+        athlete: ath,
+        legalMarksDesc: legalAttempts.map((x) => x.mark),
+        bestMarkMeters: best?.mark,
+        bestDisplayMark: best ? best.display : "NM",
+        bestWindMps: best?.wind
+      };
+    });
+    const compareHorizontal = (a, b) => {
+      const aHas = a.bestMarkMeters !== void 0;
+      const bHas = b.bestMarkMeters !== void 0;
+      if (aHas && !bHas) return -1;
+      if (!aHas && bHas) return 1;
+      if (!aHas && !bHas) return 0;
+      const maxLen = Math.max(a.legalMarksDesc.length, b.legalMarksDesc.length);
+      for (let i = 0; i < maxLen; i += 1) {
+        const ma = a.legalMarksDesc[i] ?? -1;
+        const mb = b.legalMarksDesc[i] ?? -1;
+        if (mb !== ma) return mb - ma;
+      }
+      return 0;
+    };
+    const sorted = [...evals].sort(
+      (a, b) => compareHorizontal(a, b) || a.athlete.order - b.athlete.order
+    );
+    const out2 = [];
+    let prevEval2 = null;
+    let prevPlace2 = 0;
+    for (let i = 0; i < sorted.length; i += 1) {
+      const cur = sorted[i];
+      let place;
+      if (cur.bestMarkMeters !== void 0) {
+        if (prevEval2 && compareHorizontal(prevEval2, cur) === 0) {
+          place = prevPlace2;
+        } else {
+          place = i + 1;
+        }
+        prevEval2 = cur;
+        prevPlace2 = place;
+      }
+      const {
+        bestMarkMeters: _dropBm,
+        bestDisplayMark: _dropBd,
+        bestWindMps: _dropBw,
+        place: _dropPl,
+        ...rest
+      } = cur.athlete;
+      out2.push({
+        ...rest,
+        ...cur.bestMarkMeters !== void 0 ? { bestMarkMeters: cur.bestMarkMeters } : {},
+        bestDisplayMark: cur.bestDisplayMark,
+        ...cur.bestWindMps !== void 0 ? { bestWindMps: cur.bestWindMps } : {},
+        ...place !== void 0 ? { place } : {}
+      });
+    }
+    return out2;
+  }
+  const vEvals = athletes.map((ath) => {
+    const attempts = Array.isArray(ath.attempts) ? ath.attempts : [];
+    let bestMarkMeters;
+    let bestDisplayMark = "NH";
+    let consecutiveMisses = 0;
+    let eliminated = false;
+    for (const att of attempts) {
+      const outcome = att.outcome || (att.isPass ? "PASS" : att.isFoul ? "MISS" : getAttemptHeightMeters(att) ? "CLEAR" : void 0);
+      const h = getAttemptHeightMeters(att);
+      if (outcome === "CLEAR") {
+        consecutiveMisses = 0;
+        if (h !== void 0 && (bestMarkMeters === void 0 || h > bestMarkMeters)) {
+          bestMarkMeters = h;
+          bestDisplayMark = att.displayMark?.trim() || `${h.toFixed(2)}m`;
+        }
+      } else if (outcome === "MISS") {
+        consecutiveMisses += 1;
+        if (consecutiveMisses >= 3) {
+          eliminated = true;
+        }
+      }
+    }
+    let missesAtBestHeight = 0;
+    let totalMissesUpToBest = 0;
+    if (bestMarkMeters !== void 0) {
+      for (const att of attempts) {
+        const outcome = att.outcome || (att.isPass ? "PASS" : att.isFoul ? "MISS" : void 0);
+        if (outcome !== "MISS") continue;
+        const h = getAttemptHeightMeters(att);
+        if (h === void 0) continue;
+        if (Math.abs(h - bestMarkMeters) < 5e-4) {
+          missesAtBestHeight += 1;
+        }
+        if (h <= bestMarkMeters + 5e-4) {
+          totalMissesUpToBest += 1;
+        }
+      }
+    }
+    return {
+      athlete: ath,
+      bestMarkMeters,
+      bestDisplayMark,
+      missesAtBestHeight,
+      totalMissesUpToBest,
+      eliminated
+    };
+  });
+  const compareVertical = (a, b) => {
+    const aHas = a.bestMarkMeters !== void 0;
+    const bHas = b.bestMarkMeters !== void 0;
+    if (aHas && !bHas) return -1;
+    if (!aHas && bHas) return 1;
+    if (!aHas && !bHas) return 0;
+    if ((b.bestMarkMeters ?? 0) !== (a.bestMarkMeters ?? 0)) {
+      return (b.bestMarkMeters ?? 0) - (a.bestMarkMeters ?? 0);
+    }
+    if (a.missesAtBestHeight !== b.missesAtBestHeight) {
+      return a.missesAtBestHeight - b.missesAtBestHeight;
+    }
+    if (a.totalMissesUpToBest !== b.totalMissesUpToBest) {
+      return a.totalMissesUpToBest - b.totalMissesUpToBest;
+    }
+    return 0;
+  };
+  const sortedV = [...vEvals].sort(
+    (a, b) => compareVertical(a, b) || a.athlete.order - b.athlete.order
+  );
+  const out = [];
+  let prevEval = null;
+  let prevPlace = 0;
+  for (let i = 0; i < sortedV.length; i += 1) {
+    const cur = sortedV[i];
+    let place;
+    if (cur.bestMarkMeters !== void 0) {
+      if (prevEval && compareVertical(prevEval, cur) === 0) {
+        place = prevPlace;
+      } else {
+        place = i + 1;
+      }
+      prevEval = cur;
+      prevPlace = place;
+    }
+    const {
+      bestMarkMeters: _dropBm,
+      bestDisplayMark: _dropBd,
+      place: _dropPl,
+      eliminated: _dropEl,
+      ...rest
+    } = cur.athlete;
+    out.push({
+      ...rest,
+      ...cur.bestMarkMeters !== void 0 ? { bestMarkMeters: cur.bestMarkMeters } : {},
+      bestDisplayMark: cur.bestDisplayMark,
+      ...place !== void 0 ? { place } : {},
+      eliminated: cur.eliminated
+    });
+  }
+  return out;
+}
+function splitAthleteLastFirst(athleteName) {
+  const clean = String(athleteName || "").trim();
+  if (!clean) return { lastName: "", firstName: "" };
+  if (clean.includes(",")) {
+    const [last, first] = clean.split(",").map((s) => s.trim());
+    return { lastName: last || "", firstName: first || "" };
+  }
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) return { lastName: parts[0], firstName: "" };
+  return {
+    lastName: parts[parts.length - 1],
+    firstName: parts.slice(0, -1).join(" ")
+  };
+}
+function formatLffTrialCell(att, isVertical) {
+  if (att.isFoul) return "F";
+  if (att.isPass || att.outcome === "PASS") return "P";
+  if (isVertical) {
+    if (att.outcome === "CLEAR") return "O";
+    if (att.outcome === "MISS") return "X";
+  }
+  if (typeof att.markMeters === "number" && Number.isFinite(att.markMeters) && att.markMeters > 0) {
+    return att.markMeters.toFixed(2);
+  }
+  return "";
+}
+function generateFieldLynxLffExport(pass) {
+  const spec = SPEC_BY_LOWER.get(String(pass.eventCode || "").trim().toLowerCase());
+  const eventNum = spec?.lffEventNum ?? 30;
+  const header = [
+    String(eventNum),
+    "1",
+    String(Math.max(1, pass.flightNumber || 1)),
+    escapeCsvField(`${pass.eventLabel} ${pass.division}`.trim()),
+    "M"
+  ].join(",");
+  const ranked = rankFieldOfficialMarks(pass.athletes || [], pass.isVertical);
+  const noMarkCode = pass.isVertical ? "NH" : "NM";
+  const lines = [header];
+  for (const ath of ranked) {
+    const placeCol = ath.place !== void 0 ? String(ath.place) : noMarkCode;
+    const bibCol = ath.bibNumber ? escapeCsvField(ath.bibNumber) : "";
+    const { lastName, firstName } = splitAthleteLastFirst(ath.athleteName);
+    const schoolCol = escapeCsvField(ath.schoolName || "Unattached");
+    const bestMarkCol = ath.bestMarkMeters !== void 0 ? ath.bestMarkMeters.toFixed(2) : noMarkCode;
+    const windCol = !pass.isVertical && ath.bestWindMps !== void 0 ? formatWindMps(ath.bestWindMps) || "" : "";
+    const trialCols = (ath.attempts || []).map((att) => formatLffTrialCell(att, pass.isVertical));
+    lines.push(
+      [
+        placeCol,
+        bibCol,
+        escapeCsvField(lastName),
+        escapeCsvField(firstName),
+        schoolCol,
+        bestMarkCol,
+        windCol,
+        ...trialCols
+      ].join(",")
+    );
+  }
+  return `${lines.join("\n")}
+`;
+}
+function getScoringTable(format, isRelay) {
+  if (format === "NFHS_DUAL_5_3_1") {
+    return isRelay ? [5] : [5, 3, 1];
+  }
+  if (format === "INVITATIONAL_8_PLACE") {
+    return [10, 8, 6, 5, 4, 3, 2, 1];
+  }
+  return [10, 8, 6, 4, 2, 1];
+}
+function roundPts(val) {
+  return Math.round(val * 100) / 100;
+}
+function formatPts(val) {
+  const r = roundPts(val);
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+function awardPointsFromRankedCandidates(candidates, table, isRelay) {
+  if (candidates.length === 0 || table.length === 0) return [];
+  const sorted = [...candidates].sort((a, b) => a.sortValue - b.sortValue);
+  const filtered = [];
+  const seenRelaySchools = /* @__PURE__ */ new Set();
+  for (const c of sorted) {
+    if (isRelay) {
+      const sk = c.schoolName.toLowerCase();
+      if (seenRelaySchools.has(sk)) continue;
+      seenRelaySchools.add(sk);
+    }
+    filtered.push(c);
+  }
+  const awards = [];
+  let i = 0;
+  while (i < filtered.length && i < table.length) {
+    let j = i;
+    while (j + 1 < filtered.length && filtered[j + 1].tieKey === filtered[i].tieKey) {
+      j += 1;
+    }
+    const tiedCount = j - i + 1;
+    let combinedPts = 0;
+    for (let slot = i; slot <= j && slot < table.length; slot += 1) {
+      combinedPts += table[slot];
+    }
+    const splitPts = roundPts(combinedPts / tiedCount);
+    if (splitPts > 0) {
+      for (let k = i; k <= j; k += 1) {
+        awards.push({
+          schoolName: filtered[k].schoolName,
+          points: splitPts,
+          isFirstPlace: i === 0
+        });
+      }
+    }
+    i = j + 1;
+  }
+  return awards;
+}
+function extractOfficialCandidate(p, isField) {
+  const resUpper = String(p.officialResult || "").trim().toUpperCase();
+  const placeUpper = String(p.place || "").trim().toUpperCase();
+  if (NON_SCORING_MARK_SET.has(resUpper) || NON_SCORING_MARK_SET.has(placeUpper)) {
+    return null;
+  }
+  if (isField) {
+    const meters = typeof p.officialMarkMeters === "number" && Number.isFinite(p.officialMarkMeters) && p.officialMarkMeters > 0 ? p.officialMarkMeters : parseFieldMarkToMeters2(p.officialResult);
+    if (meters !== void 0 && meters > 0) {
+      const keyVal = Math.round(meters * 1e3);
+      return {
+        schoolName: p.schoolName,
+        isRelay: Boolean(p.isRelay),
+        sortValue: -meters,
+        tieKey: `m:${keyVal}`
+      };
+    }
+  } else {
+    const secs = typeof p.officialTimeSecs === "number" && Number.isFinite(p.officialTimeSecs) && p.officialTimeSecs > 0 ? p.officialTimeSecs : parseTrackTimeToSeconds(p.officialResult);
+    if (secs !== void 0 && secs > 0) {
+      const keyVal = Math.round(secs * 1e3);
+      return {
+        schoolName: p.schoolName,
+        isRelay: Boolean(p.isRelay),
+        sortValue: secs,
+        tieKey: `t:${keyVal}`
+      };
+    }
+  }
+  if (typeof p.placeNumeric === "number" && Number.isFinite(p.placeNumeric) && p.placeNumeric > 0) {
+    return {
+      schoolName: p.schoolName,
+      isRelay: Boolean(p.isRelay),
+      sortValue: p.placeNumeric,
+      tieKey: `p:${Math.round(p.placeNumeric)}`
+    };
+  }
+  return null;
+}
+function extractSeedCandidate(p, isField) {
+  if (!p.seedMark) return null;
+  if (isField) {
+    const meters = parseFieldMarkToMeters2(p.seedMark);
+    if (meters === void 0 || meters <= 0) return null;
+    return {
+      schoolName: p.schoolName,
+      isRelay: Boolean(p.isRelay),
+      sortValue: -meters,
+      tieKey: `sm:${Math.round(meters * 1e3)}`
+    };
+  }
+  const secs = parseTrackTimeToSeconds(p.seedMark);
+  if (secs === void 0 || secs <= 0) return null;
+  return {
+    schoolName: p.schoolName,
+    isRelay: Boolean(p.isRelay),
+    sortValue: secs,
+    tieKey: `st:${Math.round(secs * 1e3)}`
+  };
+}
+function computeMeetTeamScoreboard(program, format) {
+  const resolvedFormat = format || program.scoringFormat || "INVITATIONAL_6_PLACE";
+  const eventBuckets = /* @__PURE__ */ new Map();
+  const allSchools = new Set(program.schools || []);
+  for (const heat of program.heats || []) {
+    const eventKey = `${heat.eventCode.toLowerCase()}|${(heat.genderDivision || "open").toLowerCase()}|${heat.division.toLowerCase()}`;
+    let bucket = eventBuckets.get(eventKey);
+    const isField = heat.isField || isFieldCode(heat.eventCode);
+    const isRelay = isRelayCode(heat.eventCode) || heat.participants.some((p) => p.isRelay);
+    if (!bucket) {
+      bucket = {
+        eventKey,
+        isField,
+        isRelay,
+        heats: [],
+        participants: []
+      };
+      eventBuckets.set(eventKey, bucket);
+    }
+    bucket.heats.push(heat);
+    for (const p of heat.participants) {
+      bucket.participants.push(p);
+      if (p.schoolName) allSchools.add(p.schoolName);
+    }
+  }
+  const teamAcc = /* @__PURE__ */ new Map();
+  const ensureTeam = (schoolName) => {
+    const key = schoolName.trim() || "Unattached";
+    let rec = teamAcc.get(key);
+    if (!rec) {
+      rec = {
+        schoolName: key,
+        officialPoints: 0,
+        virtualProjectedPoints: 0,
+        scoredEventKeys: /* @__PURE__ */ new Set(),
+        firstPlaces: 0,
+        remainingEventsCount: 0,
+        maxPossibleRemainingPoints: 0
+      };
+      teamAcc.set(key, rec);
+    }
+    return rec;
+  };
+  for (const school of allSchools) {
+    ensureTeam(school);
+  }
+  let scoredEventsCount = 0;
+  const totalEventsCount = eventBuckets.size;
+  for (const bucket of eventBuckets.values()) {
+    const table = getScoringTable(resolvedFormat, bucket.isRelay);
+    const officialCandidates = [];
+    for (const p of bucket.participants) {
+      const cand = extractOfficialCandidate(p, bucket.isField);
+      if (cand) officialCandidates.push(cand);
+    }
+    const isEventScored = officialCandidates.length > 0 && (bucket.heats.some((h) => h.isScoredOfficial === true) || officialCandidates.length > 0);
+    if (isEventScored) {
+      scoredEventsCount += 1;
+      const awards = awardPointsFromRankedCandidates(officialCandidates, table, bucket.isRelay);
+      for (const aw of awards) {
+        const rec = ensureTeam(aw.schoolName);
+        rec.officialPoints = roundPts(rec.officialPoints + aw.points);
+        rec.virtualProjectedPoints = roundPts(rec.virtualProjectedPoints + aw.points);
+        rec.scoredEventKeys.add(bucket.eventKey);
+        if (aw.isFirstPlace) rec.firstPlaces += 1;
+      }
+    } else {
+      const seedCandidates = [];
+      const entriesBySchool = /* @__PURE__ */ new Map();
+      for (const p of bucket.participants) {
+        const schoolKey = p.schoolName.trim() || "Unattached";
+        entriesBySchool.set(schoolKey, (entriesBySchool.get(schoolKey) ?? 0) + 1);
+        const seedCand = extractSeedCandidate(p, bucket.isField);
+        if (seedCand) seedCandidates.push(seedCand);
+      }
+      const projectedAwards = awardPointsFromRankedCandidates(seedCandidates, table, bucket.isRelay);
+      for (const aw of projectedAwards) {
+        const rec = ensureTeam(aw.schoolName);
+        rec.virtualProjectedPoints = roundPts(rec.virtualProjectedPoints + aw.points);
+      }
+      for (const [schoolName, count] of entriesBySchool.entries()) {
+        const rec = ensureTeam(schoolName);
+        rec.remainingEventsCount += 1;
+        const maxScorers = bucket.isRelay ? 1 : Math.min(count, table.length);
+        let maxEventPts = 0;
+        for (let slot = 0; slot < maxScorers; slot += 1) {
+          maxEventPts += table[slot];
+        }
+        rec.maxPossibleRemainingPoints = roundPts(rec.maxPossibleRemainingPoints + maxEventPts);
+      }
+    }
+  }
+  const remainingEventsCount = Math.max(0, totalEventsCount - scoredEventsCount);
+  const teams = Array.from(teamAcc.values()).map((rec) => ({
+    schoolName: rec.schoolName,
+    officialPoints: roundPts(rec.officialPoints),
+    virtualProjectedPoints: roundPts(rec.virtualProjectedPoints),
+    scoredEventsCount: rec.scoredEventKeys.size,
+    firstPlaces: rec.firstPlaces,
+    remainingEventsCount: rec.remainingEventsCount,
+    maxPossibleRemainingPoints: roundPts(rec.maxPossibleRemainingPoints)
+  })).sort(
+    (a, b) => b.officialPoints - a.officialPoints || b.virtualProjectedPoints - a.virtualProjectedPoints || b.firstPlaces - a.firstPlaces || a.schoolName.localeCompare(b.schoolName)
+  );
+  let clinchHeadline;
+  if (teams.length === 1) {
+    const only = teams[0];
+    clinchHeadline = `${only.schoolName} leads with ${formatPts(only.officialPoints)} pts`;
+  } else if (teams.length >= 2) {
+    const leader = teams[0];
+    const runnerUp = teams[1];
+    const lead = roundPts(leader.officialPoints - runnerUp.officialPoints);
+    const challengers = teams.slice(1);
+    const maxChallengerFinal = Math.max(
+      ...challengers.map((t) => roundPts(t.officialPoints + t.maxPossibleRemainingPoints))
+    );
+    const isClinched = scoredEventsCount > 0 && lead > 0 && (remainingEventsCount === 0 || maxChallengerFinal < leader.officialPoints);
+    if (isClinched) {
+      leader.clinched = true;
+      if (remainingEventsCount === 0) {
+        clinchHeadline = `CLINCHED! ${leader.schoolName} wins (${formatPts(leader.officialPoints)}\u2013${formatPts(runnerUp.officialPoints)})`;
+      } else {
+        clinchHeadline = `CLINCHED! ${leader.schoolName} (${formatPts(leader.officialPoints)}\u2013${formatPts(runnerUp.officialPoints)}) cannot be caught across ${remainingEventsCount} remaining ${remainingEventsCount === 1 ? "event" : "events"}`;
+      }
+    } else if (scoredEventsCount === 0) {
+      clinchHeadline = `Virtual Projection: ${leader.schoolName} (${formatPts(leader.virtualProjectedPoints)} pts) over ${runnerUp.schoolName} (${formatPts(runnerUp.virtualProjectedPoints)} pts) \xB7 ${totalEventsCount} ${totalEventsCount === 1 ? "event" : "events"} remaining`;
+    } else if (lead > 0) {
+      const magicPts = Math.max(1, Math.floor(maxChallengerFinal - leader.officialPoints) + 1);
+      clinchHeadline = `${leader.schoolName} leads by ${formatPts(lead)} pts (${formatPts(leader.officialPoints)}\u2013${formatPts(runnerUp.officialPoints)}) \xB7 Needs ${magicPts} pts across ${remainingEventsCount} remaining ${remainingEventsCount === 1 ? "event" : "events"}`;
+    } else {
+      clinchHeadline = `Tied at ${formatPts(leader.officialPoints)} pts (${leader.schoolName} & ${runnerUp.schoolName}) \xB7 ${remainingEventsCount} remaining ${remainingEventsCount === 1 ? "event" : "events"}`;
+    }
+  }
+  return {
+    format: resolvedFormat,
+    scoredEventsCount,
+    totalEventsCount,
+    remainingEventsCount,
+    teams,
+    ...clinchHeadline ? { clinchHeadline } : {}
+  };
 }
 
 // src/physiology/universalMeetParser.ts
@@ -35677,7 +36824,7 @@ function formatOfficialLaneOrHipLocal(eventCode, laneOrHip) {
   if (/[a-z]/i.test(clean)) return clean;
   return isUnlanedDistanceEventLocal(eventCode) ? `Box/Hip ${clean}` : `Lane ${clean}`;
 }
-function resolveEventLabel(eventCode, fallbackTitle) {
+function resolveEventLabel2(eventCode, fallbackTitle) {
   const spec = EVENT_SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
   if (spec) return spec.label;
   const fallback = String(fallbackTitle || "").trim();
@@ -35998,7 +37145,7 @@ function groupPublicMeetEntriesIntoHeats(entries) {
       group = {
         heatKey,
         eventCode: entry.eventCode,
-        eventLabel: entry.eventLabel || resolveEventLabel(entry.eventCode),
+        eventLabel: entry.eventLabel || resolveEventLabel2(entry.eventCode),
         division: cleanDiv,
         ...entry.genderDivision ? { genderDivision: entry.genderDivision } : {},
         isField,
@@ -36079,7 +37226,7 @@ function parseUniversalMeetProgram(rawText, meta) {
     entries.push({
       id: `pm_${entries.length + 1}`,
       eventCode: evCode,
-      eventLabel: candidate.eventLabel || resolveEventLabel(evCode),
+      eventLabel: candidate.eventLabel || resolveEventLabel2(evCode),
       division: candidate.division || "Varsity",
       ...candidate.genderDivision ? { genderDivision: candidate.genderDivision } : {},
       ...heatNum !== void 0 ? { heat: heatNum } : {},
@@ -36116,7 +37263,7 @@ function parseUniversalMeetProgram(rawText, meta) {
       const g = extractGenderFromLine(evTitle);
       const ev = extractMeetEventCodeLocal(evTitle, g);
       currentEventCode = ev || evTitle.slice(0, 24);
-      currentEventLabel = ev ? resolveEventLabel(ev, evTitle) : evTitle.slice(0, 48);
+      currentEventLabel = ev ? resolveEventLabel2(ev, evTitle) : evTitle.slice(0, 48);
       if (g) currentGender = g;
       else currentGender = void 0;
       const div = extractDivisionFromLine(evTitle);
@@ -36169,7 +37316,7 @@ function parseUniversalMeetProgram(rawText, meta) {
       const laneNum = parseLeadingPositiveInt(laneRaw);
       pushEntry({
         eventCode: evCode,
-        eventLabel: currentEventLabel || resolveEventLabel(evCode),
+        eventLabel: currentEventLabel || resolveEventLabel2(evCode),
         division: currentDivision,
         genderDivision: currentGender,
         ...isField ? {
@@ -36214,7 +37361,7 @@ function parseUniversalMeetProgram(rawText, meta) {
       if (g) currentGender = g;
       else if (/^Event\s+\d+/i.test(line)) currentGender = void 0;
       currentEventCode = detectedEv || line.replace(/^Event\s+\d+\s*/i, "").slice(0, 24).trim();
-      currentEventLabel = detectedEv ? resolveEventLabel(detectedEv, line) : currentEventCode || "Track Event";
+      currentEventLabel = detectedEv ? resolveEventLabel2(detectedEv, line) : currentEventCode || "Track Event";
       const div = extractDivisionFromLine(line);
       if (div) currentDivision = div;
       else if (/^Event\s+\d+/i.test(line)) currentDivision = "Varsity";
@@ -36272,7 +37419,7 @@ function parseUniversalMeetProgram(rawText, meta) {
           const relayCodeMatch = isRelay ? athleteName.match(/['"(\[]\s*([A-Z])\s*['")\]]|\s+([A-D])$/i) : null;
           pushEntry({
             eventCode: evCode,
-            eventLabel: resolveEventLabel(evCode),
+            eventLabel: resolveEventLabel2(evCode),
             division: divRaw,
             genderDivision: rowGender,
             ...isField ? { flight: flightVal, ...laneNum !== void 0 ? { order: laneNum } : {} } : {
@@ -36394,7 +37541,7 @@ function parseUniversalMeetProgram(rawText, meta) {
           const relayCodeMatch = isRelay ? athleteName.match(/['"(\[]\s*([A-Z])\s*['")\]]|\s+([A-D])$/i) : null;
           pushEntry({
             eventCode: resolvedEv,
-            eventLabel: resolveEventLabel(resolvedEv),
+            eventLabel: resolveEventLabel2(resolvedEv),
             division: rowDivision,
             genderDivision: rowGender,
             ...isField ? {
@@ -36437,7 +37584,7 @@ function parseUniversalMeetProgram(rawText, meta) {
         const marks = extractTrailingMarksFromHyTekLine(`x ${tail}`);
         pushEntry({
           eventCode: currentEventCode,
-          eventLabel: currentEventLabel || resolveEventLabel(currentEventCode),
+          eventLabel: currentEventLabel || resolveEventLabel2(currentEventCode),
           division: currentDivision,
           genderDivision: currentGender,
           heat: currentHeat || 1,
@@ -36476,7 +37623,7 @@ function parseUniversalMeetProgram(rawText, meta) {
       const rowTimes = extractClockTimesFromLine(line);
       pushEntry({
         eventCode: evCode,
-        eventLabel: currentEventLabel || resolveEventLabel(evCode),
+        eventLabel: currentEventLabel || resolveEventLabel2(evCode),
         division: currentDivision,
         genderDivision: currentGender,
         ...isField ? {
@@ -36533,7 +37680,7 @@ function parseUniversalMeetProgram(rawText, meta) {
 }
 function buildSampleUniversalMeetProgram() {
   const sampleEntries = [
-    // Girls 1600m Varsity — Heat 1 (Now on Track)
+    // Girls 1600m Varsity — Heat 1 (Official FAT + Coach Hand-Timed Splits)
     {
       id: "vc_1",
       eventCode: "1600m",
@@ -36546,9 +37693,26 @@ function buildSampleUniversalMeetProgram() {
       athleteName: "Maya Lin",
       schoolName: "Willow Glen HS",
       seedMark: "4:58.20",
+      officialResult: "4:56.82",
+      officialTimeSecs: 296.82,
+      place: "1st",
+      placeNumeric: 1,
       checkInCallTime: "9:40 AM",
       eventStartTime: "10:00 AM",
-      timingProvenance: "OFFICIAL_FAT"
+      timingProvenance: "OFFICIAL_FAT",
+      coachSplits: [
+        {
+          participantId: "vc_1",
+          eventCode: "1600m",
+          heatOrFlightNumber: 1,
+          lapSplitsSecs: [73.2, 75.4, 76.1, 72.1],
+          totalSecs: 296.8,
+          displayTotal: "4:56.8",
+          capturedByLabel: "Coach Alvarez \xB7 Willow Glen HS",
+          timingProvenance: "COACH_HAND_TIMED",
+          capturedAt: "2026-04-18T16:42:00.000Z"
+        }
+      ]
     },
     {
       id: "vc_2",
@@ -36559,9 +37723,13 @@ function buildSampleUniversalMeetProgram() {
       heat: 1,
       laneOrHip: "Box/Hip 2",
       bibNumber: "211",
-      athleteName: "Elena Ruiz",
+      athleteName: "Sofia Reyes",
       schoolName: "Lincoln HS",
       seedMark: "5:02.15",
+      officialResult: "5:01.14",
+      officialTimeSecs: 301.14,
+      place: "2nd",
+      placeNumeric: 2,
       checkInCallTime: "9:40 AM",
       eventStartTime: "10:00 AM",
       timingProvenance: "OFFICIAL_FAT"
@@ -36575,9 +37743,13 @@ function buildSampleUniversalMeetProgram() {
       heat: 1,
       laneOrHip: "Box/Hip 3",
       bibNumber: "318",
-      athleteName: "Priya Nair",
+      athleteName: "Hannah Kim",
       schoolName: "Northview HS",
       seedMark: "5:06.80",
+      officialResult: "5:04.90",
+      officialTimeSecs: 304.9,
+      place: "3rd",
+      placeNumeric: 3,
       checkInCallTime: "9:40 AM",
       eventStartTime: "10:00 AM",
       timingProvenance: "OFFICIAL_FAT"
@@ -36594,6 +37766,10 @@ function buildSampleUniversalMeetProgram() {
       athleteName: "Chloe Brooks",
       schoolName: "Oak Grove HS",
       seedMark: "5:11.40",
+      officialResult: "5:10.35",
+      officialTimeSecs: 310.35,
+      place: "4th",
+      placeNumeric: 4,
       checkInCallTime: "9:40 AM",
       eventStartTime: "10:00 AM",
       timingProvenance: "OFFICIAL_FAT"
@@ -36928,10 +38104,83 @@ function buildSampleUniversalMeetProgram() {
       checkInCallTime: "10:05 AM",
       eventStartTime: "10:30 AM",
       timingProvenance: "OFFICIAL_FAT"
+    },
+    // Girls Long Jump Varsity — Flight 1 (Linked to Sample Field-Official Pass DEMO-LJ-F1)
+    {
+      id: "vc_25",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 1,
+      bibNumber: "381",
+      athleteName: "Priya Nair",
+      schoolName: "Northview HS",
+      seedMark: "18-04.00",
+      checkInCallTime: "10:15 AM",
+      eventStartTime: "10:40 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_26",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 2,
+      bibNumber: "282",
+      athleteName: "Elena Ruiz",
+      schoolName: "Lincoln HS",
+      seedMark: "17-10.50",
+      checkInCallTime: "10:15 AM",
+      eventStartTime: "10:40 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_27",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 3,
+      bibNumber: "185",
+      athleteName: "Ava Patel",
+      schoolName: "Willow Glen HS",
+      seedMark: "17-07.25",
+      checkInCallTime: "10:15 AM",
+      eventStartTime: "10:40 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_28",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 4,
+      bibNumber: "488",
+      athleteName: "Nadia Gomez",
+      schoolName: "Oak Grove HS",
+      seedMark: "17-02.00",
+      checkInCallTime: "10:15 AM",
+      eventStartTime: "10:40 AM",
+      timingProvenance: "OFFICIAL_FAT"
     }
   ];
-  const heats = groupPublicMeetEntriesIntoHeats(sampleEntries);
-  return {
+  const heats = groupPublicMeetEntriesIntoHeats(sampleEntries).map(
+    (heat) => heat.eventCode === "1600m" && heat.genderDivision === "F" && heat.heatOrFlightNumber === 1 ? { ...heat, isScoredOfficial: true } : heat
+  );
+  const thermal = evaluateStadiumThermalAndWind({
+    tempF: 76,
+    dewPointF: 54,
+    windMps: 1.4
+  });
+  const sampleUpdatedAt = "2026-04-18T16:45:00.000Z";
+  const draftProgram = {
     slug: "valley-classic-2026",
     meetTitle: "Valley Classic Invitational",
     meetDate: "2026-04-18",
@@ -36941,6 +38190,36 @@ function buildSampleUniversalMeetProgram() {
     timingCompanyName: "Bay Area FAT Timing",
     hostTeamName: "Willow Glen HS",
     visitingLogisticsNote: "Team drop-off at South Gate. Tents on East grass berm only. Clerk check-in opens 20 min before track events at the 100m start.",
+    visitingLogistics: {
+      visitingBusDropOff: "South Gate team drop-off lane off Westmont Ave; team buses park in Lot C.",
+      spectatorParking: "Main Stadium Lot A & East Overflow Lot (free spectator entry via North Gate).",
+      gateFeeNote: "$8 adults \xB7 $5 students/seniors \xB7 Children under 6 free (GoFan & cash accepted).",
+      coachesMeetingNote: "9:15 AM at the Finish Line Tent \u2014 final scratches due by 9:30 AM.",
+      tentMapNote: "Team canopies on East grass berm & upper concrete concourse only (no stakes on turf)."
+    },
+    weatherStatus: {
+      tempF: thermal.tempF,
+      dewPointF: thermal.dewPointF,
+      windMps: thermal.windMps,
+      thermalSum: thermal.thermalSum,
+      thermalAdvisory: thermal.thermalAdvisory,
+      updatedAt: sampleUpdatedAt
+    },
+    scoringFormat: "INVITATIONAL_6_PLACE",
+    activeFieldPasses: [
+      {
+        passCode: "DEMO-LJ-F1",
+        eventCode: "LJ",
+        eventLabel: "Long Jump",
+        division: "Varsity",
+        flightNumber: 1,
+        isVertical: false,
+        requirePin: false,
+        athleteCount: 4,
+        markedCount: 2,
+        updatedAt: sampleUpdatedAt
+      }
+    ],
     meetDelayMinutes: 10,
     nowOnTrackLabel: "Girls 1600m \xB7 Heat 1",
     firstCallLabel: "Boys 400m \xB7 Heats 1\u20132",
@@ -36949,12 +38228,17 @@ function buildSampleUniversalMeetProgram() {
     participantCount: sampleEntries.length,
     sourceKind: "SAMPLE_DEMO",
     timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
-    updatedAt: "2026-04-18T16:45:00.000Z"
+    updatedAt: sampleUpdatedAt
+  };
+  return {
+    ...draftProgram,
+    scoreboard: computeMeetTeamScoreboard(draftProgram, draftProgram.scoringFormat)
   };
 }
 
 // server/publicMeetService.ts
 var SAMPLE_MEET_SLUG = "valley-classic-2026";
+var SAMPLE_FIELD_PASS_CODE = "DEMO-LJ-F1";
 var ALLOWED_TIMING_PROVENANCE = /* @__PURE__ */ new Set([
   "OFFICIAL_FAT",
   "COACH_HAND_TIMED",
@@ -36965,10 +38249,18 @@ var ALLOWED_SOURCE_KINDS = /* @__PURE__ */ new Set([
   "PASTE_IMPORT",
   "SAMPLE_DEMO"
 ]);
+var ALLOWED_SCORING_FORMATS = /* @__PURE__ */ new Set([
+  "NFHS_DUAL_5_3_1",
+  "INVITATIONAL_8_PLACE",
+  "INVITATIONAL_6_PLACE"
+]);
 function sanitizeOptionalText2(raw, maxLen) {
   if (typeof raw !== "string") return void 0;
   const trimmed = raw.trim().slice(0, maxLen);
   return trimmed || void 0;
+}
+function stripEmailsFromPublicLabel(raw) {
+  return raw.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "").replace(/\s+/g, " ").trim();
 }
 function sanitizeOptionalPositiveInt(raw, min, max) {
   if (raw === null || raw === void 0 || raw === "") return void 0;
@@ -36977,10 +38269,21 @@ function sanitizeOptionalPositiveInt(raw, min, max) {
   const rounded = Math.round(num);
   return rounded >= min && rounded <= max ? rounded : void 0;
 }
+function sanitizeOptionalFiniteNumber(raw, min, max, decimals = 3) {
+  if (raw === null || raw === void 0 || raw === "") return void 0;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < min || num > max) return void 0;
+  const factor = 10 ** decimals;
+  return Math.round(num * factor) / factor;
+}
 function sanitizeGenderDivision(raw) {
   const s = String(raw || "").trim().toUpperCase();
   if (s === "M" || s === "F" || s === "NONBINARY") return s;
   return void 0;
+}
+function sanitizeScoringFormat(raw) {
+  const s = sanitizeOptionalText2(raw, 32);
+  return s && ALLOWED_SCORING_FORMATS.has(s) ? s : void 0;
 }
 function sanitizeOpaqueParticipantId(raw, fallbackIdx) {
   const candidate = typeof raw === "string" ? raw.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) : "";
@@ -36989,12 +38292,122 @@ function sanitizeOpaqueParticipantId(raw, fallbackIdx) {
   }
   return candidate;
 }
+function projectVisitingLogisticsAllowlist(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return void 0;
+  const obj = raw;
+  const visitingBusDropOff = sanitizeOptionalText2(obj.visitingBusDropOff, 240);
+  const spectatorParking = sanitizeOptionalText2(obj.spectatorParking, 240);
+  const gateFeeNote = sanitizeOptionalText2(obj.gateFeeNote, 240);
+  const coachesMeetingNote = sanitizeOptionalText2(obj.coachesMeetingNote, 240);
+  const tentMapNote = sanitizeOptionalText2(obj.tentMapNote, 240);
+  if (!visitingBusDropOff && !spectatorParking && !gateFeeNote && !coachesMeetingNote && !tentMapNote) {
+    return void 0;
+  }
+  return {
+    ...visitingBusDropOff ? { visitingBusDropOff } : {},
+    ...spectatorParking ? { spectatorParking } : {},
+    ...gateFeeNote ? { gateFeeNote } : {},
+    ...coachesMeetingNote ? { coachesMeetingNote } : {},
+    ...tentMapNote ? { tentMapNote } : {}
+  };
+}
+function projectWeatherStatusAllowlist(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return void 0;
+  const obj = raw;
+  const tempF = sanitizeOptionalFiniteNumber(obj.tempF, -40, 140, 1);
+  const dewPointF = sanitizeOptionalFiniteNumber(obj.dewPointF, -40, 110, 1);
+  const windMps = sanitizeOptionalFiniteNumber(obj.windMps, -20, 20, 1);
+  const lightningActive = typeof obj.lightningActive === "boolean" ? obj.lightningActive : void 0;
+  const lightningHoldUntilIso = sanitizeOptionalText2(obj.lightningHoldUntilIso, 40);
+  const updatedAt = sanitizeOptionalText2(obj.updatedAt, 40) || (/* @__PURE__ */ new Date()).toISOString();
+  if (tempF === void 0 && dewPointF === void 0 && windMps === void 0 && lightningActive === void 0 && !lightningHoldUntilIso) {
+    return void 0;
+  }
+  const evaluated = evaluateStadiumThermalAndWind({
+    ...tempF !== void 0 ? { tempF } : {},
+    ...dewPointF !== void 0 ? { dewPointF } : {},
+    ...windMps !== void 0 ? { windMps } : {}
+  });
+  return {
+    ...evaluated.tempF !== void 0 ? { tempF: evaluated.tempF } : {},
+    ...evaluated.dewPointF !== void 0 ? { dewPointF: evaluated.dewPointF } : {},
+    ...evaluated.windMps !== void 0 ? { windMps: evaluated.windMps } : {},
+    ...evaluated.thermalSum !== void 0 ? { thermalSum: evaluated.thermalSum } : {},
+    thermalAdvisory: evaluated.thermalAdvisory,
+    ...lightningActive !== void 0 ? { lightningActive } : {},
+    ...lightningHoldUntilIso ? { lightningHoldUntilIso } : {},
+    updatedAt
+  };
+}
+function projectCapturedSplitsAllowlist(raw, fallbackParticipantId) {
+  if (!Array.isArray(raw) || raw.length === 0) return void 0;
+  const out = [];
+  for (let i = 0; i < raw.length && out.length < 25; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const sObj = item;
+    const eventCode = sanitizeOptionalText2(sObj.eventCode, 32);
+    const totalSecs = sanitizeOptionalFiniteNumber(sObj.totalSecs, 0.1, 86400, 3);
+    if (!eventCode || totalSecs === void 0) continue;
+    const rawLaps = Array.isArray(sObj.lapSplitsSecs) ? sObj.lapSplitsSecs : [];
+    const lapSplitsSecs = [];
+    for (let l = 0; l < rawLaps.length && lapSplitsSecs.length < 64; l += 1) {
+      const lapVal = sanitizeOptionalFiniteNumber(rawLaps[l], 0.1, 86400, 2);
+      if (lapVal !== void 0) lapSplitsSecs.push(lapVal);
+    }
+    const heatOrFlightNumber = sanitizeOptionalPositiveInt(sObj.heatOrFlightNumber, 1, 200) || 1;
+    const displayTotal = sanitizeOptionalText2(sObj.displayTotal, 24) || formatNfhsHandTimedDisplay(totalSecs);
+    const rawLabel = sanitizeOptionalText2(sObj.capturedByLabel, 80) || "Coach Hand-Timed";
+    const capturedByLabel = stripEmailsFromPublicLabel(rawLabel) || "Coach Hand-Timed";
+    const capturedAt = sanitizeOptionalText2(sObj.capturedAt, 40) || (/* @__PURE__ */ new Date()).toISOString();
+    out.push({
+      participantId: sanitizeOpaqueParticipantId(sObj.participantId, 0) || fallbackParticipantId,
+      eventCode,
+      heatOrFlightNumber,
+      lapSplitsSecs,
+      totalSecs,
+      displayTotal,
+      capturedByLabel,
+      timingProvenance: "COACH_HAND_TIMED",
+      capturedAt
+    });
+  }
+  return out.length > 0 ? out : void 0;
+}
+function projectActiveFieldPassesAllowlist(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return void 0;
+  const out = [];
+  const seenCodes = /* @__PURE__ */ new Set();
+  for (let i = 0; i < raw.length && out.length < 60; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const pObj = item;
+    const passCode = sanitizeFieldPassCode(String(pObj.passCode || ""));
+    const eventCode = sanitizeOptionalText2(pObj.eventCode, 32);
+    if (!passCode || !eventCode || seenCodes.has(passCode)) continue;
+    seenCodes.add(passCode);
+    out.push({
+      passCode,
+      eventCode,
+      eventLabel: sanitizeOptionalText2(pObj.eventLabel, 64) || eventCode,
+      division: sanitizeOptionalText2(pObj.division, 32) || "Varsity",
+      flightNumber: sanitizeOptionalPositiveInt(pObj.flightNumber, 1, 100) || 1,
+      isVertical: pObj.isVertical === true,
+      requirePin: pObj.requirePin === true,
+      athleteCount: sanitizeOptionalPositiveInt(pObj.athleteCount, 0, 500) ?? 0,
+      markedCount: sanitizeOptionalPositiveInt(pObj.markedCount, 0, 500) ?? 0,
+      updatedAt: sanitizeOptionalText2(pObj.updatedAt, 40) || (/* @__PURE__ */ new Date()).toISOString()
+    });
+  }
+  return out.length > 0 ? out : void 0;
+}
 function projectParticipantEntryAllowlist(raw, fallbackIdx) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw;
   const athleteName = sanitizeOptionalText2(obj.athleteName, 80);
   const eventCode = sanitizeOptionalText2(obj.eventCode, 32);
   if (!athleteName || !eventCode) return null;
+  const id = sanitizeOpaqueParticipantId(obj.id, fallbackIdx);
   const eventLabel = sanitizeOptionalText2(obj.eventLabel, 64) || eventCode;
   const division = sanitizeOptionalText2(obj.division, 32) || "Varsity";
   const genderDivision = sanitizeGenderDivision(obj.genderDivision);
@@ -37006,16 +38419,21 @@ function projectParticipantEntryAllowlist(raw, fallbackIdx) {
   const schoolName = sanitizeOptionalText2(obj.schoolName, 72) || "Unattached";
   const seedMark = sanitizeOptionalText2(obj.seedMark, 32);
   const officialResult = sanitizeOptionalText2(obj.officialResult, 32);
+  const officialTimeSecs = sanitizeOptionalFiniteNumber(obj.officialTimeSecs, 0.1, 86400, 3);
+  const officialMarkMeters = sanitizeOptionalFiniteNumber(obj.officialMarkMeters, 0.01, 200, 3);
   const place = sanitizeOptionalText2(obj.place, 16);
+  const placeNumeric = sanitizeOptionalPositiveInt(obj.placeNumeric, 1, 1e3);
   const wind = sanitizeOptionalText2(obj.wind, 16);
+  const reactionTime = sanitizeOptionalText2(obj.reactionTime, 16);
   const eventStartTime = sanitizeOptionalText2(obj.eventStartTime, 24);
   const checkInCallTime = sanitizeOptionalText2(obj.checkInCallTime, 24);
   const isRelay = obj.isRelay === true;
   const relayTeamCode = sanitizeOptionalText2(obj.relayTeamCode, 4)?.toUpperCase();
   const rawProv = sanitizeOptionalText2(obj.timingProvenance, 24);
   const timingProvenance = rawProv && ALLOWED_TIMING_PROVENANCE.has(rawProv) ? rawProv : void 0;
+  const coachSplits = projectCapturedSplitsAllowlist(obj.coachSplits, id);
   return {
-    id: sanitizeOpaqueParticipantId(obj.id, fallbackIdx),
+    id,
     eventCode,
     eventLabel,
     division,
@@ -37029,13 +38447,18 @@ function projectParticipantEntryAllowlist(raw, fallbackIdx) {
     schoolName,
     ...seedMark ? { seedMark } : {},
     ...officialResult ? { officialResult } : {},
+    ...officialTimeSecs !== void 0 ? { officialTimeSecs } : {},
+    ...officialMarkMeters !== void 0 ? { officialMarkMeters } : {},
     ...place ? { place } : {},
+    ...placeNumeric !== void 0 ? { placeNumeric } : {},
     ...wind ? { wind } : {},
+    ...reactionTime ? { reactionTime } : {},
     ...eventStartTime ? { eventStartTime } : {},
     ...checkInCallTime ? { checkInCallTime } : {},
     ...isRelay ? { isRelay: true } : {},
     ...relayTeamCode ? { relayTeamCode } : {},
-    ...timingProvenance ? { timingProvenance } : {}
+    ...timingProvenance ? { timingProvenance } : {},
+    ...coachSplits ? { coachSplits } : {}
   };
 }
 function projectPublicMeetCompanionPayload(raw) {
@@ -37051,6 +38474,10 @@ function projectPublicMeetCompanionPayload(raw) {
   const timingCompanyName = sanitizeOptionalText2(obj.timingCompanyName, 100);
   const hostTeamName = sanitizeOptionalText2(obj.hostTeamName, 100);
   const visitingLogisticsNote = sanitizeOptionalText2(obj.visitingLogisticsNote, 500);
+  const visitingLogistics = projectVisitingLogisticsAllowlist(obj.visitingLogistics);
+  const weatherStatus = projectWeatherStatusAllowlist(obj.weatherStatus);
+  const scoringFormat = sanitizeScoringFormat(obj.scoringFormat);
+  const activeFieldPasses = projectActiveFieldPassesAllowlist(obj.activeFieldPasses);
   const rawDelay = Number(obj.meetDelayMinutes ?? 0);
   const meetDelayMinutes = Number.isFinite(rawDelay) ? Math.max(0, Math.min(240, Math.round(rawDelay))) : 0;
   const nowOnTrackLabel = sanitizeOptionalText2(obj.nowOnTrackLabel, 120);
@@ -37090,8 +38517,10 @@ function projectPublicMeetCompanionPayload(raw) {
     const isField = hObj.isField === true || firstP.flight !== void 0;
     const heatOrFlightNumber = sanitizeOptionalPositiveInt(hObj.heatOrFlightNumber, 1, 200) || (isField ? firstP.flight || 1 : firstP.heat || 1);
     const heatKey = sanitizeOptionalText2(hObj.heatKey, 80) || `${eventCode.toLowerCase()}-${(genderDivision || "open").toLowerCase()}-${division.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${isField ? "f" : "h"}${heatOrFlightNumber}`;
+    const windMps = sanitizeOptionalFiniteNumber(hObj.windMps, -20, 20, 1);
     const eventStartTime = sanitizeOptionalText2(hObj.eventStartTime, 24) || firstP.eventStartTime;
     const checkInCallTime = sanitizeOptionalText2(hObj.checkInCallTime, 24) || firstP.checkInCallTime;
+    const isScoredOfficial = hObj.isScoredOfficial === true;
     heats.push({
       heatKey,
       eventCode,
@@ -37100,13 +38529,15 @@ function projectPublicMeetCompanionPayload(raw) {
       ...genderDivision ? { genderDivision } : {},
       isField,
       heatOrFlightNumber,
+      ...windMps !== void 0 ? { windMps } : {},
       ...eventStartTime ? { eventStartTime } : {},
       ...checkInCallTime ? { checkInCallTime } : {},
+      ...isScoredOfficial ? { isScoredOfficial: true } : {},
       participants: projectedParticipants
     });
   }
   const schools = Array.from(schoolSet).sort((a, b) => a.localeCompare(b));
-  return {
+  const projectedBase = {
     slug,
     meetTitle,
     meetDate,
@@ -37116,6 +38547,10 @@ function projectPublicMeetCompanionPayload(raw) {
     ...timingCompanyName ? { timingCompanyName } : {},
     ...hostTeamName ? { hostTeamName } : {},
     ...visitingLogisticsNote ? { visitingLogisticsNote } : {},
+    ...visitingLogistics ? { visitingLogistics } : {},
+    ...weatherStatus ? { weatherStatus } : {},
+    ...scoringFormat ? { scoringFormat } : {},
+    ...activeFieldPasses ? { activeFieldPasses } : {},
     meetDelayMinutes,
     ...nowOnTrackLabel ? { nowOnTrackLabel } : {},
     ...firstCallLabel ? { firstCallLabel } : {},
@@ -37126,6 +38561,10 @@ function projectPublicMeetCompanionPayload(raw) {
     timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
     updatedAt
   };
+  if (heats.length > 0) {
+    projectedBase.scoreboard = computeMeetTeamScoreboard(projectedBase, scoringFormat);
+  }
+  return projectedBase;
 }
 function isActiveCoachingStaff(doc, callerSid) {
   const callerMem = (doc.memberships || []).find(
@@ -37211,6 +38650,37 @@ function enforceFerpaSafeNamingOnEntry(params) {
   }
   return entry;
 }
+function mintTimerPulseToken() {
+  return `mr_tp_${crypto28.randomBytes(24).toString("hex")}`;
+}
+async function authorizeMeetOperator(params) {
+  const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
+  const cleanSid = typeof params.callerSid === "string" ? params.callerSid.trim() : "";
+  if (!cleanToken && !cleanSid) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Authentication or X-MeetReady-Timer-Token header is required."
+    };
+  }
+  if (cleanToken && params.existing.timerPulseTokenHash) {
+    const providedHash = hashToken(cleanToken);
+    if (timingSafeStringEqual(providedHash, params.existing.timerPulseTokenHash)) {
+      return { ok: true, actorSid: "timer_pulse_bridge", viaToken: true };
+    }
+  }
+  if (cleanSid && params.existing.ownerTeamId) {
+    const teamDoc = await loadTeamDocRaw(params.existing.ownerTeamId);
+    if (teamDoc && isActiveCoachingStaff(teamDoc, cleanSid)) {
+      return { ok: true, actorSid: cleanSid, viaToken: false };
+    }
+  }
+  return {
+    ok: false,
+    status: 403,
+    error: "Invalid timer pulse token or insufficient coaching staff permissions."
+  };
+}
 async function getPublicMeetCompanionBySlug(slug) {
   const cleanSlug = sanitizePublicMeetSlug(slug);
   if (!cleanSlug) return null;
@@ -37257,6 +38727,9 @@ async function publishPublicMeetCompanion(params) {
   }
   const rawLiveUrl = sanitizeOptionalText2(input.liveResultsUrl, 500);
   const safeLiveUrl = rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : void 0;
+  const visitingLogistics = projectVisitingLogisticsAllowlist(input.visitingLogistics);
+  const weatherStatus = projectWeatherStatusAllowlist(input.weatherStatus);
+  const scoringFormat = sanitizeScoringFormat(input.scoringFormat);
   const externalOfficialFeed = input.externalOfficialFeed === true || input.fromExternalOfficialFeed === true || input.sourcedFromExternalFeed === true;
   const memberById = /* @__PURE__ */ new Map();
   const memberByName = /* @__PURE__ */ new Map();
@@ -37304,6 +38777,9 @@ async function publishPublicMeetCompanion(params) {
     }));
     basePayload = {
       ...parsed,
+      ...visitingLogistics ? { visitingLogistics } : {},
+      ...weatherStatus ? { weatherStatus } : {},
+      ...scoringFormat ? { scoringFormat } : {},
       heats: ferpaHeats,
       sourceKind: "HOST_PUBLISHED"
     };
@@ -37370,6 +38846,9 @@ async function publishPublicMeetCompanion(params) {
       ...sanitizeOptionalText2(input.timingCompanyName, 100) ? { timingCompanyName: sanitizeOptionalText2(input.timingCompanyName, 100) } : {},
       hostTeamName: sanitizeOptionalText2(input.hostTeamName, 100) || teamDoc.brand.name,
       ...sanitizeOptionalText2(input.visitingLogisticsNote, 500) ? { visitingLogisticsNote: sanitizeOptionalText2(input.visitingLogisticsNote, 500) } : {},
+      ...visitingLogistics ? { visitingLogistics } : {},
+      ...weatherStatus ? { weatherStatus } : {},
+      ...scoringFormat ? { scoringFormat } : {},
       meetDelayMinutes: typeof input.meetDelayMinutes === "number" && Number.isFinite(input.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(input.meetDelayMinutes))) : 0,
       ...sanitizeOptionalText2(input.nowOnTrackLabel, 120) ? { nowOnTrackLabel: sanitizeOptionalText2(input.nowOnTrackLabel, 120) } : {},
       ...sanitizeOptionalText2(input.firstCallLabel, 120) ? { firstCallLabel: sanitizeOptionalText2(input.firstCallLabel, 120) } : {},
@@ -37381,7 +38860,6 @@ async function publishPublicMeetCompanion(params) {
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
   }
-  const projected = projectPublicMeetCompanionPayload(basePayload);
   return withVaultLock(`public_meet:${slug}`, async () => {
     const existing = await loadTenantVaultAsync(
       `public_meet:${slug}`,
@@ -37394,10 +38872,19 @@ async function publishPublicMeetCompanion(params) {
         error: "That public meet slug is already owned by another team."
       };
     }
+    const shouldMintToken = !existing?.timerPulseTokenHash || input.rotateTimerToken === true;
+    const newlyMintedToken = shouldMintToken ? mintTimerPulseToken() : void 0;
+    const timerPulseTokenHash = newlyMintedToken ? hashToken(newlyMintedToken) : existing?.timerPulseTokenHash;
+    const mergedBase = {
+      ...basePayload,
+      ...!basePayload.activeFieldPasses && existing?.activeFieldPasses ? { activeFieldPasses: existing.activeFieldPasses } : {}
+    };
+    const projected = projectPublicMeetCompanionPayload(mergedBase);
     const storedDoc = {
       ...projected,
       ownerTeamId: cleanTeamId,
-      publishedBySid: params.callerSid
+      publishedBySid: params.callerSid,
+      ...timerPulseTokenHash ? { timerPulseTokenHash } : {}
     };
     await saveTenantVaultAsync(`public_meet:${slug}`, storedDoc);
     await appendAuditLogAsync({
@@ -37408,13 +38895,15 @@ async function publishPublicMeetCompanion(params) {
       metadata: {
         meetTitle: projected.meetTitle,
         schoolCount: projected.schools.length,
-        participantCount: projected.participantCount
+        participantCount: projected.participantCount,
+        timerTokenMinted: Boolean(newlyMintedToken)
       }
     });
     return {
       ok: true,
       slug,
-      meet: projected
+      meet: projected,
+      ...newlyMintedToken ? { timerPulseToken: newlyMintedToken } : {}
     };
   });
 }
@@ -37459,7 +38948,8 @@ async function updatePublicMeetLiveStatus(params) {
     const storedDoc = {
       ...projected,
       ownerTeamId: existing.ownerTeamId,
-      publishedBySid: existing.publishedBySid
+      publishedBySid: existing.publishedBySid,
+      ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
     };
     await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
     await appendAuditLogAsync({
@@ -37479,10 +38969,1104 @@ async function updatePublicMeetLiveStatus(params) {
     };
   });
 }
+function mergeRawEvtNonDestructively(base, rawEvtText) {
+  const parsedEvt = parseUniversalMeetProgram(rawEvtText, {
+    slug: base.slug,
+    meetTitle: base.meetTitle,
+    meetDate: base.meetDate,
+    sourceKind: base.sourceKind
+  });
+  if (parsedEvt.heats.length === 0) return base;
+  const existingByKey = /* @__PURE__ */ new Map();
+  for (const h of base.heats) {
+    existingByKey.set(h.heatKey, {
+      ...h,
+      participants: h.participants.map((p) => ({
+        ...p,
+        ...p.coachSplits ? { coachSplits: [...p.coachSplits] } : {}
+      }))
+    });
+  }
+  for (const incomingHeat of parsedEvt.heats) {
+    const cur = existingByKey.get(incomingHeat.heatKey);
+    if (!cur) {
+      existingByKey.set(incomingHeat.heatKey, incomingHeat);
+    } else {
+      for (const incP of incomingHeat.participants) {
+        const exists = cur.participants.some(
+          (p) => incP.bibNumber && p.bibNumber && p.bibNumber === incP.bibNumber || normalizeNameMatchKey(p.athleteName) === normalizeNameMatchKey(incP.athleteName) && normalizeSchoolMatchKey(p.schoolName) === normalizeSchoolMatchKey(incP.schoolName)
+        );
+        if (!exists) {
+          cur.participants.push(incP);
+        }
+      }
+    }
+  }
+  const mergedHeats = Array.from(existingByKey.values());
+  const schoolSet = /* @__PURE__ */ new Set();
+  let totalParticipants = 0;
+  for (const h of mergedHeats) {
+    for (const p of h.participants) {
+      schoolSet.add(p.schoolName);
+      totalParticipants += 1;
+    }
+  }
+  return {
+    ...base,
+    heats: mergedHeats,
+    schools: Array.from(schoolSet).sort((a, b) => a.localeCompare(b)),
+    participantCount: totalParticipants,
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+async function applyPublicMeetTimerPulse(params) {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: "Valid meet slug is required." };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: "Sample demo meet cannot be modified." };
+  }
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: "Public meet not found." };
+    }
+    const auth = await authorizeMeetOperator({
+      existing,
+      callerSid: params.callerSid,
+      timerToken: params.timerToken
+    });
+    if (!auth.ok) {
+      return { ok: false, status: auth.status || 403, error: auth.error };
+    }
+    let working = projectPublicMeetCompanionPayload(existing);
+    let mergedRowsCount = 0;
+    if (typeof params.rawEvtText === "string" && params.rawEvtText.trim()) {
+      working = mergeRawEvtNonDestructively(working, params.rawEvtText.trim());
+    }
+    if (typeof params.rawLifText === "string" && params.rawLifText.trim()) {
+      const parsedLif = parseFinishLynxLif(params.rawLifText);
+      if (parsedLif.rows.length > 0) {
+        working = mergeFinishLynxLifIntoMeet(working, parsedLif);
+        mergedRowsCount = parsedLif.rows.length;
+      }
+    }
+    if (typeof params.meetDelayMinutes === "number" && Number.isFinite(params.meetDelayMinutes)) {
+      working.meetDelayMinutes = Math.max(0, Math.min(240, Math.round(params.meetDelayMinutes)));
+    }
+    if (params.nowOnTrackLabel !== void 0) {
+      const cleanNow = sanitizeOptionalText2(params.nowOnTrackLabel, 120);
+      if (cleanNow) working.nowOnTrackLabel = cleanNow;
+    }
+    if (params.firstCallLabel !== void 0) {
+      const cleanFirst = sanitizeOptionalText2(params.firstCallLabel, 120);
+      if (cleanFirst) working.firstCallLabel = cleanFirst;
+    }
+    const nextScoringFormat = sanitizeScoringFormat(params.scoringFormat);
+    if (nextScoringFormat) {
+      working.scoringFormat = nextScoringFormat;
+    }
+    if (params.weatherStatus && typeof params.weatherStatus === "object") {
+      const prevWeather = working.weatherStatus;
+      const tempF = sanitizeOptionalFiniteNumber(params.weatherStatus.tempF, -40, 140, 1) ?? prevWeather?.tempF;
+      const dewPointF = sanitizeOptionalFiniteNumber(params.weatherStatus.dewPointF, -40, 110, 1) ?? prevWeather?.dewPointF;
+      const windMps = sanitizeOptionalFiniteNumber(params.weatherStatus.windMps, -20, 20, 1) ?? prevWeather?.windMps;
+      const evaluated = evaluateStadiumThermalAndWind({
+        ...tempF !== void 0 ? { tempF } : {},
+        ...dewPointF !== void 0 ? { dewPointF } : {},
+        ...windMps !== void 0 ? { windMps } : {}
+      });
+      const lightningActive = typeof params.weatherStatus.lightningActive === "boolean" ? params.weatherStatus.lightningActive : prevWeather?.lightningActive;
+      let lightningHoldUntilIso = sanitizeOptionalText2(
+        params.weatherStatus.lightningHoldUntilIso,
+        40
+      );
+      if (lightningActive === true && !lightningHoldUntilIso) {
+        lightningHoldUntilIso = new Date(Date.now() + 30 * 6e4).toISOString();
+      } else if (lightningActive === false) {
+        lightningHoldUntilIso = void 0;
+      }
+      working.weatherStatus = {
+        ...evaluated.tempF !== void 0 ? { tempF: evaluated.tempF } : {},
+        ...evaluated.dewPointF !== void 0 ? { dewPointF: evaluated.dewPointF } : {},
+        ...evaluated.windMps !== void 0 ? { windMps: evaluated.windMps } : {},
+        ...evaluated.thermalSum !== void 0 ? { thermalSum: evaluated.thermalSum } : {},
+        thermalAdvisory: evaluated.thermalAdvisory,
+        ...lightningActive !== void 0 ? { lightningActive } : {},
+        ...lightningHoldUntilIso ? { lightningHoldUntilIso } : {},
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+    working.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
+    const projected = projectPublicMeetCompanionPayload(working);
+    const storedDoc = {
+      ...projected,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
+    };
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: auth.actorSid || "timer_pulse_bridge",
+        action: "PUBLIC_MEET_TIMER_PULSE",
+        targetId: cleanSlug,
+        metadata: {
+          viaToken: Boolean(auth.viaToken),
+          mergedRowsCount,
+          hasWeatherUpdate: Boolean(params.weatherStatus),
+          meetDelayMinutes: projected.meetDelayMinutes
+        }
+      });
+    }
+    return {
+      ok: true,
+      meet: projected,
+      mergedRowsCount
+    };
+  });
+}
+async function submitPublicMeetCoachSplits(params) {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: "Valid meet slug is required." };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: "Sample demo meet cannot be modified." };
+  }
+  const callerSid = String(params.callerSid || "").trim();
+  if (!callerSid) {
+    return { ok: false, status: 401, error: "Coach authentication required." };
+  }
+  const callerTeams = await loadTeamDocsForCaller(callerSid);
+  let coachTeamDoc = null;
+  let coachMembership = null;
+  for (const doc of callerTeams) {
+    if (isActiveCoachingStaff(doc, callerSid)) {
+      coachTeamDoc = doc;
+      coachMembership = (doc.memberships || []).find(
+        (m) => m.userSid === callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+      ) || null;
+      break;
+    }
+  }
+  if (!coachTeamDoc) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Active coaching staff role on a MeetReady team is required to attach coach splits."
+    };
+  }
+  const splitsInput = Array.isArray(params.splits) ? params.splits : [];
+  if (splitsInput.length === 0 || splitsInput.length > 50) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Provide between 1 and 50 participant split entries."
+    };
+  }
+  const coachNameClean = stripEmailsFromPublicLabel(
+    sanitizeOptionalText2(coachMembership?.invitedName, 40) || "Coach"
+  );
+  const schoolLabelClean = stripEmailsFromPublicLabel(
+    sanitizeOptionalText2(coachTeamDoc.brand.shortName || coachTeamDoc.brand.name, 40) || "Team"
+  );
+  const capturedByLabel = `${coachNameClean || "Coach"} \xB7 ${schoolLabelClean}`.slice(0, 80);
+  const reqEventCode = sanitizeOptionalText2(params.eventCode, 32) || "";
+  const reqHeatNum = sanitizeOptionalPositiveInt(params.heatOrFlightNumber, 1, 200) || 1;
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: "Public meet not found." };
+    }
+    const working = projectPublicMeetCompanionPayload(existing);
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    let attachedCount = 0;
+    for (const splitItem of splitsInput) {
+      const pid = String(splitItem?.participantId || "").trim();
+      const rawTotal = Number(splitItem?.totalSecs);
+      if (!pid || !Number.isFinite(rawTotal) || rawTotal <= 0 || rawTotal > 86400) continue;
+      const rawLaps = Array.isArray(splitItem.lapSplitsSecs) ? splitItem.lapSplitsSecs : [];
+      const cleanLaps = [];
+      for (const l of rawLaps) {
+        const v = Number(l);
+        if (Number.isFinite(v) && v > 0 && v <= 86400 && cleanLaps.length < 64) {
+          cleanLaps.push(Math.round(v * 100) / 100);
+        }
+      }
+      const roundedTotalSecs = roundHandTimeUpToSlowerTenth(rawTotal);
+      const displayTotal = formatNfhsHandTimedDisplay(rawTotal);
+      for (const heat of working.heats) {
+        const participant = heat.participants.find((p) => p.id === pid);
+        if (!participant) continue;
+        const record = {
+          participantId: participant.id,
+          eventCode: reqEventCode || heat.eventCode,
+          heatOrFlightNumber: reqHeatNum || heat.heatOrFlightNumber,
+          lapSplitsSecs: cleanLaps,
+          totalSecs: roundedTotalSecs,
+          displayTotal,
+          capturedByLabel,
+          timingProvenance: "COACH_HAND_TIMED",
+          capturedAt: nowIso
+        };
+        const existingSplits = Array.isArray(participant.coachSplits) ? [...participant.coachSplits] : [];
+        const dupIdx = existingSplits.findIndex(
+          (s) => s.capturedByLabel === capturedByLabel && s.eventCode.toLowerCase() === record.eventCode.toLowerCase() && s.heatOrFlightNumber === record.heatOrFlightNumber
+        );
+        if (dupIdx !== -1) {
+          existingSplits[dupIdx] = record;
+        } else if (existingSplits.length < 25) {
+          existingSplits.push(record);
+        } else {
+          existingSplits[existingSplits.length - 1] = record;
+        }
+        participant.coachSplits = existingSplits;
+        attachedCount += 1;
+        break;
+      }
+    }
+    if (attachedCount === 0) {
+      return {
+        ok: false,
+        status: 404,
+        error: "No matching participants found for the submitted splits."
+      };
+    }
+    working.updatedAt = nowIso;
+    const projected = projectPublicMeetCompanionPayload(working);
+    const storedDoc = {
+      ...projected,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
+    };
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: callerSid,
+        action: "PUBLIC_MEET_COACH_SPLITS_ATTACHED",
+        targetId: cleanSlug,
+        metadata: {
+          attachedCount,
+          coachTeamId: coachTeamDoc.brand.teamId,
+          eventCode: reqEventCode,
+          heatOrFlightNumber: reqHeatNum
+        }
+      });
+    }
+    return {
+      ok: true,
+      meet: projected,
+      attachedCount
+    };
+  });
+}
+function isVerticalFieldEventCode(eventCode) {
+  return /^(?:hj|pv|high\s*jump|pole\s*vault)$/i.test(String(eventCode || "").trim());
+}
+function getDefaultBarProgression(eventCode) {
+  const code = String(eventCode || "").trim().toUpperCase();
+  if (code === "HJ") {
+    return [1.42, 1.47, 1.52, 1.57, 1.62, 1.67, 1.72, 1.77, 1.82];
+  }
+  if (code === "PV") {
+    return [2.44, 2.59, 2.74, 2.9, 3.05, 3.2, 3.35, 3.51];
+  }
+  return void 0;
+}
+function buildSampleDemoFieldPass() {
+  const rawAthletes = [
+    {
+      participantId: "vc_25",
+      athleteName: "Priya Nair",
+      schoolName: "Northview HS",
+      bibNumber: "381",
+      order: 1,
+      seedMark: "18-04.00",
+      attempts: [
+        { attemptNumber: 1, markMeters: 5.46, displayMark: "5.46m", windMps: 1.1 },
+        { attemptNumber: 2, markMeters: 5.62, displayMark: "5.62m", windMps: 1.4 },
+        { attemptNumber: 3, isFoul: true }
+      ]
+    },
+    {
+      participantId: "vc_26",
+      athleteName: "Elena Ruiz",
+      schoolName: "Lincoln HS",
+      bibNumber: "282",
+      order: 2,
+      seedMark: "17-10.50",
+      attempts: [
+        { attemptNumber: 1, markMeters: 5.38, displayMark: "5.38m", windMps: 0.8 },
+        { attemptNumber: 2, isPass: true },
+        { attemptNumber: 3, markMeters: 5.49, displayMark: "5.49m", windMps: 1.2 }
+      ]
+    },
+    {
+      participantId: "vc_27",
+      athleteName: "Ava Patel",
+      schoolName: "Willow Glen HS",
+      bibNumber: "185",
+      order: 3,
+      seedMark: "17-07.25",
+      attempts: []
+    },
+    {
+      participantId: "vc_28",
+      athleteName: "Nadia Gomez",
+      schoolName: "Oak Grove HS",
+      bibNumber: "488",
+      order: 4,
+      seedMark: "17-02.00",
+      attempts: []
+    }
+  ];
+  return {
+    passCode: SAMPLE_FIELD_PASS_CODE,
+    meetSlug: SAMPLE_MEET_SLUG,
+    meetTitle: "Valley Classic Invitational",
+    meetDate: "2026-04-18",
+    eventCode: "LJ",
+    eventLabel: "Long Jump",
+    division: "Varsity",
+    flightNumber: 1,
+    isVertical: false,
+    requirePin: false,
+    athletes: rankFieldOfficialMarks(rawAthletes, false),
+    updatedAt: "2026-04-18T16:45:00.000Z"
+  };
+}
+function projectFieldOfficialPassPayload(doc) {
+  const {
+    ownerTeamId: _dropOwner,
+    pinHash: _dropPinHash,
+    createdBySid: _dropCreator,
+    ...clean
+  } = doc;
+  return {
+    passCode: sanitizeFieldPassCode(clean.passCode),
+    meetSlug: sanitizePublicMeetSlug(clean.meetSlug),
+    meetTitle: sanitizeOptionalText2(clean.meetTitle, 120) || "Track & Field Meet",
+    meetDate: sanitizeOptionalText2(clean.meetDate, 10) || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+    eventCode: sanitizeOptionalText2(clean.eventCode, 32) || "LJ",
+    eventLabel: sanitizeOptionalText2(clean.eventLabel, 64) || "Field Event",
+    division: sanitizeOptionalText2(clean.division, 32) || "Varsity",
+    flightNumber: Math.max(1, Math.round(clean.flightNumber || 1)),
+    isVertical: clean.isVertical === true,
+    requirePin: clean.requirePin === true,
+    ...Array.isArray(clean.barProgressionMeters) && clean.barProgressionMeters.length > 0 ? { barProgressionMeters: clean.barProgressionMeters } : {},
+    athletes: Array.isArray(clean.athletes) ? clean.athletes : [],
+    updatedAt: sanitizeOptionalText2(clean.updatedAt, 40) || (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function sanitizeFieldAttempts2(rawAttempts, isVertical) {
+  if (!Array.isArray(rawAttempts)) return [];
+  const out = [];
+  for (let i = 0; i < rawAttempts.length && out.length < 36; i += 1) {
+    const item = rawAttempts[i];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const aObj = item;
+    const attemptNumber = sanitizeOptionalPositiveInt(aObj.attemptNumber, 1, 36) ?? out.length + 1;
+    const markMeters = sanitizeOptionalFiniteNumber(aObj.markMeters, 0.01, 200, 3);
+    const displayMark = sanitizeOptionalText2(aObj.displayMark, 24);
+    const windMps = sanitizeOptionalFiniteNumber(aObj.windMps, -20, 20, 1);
+    const isFoul = aObj.isFoul === true;
+    const isPass = aObj.isPass === true;
+    const barHeightMeters = sanitizeOptionalFiniteNumber(aObj.barHeightMeters, 0.5, 10, 3);
+    const rawOutcome = sanitizeOptionalText2(aObj.outcome, 12)?.toUpperCase();
+    const outcome = rawOutcome === "CLEAR" || rawOutcome === "MISS" || rawOutcome === "PASS" ? rawOutcome : void 0;
+    out.push({
+      attemptNumber,
+      ...markMeters !== void 0 ? { markMeters } : {},
+      ...displayMark ? { displayMark } : {},
+      ...!isVertical && windMps !== void 0 ? { windMps } : {},
+      ...isFoul ? { isFoul: true } : {},
+      ...isPass ? { isPass: true } : {},
+      ...isVertical && barHeightMeters !== void 0 ? { barHeightMeters } : {},
+      ...isVertical && outcome ? { outcome } : {}
+    });
+  }
+  return out;
+}
+async function createPublicFieldOfficialPass(params) {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: "Valid meet slug is required." };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: "Use DEMO-LJ-F1 for the sample demo meet." };
+  }
+  const cleanHeatKey = sanitizeOptionalText2(params.heatKey, 80);
+  if (!cleanHeatKey) {
+    return { ok: false, status: 400, error: "heatKey is required." };
+  }
+  const cleanPin = typeof params.pin === "string" ? params.pin.trim() : "";
+  if (cleanPin && !/^[a-zA-Z0-9]{4,8}$/.test(cleanPin)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Optional official PIN must be 4 to 8 letters or digits."
+    };
+  }
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: "Public meet not found." };
+    }
+    const auth = await authorizeMeetOperator({
+      existing,
+      callerSid: params.callerSid,
+      timerToken: params.timerToken
+    });
+    if (!auth.ok) {
+      return { ok: false, status: auth.status || 403, error: auth.error };
+    }
+    const targetHeat = existing.heats.find((h) => h.heatKey === cleanHeatKey);
+    if (!targetHeat) {
+      return { ok: false, status: 404, error: "Flight or heat not found in meet program." };
+    }
+    const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
+    const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4) || "FLD";
+    const passCode = sanitizeFieldPassCode(
+      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto28.randomBytes(2).toString("hex").toUpperCase()}`
+    );
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const athletes = targetHeat.participants.map((p, idx) => ({
+      participantId: p.id,
+      athleteName: p.athleteName,
+      schoolName: p.schoolName,
+      ...p.bibNumber ? { bibNumber: p.bibNumber } : {},
+      order: p.order ?? idx + 1,
+      ...p.seedMark ? { seedMark: p.seedMark } : {},
+      attempts: []
+    }));
+    const barProgressionMeters = isVertical ? getDefaultBarProgression(targetHeat.eventCode) : void 0;
+    const passDoc = {
+      passCode,
+      meetSlug: cleanSlug,
+      meetTitle: existing.meetTitle,
+      meetDate: existing.meetDate,
+      eventCode: targetHeat.eventCode,
+      eventLabel: targetHeat.eventLabel,
+      division: targetHeat.division,
+      flightNumber: targetHeat.heatOrFlightNumber,
+      isVertical,
+      requirePin: Boolean(cleanPin),
+      ...cleanPin ? { pinHash: hashToken(cleanPin) } : {},
+      ...barProgressionMeters ? { barProgressionMeters } : {},
+      athletes,
+      updatedAt: nowIso,
+      ownerTeamId: existing.ownerTeamId,
+      createdBySid: auth.actorSid
+    };
+    await saveTenantVaultAsync(`public_field_pass:${passCode}`, passDoc);
+    const summary = {
+      passCode,
+      eventCode: passDoc.eventCode,
+      eventLabel: passDoc.eventLabel,
+      division: passDoc.division,
+      flightNumber: passDoc.flightNumber,
+      isVertical: passDoc.isVertical,
+      requirePin: passDoc.requirePin,
+      athleteCount: athletes.length,
+      markedCount: 0,
+      updatedAt: nowIso
+    };
+    const nextPasses = [
+      ...(existing.activeFieldPasses || []).filter((fp) => fp.passCode !== passCode),
+      summary
+    ];
+    const updatedMeet = projectPublicMeetCompanionPayload({
+      ...existing,
+      activeFieldPasses: nextPasses,
+      updatedAt: nowIso
+    });
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, {
+      ...updatedMeet,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid,
+      ...existing.timerPulseTokenHash ? { timerPulseTokenHash: existing.timerPulseTokenHash } : {}
+    });
+    if (existing.ownerTeamId) {
+      await appendAuditLogAsync({
+        teamId: existing.ownerTeamId,
+        actorSid: auth.actorSid || "timer_pulse_bridge",
+        action: "PUBLIC_FIELD_PASS_CREATED",
+        targetId: passCode,
+        metadata: {
+          meetSlug: cleanSlug,
+          eventCode: passDoc.eventCode,
+          flightNumber: passDoc.flightNumber,
+          requirePin: passDoc.requirePin
+        }
+      });
+    }
+    return {
+      ok: true,
+      passCode,
+      pass: projectFieldOfficialPassPayload(passDoc)
+    };
+  });
+}
+async function getPublicFieldOfficialPass(params) {
+  const cleanCode = sanitizeFieldPassCode(params.passCode);
+  if (!cleanCode) {
+    return { ok: false, status: 400, error: "Valid passCode is required." };
+  }
+  if (cleanCode === SAMPLE_FIELD_PASS_CODE) {
+    return {
+      ok: true,
+      requiresPin: false,
+      pass: buildSampleDemoFieldPass()
+    };
+  }
+  const doc = await loadTenantVaultAsync(
+    `public_field_pass:${cleanCode}`,
+    null
+  );
+  if (!doc) {
+    return { ok: false, status: 404, error: "Field official pass not found." };
+  }
+  if (doc.requirePin && doc.pinHash) {
+    const providedPin = typeof params.pin === "string" ? params.pin.trim() : "";
+    if (!providedPin) {
+      return {
+        ok: false,
+        status: 401,
+        requiresPin: true,
+        error: "Official PIN is required to access this flight sheet."
+      };
+    }
+    if (!timingSafeStringEqual(hashToken(providedPin), doc.pinHash)) {
+      return {
+        ok: false,
+        status: 403,
+        requiresPin: true,
+        invalidPin: true,
+        error: "Invalid official PIN."
+      };
+    }
+  }
+  return {
+    ok: true,
+    requiresPin: false,
+    pass: projectFieldOfficialPassPayload(doc)
+  };
+}
+async function submitPublicFieldOfficialMarks(params) {
+  const cleanCode = sanitizeFieldPassCode(params.passCode);
+  if (!cleanCode) {
+    return { ok: false, status: 400, error: "Valid passCode is required." };
+  }
+  const incomingAthletes = Array.isArray(params.athletes) ? params.athletes : [];
+  if (incomingAthletes.length === 0) {
+    return { ok: false, status: 400, error: "athletes array is required." };
+  }
+  if (cleanCode === SAMPLE_FIELD_PASS_CODE) {
+    const sample = buildSampleDemoFieldPass();
+    const incomingById = new Map(incomingAthletes.map((a) => [a.participantId, a]));
+    const updatedAthletes = sample.athletes.map((orig) => {
+      const inc = incomingById.get(orig.participantId);
+      if (!inc) return orig;
+      return {
+        ...orig,
+        attempts: sanitizeFieldAttempts2(inc.attempts, sample.isVertical),
+        ...typeof inc.checkedOutForTrack === "boolean" ? { checkedOutForTrack: inc.checkedOutForTrack } : {},
+        ...inc.checkedOutAtIso ? { checkedOutAtIso: sanitizeOptionalText2(inc.checkedOutAtIso, 40) } : {}
+      };
+    });
+    const ranked = rankFieldOfficialMarks(updatedAthletes, sample.isVertical);
+    return {
+      ok: true,
+      pass: {
+        ...sample,
+        athletes: ranked,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      }
+    };
+  }
+  const passResult = await withVaultLock(`public_field_pass:${cleanCode}`, async () => {
+    const doc = await loadTenantVaultAsync(
+      `public_field_pass:${cleanCode}`,
+      null
+    );
+    if (!doc) {
+      return { ok: false, status: 404, error: "Field official pass not found." };
+    }
+    if (doc.requirePin && doc.pinHash) {
+      const providedPin = typeof params.pin === "string" ? params.pin.trim() : "";
+      if (!providedPin) {
+        return {
+          ok: false,
+          status: 401,
+          requiresPin: true,
+          error: "Official PIN is required to submit marks."
+        };
+      }
+      if (!timingSafeStringEqual(hashToken(providedPin), doc.pinHash)) {
+        return {
+          ok: false,
+          status: 403,
+          requiresPin: true,
+          invalidPin: true,
+          error: "Invalid official PIN."
+        };
+      }
+    }
+    const incomingById = /* @__PURE__ */ new Map();
+    for (const a of incomingAthletes) {
+      if (a && typeof a.participantId === "string") {
+        incomingById.set(a.participantId, a);
+      }
+    }
+    const mergedAthletes = doc.athletes.map((orig) => {
+      const inc = incomingById.get(orig.participantId);
+      if (!inc) return orig;
+      return {
+        ...orig,
+        attempts: sanitizeFieldAttempts2(inc.attempts, doc.isVertical),
+        ...typeof inc.checkedOutForTrack === "boolean" ? { checkedOutForTrack: inc.checkedOutForTrack } : {},
+        ...inc.checkedOutAtIso ? { checkedOutAtIso: sanitizeOptionalText2(inc.checkedOutAtIso, 40) } : {}
+      };
+    });
+    const ranked = rankFieldOfficialMarks(mergedAthletes, doc.isVertical);
+    const nowIso2 = (/* @__PURE__ */ new Date()).toISOString();
+    const updatedDoc2 = {
+      ...doc,
+      athletes: ranked,
+      updatedAt: nowIso2
+    };
+    await saveTenantVaultAsync(`public_field_pass:${cleanCode}`, updatedDoc2);
+    return {
+      ok: true,
+      updatedDoc: updatedDoc2,
+      nowIso: nowIso2
+    };
+  });
+  if (!passResult.ok) {
+    return passResult;
+  }
+  const { updatedDoc, nowIso } = passResult;
+  const projectedPass = projectFieldOfficialPassPayload(updatedDoc);
+  let updatedParentMeet;
+  const parentSlug = sanitizePublicMeetSlug(updatedDoc.meetSlug);
+  if (parentSlug && parentSlug !== SAMPLE_MEET_SLUG) {
+    updatedParentMeet = await withVaultLock(`public_meet:${parentSlug}`, async () => {
+      const meetDoc = await loadTenantVaultAsync(
+        `public_meet:${parentSlug}`,
+        null
+      );
+      if (!meetDoc) return void 0;
+      const working = projectPublicMeetCompanionPayload(meetDoc);
+      const rankedById = new Map(updatedDoc.athletes.map((a) => [a.participantId, a]));
+      let matchedFlight = working.heats.find(
+        (h) => h.eventCode.toLowerCase() === updatedDoc.eventCode.toLowerCase() && h.division.toLowerCase() === updatedDoc.division.toLowerCase() && h.heatOrFlightNumber === updatedDoc.flightNumber && h.isField
+      );
+      if (!matchedFlight) {
+        matchedFlight = working.heats.find(
+          (h) => h.participants.some((p) => rankedById.has(p.id))
+        );
+      }
+      if (matchedFlight) {
+        let anyScored = false;
+        matchedFlight.participants = matchedFlight.participants.map((p) => {
+          const rankedAth = rankedById.get(p.id);
+          if (!rankedAth) return p;
+          const hasMark = rankedAth.bestMarkMeters !== void 0;
+          if (hasMark) anyScored = true;
+          const formattedWind = !updatedDoc.isVertical && rankedAth.bestWindMps !== void 0 ? formatWindMps(rankedAth.bestWindMps) : void 0;
+          return {
+            ...p,
+            timingProvenance: "OFFICIAL_FAT",
+            ...rankedAth.bestDisplayMark ? { officialResult: rankedAth.bestDisplayMark } : {},
+            ...rankedAth.bestMarkMeters !== void 0 ? { officialMarkMeters: rankedAth.bestMarkMeters } : {},
+            ...rankedAth.place !== void 0 ? { place: formatOrdinalPlace(rankedAth.place), placeNumeric: rankedAth.place } : {},
+            ...formattedWind ? { wind: formattedWind } : {}
+          };
+        });
+        if (anyScored) {
+          matchedFlight.isScoredOfficial = true;
+        }
+      }
+      const markedCount = updatedDoc.athletes.filter(
+        (a) => a.bestMarkMeters !== void 0 || a.attempts && a.attempts.length > 0
+      ).length;
+      const summary = {
+        passCode: updatedDoc.passCode,
+        eventCode: updatedDoc.eventCode,
+        eventLabel: updatedDoc.eventLabel,
+        division: updatedDoc.division,
+        flightNumber: updatedDoc.flightNumber,
+        isVertical: updatedDoc.isVertical,
+        requirePin: updatedDoc.requirePin,
+        athleteCount: updatedDoc.athletes.length,
+        markedCount,
+        updatedAt: nowIso
+      };
+      working.activeFieldPasses = [
+        ...(working.activeFieldPasses || []).filter((fp) => fp.passCode !== updatedDoc.passCode),
+        summary
+      ];
+      working.updatedAt = nowIso;
+      working.scoreboard = computeMeetTeamScoreboard(working, working.scoringFormat);
+      const projectedMeet = projectPublicMeetCompanionPayload(working);
+      await saveTenantVaultAsync(`public_meet:${parentSlug}`, {
+        ...projectedMeet,
+        ownerTeamId: meetDoc.ownerTeamId,
+        publishedBySid: meetDoc.publishedBySid,
+        ...meetDoc.timerPulseTokenHash ? { timerPulseTokenHash: meetDoc.timerPulseTokenHash } : {}
+      });
+      return projectedMeet;
+    });
+  }
+  return {
+    ok: true,
+    pass: projectedPass,
+    ...updatedParentMeet ? { meet: updatedParentMeet } : {}
+  };
+}
+async function exportPublicFieldOfficialLff(params) {
+  const loaded = await getPublicFieldOfficialPass(params);
+  if (!loaded.ok || !loaded.pass) {
+    return {
+      ok: false,
+      status: loaded.status || 400,
+      ...loaded.requiresPin ? { requiresPin: true } : {},
+      ...loaded.invalidPin ? { invalidPin: true } : {},
+      error: loaded.error || "Unable to load field official pass."
+    };
+  }
+  const lffText = generateFieldLynxLffExport(loaded.pass);
+  const slugPart = sanitizePublicMeetSlug(loaded.pass.meetSlug) || "meet";
+  const evPart = sanitizePublicMeetSlug(loaded.pass.eventCode) || "field";
+  const filename = `${slugPart}-${evPart}-f${loaded.pass.flightNumber}.lff`;
+  return {
+    ok: true,
+    filename,
+    lffText
+  };
+}
 
 // server/routers/publicMeetRouter.ts
 var MAX_PUBLISH_PAYLOAD_BYTES = 512 * 1024;
+var FIELD_PASS_PIN_WINDOW_MS = 10 * 6e4;
+var FIELD_PASS_PIN_INVALID_LIMIT = 8;
+var MAX_FIELD_PIN_LOCKOUT_KEYS = 2e3;
+var fieldPassPinLockouts = /* @__PURE__ */ new Map();
+function getFieldPinLockoutRetryAfterSecs(failKey) {
+  const lockedUntil = fieldPassPinLockouts.get(failKey);
+  if (!lockedUntil) return 0;
+  const remainingMs = lockedUntil - Date.now();
+  if (remainingMs <= 0) {
+    fieldPassPinLockouts.delete(failKey);
+    return 0;
+  }
+  return Math.max(1, Math.ceil(remainingMs / 1e3));
+}
+function markFieldPinLockedOut(failKey, durationMs) {
+  const now = Date.now();
+  if (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
+    for (const [k, expiresAt] of fieldPassPinLockouts.entries()) {
+      if (expiresAt <= now) fieldPassPinLockouts.delete(k);
+    }
+    while (fieldPassPinLockouts.size >= MAX_FIELD_PIN_LOCKOUT_KEYS) {
+      const oldest = fieldPassPinLockouts.keys().next().value;
+      if (oldest === void 0) break;
+      fieldPassPinLockouts.delete(oldest);
+    }
+  }
+  fieldPassPinLockouts.set(failKey, now + Math.max(1e3, durationMs));
+}
+async function recordInvalidFieldPassPinAttempt(failKey) {
+  const failLimit = await checkDistributedRateLimitAsync(
+    failKey,
+    FIELD_PASS_PIN_INVALID_LIMIT,
+    FIELD_PASS_PIN_WINDOW_MS
+  );
+  if (!failLimit.allowed || failLimit.remaining <= 0) {
+    const retrySecs = failLimit.retryAfterSecs || Math.ceil(FIELD_PASS_PIN_WINDOW_MS / 1e3);
+    markFieldPinLockedOut(failKey, retrySecs * 1e3);
+    return { lockedOut: !failLimit.allowed, retryAfterSecs: retrySecs };
+  }
+  return { lockedOut: false, retryAfterSecs: 0 };
+}
+function extractTimerTokenHeader(req) {
+  const raw = req.headers["x-meetready-timer-token"];
+  if (Array.isArray(raw)) {
+    const v = String(raw[0] || "").trim();
+    return v || void 0;
+  }
+  if (typeof raw === "string") {
+    const v = raw.trim();
+    return v || void 0;
+  }
+  return void 0;
+}
+function extractFieldPassPin(req, bodyPin) {
+  const headerPin = req.headers["x-field-pass-pin"] ?? req.headers["x-timing-pin"];
+  if (typeof headerPin === "string" && headerPin.trim()) {
+    return headerPin.trim();
+  }
+  if (Array.isArray(headerPin) && typeof headerPin[0] === "string" && headerPin[0].trim()) {
+    return headerPin[0].trim();
+  }
+  if (typeof req.query.pin === "string" && req.query.pin.trim()) {
+    return req.query.pin.trim();
+  }
+  if (typeof bodyPin === "string" && bodyPin.trim()) {
+    return bodyPin.trim();
+  }
+  return void 0;
+}
+function isPayloadTooLarge(req, limitBytes = MAX_PUBLISH_PAYLOAD_BYTES) {
+  const declaredContentLength = Number(req.headers["content-length"] || 0);
+  const rawBodyBytes = req.rawBody?.byteLength ?? 0;
+  const serializedBytes = rawBodyBytes > 0 ? rawBodyBytes : Buffer.byteLength(JSON.stringify(req.body || {}), "utf8");
+  return Number.isFinite(declaredContentLength) && declaredContentLength > limitBytes || serializedBytes > limitBytes;
+}
 var publicMeetRouter = express23.Router();
+publicMeetRouter.get(
+  "/api/meets/public/field-pass/:passCode",
+  async (req, res) => {
+    try {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Cache-Control", "private, no-store");
+      const clientIp = getClientRateLimitIp(req);
+      const readLimit = await checkDistributedRateLimitAsync(
+        `pub_fpass_read:${clientIp}`,
+        180,
+        6e4
+      );
+      if (!readLimit.allowed) {
+        res.setHeader("Retry-After", String(readLimit.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many requests. Please try again shortly.",
+          retryAfterSecs: readLimit.retryAfterSecs
+        });
+        return;
+      }
+      const passCode = sanitizeFieldPassCode(String(req.params.passCode || ""));
+      const pin = extractFieldPassPin(req);
+      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      if (pin) {
+        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
+        if (lockedRetrySecs > 0) {
+          res.setHeader("Retry-After", String(lockedRetrySecs));
+          res.status(429).json({
+            ok: false,
+            requiresPin: true,
+            error: "Too many invalid PIN attempts. Please wait before retrying.",
+            retryAfterSecs: lockedRetrySecs
+          });
+          return;
+        }
+      }
+      const result = await getPublicFieldOfficialPass({ passCode, pin });
+      if (!result.ok) {
+        if (result.invalidPin) {
+          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
+          if (lockState.lockedOut) {
+            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
+            res.status(429).json({
+              ok: false,
+              requiresPin: true,
+              error: "Too many invalid PIN attempts. Please wait before retrying.",
+              retryAfterSecs: lockState.retryAfterSecs
+            });
+            return;
+          }
+        }
+        res.status(result.status || 400).json({
+          ok: false,
+          ...result.requiresPin ? { requiresPin: true } : {},
+          error: result.error || "Unable to load field official pass."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        requiresPin: false,
+        pass: result.pass
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to load field official pass."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/field-pass/:passCode/marks",
+  async (req, res) => {
+    try {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Cache-Control", "private, no-store");
+      if (isPayloadTooLarge(req)) {
+        res.status(413).json({
+          ok: false,
+          error: "Field marks payload exceeds 512 KB limit."
+        });
+        return;
+      }
+      const passCode = sanitizeFieldPassCode(String(req.params.passCode || ""));
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_fpass_marks:${passCode || "unknown"}`,
+        60,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many mark submissions for this flight pass. Please wait a moment.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const body = req.body || {};
+      const clientIp = getClientRateLimitIp(req);
+      const pin = extractFieldPassPin(req, body.pin);
+      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      if (pin) {
+        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
+        if (lockedRetrySecs > 0) {
+          res.setHeader("Retry-After", String(lockedRetrySecs));
+          res.status(429).json({
+            ok: false,
+            requiresPin: true,
+            error: "Too many invalid PIN attempts. Please wait before retrying.",
+            retryAfterSecs: lockedRetrySecs
+          });
+          return;
+        }
+      }
+      const athletes = Array.isArray(body.athletes) ? body.athletes : [];
+      const result = await submitPublicFieldOfficialMarks({
+        passCode,
+        pin,
+        athletes
+      });
+      if (!result.ok) {
+        if (result.invalidPin) {
+          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
+          if (lockState.lockedOut) {
+            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
+            res.status(429).json({
+              ok: false,
+              requiresPin: true,
+              error: "Too many invalid PIN attempts. Please wait before retrying.",
+              retryAfterSecs: lockState.retryAfterSecs
+            });
+            return;
+          }
+        }
+        res.status(result.status || 400).json({
+          ok: false,
+          ...result.requiresPin ? { requiresPin: true } : {},
+          error: result.error || "Unable to save field marks."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        pass: result.pass,
+        ...result.meet ? { meet: result.meet } : {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to submit field marks."
+      });
+    }
+  }
+);
+publicMeetRouter.get(
+  "/api/meets/public/field-pass/:passCode/lff",
+  async (req, res) => {
+    try {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Cache-Control", "private, no-store");
+      const clientIp = getClientRateLimitIp(req);
+      const readLimit = await checkDistributedRateLimitAsync(
+        `pub_fpass_read:${clientIp}`,
+        180,
+        6e4
+      );
+      if (!readLimit.allowed) {
+        res.setHeader("Retry-After", String(readLimit.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many requests. Please try again shortly.",
+          retryAfterSecs: readLimit.retryAfterSecs
+        });
+        return;
+      }
+      const passCode = sanitizeFieldPassCode(String(req.params.passCode || ""));
+      const pin = extractFieldPassPin(req);
+      const failKey = `pub_fpass_pin_fail:${clientIp}:${passCode}`;
+      if (pin) {
+        const lockedRetrySecs = getFieldPinLockoutRetryAfterSecs(failKey);
+        if (lockedRetrySecs > 0) {
+          res.setHeader("Retry-After", String(lockedRetrySecs));
+          res.status(429).json({
+            ok: false,
+            requiresPin: true,
+            error: "Too many invalid PIN attempts. Please wait before retrying.",
+            retryAfterSecs: lockedRetrySecs
+          });
+          return;
+        }
+      }
+      const result = await exportPublicFieldOfficialLff({ passCode, pin });
+      if (!result.ok || !result.lffText) {
+        if (result.invalidPin) {
+          const lockState = await recordInvalidFieldPassPinAttempt(failKey);
+          if (lockState.lockedOut) {
+            res.setHeader("Retry-After", String(lockState.retryAfterSecs));
+            res.status(429).json({
+              ok: false,
+              requiresPin: true,
+              error: "Too many invalid PIN attempts. Please wait before retrying.",
+              retryAfterSecs: lockState.retryAfterSecs
+            });
+            return;
+          }
+        }
+        res.status(result.status || 400).json({
+          ok: false,
+          ...result.requiresPin ? { requiresPin: true } : {},
+          error: result.error || "Unable to export FieldLynx .lff file."
+        });
+        return;
+      }
+      const safeFilename = (result.filename || "field-results.lff").replace(/[^a-zA-Z0-9._-]/g, "");
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${safeFilename}"`);
+      res.status(200).send(result.lffText);
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to export FieldLynx .lff results."
+      });
+    }
+  }
+);
 publicMeetRouter.get(
   "/api/meets/public/:slug",
   async (req, res) => {
@@ -37532,10 +40116,7 @@ publicMeetRouter.post(
         res.status(401).json({ ok: false, error: "Authentication required." });
         return;
       }
-      const declaredContentLength = Number(req.headers["content-length"] || 0);
-      const rawBodyBytes = req.rawBody?.byteLength ?? 0;
-      const serializedBytes = rawBodyBytes > 0 ? rawBodyBytes : Buffer.byteLength(JSON.stringify(req.body || {}), "utf8");
-      if (Number.isFinite(declaredContentLength) && declaredContentLength > MAX_PUBLISH_PAYLOAD_BYTES || serializedBytes > MAX_PUBLISH_PAYLOAD_BYTES) {
+      if (isPayloadTooLarge(req)) {
         res.status(413).json({
           ok: false,
           error: "Meet program payload exceeds 512 KB limit."
@@ -37577,7 +40158,8 @@ publicMeetRouter.post(
       res.json({
         ok: true,
         slug: result.slug,
-        meet: result.meet
+        meet: result.meet,
+        ...result.timerPulseToken ? { timerPulseToken: result.timerPulseToken } : {}
       });
     } catch (err) {
       res.status(500).json({
@@ -37632,6 +40214,217 @@ publicMeetRouter.patch(
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : "Failed to update public meet status."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/:slug/timer-pulse",
+  async (req, res) => {
+    try {
+      if (isPayloadTooLarge(req)) {
+        res.status(413).json({
+          ok: false,
+          error: "Timer pulse payload exceeds 512 KB limit."
+        });
+        return;
+      }
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ""));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: "Valid meet slug is required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_pulse:${cleanSlug}`,
+        60,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many timer pulse updates for this meet. Please slow down slightly.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const timerToken = extractTimerTokenHeader(req);
+      const claims = getVerifiedSessionClaims(req);
+      const callerSid = claims?.sid && isCanonicalAuthenticatedClaims(claims) ? claims.sid : void 0;
+      if (!timerToken && !callerSid) {
+        res.status(401).json({
+          ok: false,
+          error: "Authentication or X-MeetReady-Timer-Token header is required."
+        });
+        return;
+      }
+      const body = req.body || {};
+      const rawDelay = body.meetDelayMinutes !== void 0 && body.meetDelayMinutes !== null ? Number(body.meetDelayMinutes) : void 0;
+      const meetDelayMinutes = rawDelay !== void 0 && Number.isFinite(rawDelay) ? rawDelay : void 0;
+      const rawWeather = body.weatherStatus && typeof body.weatherStatus === "object" && !Array.isArray(body.weatherStatus) ? body.weatherStatus : void 0;
+      const weatherStatus = rawWeather ? {
+        ...rawWeather.tempF !== void 0 ? { tempF: Number(rawWeather.tempF) } : {},
+        ...rawWeather.dewPointF !== void 0 ? { dewPointF: Number(rawWeather.dewPointF) } : {},
+        ...rawWeather.windMps !== void 0 ? { windMps: Number(rawWeather.windMps) } : {},
+        ...typeof rawWeather.lightningActive === "boolean" ? { lightningActive: rawWeather.lightningActive } : {},
+        ...typeof rawWeather.lightningHoldUntilIso === "string" ? { lightningHoldUntilIso: rawWeather.lightningHoldUntilIso } : {}
+      } : void 0;
+      const result = await applyPublicMeetTimerPulse({
+        ...callerSid ? { callerSid } : {},
+        ...timerToken ? { timerToken } : {},
+        slug: cleanSlug,
+        ...typeof body.rawLifText === "string" ? { rawLifText: body.rawLifText } : {},
+        ...typeof body.rawEvtText === "string" ? { rawEvtText: body.rawEvtText } : {},
+        ...meetDelayMinutes !== void 0 ? { meetDelayMinutes } : {},
+        ...typeof body.nowOnTrackLabel === "string" ? { nowOnTrackLabel: body.nowOnTrackLabel } : {},
+        ...typeof body.firstCallLabel === "string" ? { firstCallLabel: body.firstCallLabel } : {},
+        ...typeof body.scoringFormat === "string" ? { scoringFormat: body.scoringFormat } : {},
+        ...weatherStatus ? { weatherStatus } : {}
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to apply timer pulse update."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        meet: result.meet,
+        mergedRowsCount: result.mergedRowsCount ?? 0
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to apply timer pulse update."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/:slug/coach-splits",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Coach authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_splits:${claims.sid}`,
+        30,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many split submissions. Please try again shortly.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const body = req.body || {};
+      const eventCode = String(body.eventCode || "").trim();
+      const heatOrFlightNumber = Number(body.heatOrFlightNumber || 1);
+      const rawSplits = Array.isArray(body.splits) ? body.splits : [];
+      const splits = [];
+      for (const item of rawSplits) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        const sObj = item;
+        const participantId = String(sObj.participantId || "").trim();
+        const totalSecs = Number(sObj.totalSecs);
+        const lapSplitsSecs = Array.isArray(sObj.lapSplitsSecs) ? sObj.lapSplitsSecs.map((v) => Number(v)).filter((v) => Number.isFinite(v)) : [];
+        if (participantId && Number.isFinite(totalSecs) && totalSecs > 0) {
+          splits.push({ participantId, lapSplitsSecs, totalSecs });
+        }
+      }
+      const result = await submitPublicMeetCoachSplits({
+        callerSid: claims.sid,
+        slug: String(req.params.slug || ""),
+        eventCode,
+        heatOrFlightNumber: Number.isFinite(heatOrFlightNumber) ? heatOrFlightNumber : 1,
+        splits
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to attach coach splits."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        meet: result.meet,
+        attachedCount: result.attachedCount ?? 0
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to attach coach splits."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/:slug/field-passes",
+  async (req, res) => {
+    try {
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ""));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: "Valid meet slug is required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_fpass_create:${cleanSlug}`,
+        20,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many field pass creation requests for this meet. Please try again shortly.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const timerToken = extractTimerTokenHeader(req);
+      const claims = getVerifiedSessionClaims(req);
+      const callerSid = claims?.sid && isCanonicalAuthenticatedClaims(claims) ? claims.sid : void 0;
+      if (!timerToken && !callerSid) {
+        res.status(401).json({
+          ok: false,
+          error: "Authentication or X-MeetReady-Timer-Token header is required."
+        });
+        return;
+      }
+      const body = req.body || {};
+      const heatKey = String(body.heatKey || "").trim();
+      const pin = typeof body.pin === "string" ? body.pin.trim() : void 0;
+      const result = await createPublicFieldOfficialPass({
+        ...callerSid ? { callerSid } : {},
+        ...timerToken ? { timerToken } : {},
+        slug: cleanSlug,
+        heatKey,
+        ...pin ? { pin } : {}
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to create field official pass."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        passCode: result.passCode,
+        pass: result.pass
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to create field official pass."
       });
     }
   }
@@ -37716,7 +40509,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-01T02:13:34Z" ? "2026-12-01T02:13:34Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-01T04:09:37Z" ? "2026-12-01T04:09:37Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -38116,6 +40909,30 @@ function buildPublicMeetOgMetadata(slug, meet) {
     ogUrl: url
   };
 }
+function buildFieldPassOgMetadata(passCode, pass) {
+  const safeCode = encodeURIComponent(
+    sanitizeFieldPassCode(pass?.passCode || passCode) || "field-pass"
+  );
+  const url = `${CANONICAL_ORIGIN}/field-pass/${safeCode}`;
+  if (pass && !pass.requirePin) {
+    const meetTitle = redactEmailsForOg(pass.meetTitle) || "Track & Field Meet";
+    const eventLabel = redactEmailsForOg(pass.eventLabel) || "Field Event";
+    const division = redactEmailsForOg(pass.division) || "Varsity";
+    const flightNum = Math.max(1, Math.round(pass.flightNumber || 1));
+    return {
+      title: `${eventLabel} \xB7 Flight ${flightNum} \u2014 MeetReady Field Pass`,
+      description: `${meetTitle} \xB7 ${division} ${eventLabel} Flight ${flightNum} \xB7 Zero-login volunteer field official sheet & FieldLynx .lff export \u2014 MeetReady.`,
+      canonicalUrl: url,
+      ogUrl: url
+    };
+  }
+  return {
+    title: "Field Official Clipboard Pass \u2014 MeetReady",
+    description: "Zero-login Track & Field volunteer official clipboard pass with live FieldLynx .lff export \u2014 MeetReady.",
+    canonicalUrl: url,
+    ogUrl: url
+  };
+}
 function createOgPreviewRouter(options = {}) {
   const router = express25.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
@@ -38129,6 +40946,27 @@ function createOgPreviewRouter(options = {}) {
   const loadHub = options.loadTeamHub ?? getPublicTeamHubBySlugOrCode;
   const loadJoin = options.loadTeamJoinPreview ?? ((codeOrSlug) => previewTeamJoinInvite(codeOrSlug));
   const loadMeet = options.loadPublicMeet ?? getPublicMeetCompanionBySlug;
+  const loadFieldPass = options.loadFieldPass ?? (async (passCode) => {
+    const res = await getPublicFieldOfficialPass({ passCode });
+    return res.ok && res.pass ? res.pass : null;
+  });
+  router.get("/field-pass/:passCode", async (req, res) => {
+    const passCode = String(req.params.passCode || "").trim();
+    let pass = null;
+    if (passCode) {
+      try {
+        pass = await loadFieldPass(passCode);
+      } catch {
+        pass = null;
+      }
+    }
+    const meta = buildFieldPassOgMetadata(passCode || "field-pass", pass);
+    const html = injectOgMetadataIntoHtml(getHtmlShell(), meta);
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    res.type("text/html; charset=utf-8");
+    res.status(200).send(html);
+  });
   router.get("/meet/:slug", async (req, res) => {
     const slug = String(req.params.slug || "").trim();
     let meet = null;

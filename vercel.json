@@ -113,6 +113,14 @@
       "destination": "/api/index"
     },
     {
+      "source": "/field-pass/:passCode",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/field-pass/:passCode/",
+      "destination": "/api/index"
+    },
+    {
       "source": "/join/:slug",
       "destination": "/api/index"
     },

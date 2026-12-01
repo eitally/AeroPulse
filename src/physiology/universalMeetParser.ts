@@ -17,6 +17,10 @@ import type {
   PublicMeetProgramPayload,
 } from '../types.ts';
 import { sanitizePublicMeetSlug } from '../utils/publicMeetRoute.ts';
+import {
+  computeMeetTeamScoreboard,
+  evaluateStadiumThermalAndWind,
+} from './lynxAndMeetScoringEngine.ts';
 
 type PublicMeetGenderDivision = 'M' | 'F' | 'NONBINARY';
 
@@ -1211,7 +1215,7 @@ export function parseUniversalMeetProgram(
 
 export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
   const sampleEntries: PublicMeetParticipantEntry[] = [
-    // Girls 1600m Varsity — Heat 1 (Now on Track)
+    // Girls 1600m Varsity — Heat 1 (Official FAT + Coach Hand-Timed Splits)
     {
       id: 'vc_1',
       eventCode: '1600m',
@@ -1224,9 +1228,26 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
       athleteName: 'Maya Lin',
       schoolName: 'Willow Glen HS',
       seedMark: '4:58.20',
+      officialResult: '4:56.82',
+      officialTimeSecs: 296.82,
+      place: '1st',
+      placeNumeric: 1,
       checkInCallTime: '9:40 AM',
       eventStartTime: '10:00 AM',
       timingProvenance: 'OFFICIAL_FAT',
+      coachSplits: [
+        {
+          participantId: 'vc_1',
+          eventCode: '1600m',
+          heatOrFlightNumber: 1,
+          lapSplitsSecs: [73.2, 75.4, 76.1, 72.1],
+          totalSecs: 296.8,
+          displayTotal: '4:56.8',
+          capturedByLabel: 'Coach Alvarez · Willow Glen HS',
+          timingProvenance: 'COACH_HAND_TIMED',
+          capturedAt: '2026-04-18T16:42:00.000Z',
+        },
+      ],
     },
     {
       id: 'vc_2',
@@ -1237,9 +1258,13 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
       heat: 1,
       laneOrHip: 'Box/Hip 2',
       bibNumber: '211',
-      athleteName: 'Elena Ruiz',
+      athleteName: 'Sofia Reyes',
       schoolName: 'Lincoln HS',
       seedMark: '5:02.15',
+      officialResult: '5:01.14',
+      officialTimeSecs: 301.14,
+      place: '2nd',
+      placeNumeric: 2,
       checkInCallTime: '9:40 AM',
       eventStartTime: '10:00 AM',
       timingProvenance: 'OFFICIAL_FAT',
@@ -1253,9 +1278,13 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
       heat: 1,
       laneOrHip: 'Box/Hip 3',
       bibNumber: '318',
-      athleteName: 'Priya Nair',
+      athleteName: 'Hannah Kim',
       schoolName: 'Northview HS',
       seedMark: '5:06.80',
+      officialResult: '5:04.90',
+      officialTimeSecs: 304.9,
+      place: '3rd',
+      placeNumeric: 3,
       checkInCallTime: '9:40 AM',
       eventStartTime: '10:00 AM',
       timingProvenance: 'OFFICIAL_FAT',
@@ -1272,6 +1301,10 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
       athleteName: 'Chloe Brooks',
       schoolName: 'Oak Grove HS',
       seedMark: '5:11.40',
+      officialResult: '5:10.35',
+      officialTimeSecs: 310.35,
+      place: '4th',
+      placeNumeric: 4,
       checkInCallTime: '9:40 AM',
       eventStartTime: '10:00 AM',
       timingProvenance: 'OFFICIAL_FAT',
@@ -1614,11 +1647,89 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
       eventStartTime: '10:30 AM',
       timingProvenance: 'OFFICIAL_FAT',
     },
+
+    // Girls Long Jump Varsity — Flight 1 (Linked to Sample Field-Official Pass DEMO-LJ-F1)
+    {
+      id: 'vc_25',
+      eventCode: 'LJ',
+      eventLabel: 'Long Jump',
+      division: 'Varsity',
+      genderDivision: 'F',
+      flight: 1,
+      order: 1,
+      bibNumber: '381',
+      athleteName: 'Priya Nair',
+      schoolName: 'Northview HS',
+      seedMark: '18-04.00',
+      checkInCallTime: '10:15 AM',
+      eventStartTime: '10:40 AM',
+      timingProvenance: 'OFFICIAL_FAT',
+    },
+    {
+      id: 'vc_26',
+      eventCode: 'LJ',
+      eventLabel: 'Long Jump',
+      division: 'Varsity',
+      genderDivision: 'F',
+      flight: 1,
+      order: 2,
+      bibNumber: '282',
+      athleteName: 'Elena Ruiz',
+      schoolName: 'Lincoln HS',
+      seedMark: '17-10.50',
+      checkInCallTime: '10:15 AM',
+      eventStartTime: '10:40 AM',
+      timingProvenance: 'OFFICIAL_FAT',
+    },
+    {
+      id: 'vc_27',
+      eventCode: 'LJ',
+      eventLabel: 'Long Jump',
+      division: 'Varsity',
+      genderDivision: 'F',
+      flight: 1,
+      order: 3,
+      bibNumber: '185',
+      athleteName: 'Ava Patel',
+      schoolName: 'Willow Glen HS',
+      seedMark: '17-07.25',
+      checkInCallTime: '10:15 AM',
+      eventStartTime: '10:40 AM',
+      timingProvenance: 'OFFICIAL_FAT',
+    },
+    {
+      id: 'vc_28',
+      eventCode: 'LJ',
+      eventLabel: 'Long Jump',
+      division: 'Varsity',
+      genderDivision: 'F',
+      flight: 1,
+      order: 4,
+      bibNumber: '488',
+      athleteName: 'Nadia Gomez',
+      schoolName: 'Oak Grove HS',
+      seedMark: '17-02.00',
+      checkInCallTime: '10:15 AM',
+      eventStartTime: '10:40 AM',
+      timingProvenance: 'OFFICIAL_FAT',
+    },
   ];
 
-  const heats = groupPublicMeetEntriesIntoHeats(sampleEntries);
+  const heats = groupPublicMeetEntriesIntoHeats(sampleEntries).map((heat) =>
+    heat.eventCode === '1600m' && heat.genderDivision === 'F' && heat.heatOrFlightNumber === 1
+      ? { ...heat, isScoredOfficial: true }
+      : heat
+  );
 
-  return {
+  const thermal = evaluateStadiumThermalAndWind({
+    tempF: 76,
+    dewPointF: 54,
+    windMps: 1.4,
+  });
+
+  const sampleUpdatedAt = '2026-04-18T16:45:00.000Z';
+
+  const draftProgram: PublicMeetProgramPayload = {
     slug: 'valley-classic-2026',
     meetTitle: 'Valley Classic Invitational',
     meetDate: '2026-04-18',
@@ -1629,6 +1740,41 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
     hostTeamName: 'Willow Glen HS',
     visitingLogisticsNote:
       'Team drop-off at South Gate. Tents on East grass berm only. Clerk check-in opens 20 min before track events at the 100m start.',
+    visitingLogistics: {
+      visitingBusDropOff:
+        'South Gate team drop-off lane off Westmont Ave; team buses park in Lot C.',
+      spectatorParking:
+        'Main Stadium Lot A & East Overflow Lot (free spectator entry via North Gate).',
+      gateFeeNote:
+        '$8 adults · $5 students/seniors · Children under 6 free (GoFan & cash accepted).',
+      coachesMeetingNote:
+        '9:15 AM at the Finish Line Tent — final scratches due by 9:30 AM.',
+      tentMapNote:
+        'Team canopies on East grass berm & upper concrete concourse only (no stakes on turf).',
+    },
+    weatherStatus: {
+      tempF: thermal.tempF,
+      dewPointF: thermal.dewPointF,
+      windMps: thermal.windMps,
+      thermalSum: thermal.thermalSum,
+      thermalAdvisory: thermal.thermalAdvisory,
+      updatedAt: sampleUpdatedAt,
+    },
+    scoringFormat: 'INVITATIONAL_6_PLACE',
+    activeFieldPasses: [
+      {
+        passCode: 'DEMO-LJ-F1',
+        eventCode: 'LJ',
+        eventLabel: 'Long Jump',
+        division: 'Varsity',
+        flightNumber: 1,
+        isVertical: false,
+        requirePin: false,
+        athleteCount: 4,
+        markedCount: 2,
+        updatedAt: sampleUpdatedAt,
+      },
+    ],
     meetDelayMinutes: 10,
     nowOnTrackLabel: 'Girls 1600m · Heat 1',
     firstCallLabel: 'Boys 400m · Heats 1–2',
@@ -1637,7 +1783,12 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
     participantCount: sampleEntries.length,
     sourceKind: 'SAMPLE_DEMO',
     timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
-    updatedAt: '2026-04-18T16:45:00.000Z',
+    updatedAt: sampleUpdatedAt,
+  };
+
+  return {
+    ...draftProgram,
+    scoreboard: computeMeetTeamScoreboard(draftProgram, draftProgram.scoringFormat),
   };
 }
 

@@ -3,15 +3,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response, type Router } from 'express';
 import { getPublicTeamHubBySlugOrCode } from '../athleticSyncService.ts';
-import { getPublicMeetCompanionBySlug } from '../publicMeetService.ts';
+import {
+  getPublicFieldOfficialPass,
+  getPublicMeetCompanionBySlug,
+} from '../publicMeetService.ts';
 import { escapeHtml } from '../securityUtils.ts';
 import { previewTeamJoinInvite } from '../teamService.ts';
-import { sanitizePublicMeetSlug } from '../../src/utils/publicMeetRoute.ts';
+import {
+  sanitizeFieldPassCode,
+  sanitizePublicMeetSlug,
+} from '../../src/utils/publicMeetRoute.ts';
 import {
   decodeSharedWorkoutPayload,
   formatSharedWorkoutOgSummary,
 } from '../../src/utils/shareWorkoutCodec.ts';
 import type {
+  PublicFieldOfficialPassPayload,
   PublicMeetProgramPayload,
   PublicTeamHubPayload,
   TeamInvitePreviewPayload,
@@ -58,6 +65,7 @@ export interface OgPreviewRouterOptions {
   loadTeamHub?: (slugOrCode: string) => Promise<PublicTeamHubPayload>;
   loadTeamJoinPreview?: (codeOrSlug: string) => Promise<TeamInvitePreviewPayload>;
   loadPublicMeet?: (slug: string) => Promise<PublicMeetProgramPayload | null>;
+  loadFieldPass?: (passCode: string) => Promise<PublicFieldOfficialPassPayload | null>;
 }
 
 function resolveDistIndexHtml(customPath?: string): string {
@@ -254,6 +262,37 @@ function buildPublicMeetOgMetadata(
   };
 }
 
+function buildFieldPassOgMetadata(
+  passCode: string,
+  pass: PublicFieldOfficialPassPayload | null
+): OgMetadataInput {
+  const safeCode = encodeURIComponent(
+    sanitizeFieldPassCode(pass?.passCode || passCode) || 'field-pass'
+  );
+  const url = `${CANONICAL_ORIGIN}/field-pass/${safeCode}`;
+
+  if (pass && !pass.requirePin) {
+    const meetTitle = redactEmailsForOg(pass.meetTitle) || 'Track & Field Meet';
+    const eventLabel = redactEmailsForOg(pass.eventLabel) || 'Field Event';
+    const division = redactEmailsForOg(pass.division) || 'Varsity';
+    const flightNum = Math.max(1, Math.round(pass.flightNumber || 1));
+    return {
+      title: `${eventLabel} · Flight ${flightNum} — MeetReady Field Pass`,
+      description: `${meetTitle} · ${division} ${eventLabel} Flight ${flightNum} · Zero-login volunteer field official sheet & FieldLynx .lff export — MeetReady.`,
+      canonicalUrl: url,
+      ogUrl: url,
+    };
+  }
+
+  return {
+    title: 'Field Official Clipboard Pass — MeetReady',
+    description:
+      'Zero-login Track & Field volunteer official clipboard pass with live FieldLynx .lff export — MeetReady.',
+    canonicalUrl: url,
+    ogUrl: url,
+  };
+}
+
 export function createOgPreviewRouter(options: OgPreviewRouterOptions = {}): Router {
   const router = express.Router();
   let cachedHtmlShell: string | null = options.htmlShell ?? null;
@@ -269,6 +308,30 @@ export function createOgPreviewRouter(options: OgPreviewRouterOptions = {}): Rou
   const loadHub = options.loadTeamHub ?? getPublicTeamHubBySlugOrCode;
   const loadJoin = options.loadTeamJoinPreview ?? ((codeOrSlug: string) => previewTeamJoinInvite(codeOrSlug));
   const loadMeet = options.loadPublicMeet ?? getPublicMeetCompanionBySlug;
+  const loadFieldPass =
+    options.loadFieldPass ??
+    (async (passCode: string): Promise<PublicFieldOfficialPassPayload | null> => {
+      const res = await getPublicFieldOfficialPass({ passCode });
+      return res.ok && res.pass ? res.pass : null;
+    });
+
+  router.get('/field-pass/:passCode', async (req: Request, res: Response) => {
+    const passCode = String(req.params.passCode || '').trim();
+    let pass: PublicFieldOfficialPassPayload | null = null;
+    if (passCode) {
+      try {
+        pass = await loadFieldPass(passCode);
+      } catch {
+        pass = null;
+      }
+    }
+    const meta = buildFieldPassOgMetadata(passCode || 'field-pass', pass);
+    const html = injectOgMetadataIntoHtml(getHtmlShell(), meta);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    res.type('text/html; charset=utf-8');
+    res.status(200).send(html);
+  });
 
   router.get('/meet/:slug', async (req: Request, res: Response) => {
     const slug = String(req.params.slug || '').trim();

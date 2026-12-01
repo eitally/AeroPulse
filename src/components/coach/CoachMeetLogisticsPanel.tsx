@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -6,18 +6,30 @@ import {
   ClipboardText,
   Copy,
   ExternalLink,
+  Eye,
+  Flag,
   Globe,
+  KeyRound,
   Trash2,
+  Upload,
+  Zap,
 } from '../icons/PhosphorIcons';
 import { formatMeetShortDate, type ScheduledMeetItem } from '../../utils/meetDayScheduleHelpers';
 import { resolveLiveTimingProvider } from '../../utils/liveTimingUrl';
 import {
+  buildFieldOfficialPassUrl,
   buildPublicMeetCompanionUrl,
   sanitizePublicMeetSlug,
 } from '../../utils/publicMeetRoute';
+import { getSavedIntervalsHeaders } from '../../utils/telemetryStorage';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import type {
   CuratedMeetAlbumLink,
+  PublicFieldOfficialPassPayload,
+  PublicFieldOfficialPassSummary,
+  PublicMeetHeatGroup,
+  PublicMeetVisitingLogistics,
+  PublicMeetWeatherStatus,
   TeamBusMode,
   TeamEventRsvpRecord,
   TeamEventRsvpStatus,
@@ -25,6 +37,55 @@ import type {
   TeamInjuryCaseRecord,
   TeamMembershipRecord,
 } from '../../types';
+
+const FIELD_EVENT_LABELS: Record<string, string> = {
+  LJ: 'Long Jump',
+  TJ: 'Triple Jump',
+  HJ: 'High Jump',
+  PV: 'Pole Vault',
+  SP: 'Shot Put',
+  WT: 'Weight Throw',
+  DISCUS: 'Discus',
+  JAVELIN: 'Javelin',
+  HAMMER: 'Hammer',
+};
+
+const FALLBACK_FIELD_FLIGHTS: ReadonlyArray<{
+  key: string;
+  eventCode: string;
+  eventLabel: string;
+  division: string;
+  flightNumber: number;
+  isVertical: boolean;
+}> = [
+  { key: 'lj-open-varsity-f1', eventCode: 'LJ', eventLabel: 'Long Jump', division: 'Varsity', flightNumber: 1, isVertical: false },
+  { key: 'tj-open-varsity-f1', eventCode: 'TJ', eventLabel: 'Triple Jump', division: 'Varsity', flightNumber: 1, isVertical: false },
+  { key: 'hj-open-varsity-f1', eventCode: 'HJ', eventLabel: 'High Jump', division: 'Varsity', flightNumber: 1, isVertical: true },
+  { key: 'pv-open-varsity-f1', eventCode: 'PV', eventLabel: 'Pole Vault', division: 'Varsity', flightNumber: 1, isVertical: true },
+  { key: 'sp-open-varsity-f1', eventCode: 'SP', eventLabel: 'Shot Put', division: 'Varsity', flightNumber: 1, isVertical: false },
+  { key: 'discus-open-varsity-f1', eventCode: 'DISCUS', eventLabel: 'Discus', division: 'Varsity', flightNumber: 1, isVertical: false },
+];
+
+async function copyTextToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
+
+function maskTimerToken(token: string): string {
+  const clean = token.trim();
+  if (clean.length <= 10) return '••••••••';
+  return `${clean.slice(0, 6)}••••••${clean.slice(-4)}`;
+}
 
 function escapeEmergencySheetHtml(raw: string): string {
   return String(raw || '')
@@ -96,18 +157,87 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
 
-  // Universal Meet Companion (/meet/:slug) host publish & live ticker state
+  // Universal Meet Companion (/meet/:slug) host publish, weather, Lynx Bridge & Field Pass state
   const [timingCompanyName, setTimingCompanyName] = useState('');
   const [visitingLogisticsNote, setVisitingLogisticsNote] = useState('');
+  const [visitingBusDropOff, setVisitingBusDropOff] = useState('');
+  const [spectatorParking, setSpectatorParking] = useState('');
+  const [gateFeeNote, setGateFeeNote] = useState('');
+  const [coachesMeetingNote, setCoachesMeetingNote] = useState('');
   const [nowOnTrackLabel, setNowOnTrackLabel] = useState('');
   const [firstCallLabel, setFirstCallLabel] = useState('');
+  const [weatherTempF, setWeatherTempF] = useState('');
+  const [weatherDewPointF, setWeatherDewPointF] = useState('');
+  const [weatherWindMps, setWeatherWindMps] = useState('');
+  const [lightningActive, setLightningActive] = useState(false);
+  const [lightningHoldUntilIso, setLightningHoldUntilIso] = useState<string | null>(null);
   const [publishedMeetSlug, setPublishedMeetSlug] = useState<string | null>(null);
+  const [publishedFieldHeats, setPublishedFieldHeats] = useState<PublicMeetHeatGroup[]>([]);
+  const [timerPulseToken, setTimerPulseToken] = useState<string | null>(null);
+  const [showTimerToken, setShowTimerToken] = useState(false);
+  const [copiedToken, setCopiedToken] = useState(false);
+  const [copiedBridgeCmd, setCopiedBridgeCmd] = useState(false);
+  const [isUploadingLif, setIsUploadingLif] = useState(false);
+  const [lifNotice, setLifNotice] = useState<string | null>(null);
+  const [selectedFieldFlightKey, setSelectedFieldFlightKey] = useState<string>(
+    FALLBACK_FIELD_FLIGHTS[0].key
+  );
+  const [fieldPassPin, setFieldPassPin] = useState('');
+  const [isMintingFieldPass, setIsMintingFieldPass] = useState(false);
+  const [mintedFieldPasses, setMintedFieldPasses] = useState<PublicFieldOfficialPassSummary[]>([]);
+  const [copiedFieldPassCode, setCopiedFieldPassCode] = useState<string | null>(null);
   const [isUniversalDemoPreview, setIsUniversalDemoPreview] = useState(false);
   const [isPublishingUniversal, setIsPublishingUniversal] = useState(false);
   const [isUpdatingTicker, setIsUpdatingTicker] = useState(false);
   const [universalNotice, setUniversalNotice] = useState<string | null>(null);
   const [universalError, setUniversalError] = useState<string | null>(null);
   const [copiedUniversalLink, setCopiedUniversalLink] = useState(false);
+
+  const fieldFlightOptions = useMemo(() => {
+    if (publishedFieldHeats.length > 0) {
+      return publishedFieldHeats.map((h) => ({
+        key: h.heatKey,
+        eventCode: h.eventCode,
+        eventLabel: h.eventLabel,
+        division: h.division,
+        flightNumber: h.heatOrFlightNumber,
+        isVertical: /^(?:hj|pv)$/i.test(h.eventCode),
+      }));
+    }
+    const rawEntries = (meet.packet?.entries || []).filter((e) => !e.scratched);
+    const seen = new Map<
+      string,
+      {
+        key: string;
+        eventCode: string;
+        eventLabel: string;
+        division: string;
+        flightNumber: number;
+        isVertical: boolean;
+      }
+    >();
+    for (const entry of rawEntries) {
+      const codeUpper = String(entry.eventCode || '').trim().toUpperCase();
+      if (!FIELD_EVENT_LABELS[codeUpper]) continue;
+      const division = (entry.division || 'Varsity').trim();
+      const flightNumber = Math.max(1, Number(entry.officialFlight) || 1);
+      const gPart = (entry.genderDivision || 'open').toLowerCase();
+      const divPart = division.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const key = `${codeUpper.toLowerCase()}-${gPart}-${divPart}-f${flightNumber}`;
+      if (!seen.has(key)) {
+        seen.set(key, {
+          key,
+          eventCode: codeUpper,
+          eventLabel: FIELD_EVENT_LABELS[codeUpper],
+          division,
+          flightNumber,
+          isVertical: codeUpper === 'HJ' || codeUpper === 'PV',
+        });
+      }
+    }
+    const list = Array.from(seen.values());
+    return list.length > 0 ? list : [...FALLBACK_FIELD_FLIGHTS];
+  }, [publishedFieldHeats, meet.packet?.entries]);
 
   useEffect(() => {
     setTitle(meet.title);
@@ -128,11 +258,89 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
     setSavedNotice(null);
     setErrorText(null);
     setPublishedMeetSlug(null);
+    setPublishedFieldHeats([]);
+    setTimerPulseToken(null);
+    setShowTimerToken(false);
+    setLifNotice(null);
+    setMintedFieldPasses([]);
+    setFieldPassPin('');
+    setLightningActive(false);
+    setLightningHoldUntilIso(null);
     setIsUniversalDemoPreview(false);
     setUniversalNotice(null);
     setUniversalError(null);
     setCopiedUniversalLink(false);
   }, [meet]);
+
+  useEffect(() => {
+    if (
+      fieldFlightOptions.length > 0 &&
+      !fieldFlightOptions.some((opt) => opt.key === selectedFieldFlightKey)
+    ) {
+      setSelectedFieldFlightKey(fieldFlightOptions[0].key);
+    }
+  }, [fieldFlightOptions, selectedFieldFlightKey]);
+
+  const resolvedTeamId = meet.event?.teamId || memberships[0]?.teamId || undefined;
+
+  const buildVisitingLogisticsPayload = (): PublicMeetVisitingLogistics | undefined => {
+    const out: PublicMeetVisitingLogistics = {
+      ...(visitingBusDropOff.trim() ? { visitingBusDropOff: visitingBusDropOff.trim() } : {}),
+      ...(spectatorParking.trim() ? { spectatorParking: spectatorParking.trim() } : {}),
+      ...(gateFeeNote.trim() ? { gateFeeNote: gateFeeNote.trim() } : {}),
+      ...(coachesMeetingNote.trim() ? { coachesMeetingNote: coachesMeetingNote.trim() } : {}),
+    };
+    return Object.keys(out).length > 0 ? out : undefined;
+  };
+
+  const buildWeatherStatusPayload = (overrideLightning?: {
+    lightningActive: boolean;
+    lightningHoldUntilIso?: string;
+  }): PublicMeetWeatherStatus | undefined => {
+    const tF = weatherTempF.trim() !== '' ? Number(weatherTempF) : undefined;
+    const dF = weatherDewPointF.trim() !== '' ? Number(weatherDewPointF) : undefined;
+    const wMps = weatherWindMps.trim() !== '' ? Number(weatherWindMps) : undefined;
+    const validTemp = tF !== undefined && Number.isFinite(tF) ? tF : undefined;
+    const validDew = dF !== undefined && Number.isFinite(dF) ? dF : undefined;
+    const validWind = wMps !== undefined && Number.isFinite(wMps) ? wMps : undefined;
+    const activeLightning =
+      overrideLightning !== undefined ? overrideLightning.lightningActive : lightningActive;
+    const holdIso =
+      overrideLightning !== undefined
+        ? overrideLightning.lightningHoldUntilIso
+        : lightningHoldUntilIso || undefined;
+
+    if (
+      validTemp === undefined &&
+      validDew === undefined &&
+      validWind === undefined &&
+      !activeLightning &&
+      overrideLightning === undefined
+    ) {
+      return undefined;
+    }
+
+    const thermalSum =
+      validTemp !== undefined && validDew !== undefined ? Math.round(validTemp + validDew) : undefined;
+    const thermalAdvisory: PublicMeetWeatherStatus['thermalAdvisory'] =
+      thermalSum !== undefined
+        ? thermalSum >= 180
+          ? 'HEAT_ABORT'
+          : thermalSum >= 150
+            ? 'CAUTION'
+            : 'NORMAL'
+        : undefined;
+
+    return {
+      ...(validTemp !== undefined ? { tempF: validTemp } : {}),
+      ...(validDew !== undefined ? { dewPointF: validDew } : {}),
+      ...(validWind !== undefined ? { windMps: validWind } : {}),
+      ...(thermalSum !== undefined ? { thermalSum, thermalAdvisory } : {}),
+      lightningActive: activeLightning,
+      ...(activeLightning && holdIso ? { lightningHoldUntilIso: holdIso } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+  };
 
   const buildDirectorySafePublicEntries = () => {
     const rawEntries = (meet.packet?.entries || []).filter((entry) => !entry.scratched);
@@ -168,9 +376,12 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       liveResultsUrl.trim() && /^https:\/\//i.test(liveResultsUrl.trim())
         ? liveResultsUrl.trim()
         : undefined;
+    const visitingLogistics = buildVisitingLogisticsPayload();
+    const weatherStatus = buildWeatherStatusPayload();
 
     // Strictly FERPA-safe directory allowlist: ZERO bus departure/return times, phone, email, ICE, or injury data.
     const directoryPayload = {
+      ...(resolvedTeamId ? { teamId: resolvedTeamId } : {}),
       meetTitle: cleanTitle,
       meetDate: cleanDate,
       ...(locationName.trim() ? { venueName: locationName.trim() } : {}),
@@ -183,6 +394,8 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       ...(visitingLogisticsNote.trim()
         ? { visitingLogisticsNote: visitingLogisticsNote.trim() }
         : {}),
+      ...(visitingLogistics ? { visitingLogistics } : {}),
+      ...(weatherStatus ? { weatherStatus } : {}),
       entries: buildDirectorySafePublicEntries(),
     };
 
@@ -190,13 +403,21 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       const res = await fetch('/api/meets/public/publish', {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...getSavedIntervalsHeaders(),
+        },
         body: JSON.stringify(directoryPayload),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         slug?: string;
-        meet?: { slug?: string };
+        timerPulseToken?: string;
+        meet?: {
+          slug?: string;
+          heats?: PublicMeetHeatGroup[];
+          activeFieldPasses?: PublicFieldOfficialPassSummary[];
+        };
         program?: { slug?: string };
         error?: string;
       };
@@ -205,6 +426,15 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
           data.slug || data.meet?.slug || data.program?.slug || `${cleanTitle}-${cleanDate.slice(0, 4)}`
         );
         setPublishedMeetSlug(resolvedSlug || 'valley-classic-2026');
+        if (Array.isArray(data.meet?.heats)) {
+          setPublishedFieldHeats(data.meet.heats.filter((h) => h.isField));
+        }
+        if (typeof data.timerPulseToken === 'string' && data.timerPulseToken.trim()) {
+          setTimerPulseToken(data.timerPulseToken.trim());
+        }
+        if (Array.isArray(data.meet?.activeFieldPasses)) {
+          setMintedFieldPasses(data.meet.activeFieldPasses);
+        }
         setIsUniversalDemoPreview(false);
         setUniversalNotice(
           `Published Universal Meet Companion at /meet/${resolvedSlug || 'valley-classic-2026'} ✓`
@@ -214,6 +444,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       if (res.status === 401 || res.status === 403 || res.status === 404) {
         // Sample Demo / unauthenticated fallback: preview the built-in Valley Classic sample invite
         setPublishedMeetSlug('valley-classic-2026');
+        setTimerPulseToken('mr_pulse_demo_valley2026');
         setIsUniversalDemoPreview(true);
         setUniversalNotice(
           'Demo preview ready — open /meet/valley-classic-2026 to inspect the Universal Meet Companion.'
@@ -223,6 +454,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       setUniversalError(data.error || 'Could not publish Universal Meet Companion right now.');
     } catch {
       setPublishedMeetSlug('valley-classic-2026');
+      setTimerPulseToken('mr_pulse_demo_valley2026');
       setIsUniversalDemoPreview(true);
       setUniversalNotice(
         'Offline / Demo preview ready — open /meet/valley-classic-2026 to inspect the Universal Meet Companion.'
@@ -232,40 +464,71 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
     }
   };
 
-  const handleUpdateUniversalTicker = async () => {
+  const handleUpdateUniversalTicker = async (overrideLightning?: {
+    lightningActive: boolean;
+    lightningHoldUntilIso?: string;
+  }) => {
     if (!publishedMeetSlug) return;
     setIsUpdatingTicker(true);
     setUniversalError(null);
     setUniversalNotice(null);
 
+    if (overrideLightning !== undefined) {
+      setLightningActive(overrideLightning.lightningActive);
+      setLightningHoldUntilIso(overrideLightning.lightningHoldUntilIso || null);
+    }
+
+    const visitingLogistics = buildVisitingLogisticsPayload();
+    const weatherStatus = buildWeatherStatusPayload(overrideLightning);
+
     if (isUniversalDemoPreview) {
       setIsUpdatingTicker(false);
       setUniversalNotice(
-        'Live ticker preview updated locally (sign in as a host coach to broadcast to visiting teams).'
+        overrideLightning?.lightningActive
+          ? '⚡ 30:00 NFHS Lightning Hold preview activated locally (sign in as a host coach to broadcast to visiting teams).'
+          : 'Live weather & ticker preview updated locally (sign in as a host coach to broadcast to visiting teams).'
       );
       return;
     }
 
     try {
-      const res = await fetch(
-        `/api/meets/public/${encodeURIComponent(publishedMeetSlug)}/status`,
-        {
-          method: 'PATCH',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            meetDelayMinutes: Math.max(0, Math.min(240, Number(meetDelayMinutes) || 0)),
-            nowOnTrackLabel: nowOnTrackLabel.trim() || undefined,
-            firstCallLabel: firstCallLabel.trim() || undefined,
-            visitingLogisticsNote: visitingLogisticsNote.trim() || undefined,
-          }),
-        }
-      );
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getSavedIntervalsHeaders(),
+      };
+      if (timerPulseToken) {
+        headers['X-MeetReady-Timer-Token'] = timerPulseToken;
+      }
+      const useTimerPulse = Boolean(weatherStatus || overrideLightning !== undefined);
+      const endpoint = useTimerPulse
+        ? `/api/meets/public/${encodeURIComponent(publishedMeetSlug)}/timer-pulse`
+        : `/api/meets/public/${encodeURIComponent(publishedMeetSlug)}/status`;
+      const res = await fetch(endpoint, {
+        method: useTimerPulse ? 'POST' : 'PATCH',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({
+          meetDelayMinutes: Math.max(0, Math.min(240, Number(meetDelayMinutes) || 0)),
+          nowOnTrackLabel: nowOnTrackLabel.trim() || undefined,
+          firstCallLabel: firstCallLabel.trim() || undefined,
+          ...(visitingLogisticsNote.trim()
+            ? { visitingLogisticsNote: visitingLogisticsNote.trim() }
+            : {}),
+          ...(visitingLogistics ? { visitingLogistics } : {}),
+          ...(weatherStatus ? { weatherStatus } : {}),
+        }),
+      });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (res.ok) {
-        setUniversalNotice(`Live ticker updated on /meet/${publishedMeetSlug} ✓`);
+        setUniversalNotice(
+          overrideLightning?.lightningActive
+            ? `⚡ 30:00 NFHS Lightning Hold pushed to /meet/${publishedMeetSlug} ✓`
+            : overrideLightning?.lightningActive === false
+              ? `Lightning Hold cleared on /meet/${publishedMeetSlug} ✓`
+              : `Live weather & ticker pushed to /meet/${publishedMeetSlug} ✓`
+        );
       } else {
-        setUniversalError(data.error || 'Unable to update live ticker right now.');
+        setUniversalError(data.error || 'Unable to update live weather & ticker right now.');
       }
     } catch {
       setUniversalError('Network error while updating live meet ticker.');
@@ -274,23 +537,200 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
     }
   };
 
+  const handleStartLightningHold = () => {
+    const holdUntilIso = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    void handleUpdateUniversalTicker({
+      lightningActive: true,
+      lightningHoldUntilIso: holdUntilIso,
+    });
+  };
+
+  const handleClearLightningHold = () => {
+    void handleUpdateUniversalTicker({
+      lightningActive: false,
+      lightningHoldUntilIso: undefined,
+    });
+  };
+
+  const handleUploadFinishLynxLif = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !publishedMeetSlug) return;
+
+    setIsUploadingLif(true);
+    setLifNotice(null);
+    setUniversalError(null);
+    try {
+      const lifContent = await file.text();
+      if (!lifContent.trim()) {
+        setUniversalError('Selected FinishLynx .LIF file is empty.');
+        return;
+      }
+      if (isUniversalDemoPreview) {
+        setLifNotice(`Loaded ${file.name} locally — open /meet/${publishedMeetSlug} to merge Official FAT results.`);
+        return;
+      }
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getSavedIntervalsHeaders(),
+      };
+      if (timerPulseToken) {
+        headers['X-MeetReady-Timer-Token'] = timerPulseToken;
+      }
+      const res = await fetch(
+        `/api/meets/public/${encodeURIComponent(publishedMeetSlug)}/timer-pulse`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers,
+          body: JSON.stringify({
+            rawLifText: lifContent,
+            fileName: file.name,
+          }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        mergedRowsCount?: number;
+        error?: string;
+      };
+      if (res.ok) {
+        const count = data.mergedRowsCount;
+        setLifNotice(
+          `FinishLynx .LIF pushed (${file.name}${typeof count === 'number' ? ` · ${count} official marks` : ''}) ✓`
+        );
+      } else {
+        setUniversalError(data.error || 'Could not ingest FinishLynx .LIF file.');
+      }
+    } catch {
+      setUniversalError('Network error while pushing FinishLynx .LIF results.');
+    } finally {
+      setIsUploadingLif(false);
+    }
+  };
+
+  const handleMintFieldOfficialPass = async () => {
+    if (!publishedMeetSlug) return;
+    const flight =
+      fieldFlightOptions.find((opt) => opt.key === selectedFieldFlightKey) || fieldFlightOptions[0];
+    if (!flight) return;
+
+    const cleanPin = fieldPassPin.replace(/\D/g, '').slice(0, 4);
+    setIsMintingFieldPass(true);
+    setUniversalError(null);
+
+    if (isUniversalDemoPreview) {
+      const demoCode = `${flight.eventCode}-F${flight.flightNumber}-DEMO`;
+      const demoSummary: PublicFieldOfficialPassSummary = {
+        passCode: demoCode,
+        eventCode: flight.eventCode,
+        eventLabel: flight.eventLabel,
+        division: flight.division,
+        flightNumber: flight.flightNumber,
+        isVertical: flight.isVertical,
+        requirePin: cleanPin.length === 4,
+        athleteCount: 6,
+        markedCount: 0,
+        updatedAt: new Date().toISOString(),
+      };
+      setMintedFieldPasses((prev) => [
+        demoSummary,
+        ...prev.filter((item) => item.passCode !== demoCode),
+      ]);
+      setFieldPassPin('');
+      setUniversalNotice(`Demo Field-Official Pass minted: /field-pass/${demoCode}`);
+      setIsMintingFieldPass(false);
+      return;
+    }
+
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getSavedIntervalsHeaders(),
+      };
+      if (timerPulseToken) {
+        headers['X-MeetReady-Timer-Token'] = timerPulseToken;
+      }
+      const res = await fetch(
+        `/api/meets/public/${encodeURIComponent(publishedMeetSlug)}/field-passes`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers,
+          body: JSON.stringify({
+            heatKey: flight.key,
+            ...(cleanPin.length === 4 ? { pin: cleanPin } : {}),
+          }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        passCode?: string;
+        pass?: PublicFieldOfficialPassPayload;
+        error?: string;
+      };
+      if (res.ok) {
+        const code = data.pass?.passCode || data.passCode;
+        if (code) {
+          const minted: PublicFieldOfficialPassSummary = {
+            passCode: code,
+            eventCode: data.pass?.eventCode || flight.eventCode,
+            eventLabel: data.pass?.eventLabel || flight.eventLabel,
+            division: data.pass?.division || flight.division,
+            flightNumber: data.pass?.flightNumber || flight.flightNumber,
+            isVertical: data.pass?.isVertical ?? flight.isVertical,
+            requirePin: data.pass?.requirePin ?? cleanPin.length === 4,
+            athleteCount: data.pass?.athletes?.length || 0,
+            markedCount:
+              data.pass?.athletes?.filter((a) => (a.attempts || []).length > 0).length || 0,
+            updatedAt: data.pass?.updatedAt || new Date().toISOString(),
+          };
+          setMintedFieldPasses((prev) => [
+            minted,
+            ...prev.filter((item) => item.passCode !== minted.passCode),
+          ]);
+        }
+        setFieldPassPin('');
+        setUniversalNotice(
+          `Minted Volunteer Field-Official Pass for ${flight.eventLabel} Flight ${flight.flightNumber} ✓`
+        );
+      } else {
+        setUniversalError(data.error || 'Could not mint volunteer field-official pass.');
+      }
+    } catch {
+      setUniversalError('Network error while minting field-official pass.');
+    } finally {
+      setIsMintingFieldPass(false);
+    }
+  };
+
   const handleCopyUniversalLink = async () => {
     if (!publishedMeetSlug) return;
-    const url = buildPublicMeetCompanionUrl(publishedMeetSlug);
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
+    await copyTextToClipboard(buildPublicMeetCompanionUrl(publishedMeetSlug));
     setCopiedUniversalLink(true);
     window.setTimeout(() => setCopiedUniversalLink(false), 2000);
+  };
+
+  const handleCopyTimerToken = async () => {
+    if (!timerPulseToken) return;
+    await copyTextToClipboard(timerPulseToken);
+    setCopiedToken(true);
+    window.setTimeout(() => setCopiedToken(false), 2000);
+  };
+
+  const handleCopyLynxBridgeCommand = async () => {
+    if (!publishedMeetSlug) return;
+    const tokenArg = timerPulseToken || '<YOUR_TIMER_TOKEN>';
+    const cmd = `node scripts/meetreadyLynxBridge.mjs --dir ./lynx --slug ${publishedMeetSlug} --token ${tokenArg}`;
+    await copyTextToClipboard(cmd);
+    setCopiedBridgeCmd(true);
+    window.setTimeout(() => setCopiedBridgeCmd(false), 2200);
+  };
+
+  const handleCopyFieldPassLink = async (passCode: string) => {
+    await copyTextToClipboard(buildFieldOfficialPassUrl(passCode));
+    setCopiedFieldPassCode(passCode);
+    window.setTimeout(() => setCopiedFieldPassCode(null), 2000);
   };
 
   const activeAthletes = memberships.filter(
@@ -864,6 +1304,155 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
           </label>
         </div>
 
+        {/* Structured Visiting Logistics */}
+        <div className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5">
+          <div className="text-xs font-extrabold uppercase tracking-wider font-mono text-ap-muted dark:text-ap-muted-dark">
+            Structured Visiting Logistics (Public Meet Page)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                Visiting Bus Drop-Off
+              </span>
+              <input
+                type="text"
+                data-testid="universal-meet-bus-dropoff-input"
+                value={visitingBusDropOff}
+                onChange={(e) => setVisitingBusDropOff(e.target.value)}
+                placeholder="South Gate Loop; buses park in West Lot"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                Spectator Parking
+              </span>
+              <input
+                type="text"
+                data-testid="universal-meet-spectator-parking-input"
+                value={spectatorParking}
+                onChange={(e) => setSpectatorParking(e.target.value)}
+                placeholder="Main Student Lot off Westmont Ave"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                Gate Fee
+              </span>
+              <input
+                type="text"
+                data-testid="universal-meet-gate-fee-input"
+                value={gateFeeNote}
+                onChange={(e) => setGateFeeNote(e.target.value)}
+                placeholder="$8 Adults · $5 Students/Seniors · GoFan or Cash"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">
+                Coaches&rsquo; Meeting
+              </span>
+              <input
+                type="text"
+                data-testid="universal-meet-coaches-meeting-input"
+                value={coachesMeetingNote}
+                onChange={(e) => setCoachesMeetingNote(e.target.value)}
+                placeholder="8:30 AM at Finish Line Tent (scratches due 8:15 AM)"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Live Stadium Conditions & 30:00 NFHS Lightning Hold */}
+        <div
+          data-testid="coach-stadium-weather-controls"
+          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider font-mono text-ap-muted dark:text-ap-muted-dark">
+              Stadium Conditions &amp; NFHS Lightning Hold
+            </span>
+            {lightningActive && lightningHoldUntilIso && (
+              <span className="px-2 py-0.5 rounded bg-[#B83A24] text-white text-[11px] font-mono font-bold tabular-nums">
+                ⚡ LIGHTNING HOLD ACTIVE
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Temp °F</span>
+              <input
+                type="number"
+                step="1"
+                data-testid="universal-meet-temp-input"
+                value={weatherTempF}
+                onChange={(e) => setWeatherTempF(e.target.value)}
+                placeholder="78"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Dew °F</span>
+              <input
+                type="number"
+                step="1"
+                data-testid="universal-meet-dew-input"
+                value={weatherDewPointF}
+                onChange={(e) => setWeatherDewPointF(e.target.value)}
+                placeholder="62"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-ap-muted dark:text-ap-muted-dark">Wind m/s</span>
+              <input
+                type="number"
+                step="0.1"
+                data-testid="universal-meet-wind-input"
+                value={weatherWindMps}
+                onChange={(e) => setWeatherWindMps(e.target.value)}
+                placeholder="+1.4"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+              />
+            </label>
+          </div>
+          {publishedMeetSlug && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={isUpdatingTicker}
+                data-testid="universal-meet-push-weather-btn"
+                onClick={() => void handleUpdateUniversalTicker()}
+                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#1E4D36] hover:bg-[#163A28] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>{isUpdatingTicker ? 'Pushing…' : 'Push Weather & Ticker'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isUpdatingTicker}
+                data-testid="universal-meet-lightning-hold-btn"
+                onClick={handleStartLightningHold}
+                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#B83A24] hover:bg-[#9E2E1A] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0" />
+                <span>⚡ Start 30:00 Lightning Hold</span>
+              </button>
+              {lightningActive && (
+                <button
+                  type="button"
+                  disabled={isUpdatingTicker}
+                  onClick={handleClearLightningHold}
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  All-Clear
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <button
             type="button"
@@ -886,6 +1475,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               data-testid="universal-meet-preview-sample-btn"
               onClick={() => {
                 setPublishedMeetSlug('valley-classic-2026');
+                setTimerPulseToken('mr_pulse_demo_valley2026');
                 setIsUniversalDemoPreview(true);
                 setUniversalNotice(
                   'Previewing sample Universal Meet Companion at /meet/valley-classic-2026.'
@@ -901,7 +1491,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         {publishedMeetSlug && (
           <div
             data-testid="universal-meet-published-bar"
-            className="rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5"
+            className="rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -950,6 +1540,167 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   <span>{isUpdatingTicker ? 'Updating…' : 'Update Live Ticker'}</span>
                 </button>
               </div>
+            </div>
+
+            {/* MeetReady Lynx Bridge Token & FinishLynx .LIF Drop-In */}
+            <div className="pt-2.5 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                  <KeyRound className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                  <span>MeetReady Lynx Bridge &amp; FinishLynx .LIF Push</span>
+                </div>
+                {timerPulseToken && (
+                  <div className="inline-flex items-center gap-1.5 font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
+                    <span data-testid="coach-timer-pulse-token-display">
+                      {showTimerToken ? timerPulseToken : maskTimerToken(timerPulseToken)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowTimerToken((prev) => !prev)}
+                      aria-label={showTimerToken ? 'Hide timer token' : 'Reveal timer token'}
+                      className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-ap-frame/20 dark:border-ap-edge-dark cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="coach-copy-timer-token-btn"
+                      onClick={() => void handleCopyTimerToken()}
+                      className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedToken ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedToken ? 'Copied' : 'Copy Token'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="coach-copy-lynx-bridge-btn"
+                  onClick={() => void handleCopyLynxBridgeCommand()}
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedBridgeCmd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>
+                    {copiedBridgeCmd
+                      ? 'Bridge Command Copied'
+                      : 'Copy MeetReady Lynx Bridge Command'}
+                  </span>
+                </button>
+
+                <label className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isUploadingLif ? 'Pushing .LIF…' : 'Drop FinishLynx .LIF'}</span>
+                  <input
+                    type="file"
+                    accept=".lif,.txt,.csv"
+                    data-testid="coach-drop-lif-input"
+                    disabled={isUploadingLif}
+                    onChange={(e) => void handleUploadFinishLynxLif(e)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              {lifNotice && (
+                <p role="status" className="text-xs font-mono font-semibold text-[#1E4D36] dark:text-[#86EFAC]">
+                  {lifNotice}
+                </p>
+              )}
+            </div>
+
+            {/* Mint Volunteer Field-Official Pass (/field-pass/:code) */}
+            <div
+              data-testid="coach-mint-field-pass-section"
+              className="pt-2.5 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2.5"
+            >
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                <span>Mint Volunteer Field-Official Pass (<span className="font-mono">/field-pass/:code</span>)</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Field event flight for volunteer pass"
+                  data-testid="coach-field-pass-flight-select"
+                  value={selectedFieldFlightKey}
+                  onChange={(e) => setSelectedFieldFlightKey(e.target.value)}
+                  className="min-h-[44px] sm:min-h-[38px] flex-1 min-w-[180px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                >
+                  {fieldFlightOptions.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.eventLabel} · {opt.division} · Flight {opt.flightNumber}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  data-testid="coach-field-pass-pin-input"
+                  value={fieldPassPin}
+                  onChange={(e) => setFieldPassPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="4-digit PIN (opt)"
+                  aria-label="Optional 4-digit PIN for volunteer field official"
+                  className="w-36 min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+                />
+
+                <button
+                  type="button"
+                  disabled={isMintingFieldPass}
+                  data-testid="coach-mint-field-pass-btn"
+                  onClick={() => void handleMintFieldOfficialPass()}
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isMintingFieldPass ? 'Minting…' : 'Mint Field Pass'}
+                </button>
+              </div>
+
+              {mintedFieldPasses.length > 0 && (
+                <ul className="space-y-1.5">
+                  {mintedFieldPasses.map((fp) => (
+                    <li
+                      key={fp.passCode}
+                      className="rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 bg-ap-chalk/60 dark:bg-ap-carbon"
+                    >
+                      <div className="min-w-0 text-xs">
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                          {fp.eventLabel} · {fp.division} · Flight {fp.flightNumber}
+                        </span>
+                        <span className="ml-2 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                          /field-pass/{fp.passCode}
+                          {fp.requirePin ? ' · PIN Protected' : ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyFieldPassLink(fp.passCode)}
+                          className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedFieldPassCode === fp.passCode ? (
+                            <Check className="w-3 h-3" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                          <span>{copiedFieldPassCode === fp.passCode ? 'Copied' : 'Copy Link'}</span>
+                        </button>
+                        <a
+                          href={`/field-pass/${encodeURIComponent(fp.passCode)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1"
+                        >
+                          <span>Open Pad ↗</span>
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         )}

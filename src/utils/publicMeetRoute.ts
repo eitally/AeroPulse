@@ -12,6 +12,14 @@ export function sanitizePublicMeetSlug(raw: string): string {
     .slice(0, 72);
 }
 
+export function sanitizeFieldPassCode(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 32);
+}
+
 /**
  * Resolves `/meet/:slug` or `/?meet=:slug` from window.location.
  * Note: bare `/meet` (without a slug segment) stays untouched for the vanity print QR redirect.
@@ -39,11 +47,44 @@ export function getPublicMeetSlugFromLocation(loc?: {
   }
 }
 
+/**
+ * Resolves `/field-pass/:passCode` or `/?fieldPass=:passCode` from window.location.
+ */
+export function getFieldOfficialPassCodeFromLocation(loc?: {
+  pathname?: string;
+  search?: string;
+}): string | null {
+  try {
+    const target = loc ?? (typeof window !== 'undefined' ? window.location : null);
+    if (!target) return null;
+    const pathname = String(target.pathname || '');
+    const match = pathname.match(/^\/field-pass\/([a-zA-Z0-9_-]{4,40})\/?$/);
+    if (match?.[1]) {
+      return sanitizeFieldPassCode(decodeURIComponent(match[1])) || null;
+    }
+    const params = new URLSearchParams(String(target.search || ''));
+    const qPass = params.get('fieldPass')?.trim();
+    if (qPass) {
+      return sanitizeFieldPassCode(qPass) || null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function buildPublicMeetCompanionUrl(slug: string, origin?: string): string {
   const cleanSlug = sanitizePublicMeetSlug(slug) || 'new';
   const base =
     origin || (typeof window !== 'undefined' ? window.location.origin : 'https://meetready.app');
   return `${base.replace(/\/+$/, '')}/meet/${encodeURIComponent(cleanSlug)}`;
+}
+
+export function buildFieldOfficialPassUrl(passCode: string, origin?: string): string {
+  const cleanCode = sanitizeFieldPassCode(passCode);
+  const base =
+    origin || (typeof window !== 'undefined' ? window.location.origin : 'https://meetready.app');
+  return `${base.replace(/\/+$/, '')}/field-pass/${encodeURIComponent(cleanCode)}`;
 }
 
 export function saveFanStopwatchHeatPreset(preset: FanStopwatchHeatPreset): void {
