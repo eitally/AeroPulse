@@ -118,6 +118,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   const [guardianSavedMsg, setGuardianSavedMsg] = useState<string | null>(null);
   const [guardianErrorMsg, setGuardianErrorMsg] = useState<string | null>(null);
   const [savingGuardian, setSavingGuardian] = useState(false);
+  const [rsvpErrorActive, setRsvpErrorActive] = useState(false);
   const [isTodayWorkoutExpanded, setIsTodayWorkoutExpanded] = useState(true);
 
   const todayWorkout = useMemo(() => {
@@ -525,16 +526,34 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                     travelMode={nextMeetRsvp?.travelMode}
                     hasBus={nextMeet.busMode !== 'NONE'}
                     disabled={teamEventsState.loading}
-                    onSelect={(status, travelMode) =>
-                      void teamEventsState.submitRsvp({
-                        eventId: nextMeet.eventId,
-                        membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
-                        status,
-                        travelMode: travelMode ?? nextMeetRsvp?.travelMode,
-                      })
-                    }
+                    onSelect={(status, travelMode) => {
+                      setRsvpErrorActive(false);
+                      void (async () => {
+                        const ok = await teamEventsState.submitRsvp({
+                          eventId: nextMeet.eventId,
+                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
+                          status,
+                          travelMode: travelMode ?? nextMeetRsvp?.travelMode,
+                        });
+                        if (!ok) {
+                          setRsvpErrorActive(true);
+                        }
+                      })();
+                    }}
                   />
                 </Suspense>
+                {rsvpErrorActive && (
+                  <div
+                    role="alert"
+                    data-testid="school-home-rsvp-error"
+                    className="rounded-xl ap-status-strained px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {teamEventsState.error || 'Unable to save RSVP. Please try again.'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           ) : (

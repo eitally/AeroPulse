@@ -10,7 +10,7 @@ export interface DesktopLiveDossierRailProps {
   pinnedAthleteId: string | null;
   onTogglePin: (athleteId: string) => void;
   onInspectAthlete?: (athleteId: string) => void;
-  onOpenMessaging?: () => void;
+  onOpenMessaging?: (athleteMembershipId?: string) => void;
   title?: string;
 }
 
@@ -88,6 +88,34 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
     (membership?.guardians || []).filter((g) => Boolean(g.email || g.name || g.phone)).length ||
     (membership?.parentGuardianEmail ? 1 : 0);
 
+  const guardianEmails = useMemo(() => {
+    const set = new Set<string>();
+    if (membership?.parentGuardianEmail) {
+      set.add(membership.parentGuardianEmail.trim().toLowerCase());
+    }
+    for (const g of membership?.guardians || []) {
+      if (g.email) set.add(g.email.trim().toLowerCase());
+    }
+    return set;
+  }, [membership]);
+
+  const linkedParentFollowerCount = useMemo(() => {
+    if (!membership || !activeTeam?.memberships) return 0;
+    return activeTeam.memberships.filter((m) => {
+      if (m.role !== 'PARENT_FOLLOWER' || m.status === 'REVOKED') return false;
+      if (m.assignedAthleteMembershipIds?.includes(membership.membershipId)) return true;
+      const em = m.invitedEmail?.trim().toLowerCase();
+      return Boolean(em && guardianEmails.has(em));
+    }).length;
+  }, [activeTeam?.memberships, membership, guardianEmails]);
+
+  const isGuardianVerified =
+    membership?.parentConsentStatus === 'ACKNOWLEDGED' || linkedParentFollowerCount > 0;
+  const effectiveGuardianCount = Math.max(guardianCount, linkedParentFollowerCount);
+  const targetMembershipId = targetAthlete
+    ? membership?.membershipId || resolveMemberIdFromAthlete(targetAthlete)
+    : undefined;
+
   const latestWellness = targetAthlete?.wellnessDays?.[targetAthlete.wellnessDays.length - 1];
   const hasRealActivities = Boolean(
     targetAthlete?.activities && targetAthlete.activities.length > 0
@@ -99,7 +127,6 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
     <aside
       data-testid="desktop-live-dossier-rail"
       aria-label="Live Athlete Dossier"
-      tabIndex={0}
       onKeyDown={(e) => {
         if (
           targetAthlete &&
@@ -112,7 +139,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           onTogglePin(targetAthlete.id);
         }
       }}
-      className="hidden lg:flex flex-col mr-sticky-rail sticky top-20 border-t-2 border-ap-ink dark:border-ap-chalk/40 border-b border-ap-frame/15 dark:border-ap-edge-dark bg-ap-surface-warm/70 dark:bg-ap-carbon/65 p-4 space-y-3"
+      className="hidden lg:flex flex-col border-t-2 border-ap-ink dark:border-ap-chalk/40 border-b border-ap-frame/15 dark:border-ap-edge-dark bg-ap-surface-warm/70 dark:bg-ap-carbon/65 p-4 space-y-3"
     >
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-ap-frame/15 dark:border-ap-edge-dark">
         <span className="font-mono text-[11px] font-bold uppercase tracking-wider ap-text-brand">
@@ -228,7 +255,11 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 <span>SafeSport Parent CC</span>
               </span>
               <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
-                {guardianCount > 0 ? `${guardianCount} Verified` : 'Unlinked'}
+                {effectiveGuardianCount > 0
+                  ? isGuardianVerified
+                    ? `${effectiveGuardianCount} Verified`
+                    : `${effectiveGuardianCount} On File (Pending)`
+                  : 'Unlinked'}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -263,7 +294,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
               <button
                 type="button"
                 data-testid="dossier-message-btn"
-                onClick={onOpenMessaging}
+                onClick={() => onOpenMessaging(targetMembershipId)}
                 className="mr-bracket-action"
               >
                 [ Parent-CC Note ]

@@ -600,6 +600,7 @@ export async function applyExternalTeamSyncBatch(params: {
         return Math.abs(row.fatTimeSecs - exTime) <= Math.max(3.5, row.fatTimeSecs * 0.02);
       });
 
+      let savedActivity: UnifiedActivity = activity;
       if (matchingStopwatchIdx >= 0) {
         const existingMatch = existingActs[matchingStopwatchIdx];
         const exRace = existingMatch.officialRaceData!;
@@ -646,6 +647,7 @@ export async function applyExternalTeamSyncBatch(params: {
           },
           sourceBadges: normalizedBadges,
         };
+        savedActivity = reconciled;
         mem.coachRecordedActivities = existingActs
           .map((item, idx) => (idx === matchingStopwatchIdx ? reconciled : item))
           .slice(0, 80);
@@ -653,10 +655,10 @@ export async function applyExternalTeamSyncBatch(params: {
         mem.coachRecordedActivities = [activity, ...existingActs].slice(0, 80);
       }
       if (!mem.seedMarkOrFtp) {
-        mem.seedMarkOrFtp = activity.officialRaceData?.displayFatTime || row.displayFatTime;
+        mem.seedMarkOrFtp = savedActivity.officialRaceData?.displayFatTime || row.displayFatTime;
       }
       if (mem.userSid || mem.stravaAthleteId || mem.invitedEmail) {
-        pendingArchives.push({ mem, activity });
+        pendingArchives.push({ mem, activity: savedActivity });
       }
       recordedResults += 1;
     }

@@ -6,6 +6,7 @@ import type {
   NcaaCaraSeasonSegment,
   PlannedWorkoutEvent,
   SessionCheckInRecord,
+  TeamMessageChannelScope,
   TeamSummaryWithRole,
   UnifiedActivity,
 } from '../../types';
@@ -70,6 +71,7 @@ export interface CoachTeamHubViewProps {
   onOpenClipboard: () => void;
   onOpenExternalSync: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
+  onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
 }
 
 export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
@@ -102,6 +104,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   onOpenClipboard,
   onOpenExternalSync,
   onOpenPublicTeamHub,
+  onOpenTeamMessages,
 }) => {
   const [caraSegment, setCaraSegment] = useState<NcaaCaraSeasonSegment>('IN_SEASON');
   const [caraStrengthHours, setCaraStrengthHours] = useState<number>(0);
@@ -247,7 +250,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     onFocus={() => scheduleHoverAthlete(ath.id)}
                     onClick={() => handleTogglePin(ath.id)}
                     className={`mr-bracket-action ${
-                      isPinned ? '!text-ap-clay dark:!text-ap-volt underline' : ''
+                      isPinned ? 'ap-text-brand underline' : ''
                     }`}
                   >
                     {isPinned ? `[ Pinned · ${ath.name} ]` : `[ ${ath.name} ]`}
@@ -500,7 +503,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           )}
           </div>
 
-          <aside className="lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+          <div className="hidden lg:block lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
             <WorkspaceErrorBoundary fallbackTitle="Roster Athlete Dossier" restoreTab="coach">
               <Suspense fallback={null}>
                 <DesktopLiveDossierRail
@@ -510,11 +513,16 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   pinnedAthleteId={pinnedAthleteId}
                   onTogglePin={handleTogglePin}
                   onInspectAthlete={onQuickInspectDrawer}
+                  onOpenMessaging={
+                    onOpenTeamMessages
+                      ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
+                      : undefined
+                  }
                   title="§ Roster Dossier"
                 />
               </Suspense>
             </WorkspaceErrorBoundary>
-          </aside>
+          </div>
         </div>
       )}
     </div>

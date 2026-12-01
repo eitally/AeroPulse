@@ -4,6 +4,7 @@ import {
   Moon,
   RefreshCw,
   Sun,
+  Timer,
 } from '../icons/PhosphorIcons';
 import type { TeamInvitePreviewPayload } from '../../types';
 import { computeAccessibleTeamPalette } from '../../physiology/teamOnboardingEngine';
@@ -232,7 +233,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   return (
     <div className="max-w-[1320px] w-full mx-auto px-3 sm:px-8 pt-3 sm:pt-4 pb-5 flex-1 flex flex-col">
       {/* Editorial Hairline Header — Single Schools & ADs link */}
-      <header className="flex items-center justify-between gap-2 pb-3.5 mb-5 sm:mb-7 border-b border-ap-frame dark:border-white/20">
+      <header className="flex items-center justify-between gap-1.5 sm:gap-2 pb-3.5 mb-5 sm:mb-7 border-b border-ap-frame dark:border-white/20">
         <a
           href="#top"
           onClick={(e) => e.preventDefault()}
@@ -247,7 +248,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
           </span>
         </a>
 
-        <nav className="flex items-center gap-1 sm:gap-3" aria-label="Primary actions">
+        <nav className="flex items-center gap-1 sm:gap-3 shrink-0" aria-label="Primary actions">
           {onToggleDark && (
             <button
               type="button"
@@ -281,7 +282,9 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 : 'border border-ap-frame dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk hover:bg-ap-inset dark:hover:bg-ap-turf'
             }`}
           >
-            <span>{activeBrand ? activeBrand.shortName : 'Team Code'}</span>
+            <span className="max-w-[78px] sm:max-w-none truncate">
+              {activeBrand ? activeBrand.shortName : 'Team Code'}
+            </span>
           </button>
 
           <a
@@ -296,10 +299,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               type="button"
               data-testid="header-fan-stopwatch-btn"
               onClick={onOpenFanView}
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-full border border-ap-frame/30 dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon hover:bg-ap-inset dark:hover:bg-ap-turf items-center text-2xs sm:text-xs font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] px-2 sm:px-3 rounded-full border border-ap-frame/30 dark:border-white/30 bg-ap-chalk dark:bg-ap-carbon hover:bg-ap-inset dark:hover:bg-ap-turf items-center gap-1 text-2xs sm:text-xs font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
               title="Open public multi-athlete meet stopwatch with no login required"
             >
-              Fan Stopwatch
+              <Timer className="w-3.5 h-3.5 sm:hidden shrink-0" aria-hidden="true" />
+              <span className="sm:hidden">Stopwatch</span>
+              <span className="hidden sm:inline">Fan Stopwatch</span>
             </button>
           )}
 

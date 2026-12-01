@@ -79,8 +79,12 @@ function SignOffProgressRing({
             stroke={
               filled
                 ? signedCount >= safeTotal
-                  ? '#1E4D36'
-                  : 'var(--ap-school-accent-text, #9E2E1A)'
+                  ? isSelected
+                    ? '#86EFAC'
+                    : '#1E4D36'
+                  : isSelected
+                    ? 'var(--ap-school-accent-dark, #F07A65)'
+                    : 'var(--ap-school-accent-text, #9E2E1A)'
                 : isSelected
                   ? 'rgba(246,243,236,0.28)'
                   : 'rgba(18,20,19,0.22)'
@@ -125,7 +129,7 @@ export const SeasonHorizonBar: React.FC<SeasonHorizonBarProps> = ({
       className="hidden lg:flex items-center gap-3 min-h-[76px] border-y border-ap-frame/15 dark:border-ap-edge-dark bg-ap-surface-warm/75 dark:bg-ap-carbon/60 px-3 py-2"
     >
       <div className="shrink-0 pr-3 border-r border-ap-frame/15 dark:border-ap-edge-dark">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+        <div className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
           Season Horizon
         </div>
         <div className="font-mono text-xs font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk">
@@ -156,7 +160,7 @@ export const SeasonHorizonBar: React.FC<SeasonHorizonBarProps> = ({
                 onClick={() => runWithViewTransition(() => onSelectMeet(m.id))}
                 className={`shrink-0 min-w-[188px] max-w-[232px] px-2.5 py-1.5 text-left rounded-[2px] border transition-colors cursor-pointer flex items-center gap-2.5 ${
                   isSelected
-                    ? 'bg-ap-obsidian text-ap-chalk border-ap-obsidian dark:bg-ap-turf dark:border-ap-volt'
+                    ? 'bg-ap-obsidian text-ap-chalk border-ap-obsidian dark:bg-ap-turf dark:border-[var(--ap-school-accent-dark)]'
                     : 'bg-white dark:bg-ap-carbon border-ap-frame/15 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk hover:border-ap-frame/45'
                 }`}
               >
@@ -166,7 +170,7 @@ export const SeasonHorizonBar: React.FC<SeasonHorizonBarProps> = ({
                   isSelected={isSelected}
                 />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+                  <div className="flex items-center justify-between gap-1 font-mono text-2xs tabular-nums">
                     <span
                       className={
                         isSelected
@@ -185,9 +189,15 @@ export const SeasonHorizonBar: React.FC<SeasonHorizonBarProps> = ({
                     )}
                   </div>
                   <div className="text-xs font-extrabold truncate leading-tight">{m.title}</div>
-                  <div className="h-1 w-full bg-black/10 dark:bg-white/10 overflow-hidden rounded-[1px]">
+                  <div
+                    className={`h-1 w-full overflow-hidden rounded-[1px] ${
+                      isSelected ? 'bg-white/20' : 'bg-black/10 dark:bg-white/10'
+                    }`}
+                  >
                     <div
-                      className="h-full bg-[#1E4D36] dark:bg-emerald-400"
+                      className={`h-full ${
+                        isSelected ? 'bg-[#86EFAC]' : 'bg-[#1E4D36] dark:bg-emerald-400'
+                      }`}
                       style={{ width: `${Math.max(goingPct, signedCount > 0 ? 15 : 0)}%` }}
                     />
                   </div>

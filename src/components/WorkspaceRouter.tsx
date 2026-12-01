@@ -155,6 +155,8 @@ export const WorkspaceRouter: React.FC = () => {
         activeTeam.myRole === 'ORG_ADMIN' ||
         activeTeam.myRole === 'ATHLETIC_TRAINER')
   );
+  const isParentRole = activeTeam?.myRole === 'PARENT_FOLLOWER';
+  const canAccessCoachWorkspace = Boolean(isSampleDemoMode || isStaffRole || !activeTeam);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void import('./CalendarView');
@@ -175,7 +177,7 @@ export const WorkspaceRouter: React.FC = () => {
     >
       <Suspense fallback={<ViewLoadingSkeleton />}>
       {/* Contextual Sub-Switcher inside Training Calendar (Calendar | Activity Log + quick Stopwatch / Plan Builder) */}
-      {(activeTab === 'calendar' || activeTab === 'activities') && (
+      {!isParentRole && (activeTab === 'calendar' || activeTab === 'activities') && (
         <div className="rounded-2xl liquid-glass px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
@@ -258,9 +260,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTeam?.myRole === 'PARENT_FOLLOWER' &&
-        activeTab !== 'calendar' &&
-        activeTab !== 'coach' && (
+      {isParentRole && activeTab !== 'calendar' && (
           <ParentFamilyWorkspace
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -474,7 +474,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {activeTab === 'coach' && (
+      {activeTab === 'coach' && canAccessCoachWorkspace && (
         <CoachWorkspaceView
           subTab={coachSubTab}
           setSubTab={setCoachSubTab}

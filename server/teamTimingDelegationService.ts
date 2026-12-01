@@ -15,6 +15,8 @@ import type {
 import {
   OFFICIAL_RACE_EVENTS,
   formatFatTime,
+  formatHandTimedTenths,
+  roundHandTimeUpToTenth,
   synthesizeOfficialRaceActivity,
 } from '../src/utils/officialRaceSynthesizer.ts';
 import { archiveCoachActivitiesForMember } from './athleteArchiveHelper.ts';
@@ -903,6 +905,99 @@ export async function submitDelegatedSplits(params: {
   });
 }
 
+const MEET_NOISE_TOKENS = new Set([
+  'the',
+  'annual',
+  'hs',
+  'high',
+  'school',
+  'track',
+  'field',
+  'tf',
+  'xc',
+  'meet',
+  'heat',
+  'flight',
+  'section',
+  'varsity',
+  'jv',
+  'open',
+  'finals',
+  'prelims',
+]);
+
+function normalizeDelegatedEventLabel(raw: string): string {
+  const clean = String(raw || '')
+    .toLowerCase()
+    .replace(/,/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return '';
+  if (/\b4\s*[x×]\s*1600\b/.test(clean)) return '4x1600m';
+  if (/\b4\s*[x×]\s*(?:1\s*)?mile\b/.test(clean)) return '4xmile';
+  if (/\b4\s*[x×]\s*100\b/.test(clean)) return '4x100m';
+  if (/\b4\s*[x×]\s*200\b/.test(clean)) return '4x200m';
+  if (/\b4\s*[x×]\s*400\b/.test(clean)) return '4x400m';
+  if (/\b4\s*[x×]\s*800\b/.test(clean)) return '4x800m';
+  if (/\b(?:distance\s+medley|dmr)\b/.test(clean)) return 'dmr';
+  if (/\b(?:sprint\s+medley|smr)\b/.test(clean)) return 'smr';
+  if (/\b(?:3000\s*(?:m|meters?)?\s*(?:sc|steeple(?:chase)?)|steeple(?:chase)?)\b/.test(clean)) {
+    return '3000msc';
+  }
+  const hurdleMatch = clean.match(
+    /\b(55|60|100|110|300|400)\s*(?:m|meters?|meter)?\s*(?:h|hurdles?)\b/
+  );
+  if (hurdleMatch) return `${hurdleMatch[1]}mh`;
+  if (/\b(?:xc\s*5k|5k\s*xc)\b/.test(clean)) return 'xc5k';
+  if (/\b(?:road\s*5k)\b/.test(clean)) return 'road5k';
+  if (/\b(?:2\s*mile)\b/.test(clean)) return '3200m';
+  if (/\b(?:1\s*mile|mile(?:\s+run)?)\b/.test(clean)) return '1mile';
+  const distMatch = clean.match(/\b(\d{2,5})\s*(?:m|meters?|meter)\b/);
+  if (distMatch) return `${distMatch[1]}m`;
+  return clean.replace(/[^a-z0-9]/g, '');
+}
+
+function normalizeMeetAlnum(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function doMeetNamesMatch(meetA: string, meetB: string): boolean {
+  const normA = normalizeMeetAlnum(meetA);
+  const normB = normalizeMeetAlnum(meetB);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const shorterLen = Math.min(normA.length, normB.length);
+  if (shorterLen >= 4 && (normA.includes(normB) || normB.includes(normA))) {
+    return true;
+  }
+  const tokensA = normA
+    .split(' ')
+    .filter((t) => t.length >= 2 && !MEET_NOISE_TOKENS.has(t) && !/^(?:20\d{2}|\d+)$/.test(t));
+  const tokensB = normB
+    .split(' ')
+    .filter((t) => t.length >= 2 && !MEET_NOISE_TOKENS.has(t) && !/^(?:20\d{2}|\d+)$/.test(t));
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+  let matchedCount = 0;
+  let hasDistinctiveMatch = false;
+  for (const ta of tokensA) {
+    const matched = tokensB.some(
+      (tb) =>
+        ta === tb ||
+        (Math.min(ta.length, tb.length) >= 4 && (ta.startsWith(tb) || tb.startsWith(ta)))
+    );
+    if (matched) {
+      matchedCount += 1;
+      if (ta.length >= 4) hasDistinctiveMatch = true;
+    }
+  }
+  const minLen = Math.min(tokensA.length, tokensB.length);
+  return hasDistinctiveMatch && matchedCount / minLen >= 0.5;
+}
+
 function doesActivityMatchDelegatedRace(
   act: UnifiedActivity,
   submission: DelegatedSplitSubmissionRecord
@@ -910,13 +1005,14 @@ function doesActivityMatchDelegatedRace(
   const race = act.officialRaceData;
   if (!race) return false;
   const sameDate = String(act.startDateLocal || '').slice(0, 10) === submission.meetDate;
+  if (!sameDate) return false;
+  const actEvent = normalizeDelegatedEventLabel(race.eventLabel || '');
+  const subEvent = normalizeDelegatedEventLabel(submission.eventLabel || submission.eventCode || '');
+  const subCode = normalizeDelegatedEventLabel(submission.eventCode || '');
   const sameEvent =
-    String(race.eventLabel || '').trim().toLowerCase() ===
-    submission.eventLabel.trim().toLowerCase();
-  const sameMeet =
-    String(race.meetName || '').trim().toLowerCase() ===
-    submission.meetTitle.trim().toLowerCase();
-  return sameDate && sameEvent && sameMeet;
+    Boolean(actEvent) && (actEvent === subEvent || (Boolean(subCode) && actEvent === subCode));
+  if (!sameEvent) return false;
+  return doMeetNamesMatch(race.meetName || '', submission.meetTitle || '');
 }
 
 function attachCaptureNonDestructively(
@@ -1084,6 +1180,16 @@ export async function reviewDelegatedSplitSubmission(params: {
           mem.coachRecordedActivities = nextRecorded.slice(0, 50);
         } else {
           const raceId = `stopwatch-delegated-race-${targetSub.submissionId}-${mem.membershipId}`;
+          const roundedHandSecs = roundHandTimeUpToTenth(entry.totalSecs);
+          const applyHandConversion =
+            eventInfo.distanceMeters > 0 && eventInfo.distanceMeters <= 400;
+          const effectiveRaceSecs = applyHandConversion
+            ? Number((roundedHandSecs + 0.24).toFixed(2))
+            : roundedHandSecs;
+          const handDisplay = formatHandTimedTenths(roundedHandSecs);
+          const displayTimeForMeta = applyHandConversion
+            ? formatFatTime(effectiveRaceSecs)
+            : handDisplay;
           const baseRace = synthesizeOfficialRaceActivity({
             id: raceId,
             date: targetSub.meetDate,
@@ -1091,9 +1197,11 @@ export async function reviewDelegatedSplitSubmission(params: {
             meetName: targetSub.meetTitle,
             eventLabel: targetSub.eventLabel,
             eventDistanceMeters: eventInfo.distanceMeters,
-            fatTimeSecs: entry.totalSecs,
-            displayFatTime: formatFatTime(entry.totalSecs),
+            fatTimeSecs: effectiveRaceSecs,
+            displayFatTime: displayTimeForMeta,
             platform: 'MeetReady Stopwatch',
+            timingMethod: 'HAND',
+            handTimedTotalSecs: roundedHandSecs,
             trackType: targetSub.eventLabel === 'XC 5K' ? 'XC_COURSE' : 'OUTDOOR_400M',
             lapSplitDistanceMeters: splitMeters,
             lapSplitsSecs: entry.lapSplitsSecs,
@@ -1101,15 +1209,15 @@ export async function reviewDelegatedSplitSubmission(params: {
           });
           const rawActivity: UnifiedActivity = {
             ...baseRace,
-            name: `${targetSub.eventLabel} Hand-Timed (${formatFatTime(entry.totalSecs)}) — ${targetSub.meetTitle}`,
+            name: `${targetSub.eventLabel} Hand-Timed (${handDisplay}h) — ${targetSub.meetTitle}`,
             deviceName: `MeetReady Delegated Stopwatch (${DELEGATED_STATION_LABELS[targetSub.stationType]})`,
             sourceBadges: ['Delegated Hand-Timed'],
             officialRaceData: {
               ...baseRace.officialRaceData!,
               platform: 'MeetReady Stopwatch',
               timingMethod: 'HAND',
-              splitContext: 'HAND_CONVERTED',
-              handTimedTotalSecs: Number(entry.totalSecs.toFixed(2)),
+              ...(applyHandConversion ? { splitContext: 'HAND_CONVERTED' as const } : {}),
+              handTimedTotalSecs: roundedHandSecs,
               capturedByName: targetSub.capturedByName,
               timingStation: targetSub.stationType,
               handSplitCaptures: [captureSummary],

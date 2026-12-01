@@ -23,6 +23,8 @@ import type { TeamMembershipRecord } from '../../types';
 export interface ExternalHeatSheetImportPanelProps {
   entries: MeetEntryRecord[];
   memberships: TeamMembershipRecord[];
+  teamName?: string;
+  teamShortName?: string;
   onApplyImportedAssignments: (params: {
     parseResult: ExternalHeatSheetParseResult;
     mode: 'MERGE_PRESERVE_CLERK' | 'REPLACE_ALL_ASSIGNMENTS';
@@ -34,6 +36,8 @@ export interface ExternalHeatSheetImportPanelProps {
 export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanelProps> = ({
   entries,
   memberships,
+  teamName,
+  teamShortName,
   onApplyImportedAssignments,
   onClose,
 }) => {
@@ -43,8 +47,12 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
   const packetEntries = useMemo(() => serializeMeetEntriesToPacketEntries(entries), [entries]);
 
   const parseResult = useMemo(
-    () => parseExternalHeatSheetForRoster(rawText, packetEntries, memberships),
-    [rawText, packetEntries, memberships]
+    () =>
+      parseExternalHeatSheetForRoster(rawText, packetEntries, memberships, {
+        teamName,
+        teamShortName,
+      }),
+    [rawText, packetEntries, memberships, teamName, teamShortName]
   );
 
   const entryById = useMemo(
@@ -142,7 +150,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           rows={5}
-          placeholder={`Event 4 Boys 100 Meter Dash Varsity\nHeat 2 (Starts 10:15 AM)\n  4  Carter, Devon   12  Willow Glen   10.94\n\nOr AthleticLIVE / lynx.evt:\n12,1,2,Girls 1600m Varsity,2:15 PM\n,3,412,Chen,Maya,Willow Glen`}
+          placeholder={`Event 4 Boys 100 Meter Dash Varsity\nHeat 2 (Starts 10:15 AM)\n  4  Carter, Devon   12  Willow Glen   10.94\n\nOr AthleticLIVE / lynx.evt:\n12,1,2,Girls 1600m Varsity,2:15 PM\n,412,3,Chen,Maya,Willow Glen`}
           className="w-full rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay/50"
         />
       </div>

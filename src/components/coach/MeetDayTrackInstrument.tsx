@@ -62,7 +62,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const confirmResetTimerRef = useRef<number | null>(null);
   const lastTapTimeByRunnerRef = useRef<Record<string, number>>({});
-  const [keyboardShortcutsEnabled, setKeyboardShortcutsEnabled] = useState(true);
+  const [keyboardShortcutsEnabled, setKeyboardShortcutsEnabled] = useState(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 1024
+  );
   const [replayMs, setReplayMs] = useState<number | null>(null);
   const [isReplaying, setIsReplaying] = useState(false);
   const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -151,11 +153,16 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const effectiveElapsedMs = replayMs !== null ? replayMs : elapsedMs;
 
   useEffect(() => {
+    setReplayMs(null);
+    setIsReplaying(false);
+  }, [item.id]);
+
+  useEffect(() => {
     if (running) {
       setReplayMs(null);
       setIsReplaying(false);
     }
-  }, [running, item.id]);
+  }, [running]);
 
   useEffect(() => {
     if (!isReplaying || running || typeof window === 'undefined') return;
@@ -179,7 +186,14 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   }, [isReplaying, running, replayMaxMs]);
 
   shortcutHandlerRef.current = (e: KeyboardEvent) => {
+    if (e.repeat) return;
     if (!keyboardShortcutsEnabled || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (
+      typeof document !== 'undefined' &&
+      document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')
+    ) {
+      return;
+    }
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -191,11 +205,21 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
       return;
     }
     if (e.code === 'Space') {
+      const interactiveTarget = target?.closest(
+        'button, a, [role="button"], [role="slider"], [role="tab"]'
+      );
+      if (
+        interactiveTarget &&
+        interactiveTarget.getAttribute('data-testid') !== 'meet-day-gun-btn'
+      ) {
+        return;
+      }
       e.preventDefault();
       onToggleGun();
       return;
     }
     if (/^[1-8]$/.test(e.key)) {
+      if (replayMs !== null) return;
       const ath = item.athletes[Number(e.key) - 1];
       if (!ath) return;
       const athSplits = splitsByRunner[ath.entryId] || [];
@@ -455,17 +479,25 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 fontSize="10"
                 fontFamily="monospace"
               >
-                {running ? 'LIVE LAP TRACKING' : 'READY ON MARKS'}
+                {replayMs !== null
+                  ? 'REPLAY SCRUB'
+                  : running
+                    ? 'LIVE LAP TRACKING'
+                    : 'READY ON MARKS'}
               </text>
               {item.athletes.slice(0, 8).map((ath, idx) => {
                 const splits = splitsByRunner[ath.entryId] || [];
+                const effectiveSplitsCount =
+                  replayMs !== null
+                    ? splits.filter((s) => s * 1000 <= replayMs).length
+                    : splits.length;
                 const laneIdx = parseLaneIndex(ath.laneOrHip, idx);
                 const pos = pointForTrackEvent({
                   eventCode: item.eventCode,
                   elapsedMs: effectiveElapsedMs,
                   runnerIndex: idx,
                   laneIndex: laneIdx,
-                  splitsRecorded: splits.length,
+                  splitsRecorded: effectiveSplitsCount,
                   maxSplits,
                   estLapMs: eventConfig.estLapMs,
                   distanceMeters: eventConfig.distanceMeters,
@@ -554,7 +586,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 data-testid="chrono-kb-shortcuts-toggle"
                 aria-pressed={keyboardShortcutsEnabled}
                 onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
-                className="hidden lg:inline-flex items-center justify-center whitespace-nowrap min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/5 hover:bg-white/15 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer"
+                className="hidden md:inline-flex items-center justify-center whitespace-nowrap min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/5 hover:bg-white/15 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer"
               >
                 {keyboardShortcutsEnabled ? 'Keys 1–8 / Space: ON' : 'Keys 1–8: OFF'}
               </button>
@@ -562,7 +594,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           </div>
         </div>
 
-        {/* Rolling FinishLynx Finish-Tape Strip */}
+        {/* Rolling MeetReady Split Tape Strip */}
         <div
           data-testid="meet-day-finish-tape"
           className="pt-3 border-t border-white/10 space-y-1.5"
@@ -616,14 +648,14 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   }
                   setIsReplaying(true);
                 }}
-                className="min-h-[34px] px-2.5 rounded border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer disabled:opacity-45"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer disabled:opacity-45"
               >
                 {isReplaying ? '❚❚ Pause' : '▶ Replay'}
               </button>
               <input
                 type="range"
                 data-testid="chrono-tape-scrub-range"
-                aria-label="FinishLynx Replay Scrub"
+                aria-label="MeetReady Split Tape Replay Scrub"
                 disabled={running}
                 min={0}
                 max={replayMaxMs}
@@ -641,7 +673,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   setIsReplaying(false);
                   setReplayMs(null);
                 }}
-                className="min-h-[34px] px-2.5 rounded border border-white/20 bg-white/5 font-mono text-[11px] font-bold text-[#D8FF2A] cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-white/20 bg-white/5 font-mono text-[11px] font-bold text-[#D8FF2A] cursor-pointer"
               >
                 Live
               </button>
@@ -716,7 +748,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-2">
                         <span>{ath.name}</span>
                         {keyboardShortcutsEnabled && idx < 8 && !isFinished && (
-                          <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-[2px] border border-ap-frame/25 dark:border-white/25 font-mono text-[10px] font-bold text-ap-muted dark:text-stone-300">
+                          <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-[2px] border border-ap-frame/25 dark:border-white/25 font-mono text-[10px] font-bold text-ap-muted dark:text-stone-300">
                             {idx + 1}
                           </kbd>
                         )}

@@ -52,7 +52,7 @@ import { CockpitStageBanners } from './components/CockpitStageBanners';
 import { WorkspaceRouter } from './components/WorkspaceRouter';
 import { CockpitFooter } from './components/CockpitFooter';
 import { MobileDock } from './components/MobileDock';
-import { CockpitModals } from './components/CockpitModals';
+import { CockpitModals, type TeamMessagesOpenRequest } from './components/CockpitModals';
 import { SessionAuthProvider } from './contexts/SessionAuthContext';
 import { TelemetryWorkspaceProvider } from './contexts/TelemetryWorkspaceContext';
 import { TeamCoachProvider } from './contexts/TeamCoachContext';
@@ -142,6 +142,8 @@ export default function App() {
     return 'CLIPBOARD';
   });
 
+  const canAccessCoachWorkspaceRef = useRef<boolean>(true);
+
   useEffect(() => {
     const handleHashChange = () => {
       try {
@@ -151,6 +153,10 @@ export default function App() {
           return;
         }
         const parsed = parseWorkspaceHash(hash);
+        if (parsed.tab === 'coach' && !canAccessCoachWorkspaceRef.current) {
+          setActiveTab('fitness');
+          return;
+        }
         if (parsed.coachSubTab) {
           setCoachSubTab(parsed.coachSubTab);
         }
@@ -214,7 +220,7 @@ export default function App() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
   const [isOfficialRaceModalOpen, setIsOfficialRaceModalOpen] = useState<boolean>(false);
   const [isRosterModalOpen, setIsRosterModalOpen] = useState<boolean>(false);
-  const [teamMessagesScope, setTeamMessagesScope] = useState<TeamMessageChannelScope | null>(null);
+  const [teamMessagesScope, setTeamMessagesScope] = useState<TeamMessagesOpenRequest | null>(null);
   const [rosterInitialTab, setRosterInitialTab] = useState<RosterTab>('CONNECT_INVITE');
   const [showMetricsGuide, setShowMetricsGuide] = useState<boolean>(false);
   const [guideInitialChapter, setGuideInitialChapter] =
@@ -1290,6 +1296,22 @@ export default function App() {
         currentUser.authProviders?.some((p) => p.provider !== 'strava'))
   );
 
+  const canAccessCoachWorkspace = Boolean(
+    isSampleDemoMode ||
+      !effectiveActiveTeam ||
+      effectiveActiveTeam.myRole === 'HEAD_COACH' ||
+      effectiveActiveTeam.myRole === 'ASSISTANT_COACH' ||
+      effectiveActiveTeam.myRole === 'ATHLETIC_TRAINER' ||
+      effectiveActiveTeam.myRole === 'ORG_ADMIN'
+  );
+  canAccessCoachWorkspaceRef.current = canAccessCoachWorkspace;
+
+  useEffect(() => {
+    if (activeTab === 'coach' && !canAccessCoachWorkspace && !isSampleDemoMode) {
+      setActiveTab('fitness');
+    }
+  }, [activeTab, canAccessCoachWorkspace, isSampleDemoMode]);
+
   const isParentMode = Boolean(
     activeTab !== 'coach' &&
       effectiveActiveTeam &&
@@ -1574,7 +1596,11 @@ export default function App() {
       onPushCoachWorkout: handlePushCoachWorkout,
       onOpenPublicTeamHub: openPublicTeamHub,
       onOpenCoachGuide: handleOpenCoachGuideModal,
-      onOpenTeamMessages: (scope?: TeamMessageChannelScope) => setTeamMessagesScope(scope || 'ALL_TEAM'),
+      onOpenTeamMessages: (scope?: TeamMessageChannelScope, targetMembershipId?: string) =>
+        setTeamMessagesScope({
+          scope: scope || 'ALL_TEAM',
+          targetMembershipId: targetMembershipId || null,
+        }),
       onOpenFullScreenStopwatch: () => {
         setIsRosterModalOpen(false);
         if (activeTab === 'coach') {

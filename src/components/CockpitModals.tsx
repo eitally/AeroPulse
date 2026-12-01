@@ -37,9 +37,13 @@ const TeamMessagingDrawer = lazyWithRetry(
   { chunkKey: 'TeamMessagingDrawer' }
 );
 
+export type TeamMessagesOpenRequest =
+  | TeamMessageChannelScope
+  | { scope: TeamMessageChannelScope; targetMembershipId?: string | null };
+
 export interface CockpitModalsProps {
   // Team Messaging Drawer (non-null opens drawer to requested channel scope)
-  teamMessagesScope?: TeamMessageChannelScope | null;
+  teamMessagesScope?: TeamMessagesOpenRequest | null;
   onCloseTeamMessages?: () => void;
 
   // AI Coach Drawer
@@ -175,14 +179,25 @@ export const CockpitModals: React.FC<CockpitModalsProps> = ({
 
   const activeModalTeam =
     myTeams.find((t) => t.brand.teamId === activeTeamId) || myTeams[0] || null;
+  const resolvedMessagesScope: TeamMessageChannelScope | null =
+    teamMessagesScope === null
+      ? null
+      : typeof teamMessagesScope === 'string'
+        ? teamMessagesScope
+        : teamMessagesScope.scope;
+  const resolvedMessagesTargetId: string | null =
+    teamMessagesScope && typeof teamMessagesScope === 'object'
+      ? teamMessagesScope.targetMembershipId || null
+      : null;
 
   return (
     <WorkspaceErrorBoundary resetKey="cockpit-modals" fallbackTitle="Modal Needs Recovery">
-      {teamMessagesScope !== null && onCloseTeamMessages && (
+      {resolvedMessagesScope !== null && onCloseTeamMessages && (
         <Suspense fallback={null}>
           <TeamMessagingDrawer
             isOpen={true}
-            initialScope={teamMessagesScope}
+            initialScope={resolvedMessagesScope}
+            initialTargetMembershipId={resolvedMessagesTargetId}
             onClose={onCloseTeamMessages}
             activeTeam={activeModalTeam}
             myTeams={myTeams}

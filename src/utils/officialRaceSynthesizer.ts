@@ -196,6 +196,39 @@ export interface ParsedOfficialRaceCandidate {
   includeWarmupCooldown: boolean;
   sourceUrl?: string;
   startDateLocalIso?: string;
+  timingMethod?: 'FAT' | 'HAND';
+  handTimedTotalSecs?: number;
+}
+
+/**
+ * Rounds a raw hand-timed duration UP to the next slower tenth of a second per NFHS Rule 3-9-4.
+ * Uses fixed-decimal clamping before ceil to avoid IEEE-754 false bumps on exact tenths (e.g. 2.9 * 10).
+ */
+export function roundHandTimeUpToTenth(rawSecs: number): number {
+  if (!Number.isFinite(rawSecs) || rawSecs <= 0) return 0;
+  return Math.ceil(Number((rawSecs * 10).toFixed(6))) / 10;
+}
+
+/**
+ * Formats seconds into NFHS hand-timed display precision (0.1s, rounded UP to the slower tenth).
+ * e.g., 10.81 -> "10.9", 115.42 -> "1:55.5", 256.40 -> "4:16.4"
+ */
+export function formatHandTimedTenths(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0.0';
+  const totalTenths = Math.ceil(Number((seconds * 10).toFixed(6)));
+  const tenths = totalTenths % 10;
+  const wholeSecsTotal = Math.floor(totalTenths / 10);
+  const hours = Math.floor(wholeSecsTotal / 3600);
+  const mins = Math.floor((wholeSecsTotal % 3600) / 60);
+  const secs = wholeSecsTotal % 60;
+
+  if (hours > 0) {
+    return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${tenths}`;
+  }
+  if (mins === 0) {
+    return `${secs}.${tenths}`;
+  }
+  return `${mins}:${secs.toString().padStart(2, '0')}.${tenths}`;
 }
 
 /**
@@ -561,28 +594,56 @@ export function synthesizeOfficialRaceActivity(
         ? 'Road'
         : 'Track';
 
+  const isHandTimed =
+    candidate.timingMethod === 'HAND' || candidate.platform === 'MeetReady Stopwatch';
+  const resolvedHandTimedSecs = isHandTimed
+    ? candidate.handTimedTotalSecs !== undefined && Number.isFinite(candidate.handTimedTotalSecs)
+      ? candidate.handTimedTotalSecs
+      : roundHandTimeUpToTenth(candidate.fatTimeSecs)
+    : candidate.handTimedTotalSecs;
+
+  const displayTimeValue =
+    candidate.displayFatTime ||
+    (isHandTimed
+      ? formatHandTimedTenths(resolvedHandTimedSecs ?? candidate.fatTimeSecs)
+      : formatFatTime(candidate.fatTimeSecs));
+
   const officialRaceData: OfficialRaceMetadata = {
     platform: candidate.platform,
     meetName: candidate.meetName,
     eventLabel: candidate.eventLabel,
     eventDistanceMeters: candidate.eventDistanceMeters,
     fatTimeSecs: candidate.fatTimeSecs,
-    displayFatTime: candidate.displayFatTime || formatFatTime(candidate.fatTimeSecs),
+    displayFatTime: displayTimeValue,
     trackType: candidate.trackType,
     placeFinish: candidate.placeFinish,
     windReading: candidate.windReading,
     lapSplitDistanceMeters: splitMeters,
     lapSplitsSecs: splits,
     ...(splitsEstimated ? { splitsEstimated: true } : {}),
+    ...(isHandTimed
+      ? { timingMethod: 'HAND' as const }
+      : candidate.timingMethod
+        ? { timingMethod: candidate.timingMethod }
+        : {}),
+    ...(resolvedHandTimedSecs !== undefined ? { handTimedTotalSecs: resolvedHandTimedSecs } : {}),
     vdotScore: vdot,
     includeWarmupCooldown: candidate.includeWarmupCooldown,
     sourceUrl: candidate.sourceUrl,
   };
 
+  const handDisplayClean = officialRaceData.displayFatTime.replace(/h$/i, '');
+  const activityName = isHandTimed
+    ? `${candidate.eventLabel} Hand-Timed (${handDisplayClean}h) — ${candidate.meetName}`
+    : `${candidate.eventLabel} Official Race (${officialRaceData.displayFatTime}) — ${candidate.meetName}`;
+  const deviceName = isHandTimed
+    ? 'MeetReady Coach Stopwatch (Hand-Timed · Unofficial)'
+    : `Watchless FAT Timing (${candidate.platform})`;
+
   return {
     id: candidate.id || `official-race-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     startDateLocal: candidate.startDateLocalIso || `${candidate.date.slice(0, 10)}T10:30:00`,
-    name: `${candidate.eventLabel} Official Race (${officialRaceData.displayFatTime}) — ${candidate.meetName}`,
+    name: activityName,
     sportCategory: 'Running',
     environment: isIndoorTrack ? 'INDOOR' : 'OUTDOOR',
     subType,
@@ -602,7 +663,7 @@ export function synthesizeOfficialRaceActivity(
     ),
     firstHalfEf: 1.58,
     secondHalfEf: 1.56,
-    deviceName: `Watchless FAT Timing (${candidate.platform})`,
+    deviceName,
     zoneSecs: {
       hr: zoneSecsHr,
       pace: zoneSecsHr,
@@ -612,7 +673,11 @@ export function synthesizeOfficialRaceActivity(
     intervals,
     streams,
     officialRaceData,
-    sourceBadges: [candidate.platform],
+    sourceBadges: isHandTimed
+      ? candidate.platform === 'MeetReady Stopwatch'
+        ? ['MeetReady Stopwatch', 'Hand-Timed']
+        : ['Hand-Timed']
+      : [candidate.platform],
   };
 }
 

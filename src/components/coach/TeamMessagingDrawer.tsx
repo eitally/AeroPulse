@@ -40,7 +40,7 @@ import {
   getChannelReplyPolicyError,
   isLocalHourInQuietHours,
   resolveDirectThreadAthlete,
-  type TeamMessagingDrawerProps,
+  type TeamMessagingDrawerProps as BaseTeamMessagingDrawerProps,
 } from './messaging/teamMessagingHelpers';
 import {
   TeamMessagingHeaderAndTabs,
@@ -56,7 +56,9 @@ import type {
   TeamSummaryWithRole,
 } from '../../types';
 
-export type { TeamMessagingDrawerProps };
+export interface TeamMessagingDrawerProps extends BaseTeamMessagingDrawerProps {
+  initialTargetMembershipId?: string | null;
+}
 
 const QUEUED_OFFLINE_BADGE_LABEL = 'Queued offline — not delivered yet';
 
@@ -68,6 +70,7 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
   onTeamsUpdated,
   viewerMode = 'ATHLETE',
   initialScope = 'ALL_TEAM',
+  initialTargetMembershipId = null,
 }) => {
   const [commsTab, setCommsTab] = useState<'CHAT' | 'ANNOUNCEMENTS' | 'WORKOUT_NOTES'>('CHAT');
   const [activeScope, setActiveScope] = useState<TeamMessageChannelScope>(initialScope);
@@ -76,7 +79,9 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
   const [subgroupComposerOpen, setSubgroupComposerOpen] = useState<boolean>(false);
   const [openReceiptMsgId, setOpenReceiptMsgId] = useState<string | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
-  const [selectedAthleteMembershipId, setSelectedAthleteMembershipId] = useState<string>('');
+  const [selectedAthleteMembershipId, setSelectedAthleteMembershipId] = useState<string>(
+    initialTargetMembershipId || ''
+  );
   const [draftBody, setDraftBody] = useState<string>('');
   const [emergencyOverride, setEmergencyOverride] = useState<boolean>(false);
   const [sending, setSending] = useState<boolean>(false);
@@ -110,11 +115,14 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
     if (isOpen) {
       setCommsTab('CHAT');
       setActiveScope(initialScope);
+      if (initialTargetMembershipId) {
+        setSelectedAthleteMembershipId(initialTargetMembershipId);
+      }
       setOpenReceiptMsgId(null);
       setStatusError(null);
       setStatusInfo(null);
     }
-  }, [isOpen, initialScope]);
+  }, [isOpen, initialScope, initialTargetMembershipId]);
 
   const activeTeamId = activeTeam?.brand.teamId;
   const myTeamsRef = useRef(myTeams);

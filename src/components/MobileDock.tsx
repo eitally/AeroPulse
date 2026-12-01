@@ -63,10 +63,10 @@ export const MobileDock: React.FC<MobileDockProps> = ({
               data-testid={`mobile-dock-coach-${tab.id.toLowerCase()}`}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectCoachSubTab(tab.id)}
-              className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
+              className={`min-h-[46px] flex flex-col items-center justify-center transition-all cursor-pointer ${
                 isActive
-                  ? 'ap-nav-volt-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+                  ? 'ap-nav-volt-active rounded-b-xl rounded-t-[4px]'
+                  : 'rounded-xl text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />
@@ -111,10 +111,10 @@ export const MobileDock: React.FC<MobileDockProps> = ({
               data-testid={`mobile-dock-parent-${tab.id}`}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectTab(tab.id)}
-              className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
+              className={`min-h-[46px] flex flex-col items-center justify-center transition-all cursor-pointer ${
                 isActive
-                  ? 'ap-nav-volt-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+                  ? 'ap-nav-volt-active rounded-b-xl rounded-t-[4px]'
+                  : 'rounded-xl text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />
@@ -156,10 +156,10 @@ export const MobileDock: React.FC<MobileDockProps> = ({
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelectTab(tab.id)}
-            className={`min-h-[46px] flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
+            className={`min-h-[46px] flex flex-col items-center justify-center transition-all cursor-pointer ${
               isActive
-                ? 'ap-nav-volt-active'
-                : 'text-ap-muted dark:text-ap-muted-dark'
+                ? 'ap-nav-volt-active rounded-b-xl rounded-t-[4px]'
+                : 'rounded-xl text-ap-muted dark:text-ap-muted-dark'
             }`}
           >
             <Icon className="w-4 h-4" weight={isActive ? 'fill' : 'duotone'} />

@@ -1704,6 +1704,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               <button
                 type="button"
                 data-testid="meet-export-hy3-btn"
+                title="Beta export — use Athletic.net / DirectAthletics CSV for Hy-Tek Meet Manager 8.0 until MM8 validation is complete."
                 onClick={() => {
                   handleExportHy3();
                   setMobileExportsOpen(false);
@@ -1711,7 +1712,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Hy-Tek .hy3 File</span>
+                <span>Hy-Tek .hy3 (Beta)</span>
               </button>
               <button
                 type="button"
@@ -1857,8 +1858,12 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
 
               {showExternalImportPanel && (
                 <ExternalHeatSheetImportPanel
-                  entries={entries} memberships={activeTeam?.memberships || []}
-                  onApplyImportedAssignments={handleApplyImportedAssignments} onClose={() => setShowExternalImportPanel(false)}
+                  entries={entries}
+                  memberships={activeTeam?.memberships || []}
+                  teamName={activeTeam?.brand.name}
+                  teamShortName={activeTeam?.brand.shortName}
+                  onApplyImportedAssignments={handleApplyImportedAssignments}
+                  onClose={() => setShowExternalImportPanel(false)}
                 />
               )}
 

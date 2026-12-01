@@ -317,10 +317,10 @@ Pos/Hip 7   Okafor, Chloe (Bib 412)
     expect(devonAfter.officialHeat).toBe(3);
     expect(devonAfter.officialLaneOrHip).toBe('Lane 4');
 
-    // FinishLynx lynx.evt support + Long Jump flight order
+    // FinishLynx lynx.evt support (standard ,CompID(Bib),Lane,LastName,FirstName,Affiliation) + Long Jump flight order
     const evtText = `
 15,1,2,Girls Long Jump Varsity,11:30 AM
-,6,809,Chen,Maya,Oak Ridge
+,809,6,Chen,Maya,Oak Ridge
 15,1,2,BadMalformedLineWithoutClose
 `;
     const parsedEvt = parseExternalHeatSheetForRoster(evtText, pktEntries, memberships);

@@ -795,11 +795,29 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                             </div>
                           </div>
                           <div className="text-xs sm:text-sm font-bold">{meet.name}</div>
+                          {meet.description && (
+                            <p
+                              data-testid="public-hub-meet-description"
+                              className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed whitespace-pre-line"
+                            >
+                              {meet.description}
+                            </p>
+                          )}
                           {meet.locationName && (
-                            <div className="flex items-center gap-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                meet.locationName
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="public-hub-meet-maps-link"
+                              className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-cobalt dark:hover:text-ap-volt hover:underline max-w-full"
+                              title={`Open ${meet.locationName} in Google Maps`}
+                            >
                               <MapPin className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{meet.locationName}</span>
-                            </div>
+                              <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
+                            </a>
                           )}
                           {(meet.busDepartureTime ||
                             (meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim())) ||
@@ -808,7 +826,12 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                               {meet.busDepartureTime && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge text-ap-ink dark:text-ap-chalk">
                                   <Clock className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
-                                  Bus {formatPracticeTime12h(meet.busDepartureTime)}
+                                  {`${
+                                    payload.brand?.shortName || payload.brand?.name || 'Team'
+                                  } Team Bus ${
+                                    formatPracticeTime12h(meet.busDepartureTime) ||
+                                    meet.busDepartureTime
+                                  }`}
                                 </span>
                               )}
                               {meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim()) && (

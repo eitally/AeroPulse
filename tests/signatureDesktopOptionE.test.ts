@@ -105,7 +105,7 @@ describe('Option E: MeetReady Signature Desktop', () => {
     expect(maya).toBeDefined();
     expect(maya!.activeEventCount).toBe(5);
     expect(maya!.overNfhsLimit).toBe(true);
-    expect(maya!.tightConflictCount).toBe(2); // 100m->4x100m (20m) and 4x400m->HJ (20m)
+    expect(maya!.tightConflictCount).toBe(1); // 100m->4x100m (20m); alternate HJ excluded from turnaround arcs
     expect(maya!.isInjured).toBe(false);
 
     expect(leo).toBeDefined();

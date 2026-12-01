@@ -9306,6 +9306,26 @@ var OFFICIAL_RACE_EVENTS = [
     typicalSubType: "Road"
   }
 ];
+function roundHandTimeUpToTenth(rawSecs) {
+  if (!Number.isFinite(rawSecs) || rawSecs <= 0) return 0;
+  return Math.ceil(Number((rawSecs * 10).toFixed(6))) / 10;
+}
+function formatHandTimedTenths(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "0.0";
+  const totalTenths = Math.ceil(Number((seconds * 10).toFixed(6)));
+  const tenths = totalTenths % 10;
+  const wholeSecsTotal = Math.floor(totalTenths / 10);
+  const hours = Math.floor(wholeSecsTotal / 3600);
+  const mins = Math.floor(wholeSecsTotal % 3600 / 60);
+  const secs = wholeSecsTotal % 60;
+  if (hours > 0) {
+    return `${hours}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}.${tenths}`;
+  }
+  if (mins === 0) {
+    return `${secs}.${tenths}`;
+  }
+  return `${mins}:${secs.toString().padStart(2, "0")}.${tenths}`;
+}
 function formatFatTime(seconds, forceHundredths = true) {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0:00.00";
   const totalHundredths = Math.round(seconds * 100);
@@ -9490,27 +9510,35 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
   const zoneSecsHr = candidate.eventDistanceMeters <= 1700 ? [z1Secs, z2Secs, 0, Math.round(raceSecs * 0.15), Math.round(raceSecs * 0.35), Math.round(raceSecs * 0.35), Math.round(raceSecs * 0.15)] : [z1Secs, z2Secs, 0, Math.round(raceSecs * 0.3), Math.round(raceSecs * 0.55), Math.round(raceSecs * 0.15), 0];
   const isIndoorTrack = candidate.trackType === "INDOOR_BANKED_200M" || candidate.trackType === "INDOOR_FLAT_200M";
   const subType = candidate.trackType === "XC_COURSE" ? "Cross Country" : candidate.trackType === "ROAD" ? "Road" : "Track";
+  const isHandTimed = candidate.timingMethod === "HAND" || candidate.platform === "MeetReady Stopwatch";
+  const resolvedHandTimedSecs = isHandTimed ? candidate.handTimedTotalSecs !== void 0 && Number.isFinite(candidate.handTimedTotalSecs) ? candidate.handTimedTotalSecs : roundHandTimeUpToTenth(candidate.fatTimeSecs) : candidate.handTimedTotalSecs;
+  const displayTimeValue = candidate.displayFatTime || (isHandTimed ? formatHandTimedTenths(resolvedHandTimedSecs ?? candidate.fatTimeSecs) : formatFatTime(candidate.fatTimeSecs));
   const officialRaceData = {
     platform: candidate.platform,
     meetName: candidate.meetName,
     eventLabel: candidate.eventLabel,
     eventDistanceMeters: candidate.eventDistanceMeters,
     fatTimeSecs: candidate.fatTimeSecs,
-    displayFatTime: candidate.displayFatTime || formatFatTime(candidate.fatTimeSecs),
+    displayFatTime: displayTimeValue,
     trackType: candidate.trackType,
     placeFinish: candidate.placeFinish,
     windReading: candidate.windReading,
     lapSplitDistanceMeters: splitMeters,
     lapSplitsSecs: splits,
     ...splitsEstimated ? { splitsEstimated: true } : {},
+    ...isHandTimed ? { timingMethod: "HAND" } : candidate.timingMethod ? { timingMethod: candidate.timingMethod } : {},
+    ...resolvedHandTimedSecs !== void 0 ? { handTimedTotalSecs: resolvedHandTimedSecs } : {},
     vdotScore: vdot,
     includeWarmupCooldown: candidate.includeWarmupCooldown,
     sourceUrl: candidate.sourceUrl
   };
+  const handDisplayClean = officialRaceData.displayFatTime.replace(/h$/i, "");
+  const activityName = isHandTimed ? `${candidate.eventLabel} Hand-Timed (${handDisplayClean}h) \u2014 ${candidate.meetName}` : `${candidate.eventLabel} Official Race (${officialRaceData.displayFatTime}) \u2014 ${candidate.meetName}`;
+  const deviceName = isHandTimed ? "MeetReady Coach Stopwatch (Hand-Timed \xB7 Unofficial)" : `Watchless FAT Timing (${candidate.platform})`;
   return {
     id: candidate.id || `official-race-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     startDateLocal: candidate.startDateLocalIso || `${candidate.date.slice(0, 10)}T10:30:00`,
-    name: `${candidate.eventLabel} Official Race (${officialRaceData.displayFatTime}) \u2014 ${candidate.meetName}`,
+    name: activityName,
     sportCategory: "Running",
     environment: isIndoorTrack ? "INDOOR" : "OUTDOOR",
     subType,
@@ -9529,7 +9557,7 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
     ),
     firstHalfEf: 1.58,
     secondHalfEf: 1.56,
-    deviceName: `Watchless FAT Timing (${candidate.platform})`,
+    deviceName,
     zoneSecs: {
       hr: zoneSecsHr,
       pace: zoneSecsHr
@@ -9539,7 +9567,7 @@ function synthesizeOfficialRaceActivity(candidate, athleteLthr = 172, athleteMax
     intervals,
     streams,
     officialRaceData,
-    sourceBadges: [candidate.platform]
+    sourceBadges: isHandTimed ? candidate.platform === "MeetReady Stopwatch" ? ["MeetReady Stopwatch", "Hand-Timed"] : ["Hand-Timed"] : [candidate.platform]
   };
 }
 var MONTH_NAME_MAP = {
@@ -15999,13 +16027,92 @@ async function submitDelegatedSplits(params) {
     };
   });
 }
+var MEET_NOISE_TOKENS = /* @__PURE__ */ new Set([
+  "the",
+  "annual",
+  "hs",
+  "high",
+  "school",
+  "track",
+  "field",
+  "tf",
+  "xc",
+  "meet",
+  "heat",
+  "flight",
+  "section",
+  "varsity",
+  "jv",
+  "open",
+  "finals",
+  "prelims"
+]);
+function normalizeDelegatedEventLabel(raw) {
+  const clean = String(raw || "").toLowerCase().replace(/,/g, "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (/\b4\s*[x×]\s*1600\b/.test(clean)) return "4x1600m";
+  if (/\b4\s*[x×]\s*(?:1\s*)?mile\b/.test(clean)) return "4xmile";
+  if (/\b4\s*[x×]\s*100\b/.test(clean)) return "4x100m";
+  if (/\b4\s*[x×]\s*200\b/.test(clean)) return "4x200m";
+  if (/\b4\s*[x×]\s*400\b/.test(clean)) return "4x400m";
+  if (/\b4\s*[x×]\s*800\b/.test(clean)) return "4x800m";
+  if (/\b(?:distance\s+medley|dmr)\b/.test(clean)) return "dmr";
+  if (/\b(?:sprint\s+medley|smr)\b/.test(clean)) return "smr";
+  if (/\b(?:3000\s*(?:m|meters?)?\s*(?:sc|steeple(?:chase)?)|steeple(?:chase)?)\b/.test(clean)) {
+    return "3000msc";
+  }
+  const hurdleMatch = clean.match(
+    /\b(55|60|100|110|300|400)\s*(?:m|meters?|meter)?\s*(?:h|hurdles?)\b/
+  );
+  if (hurdleMatch) return `${hurdleMatch[1]}mh`;
+  if (/\b(?:xc\s*5k|5k\s*xc)\b/.test(clean)) return "xc5k";
+  if (/\b(?:road\s*5k)\b/.test(clean)) return "road5k";
+  if (/\b(?:2\s*mile)\b/.test(clean)) return "3200m";
+  if (/\b(?:1\s*mile|mile(?:\s+run)?)\b/.test(clean)) return "1mile";
+  const distMatch = clean.match(/\b(\d{2,5})\s*(?:m|meters?|meter)\b/);
+  if (distMatch) return `${distMatch[1]}m`;
+  return clean.replace(/[^a-z0-9]/g, "");
+}
+function normalizeMeetAlnum(raw) {
+  return String(raw || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function doMeetNamesMatch(meetA, meetB) {
+  const normA = normalizeMeetAlnum(meetA);
+  const normB = normalizeMeetAlnum(meetB);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const shorterLen = Math.min(normA.length, normB.length);
+  if (shorterLen >= 4 && (normA.includes(normB) || normB.includes(normA))) {
+    return true;
+  }
+  const tokensA = normA.split(" ").filter((t) => t.length >= 2 && !MEET_NOISE_TOKENS.has(t) && !/^(?:20\d{2}|\d+)$/.test(t));
+  const tokensB = normB.split(" ").filter((t) => t.length >= 2 && !MEET_NOISE_TOKENS.has(t) && !/^(?:20\d{2}|\d+)$/.test(t));
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+  let matchedCount = 0;
+  let hasDistinctiveMatch = false;
+  for (const ta of tokensA) {
+    const matched = tokensB.some(
+      (tb) => ta === tb || Math.min(ta.length, tb.length) >= 4 && (ta.startsWith(tb) || tb.startsWith(ta))
+    );
+    if (matched) {
+      matchedCount += 1;
+      if (ta.length >= 4) hasDistinctiveMatch = true;
+    }
+  }
+  const minLen = Math.min(tokensA.length, tokensB.length);
+  return hasDistinctiveMatch && matchedCount / minLen >= 0.5;
+}
 function doesActivityMatchDelegatedRace(act, submission) {
   const race = act.officialRaceData;
   if (!race) return false;
   const sameDate = String(act.startDateLocal || "").slice(0, 10) === submission.meetDate;
-  const sameEvent = String(race.eventLabel || "").trim().toLowerCase() === submission.eventLabel.trim().toLowerCase();
-  const sameMeet = String(race.meetName || "").trim().toLowerCase() === submission.meetTitle.trim().toLowerCase();
-  return sameDate && sameEvent && sameMeet;
+  if (!sameDate) return false;
+  const actEvent = normalizeDelegatedEventLabel(race.eventLabel || "");
+  const subEvent = normalizeDelegatedEventLabel(submission.eventLabel || submission.eventCode || "");
+  const subCode = normalizeDelegatedEventLabel(submission.eventCode || "");
+  const sameEvent = Boolean(actEvent) && (actEvent === subEvent || Boolean(subCode) && actEvent === subCode);
+  if (!sameEvent) return false;
+  return doMeetNamesMatch(race.meetName || "", submission.meetTitle || "");
 }
 function attachCaptureNonDestructively(existingAct, capture, enforceHideWeight) {
   const prevRace = existingAct.officialRaceData;
@@ -16116,6 +16223,11 @@ async function reviewDelegatedSplitSubmission(params) {
           mem.coachRecordedActivities = nextRecorded.slice(0, 50);
         } else {
           const raceId = `stopwatch-delegated-race-${targetSub.submissionId}-${mem.membershipId}`;
+          const roundedHandSecs = roundHandTimeUpToTenth(entry.totalSecs);
+          const applyHandConversion = eventInfo.distanceMeters > 0 && eventInfo.distanceMeters <= 400;
+          const effectiveRaceSecs = applyHandConversion ? Number((roundedHandSecs + 0.24).toFixed(2)) : roundedHandSecs;
+          const handDisplay = formatHandTimedTenths(roundedHandSecs);
+          const displayTimeForMeta = applyHandConversion ? formatFatTime(effectiveRaceSecs) : handDisplay;
           const baseRace = synthesizeOfficialRaceActivity({
             id: raceId,
             date: targetSub.meetDate,
@@ -16123,9 +16235,11 @@ async function reviewDelegatedSplitSubmission(params) {
             meetName: targetSub.meetTitle,
             eventLabel: targetSub.eventLabel,
             eventDistanceMeters: eventInfo.distanceMeters,
-            fatTimeSecs: entry.totalSecs,
-            displayFatTime: formatFatTime(entry.totalSecs),
+            fatTimeSecs: effectiveRaceSecs,
+            displayFatTime: displayTimeForMeta,
             platform: "MeetReady Stopwatch",
+            timingMethod: "HAND",
+            handTimedTotalSecs: roundedHandSecs,
             trackType: targetSub.eventLabel === "XC 5K" ? "XC_COURSE" : "OUTDOOR_400M",
             lapSplitDistanceMeters: splitMeters,
             lapSplitsSecs: entry.lapSplitsSecs,
@@ -16133,15 +16247,15 @@ async function reviewDelegatedSplitSubmission(params) {
           });
           const rawActivity = {
             ...baseRace,
-            name: `${targetSub.eventLabel} Hand-Timed (${formatFatTime(entry.totalSecs)}) \u2014 ${targetSub.meetTitle}`,
+            name: `${targetSub.eventLabel} Hand-Timed (${handDisplay}h) \u2014 ${targetSub.meetTitle}`,
             deviceName: `MeetReady Delegated Stopwatch (${DELEGATED_STATION_LABELS[targetSub.stationType]})`,
             sourceBadges: ["Delegated Hand-Timed"],
             officialRaceData: {
               ...baseRace.officialRaceData,
               platform: "MeetReady Stopwatch",
               timingMethod: "HAND",
-              splitContext: "HAND_CONVERTED",
-              handTimedTotalSecs: Number(entry.totalSecs.toFixed(2)),
+              ...applyHandConversion ? { splitContext: "HAND_CONVERTED" } : {},
+              handTimedTotalSecs: roundedHandSecs,
               capturedByName: targetSub.capturedByName,
               timingStation: targetSub.stationType,
               handSplitCaptures: [captureSummary]
@@ -16266,6 +16380,35 @@ async function reviewDelegatedSplitSubmission(params) {
 
 // server/routers/team/timingRouter.ts
 var timingRouter = express4.Router();
+var PIN_WINDOW_MS = 10 * 6e4;
+var PIN_OUTER_CGNAT_LIMIT = 120;
+var PIN_INVALID_LOCKOUT_LIMIT = 8;
+var MAX_PIN_LOCKOUT_KEYS = 2e3;
+var pinFailureLockouts = /* @__PURE__ */ new Map();
+function getPinLockoutRetryAfterSecs(failKey) {
+  const lockedUntil = pinFailureLockouts.get(failKey);
+  if (!lockedUntil) return 0;
+  const remainingMs = lockedUntil - Date.now();
+  if (remainingMs <= 0) {
+    pinFailureLockouts.delete(failKey);
+    return 0;
+  }
+  return Math.max(1, Math.ceil(remainingMs / 1e3));
+}
+function markPinFailureLockedOut(failKey, durationMs) {
+  const now = Date.now();
+  if (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
+    for (const [k, expiresAt] of pinFailureLockouts.entries()) {
+      if (expiresAt <= now) pinFailureLockouts.delete(k);
+    }
+    while (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
+      const oldest = pinFailureLockouts.keys().next().value;
+      if (oldest === void 0) break;
+      pinFailureLockouts.delete(oldest);
+    }
+  }
+  pinFailureLockouts.set(failKey, now + Math.max(1e3, durationMs));
+}
 timingRouter.get("/api/teams/public/timing-pass/:passCode", async (req, res) => {
   try {
     const passCode = String(req.params.passCode || "").trim().toUpperCase();
@@ -16285,24 +16428,57 @@ timingRouter.get("/api/teams/public/timing-pass/:passCode", async (req, res) => 
     }
     const headerPin = req.headers["x-timing-pin"];
     const rawPin = typeof headerPin === "string" ? headerPin.trim() : typeof req.query.pin === "string" ? req.query.pin.trim() : void 0;
+    const failKey = `timing_pin_try:${clientIp}:${passCode}`;
     if (rawPin) {
-      const pinLimit = await checkDistributedRateLimitAsync(
-        `timing_pin_try:${clientIp}:${passCode}`,
-        8,
-        10 * 6e4
+      const outerLimit = await checkDistributedRateLimitAsync(
+        `timing_pin_outer:${clientIp}:${passCode}`,
+        PIN_OUTER_CGNAT_LIMIT,
+        PIN_WINDOW_MS
       );
-      if (!pinLimit.allowed) {
+      if (!outerLimit.allowed) {
         res.status(429).json({
           found: true,
           pinRequired: true,
           pinVerified: false,
           error: "Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.",
-          retryAfterSecs: pinLimit.retryAfterSecs
+          retryAfterSecs: outerLimit.retryAfterSecs
+        });
+        return;
+      }
+      const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
+      if (lockedRetrySecs > 0) {
+        res.status(429).json({
+          found: true,
+          pinRequired: true,
+          pinVerified: false,
+          error: "Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.",
+          retryAfterSecs: lockedRetrySecs
         });
         return;
       }
     }
     const payload = await getPublicDelegatedTimingPass({ passCode, pin: rawPin });
+    if (rawPin && payload.statusCode === 403 && payload.pinRequired && !payload.pinVerified) {
+      const failLimit = await checkDistributedRateLimitAsync(
+        failKey,
+        PIN_INVALID_LOCKOUT_LIMIT,
+        PIN_WINDOW_MS
+      );
+      if (!failLimit.allowed) {
+        markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1e3);
+        res.status(429).json({
+          found: true,
+          pinRequired: true,
+          pinVerified: false,
+          error: "Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.",
+          retryAfterSecs: failLimit.retryAfterSecs
+        });
+        return;
+      }
+      if (failLimit.remaining === 0) {
+        markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
+      }
+    }
     const { statusCode, ...body } = payload;
     res.status(statusCode).json(body);
   } catch (err) {
@@ -16333,17 +16509,27 @@ timingRouter.post(
       }
       const headerPin = req.headers["x-timing-pin"];
       const pin = typeof headerPin === "string" ? headerPin.trim() : typeof req.body?.pin === "string" ? req.body.pin.trim() : void 0;
+      const failKey = `timing_pin_try:${clientIp}:${passCode}`;
       if (pin) {
-        const pinLimit = await checkDistributedRateLimitAsync(
-          `timing_pin_try:${clientIp}:${passCode}`,
-          8,
-          10 * 6e4
+        const outerLimit = await checkDistributedRateLimitAsync(
+          `timing_pin_outer:${clientIp}:${passCode}`,
+          PIN_OUTER_CGNAT_LIMIT,
+          PIN_WINDOW_MS
         );
-        if (!pinLimit.allowed) {
+        if (!outerLimit.allowed) {
           res.status(429).json({
             ok: false,
             error: "Too many PIN attempts. Please wait a few minutes.",
-            retryAfterSecs: pinLimit.retryAfterSecs
+            retryAfterSecs: outerLimit.retryAfterSecs
+          });
+          return;
+        }
+        const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
+        if (lockedRetrySecs > 0) {
+          res.status(429).json({
+            ok: false,
+            error: "Too many PIN attempts. Please wait a few minutes.",
+            retryAfterSecs: lockedRetrySecs
           });
           return;
         }
@@ -16362,6 +16548,25 @@ timingRouter.post(
         originUrl
       });
       if (!outcome.ok) {
+        if (outcome.statusCode === 403 && pin) {
+          const failLimit = await checkDistributedRateLimitAsync(
+            failKey,
+            PIN_INVALID_LOCKOUT_LIMIT,
+            PIN_WINDOW_MS
+          );
+          if (!failLimit.allowed) {
+            markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1e3);
+            res.status(429).json({
+              ok: false,
+              error: "Too many PIN attempts. Please wait a few minutes.",
+              retryAfterSecs: failLimit.retryAfterSecs
+            });
+            return;
+          }
+          if (failLimit.remaining === 0) {
+            markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
+          }
+        }
         res.status(outcome.statusCode).json({
           ok: false,
           error: outcome.error || "Failed to submit splits."
@@ -18123,6 +18328,7 @@ async function applyExternalTeamSyncBatch(params) {
         if (!exTime || exTime <= 0) return false;
         return Math.abs(row.fatTimeSecs - exTime) <= Math.max(3.5, row.fatTimeSecs * 0.02);
       });
+      let savedActivity = activity;
       if (matchingStopwatchIdx >= 0) {
         const existingMatch = existingActs[matchingStopwatchIdx];
         const exRace = existingMatch.officialRaceData;
@@ -18157,15 +18363,16 @@ async function applyExternalTeamSyncBatch(params) {
           },
           sourceBadges: normalizedBadges
         };
+        savedActivity = reconciled;
         mem.coachRecordedActivities = existingActs.map((item, idx) => idx === matchingStopwatchIdx ? reconciled : item).slice(0, 80);
       } else {
         mem.coachRecordedActivities = [activity, ...existingActs].slice(0, 80);
       }
       if (!mem.seedMarkOrFtp) {
-        mem.seedMarkOrFtp = activity.officialRaceData?.displayFatTime || row.displayFatTime;
+        mem.seedMarkOrFtp = savedActivity.officialRaceData?.displayFatTime || row.displayFatTime;
       }
       if (mem.userSid || mem.stravaAthleteId || mem.invitedEmail) {
-        pendingArchives.push({ mem, activity });
+        pendingArchives.push({ mem, activity: savedActivity });
       }
       recordedResults += 1;
     }
@@ -35470,7 +35677,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-11-30T16:14:24Z" ? "2026-11-30T16:14:24Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-01T01:56:48Z" ? "2026-12-01T01:56:48Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

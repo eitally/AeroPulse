@@ -52,6 +52,81 @@ export interface FanSavedUnofficialHeat {
 }
 
 const FAN_UNOFFICIAL_SPLITS_STORAGE_KEY = 'meetready_fan_unofficial_splits_v1';
+const FAN_LIVE_CLOCK_STORAGE_KEY = 'meetready_fan_live_clock_v1';
+const FAN_MAX_RUNNERS = 24;
+
+interface PersistedFanLiveClockState {
+  running: boolean;
+  startedAtEpochMs: number;
+  accumulatedMs: number;
+  splitsByRunner: Record<string, number[]>;
+  chuteQueue: FanChuteEntry[];
+  selectedEventCode: string;
+  runners: FanRunner[];
+}
+
+function readPersistedFanLiveClock(): PersistedFanLiveClockState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(FAN_LIVE_CLOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedFanLiveClockState>;
+    const validRunners = Array.isArray(parsed.runners)
+      ? parsed.runners
+          .filter(
+            (r): r is FanRunner =>
+              Boolean(
+                r &&
+                  typeof r.id === 'string' &&
+                  typeof r.name === 'string' &&
+                  typeof r.lane === 'string'
+              )
+          )
+          .slice(0, FAN_MAX_RUNNERS)
+      : [];
+    const validChute = Array.isArray(parsed.chuteQueue)
+      ? parsed.chuteQueue.filter(
+          (c): c is FanChuteEntry =>
+            Boolean(
+              c &&
+                typeof c.id === 'string' &&
+                typeof c.place === 'number' &&
+                typeof c.timeSecs === 'number'
+            )
+        )
+      : [];
+    return {
+      running: Boolean(parsed.running),
+      startedAtEpochMs: typeof parsed.startedAtEpochMs === 'number' ? parsed.startedAtEpochMs : 0,
+      accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : 0,
+      splitsByRunner:
+        parsed.splitsByRunner && typeof parsed.splitsByRunner === 'object'
+          ? parsed.splitsByRunner
+          : {},
+      chuteQueue: validChute,
+      selectedEventCode:
+        typeof parsed.selectedEventCode === 'string' && parsed.selectedEventCode.trim()
+          ? parsed.selectedEventCode.trim()
+          : '800m',
+      runners: validRunners,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedFanLiveClock(state: PersistedFanLiveClockState | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!state) {
+      window.localStorage.removeItem(FAN_LIVE_CLOCK_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(FAN_LIVE_CLOCK_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function loadSavedFanHeats(): FanSavedUnofficialHeat[] {
   try {
@@ -119,9 +194,29 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   onToggleDark,
   onBackToSignIn,
 }) => {
+  const initialClockRef = useRef<PersistedFanLiveClockState | null | undefined>(undefined);
+  if (initialClockRef.current === undefined) {
+    initialClockRef.current = readPersistedFanLiveClock();
+  }
+  const initialClock = initialClockRef.current;
+
+  const teamSlug = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('team')?.trim() || null;
+  }, []);
+
   const [fanTab, setFanTab] = useState<'STOPWATCH' | 'SCHEDULE'>('STOPWATCH');
-  const [selectedEventCode, setSelectedEventCode] = useState<string>('800m');
-  const [runners, setRunners] = useState<FanRunner[]>(() => buildDefaultFanRunners(false));
+  const [selectedEventCode, setSelectedEventCode] = useState<string>(
+    () => initialClock?.selectedEventCode || '800m'
+  );
+  const [runners, setRunners] = useState<FanRunner[]>(() => {
+    if (initialClock?.runners && initialClock.runners.length > 0) {
+      return initialClock.runners;
+    }
+    return buildDefaultFanRunners(
+      Boolean(getRaceEventSplitConfig(initialClock?.selectedEventCode || '800m').isRelay)
+    );
+  });
   const [newRunnerName, setNewRunnerName] = useState('');
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -131,11 +226,9 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   const [linkedTeamHub, setLinkedTeamHub] = useState<PublicTeamHubPayload | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const slug = new URLSearchParams(window.location.search).get('team')?.trim();
-    if (!slug) return;
+    if (!teamSlug) return;
     let cancelled = false;
-    fetch(`/api/teams/public/${encodeURIComponent(slug)}`, { credentials: 'include' })
+    fetch(`/api/teams/public/${encodeURIComponent(teamSlug)}`, { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: PublicTeamHubPayload | null) => {
         if (!cancelled && data?.found && data.brand) {
@@ -148,20 +241,95 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [teamSlug]);
 
-  // Live stopwatch + Finish Chute state
-  const [running, setRunning] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const startedAtRef = useRef(0);
-  const accumulatedRef = useRef(0);
-  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>({});
-  const [chuteQueue, setChuteQueue] = useState<FanChuteEntry[]>([]);
+  // Live stopwatch + Finish Chute state (recovered from localStorage across screen locks / refreshes)
+  const [running, setRunning] = useState<boolean>(() => Boolean(initialClock?.running));
+  const [elapsedMs, setElapsedMs] = useState<number>(() => {
+    if (!initialClock) return 0;
+    return initialClock.running && initialClock.startedAtEpochMs > 0
+      ? initialClock.accumulatedMs + Math.max(0, Date.now() - initialClock.startedAtEpochMs)
+      : initialClock.accumulatedMs;
+  });
+  const startedAtRef = useRef<number>(
+    initialClock?.running && initialClock.startedAtEpochMs > 0 && typeof performance !== 'undefined'
+      ? performance.now() - Math.max(0, Date.now() - initialClock.startedAtEpochMs)
+      : 0
+  );
+  const startedAtEpochRef = useRef<number>(initialClock?.startedAtEpochMs || 0);
+  const accumulatedRef = useRef<number>(initialClock?.accumulatedMs || 0);
+  const [splitsByRunner, setSplitsByRunner] = useState<Record<string, number[]>>(
+    () => initialClock?.splitsByRunner || {}
+  );
+  const [chuteQueue, setChuteQueue] = useState<FanChuteEntry[]>(
+    () => initialClock?.chuteQueue || []
+  );
 
   const eventConfig = useMemo(
     () => getRaceEventSplitConfig(selectedEventCode),
     [selectedEventCode]
   );
+
+  // Persist live clock, splits, chute, event, and custom runners to localStorage
+  useEffect(() => {
+    const hasSplits = Object.values(splitsByRunner).some((list) => list.length > 0);
+    const hasChute = chuteQueue.length > 0;
+    if (!running && accumulatedRef.current === 0 && !hasSplits && !hasChute) {
+      writePersistedFanLiveClock(null);
+      return;
+    }
+    writePersistedFanLiveClock({
+      running,
+      startedAtEpochMs: startedAtEpochRef.current,
+      accumulatedMs: accumulatedRef.current,
+      splitsByRunner,
+      chuteQueue,
+      selectedEventCode,
+      runners,
+    });
+  }, [running, splitsByRunner, chuteQueue, selectedEventCode, runners]);
+
+  // Keep mobile screen awake while live clock is running and resync wall clock on resume
+  useEffect(() => {
+    if (!running || typeof document === 'undefined') return;
+    const nav =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & {
+            wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+          })
+        : null;
+    let active = true;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    const acquire = () => {
+      nav?.wakeLock
+        ?.request('screen')
+        .then((s) => {
+          if (!active) {
+            void s.release().catch(() => {});
+          } else {
+            sentinel = s;
+          }
+        })
+        .catch(() => {});
+    };
+    acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && active) {
+        if (startedAtEpochRef.current > 0 && typeof performance !== 'undefined') {
+          const wallDelta = Math.max(0, Date.now() - startedAtEpochRef.current);
+          startedAtRef.current = performance.now() - wallDelta;
+          setElapsedMs(accumulatedRef.current + wallDelta);
+        }
+        acquire();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVis);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [running]);
 
   useEffect(() => {
     if (!running) return;
@@ -178,11 +346,13 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     setRunning(false);
     accumulatedRef.current = 0;
     startedAtRef.current = 0;
+    startedAtEpochRef.current = 0;
     setElapsedMs(0);
     setSplitsByRunner({});
     setChuteQueue([]);
     setCopiedSummary(false);
     setSavedNotice(null);
+    writePersistedFanLiveClock(null);
   }, []);
 
   const handleSelectEvent = (code: string) => {
@@ -208,10 +378,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   const handleToggleGun = useCallback(() => {
     if (running) {
       accumulatedRef.current += performance.now() - startedAtRef.current;
+      startedAtEpochRef.current = 0;
       setElapsedMs(accumulatedRef.current);
       setRunning(false);
     } else {
       startedAtRef.current = performance.now();
+      startedAtEpochRef.current = Date.now();
       setRunning(true);
     }
   }, [running]);
@@ -221,13 +393,18 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       const existing = splitsByRunner[entryId] || [];
       if (existing.length >= eventConfig.maxSplits) return;
 
-      let currentMs = elapsedMs;
-      if (!running && currentMs === 0) {
+      // Pre-gun tap starts the clock cleanly at 0ms WITHOUT logging a bogus :00.1 ghost split
+      if (!running && elapsedMs === 0) {
         startedAtRef.current = performance.now();
+        startedAtEpochRef.current = Date.now();
         setRunning(true);
-        currentMs = 100;
-      } else if (running) {
-        currentMs = accumulatedRef.current + (performance.now() - startedAtRef.current);
+        return;
+      }
+
+      const currentMs = running
+        ? accumulatedRef.current + (performance.now() - startedAtRef.current)
+        : elapsedMs;
+      if (running) {
         setElapsedMs(currentMs);
       }
       const splitSecs = Math.max(0.1, Math.round((currentMs / 1000) * 100) / 100);
@@ -241,13 +418,18 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   );
 
   const handleTapChute = useCallback(() => {
-    let currentMs = elapsedMs;
-    if (!running && currentMs === 0) {
+    // Pre-gun chute tap starts the clock cleanly at 0ms WITHOUT logging a bogus :00.1 ghost entry
+    if (!running && elapsedMs === 0) {
       startedAtRef.current = performance.now();
+      startedAtEpochRef.current = Date.now();
       setRunning(true);
-      currentMs = 100;
-    } else if (running) {
-      currentMs = accumulatedRef.current + (performance.now() - startedAtRef.current);
+      return;
+    }
+
+    const currentMs = running
+      ? accumulatedRef.current + (performance.now() - startedAtRef.current)
+      : elapsedMs;
+    if (running) {
       setElapsedMs(currentMs);
     }
     const timeSecs = Math.max(0.1, Math.round((currentMs / 1000) * 100) / 100);
@@ -302,7 +484,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
 
   const handleAddRunner = (e: React.FormEvent) => {
     e.preventDefault();
-    if (runners.length >= 8) return;
+    if (runners.length >= FAN_MAX_RUNNERS) return;
     const idx = runners.length + 1;
     const cleanName = newRunnerName.trim() || `Runner ${idx}`;
     setRunners((prev) => [
@@ -465,11 +647,22 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
             <button
               type="button"
               data-testid="fan-view-back-btn"
-              onClick={onBackToSignIn}
+              onClick={() => {
+                const resolvedSlug = linkedTeamHub?.brand?.slug || teamSlug;
+                if (resolvedSlug && typeof window !== 'undefined') {
+                  window.location.assign(`/team/${encodeURIComponent(resolvedSlug)}`);
+                  return;
+                }
+                onBackToSignIn();
+              }}
               className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Sign In / Team Hub</span>
+              <span>
+                {teamSlug
+                  ? `Back to ${linkedTeamHub?.brand?.shortName || 'Team Hub'}`
+                  : 'Sign In / Team Hub'}
+              </span>
             </button>
           </div>
         </div>
@@ -701,7 +894,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   </div>
                 ))}
 
-                {runners.length < 8 && (
+                {runners.length < FAN_MAX_RUNNERS && (
                   <form onSubmit={handleAddRunner} className="inline-flex items-center gap-1.5">
                     <input
                       type="text"

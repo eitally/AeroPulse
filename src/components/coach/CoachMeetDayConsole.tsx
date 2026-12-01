@@ -14,7 +14,8 @@ import {
   type ScheduledMeetItem,
 } from '../../utils/meetDayScheduleHelpers';
 import {
-  formatFatTime,
+  formatHandTimedTenths,
+  roundHandTimeUpToTenth,
   synthesizeOfficialRaceActivity,
 } from '../../utils/officialRaceSynthesizer';
 import type { MeetEntryRecord } from '../../physiology/meetDayOpsEngine';
@@ -457,6 +458,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                   ? `team-mem-${leg.membershipId}`
                   : `walkon-${ath.entryId}-leg${leg.legOrder}`);
 
+              const legHandTimedSecs = roundHandTimeUpToTenth(legSplitSecs);
               const legActivity = synthesizeOfficialRaceActivity(
                 {
                   id: `meetday-${selectedMeet.id}-${ath.entryId}-leg${leg.legOrder}-${nowStamp}`,
@@ -464,12 +466,14 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                   meetName: `${selectedMeet.title} · ${activeItem.heatOrFlightLabel}`,
                   eventLabel: `${splitConfig.eventCode} Leg ${leg.legOrder} (${legDist}m)`,
                   eventDistanceMeters: legDist,
-                  fatTimeSecs: legSplitSecs,
-                  displayFatTime: formatFatTime(legSplitSecs, true),
+                  fatTimeSecs: legHandTimedSecs,
+                  displayFatTime: formatHandTimedTenths(legHandTimedSecs),
                   platform: 'MeetReady Stopwatch',
+                  timingMethod: 'HAND',
+                  handTimedTotalSecs: legHandTimedSecs,
                   trackType: 'OUTDOOR_400M',
                   lapSplitDistanceMeters: legSplitStep,
-                  lapSplitsSecs: [legSplitSecs],
+                  lapSplitsSecs: [legHandTimedSecs],
                   splitsEstimated: false,
                   includeWarmupCooldown: false,
                 },
@@ -487,6 +491,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           }
 
           const finalTimeSecs = cumulativeSplits[cumulativeSplits.length - 1] || 0;
+          const handTimedTotalSecs = roundHandTimeUpToTenth(finalTimeSecs);
           const matchedRoster = ath.membershipId ? rosterByMember.get(ath.membershipId) : undefined;
           const runnerId =
             matchedRoster?.id ||
@@ -507,9 +512,11 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               meetName: `${selectedMeet.title} · ${activeItem.heatOrFlightLabel}`,
               eventLabel,
               eventDistanceMeters: distanceMeters,
-              fatTimeSecs: finalTimeSecs,
-              displayFatTime: formatFatTime(finalTimeSecs, true),
+              fatTimeSecs: handTimedTotalSecs,
+              displayFatTime: formatHandTimedTenths(handTimedTotalSecs),
               platform: 'MeetReady Stopwatch',
+              timingMethod: 'HAND',
+              handTimedTotalSecs,
               trackType: 'OUTDOOR_400M',
               lapSplitDistanceMeters: splitDist,
               lapSplitsSecs: lapDeltas,

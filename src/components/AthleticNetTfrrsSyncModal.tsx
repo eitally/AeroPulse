@@ -312,6 +312,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
         athletes: parsedHy3.athletes,
         meets: hy3Meets,
         results: parsedHy3.results,
+        isHy3Preview: true,
         hy3EntriesCount: parsedHy3.entries.length,
         matchedSummary: matchExternalResultsToRoster(parsedHy3.results, rosterRefs),
       };
@@ -943,7 +944,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Upload .CSV / .ICS / .HY3</span>
+                  <span>Upload .CSV / .ICS / .HY3 (Beta)</span>
                 </button>
               </div>
             </div>
@@ -1095,14 +1096,15 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 data-testid="sync-preview-box"
                 className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-3 space-y-2"
               >
+                {'isHy3Preview' in previewAnalysis && previewAnalysis.isHy3Preview && (
+                  <div className="text-2xs font-mono font-semibold text-amber-700 dark:text-amber-300">
+                    Hy-Tek .hy3 Roster &amp; Results Preview (Beta — import entries via Heat Sheet Importer)
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                   <span className="font-bold text-ap-cobalt dark:text-ap-volt">
                     {previewAnalysis.athletes.length > 0 &&
                       `${previewAnalysis.athletes.length} Roster Athletes Parsed`}
-                    {'hy3EntriesCount' in previewAnalysis &&
-                      typeof previewAnalysis.hy3EntriesCount === 'number' &&
-                      previewAnalysis.hy3EntriesCount > 0 &&
-                      ` · ${previewAnalysis.hy3EntriesCount} Hy-Tek .hy3 Entries`}
                     {previewAnalysis.meets.length > 0 &&
                       `${previewAnalysis.athletes.length > 0 ? ' · ' : ''}${previewAnalysis.meets.length} Scheduled Meets Parsed`}
                     {previewAnalysis.results.length > 0 &&

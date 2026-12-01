@@ -33,6 +33,7 @@ import {
 import {
   buildCanonicalSeasonMeets,
   buildDemoInitialMeetEntries,
+  eventMatchesCoachGroups,
   formatMeetShortDate,
   MEET_READINESS_AREAS,
   pickDefaultScheduledMeet,
@@ -824,7 +825,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 todayIso={todayIso}
                 showMonthGrid={showDesktopMonthGrid}
                 onSelectMeet={setSelectedMeetId}
-                onToggleMonthGrid={() => setShowDesktopMonthGrid((v) => !v)}
+                onToggleMonthGrid={() =>
+                  setShowDesktopMonthGrid((v) => {
+                    if (v) setOpenComposerSignal(0);
+                    return !v;
+                  })
+                }
                 onOpenScheduleMeet={() => {
                   setShowDesktopMonthGrid(true);
                   setOpenComposerSignal((n) => n + 1);
@@ -1216,12 +1222,23 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       }
                     >
                       <StadiumStagingCanvas
+                        key={selectedMeet.id}
                         meetTitle={selectedMeet.title}
                         entries={activeMeetSnapshot.entries}
                         activeTeam={activeTeam}
+                        allowedEventGroups={effectiveMeetGroups}
                         injuredMemberIds={injuredMemberIds}
                         onJumpToEntries={() => setPlanningDetailTab('ENTRIES')}
                         onScratchEntry={(entryId) => {
+                          const targetEntry = activeMeetSnapshot.entries.find(
+                            (entry) => entry.id === entryId
+                          );
+                          if (
+                            !targetEntry ||
+                            !eventMatchesCoachGroups(targetEntry.eventCode, effectiveMeetGroups)
+                          ) {
+                            return;
+                          }
                           const nextEntries = activeMeetSnapshot.entries.map((entry) =>
                             entry.id === entryId ? { ...entry, scratched: true } : entry
                           );

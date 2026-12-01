@@ -14,13 +14,20 @@ export interface MeetEventSpec {
 }
 
 export const ALL_MEET_DAY_EVENTS: ReadonlyArray<MeetEventSpec> = [
+  { code: '55m', label: '55m Dash', category: 'TRACK', defaultLanes: 8 },
   { code: '60m', label: '60m Dash', category: 'TRACK', defaultLanes: 8 },
   { code: '100m', label: '100m Dash', category: 'TRACK', defaultLanes: 8 },
   { code: '200m', label: '200m Dash', category: 'TRACK', defaultLanes: 8 },
   { code: '400m', label: '400m Dash', category: 'TRACK', defaultLanes: 8 },
   { code: '800m', label: '800m Run', category: 'TRACK', defaultLanes: 8 },
+  { code: '1500m', label: '1500m Run', category: 'TRACK', defaultLanes: 16 },
   { code: '1600m', label: '1600m / Mile', category: 'TRACK', defaultLanes: 16 },
+  { code: '3000m', label: '3000m Run', category: 'TRACK', defaultLanes: 20 },
+  { code: '3000mSC', label: '3000m Steeplechase', category: 'TRACK', defaultLanes: 16 },
   { code: '3200m', label: '3200m / 2-Mile', category: 'TRACK', defaultLanes: 20 },
+  { code: '5000m', label: '5000m Run', category: 'TRACK', defaultLanes: 24 },
+  { code: '10000m', label: '10,000m Run', category: 'TRACK', defaultLanes: 24 },
+  { code: '55mH', label: '55m Hurdles', category: 'TRACK', defaultLanes: 8 },
   { code: '60mH', label: '60m Hurdles', category: 'TRACK', defaultLanes: 8 },
   { code: '100mH', label: '100m Hurdles', category: 'TRACK', defaultLanes: 8 },
   { code: '110mH', label: '110m Hurdles', category: 'TRACK', defaultLanes: 8 },
@@ -30,12 +37,16 @@ export const ALL_MEET_DAY_EVENTS: ReadonlyArray<MeetEventSpec> = [
   { code: '4x200m', label: '4×200m Relay', category: 'RELAY', defaultLanes: 8 },
   { code: '4x400m', label: '4×400m Relay', category: 'RELAY', defaultLanes: 8 },
   { code: '4x800m', label: '4×800m Relay', category: 'RELAY', defaultLanes: 12 },
+  { code: '4x1600m', label: '4×1600m Relay', category: 'RELAY', defaultLanes: 12 },
+  { code: '4xMile', label: '4×Mile Relay', category: 'RELAY', defaultLanes: 12 },
+  { code: 'SMR', label: 'Sprint Medley Relay (SMR)', category: 'RELAY', defaultLanes: 8 },
   { code: 'DMR', label: 'Distance Medley Relay (DMR)', category: 'RELAY', defaultLanes: 12 },
   { code: 'LJ', label: 'Long Jump', category: 'FIELD' },
   { code: 'TJ', label: 'Triple Jump', category: 'FIELD' },
   { code: 'HJ', label: 'High Jump', category: 'FIELD' },
   { code: 'PV', label: 'Pole Vault', category: 'FIELD' },
   { code: 'SP', label: 'Shot Put', category: 'FIELD' },
+  { code: 'WT', label: 'Weight Throw', category: 'FIELD' },
   { code: 'DISCUS', label: 'Discus', category: 'FIELD' },
   { code: 'JAVELIN', label: 'Javelin', category: 'FIELD' },
   { code: 'HAMMER', label: 'Hammer', category: 'FIELD' },
@@ -297,14 +308,15 @@ export function isRelayEventCode(eventCode: string): boolean {
 
 export function isFieldEventCode(eventCode: string): boolean {
   const spec = ALL_MEET_DAY_EVENTS.find((e) => e.code.toLowerCase() === String(eventCode || '').trim().toLowerCase());
-  return spec?.category === 'FIELD';
+  if (spec) return spec.category === 'FIELD';
+  return /^(?:wt|weight\s*throw)$/i.test(String(eventCode || '').trim());
 }
 
 export function isUnlanedDistanceEvent(eventCode: string): boolean {
   const code = String(eventCode || '').trim().toLowerCase();
   if (code === '800m' || code === '1500m' || code === '1600m' || code === '1 mile' || code === 'mile') return true;
-  if (code === '3000m' || code === '3200m' || code === '5000m' || code === '10000m') return true;
-  if (code === '4x800m' || code === 'dmr') return true;
+  if (code === '3000m' || code === '3000msc' || code === '3200m' || code === '5000m' || code === '10000m') return true;
+  if (code === '4x800m' || code === '4x1600m' || code === '4xmile' || code === 'dmr') return true;
   const distMatch = code.match(/^(\d{3,5})m$/);
   if (distMatch && Number(distMatch[1]) >= 800) return true;
   return false;
@@ -1191,7 +1203,7 @@ function buildSortedTokenSignature(rawName: string): string {
   return [...tokens].sort().join(' ');
 }
 
-function extractMeetEventCodeFromLine(
+export function extractMeetEventCodeFromLine(
   line: string,
   genderHint?: MeetGenderDivision
 ): string | null {
@@ -1205,28 +1217,39 @@ function extractMeetEventCodeFromLine(
         : genderHint;
 
   const patterns: Array<[RegExp, string]> = [
-    [/\b4\s*[x×]\s*100\b/i, '4x100m'],
-    [/\b4\s*[x×]\s*200\b/i, '4x200m'],
-    [/\b4\s*[x×]\s*400\b/i, '4x400m'],
-    [/\b4\s*[x×]\s*800\b/i, '4x800m'],
-    [/\b(?:distance\s+medley|dmr)\b/i, 'DMR'],
+    [/\b4\s*[x×]\s*1600(?:\s*(?:m|meters?))?\b/i, '4x1600m'],
+    [/\b4\s*[x×]\s*(?:1\s*)?mile\b/i, '4xMile'],
+    [/\b4\s*[x×]\s*100(?:\s*(?:m|meters?))?\b/i, '4x100m'],
+    [/\b4\s*[x×]\s*200(?:\s*(?:m|meters?))?\b/i, '4x200m'],
+    [/\b4\s*[x×]\s*400(?:\s*(?:m|meters?))?\b/i, '4x400m'],
+    [/\b4\s*[x×]\s*800(?:\s*(?:m|meters?))?\b/i, '4x800m'],
+    [/\b(?:sprint\s+medley(?:\s+relay)?|smr)\b/i, 'SMR'],
+    [/\b(?:distance\s+medley(?:\s+relay)?|dmr)\b/i, 'DMR'],
+    [/\b(?:3,?000\s*(?:m|meters?)?\s*(?:sc|steeple(?:chase)?)|steeple(?:chase)?)\b/i, '3000mSC'],
+    [/\b55\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, '55mH'],
     [/\b60\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, '60mH'],
     [/\b100\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, '100mH'],
     [/\b110\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, g === 'F' ? '100mH' : '110mH'],
     [/\b300\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, '300mH'],
     [/\b400\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, '400mH'],
-    [/\b60\s*(?:m|meters?)\b/i, '60m'],
-    [/\b100\s*(?:m|meters?)\b/i, '100m'],
-    [/\b200\s*(?:m|meters?)\b/i, '200m'],
-    [/\b400\s*(?:m|meters?)\b/i, '400m'],
+    [/\b10,?000\s*(?:m|meters?)\b/i, '10000m'],
+    [/\b5,?000\s*(?:m|meters?)\b/i, '5000m'],
+    [/\b(?:3,?200\s*(?:m|meters?)|2\s*mile)\b/i, '3200m'],
+    [/\b3,?000\s*(?:m|meters?)\b/i, '3000m'],
+    [/\b(?:1,?600\s*(?:m|meters?)|1\s*mile|mile)\b/i, '1600m'],
+    [/\b1,?500\s*(?:m|meters?)\b/i, '1500m'],
     [/\b800\s*(?:m|meters?)\b/i, '800m'],
-    [/\b(?:1600\s*(?:m|meters?)|1\s*mile|mile)\b/i, '1600m'],
-    [/\b(?:3200\s*(?:m|meters?)|2\s*mile)\b/i, '3200m'],
+    [/\b400\s*(?:m|meters?)\b/i, '400m'],
+    [/\b200\s*(?:m|meters?)\b/i, '200m'],
+    [/\b100\s*(?:m|meters?)\b/i, '100m'],
+    [/\b60\s*(?:m|meters?)\b/i, '60m'],
+    [/\b55\s*(?:m|meters?)\b/i, '55m'],
     [/\b(?:long\s+jump|lj)\b/i, 'LJ'],
     [/\b(?:triple\s+jump|tj)\b/i, 'TJ'],
     [/\b(?:high\s+jump|hj)\b/i, 'HJ'],
     [/\b(?:pole\s+vault|pv)\b/i, 'PV'],
     [/\b(?:shot\s+put|sp)\b/i, 'SP'],
+    [/\b(?:weight\s+throw|wt)\b/i, 'WT'],
     [/\bdiscus\b/i, 'DISCUS'],
     [/\bjavelin\b/i, 'JAVELIN'],
     [/\bhammer\b/i, 'HAMMER'],
@@ -1460,10 +1483,75 @@ function cleanParsedAthleteCandidateName(rawSegment: string): string {
     .trim();
 }
 
+function normalizeTeamAffiliationString(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/\b(?:high\s+school|hs|track|field|xc|cross\s+country|varsity|jv|junior\s+varsity|club|prep|academy)\b/gi, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function buildTeamAcronym(raw: string): string {
+  const words = String(raw || '')
+    .replace(/[^a-zA-Z0-9\s]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.map((w) => w[0]).join('').toLowerCase();
+}
+
+function doesEvtRelayAffiliationMatchTeam(
+  squadSchoolRaw: string,
+  affiliationRaw: string,
+  opts?: { teamName?: string; teamShortName?: string }
+): boolean {
+  const targets = [opts?.teamName, opts?.teamShortName].filter(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0
+  );
+  if (targets.length === 0) return true;
+
+  const candidates = [squadSchoolRaw, affiliationRaw].filter((v) => v.trim().length > 0);
+  if (candidates.length === 0) return false;
+
+  for (const target of targets) {
+    const normTarget = normalizeTeamAffiliationString(target);
+    const compactTarget = target.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const acronymTarget = buildTeamAcronym(target);
+    for (const cand of candidates) {
+      const normCand = normalizeTeamAffiliationString(cand);
+      const compactCand = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const acronymCand = buildTeamAcronym(cand);
+      if (
+        normTarget &&
+        normCand &&
+        (normCand === normTarget ||
+          (normTarget.length >= 3 && normCand.includes(normTarget)) ||
+          (normCand.length >= 3 && normTarget.includes(normCand)))
+      ) {
+        return true;
+      }
+      if (
+        compactTarget.length >= 2 &&
+        compactCand.length >= 2 &&
+        (compactCand === compactTarget ||
+          (acronymTarget.length >= 2 &&
+            (compactCand === acronymTarget ||
+              compactCand === `${acronymTarget}hs` ||
+              compactCand.startsWith(acronymTarget))) ||
+          (acronymCand.length >= 2 &&
+            (compactTarget === acronymCand || compactTarget.startsWith(acronymCand))))
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function parseExternalHeatSheetForRoster(
   rawText: string,
   teamEntries: MeetDayPacketEntryRecord[] = [],
-  memberships: TeamMembershipRecord[] = []
+  memberships: TeamMembershipRecord[] = [],
+  opts?: { teamName?: string; teamShortName?: string }
 ): ExternalHeatSheetParseResult {
   const safeText = typeof rawText === 'string' ? rawText : '';
   const lines = safeText.split(/\r?\n/);
@@ -1499,6 +1587,8 @@ export function parseExternalHeatSheetForRoster(
   let currentRelayLaneOrHip: string | undefined;
 
   const seenDedupe = new Set<string>();
+  const seenRelaySquads = new Set<string>();
+  const hasTeamFilter = Boolean(opts?.teamName?.trim() || opts?.teamShortName?.trim());
 
   for (let i = 0; i < lines.length; i++) {
     try {
@@ -1516,8 +1606,10 @@ export function parseExternalHeatSheetForRoster(
         const extra = evtHeaderMatch[5] || '';
         const g = extractGenderFromLine(evTitle);
         const ev = extractMeetEventCodeFromLine(evTitle, g);
-        if (ev) currentEventCode = ev;
+        // Never silently inherit prior event or fall back to '100m' on an unrecognized event header
+        currentEventCode = ev;
         if (g) currentGender = g;
+        else if (!ev) currentGender = undefined;
         const div = extractDivisionFromLine(evTitle);
         if (div) currentDivision = div;
         const times = extractClockTimesFromLine(`${evTitle} ${extra}`);
@@ -1535,19 +1627,115 @@ export function parseExternalHeatSheetForRoster(
         continue;
       }
 
-      // 2. FinishLynx .evt athlete line: ,laneOrHip,bib,Last,First,School  OR  ,laneOrHip,bib,FullName,School
+      // 2. FinishLynx .evt athlete/relay line: ,CompID(Bib),Lane,LastName,FirstName,Affiliation
       if (/^[,;]/.test(line)) {
         const delim = line.includes(';') && !line.includes(',') ? ';' : ',';
         const cols = line.split(delim).map((c) => c.trim());
-        const laneRaw = cols[1] || '';
-        const bibRaw = cols[2] || '';
+        const bibRaw = cols[1] || '';
+        const laneRaw = cols[2] || '';
         const col3 = cols[3] || '';
         const col4 = cols[4] || '';
-        const candidatesToTry = [col4 && col3 ? `${col4} ${col3}` : '', col3].filter(Boolean);
-        let matchedAny = false;
-        const evCode = currentEventCode || '100m';
-        const isField = isFieldEventCode(evCode);
+        const col5 = cols[5] || '';
+        const evCode = currentEventCode;
+        if (!evCode) {
+          unmatchedLines.push(line);
+          continue;
+        }
 
+        const isField = isFieldEventCode(evCode);
+        const isRelay = isRelayEventCode(evCode);
+        let matchedAny = false;
+
+        // FinishLynx relay squad line: FirstName is blank and LastName contains team name + 'A'/'B' squad letter
+        // e.g. ,101,4,Willow Glen 'A',,WGHS
+        if (isRelay && !col4 && col3) {
+          const relayCodeMatch =
+            col3.match(/^(.+?)\s+['"(\[]\s*([A-Z])\s*['")\]]$/i) ||
+            col3.match(/^(.+?)\s+([A-D])$/);
+          if (relayCodeMatch) {
+            const squadSchoolRaw = relayCodeMatch[1].trim();
+            const relayCode = relayCodeMatch[2].toUpperCase();
+            const affiliationOk = doesEvtRelayAffiliationMatchTeam(
+              squadSchoolRaw,
+              col5,
+              opts
+            );
+            if (affiliationOk) {
+              const relaySquadKey = `${evCode.toLowerCase()}|${currentGender || ''}|${currentHeat || 1}|${relayCode}`;
+              const matchingRelayEntries = teamEntries.filter(
+                (e) =>
+                  e.eventCode.toLowerCase() === evCode.toLowerCase() &&
+                  (!currentGender || !e.genderDivision || e.genderDivision === currentGender) &&
+                  ((e.relayTeamCode || 'A').trim().toUpperCase() === relayCode)
+              );
+              const posFormatted = laneRaw
+                ? formatOfficialLaneOrHip(evCode, laneRaw)
+                : undefined;
+
+              if (
+                matchingRelayEntries.length > 0 &&
+                (hasTeamFilter || !seenRelaySquads.has(relaySquadKey))
+              ) {
+                seenRelaySquads.add(relaySquadKey);
+                for (const entry of matchingRelayEntries) {
+                  const dedupeKey = `${entry.id}|${evCode}|${currentHeat || 1}|${laneRaw}`;
+                  if (seenDedupe.has(dedupeKey)) {
+                    matchedAny = true;
+                    continue;
+                  }
+                  seenDedupe.add(dedupeKey);
+                  matchedAssignments.push({
+                    lineNumber: i + 1,
+                    rawLine: line,
+                    eventCode: entry.eventCode || evCode,
+                    genderDivision: entry.genderDivision || currentGender,
+                    division: entry.division || currentDivision,
+                    athleteName: entry.athleteName,
+                    matchedEntryId: entry.id,
+                    ...(entry.membershipId ? { matchedMembershipId: entry.membershipId } : {}),
+                    matchedAthleteName: entry.athleteName,
+                    isRelaySquad: true,
+                    relayTeamCode: relayCode,
+                    officialHeat: currentHeat || 1,
+                    ...(posFormatted ? { officialLaneOrHip: posFormatted } : {}),
+                    ...(currentStartTime ? { eventStartTime: currentStartTime } : {}),
+                    ...(currentCallTime ? { checkInCallTime: currentCallTime } : {}),
+                    ...(bibRaw ? { bibNumber: bibRaw } : {}),
+                    assignmentSource: 'IMPORTED_HYTEK',
+                  });
+                  matchedAny = true;
+                }
+              } else if (hasTeamFilter) {
+                const dedupeKey = `relay-squad|${col3.toLowerCase()}|${evCode}|${currentHeat || 1}|${laneRaw}`;
+                if (!seenDedupe.has(dedupeKey)) {
+                  seenDedupe.add(dedupeKey);
+                  matchedAssignments.push({
+                    lineNumber: i + 1,
+                    rawLine: line,
+                    eventCode: evCode,
+                    ...(currentGender ? { genderDivision: currentGender } : {}),
+                    ...(currentDivision ? { division: currentDivision } : {}),
+                    athleteName: col3,
+                    matchedAthleteName: col3,
+                    isRelaySquad: true,
+                    relayTeamCode: relayCode,
+                    officialHeat: currentHeat || 1,
+                    ...(posFormatted ? { officialLaneOrHip: posFormatted } : {}),
+                    ...(currentStartTime ? { eventStartTime: currentStartTime } : {}),
+                    ...(currentCallTime ? { checkInCallTime: currentCallTime } : {}),
+                    ...(bibRaw ? { bibNumber: bibRaw } : {}),
+                    assignmentSource: 'IMPORTED_HYTEK',
+                  });
+                }
+                matchedAny = true;
+              }
+            }
+            if (!matchedAny) unmatchedLines.push(line);
+            continue;
+          }
+        }
+
+        const candidatesToTry = [col4 && col3 ? `${col4} ${col3}` : '', col3].filter(Boolean);
         for (const candName of candidatesToTry) {
           const matches = extractRosterMatchesForName(
             candName,
@@ -1619,15 +1807,16 @@ export function parseExternalHeatSheetForRoster(
       const isExplicitEventHeader =
         /^Event\s+\d+/i.test(line) ||
         (detectedEv !== null &&
-          (/\b(?:Boys?|Girls?|Men|Women|Varsity|Junior Varsity|JV|Frosh|Relay|Dash|Run|Hurdles|Jump|Vault|Put|Discus|Javelin|Hammer)\b/i.test(
+          (/\b(?:Boys?|Girls?|Men|Women|Varsity|Junior Varsity|JV|Frosh|Relay|Medley|Dash|Run|Hurdles|Steeple(?:chase)?|Jump|Vault|Put|Weight|Throw|Discus|Javelin|Hammer)\b/i.test(
             line
           ) ||
             /·/.test(line)));
 
-      if (isExplicitEventHeader && detectedEv) {
+      if (isExplicitEventHeader) {
         currentEventCode = detectedEv;
         const g = extractGenderFromLine(line);
         if (g) currentGender = g;
+        else if (!detectedEv) currentGender = undefined;
         const div = extractDivisionFromLine(line);
         if (div) currentDivision = div;
         currentHeat = undefined;

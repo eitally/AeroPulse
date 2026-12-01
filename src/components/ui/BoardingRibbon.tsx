@@ -131,7 +131,12 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
             label: hasBus ? 'Going · Bus / Ride' : 'Going ✓',
             shortTag: 'GOING',
             status: 'GOING',
-            travelMode,
+            travelMode:
+              travelMode === 'PARENT_PICKUP'
+                ? hasBus
+                  ? 'TEAM_BUS'
+                  : 'SELF_TRAVEL'
+                : travelMode,
             testId: `family-rsvp-${eventId}-going`,
             active: status === 'GOING' && !(isParentRole && travelMode === 'PARENT_PICKUP'),
             tone: 'going',
@@ -160,7 +165,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
       data-testid="boarding-ribbon"
       role="group"
       aria-label="Meet attendance and transport boarding ribbon"
-      className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch border border-ap-frame/20 dark:border-ap-edge-dark rounded-[2px] overflow-hidden bg-ap-inset dark:bg-ap-turf"
+      className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-px bg-ap-frame/20 dark:bg-ap-edge-dark border border-ap-frame/20 dark:border-ap-edge-dark rounded-[2px] overflow-hidden"
     >
       {stations.map((st, idx) => (
         <button
@@ -171,7 +176,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
           aria-pressed={st.active}
           onClick={() => onSelect(st.status, st.travelMode)}
           className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-left sm:text-center font-mono text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
-            idx > 0 ? 'border-t sm:border-t-0 sm:border-l border-ap-frame/15 dark:border-ap-edge-dark' : ''
+            idx === stations.length - 1 && stations.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : ''
           } ${
             st.active
               ? st.tone === 'out'
@@ -179,10 +184,10 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                 : st.tone === 'late'
                   ? 'bg-amber-500 text-ap-obsidian'
                   : 'bg-[#1E4D36] text-white'
-              : 'text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/5'
+              : 'bg-ap-inset dark:bg-ap-turf text-ap-ink dark:text-ap-chalk hover:bg-ap-chalk dark:hover:bg-ap-carbon'
           }`}
         >
-          <span className="block truncate">{st.label}</span>
+          <span className="block whitespace-normal leading-tight sm:truncate">{st.label}</span>
         </button>
       ))}
     </div>

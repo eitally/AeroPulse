@@ -59,9 +59,10 @@ export interface CoachPracticeHomeProps {
   onOpenRosterTab: () => void;
   onOpenSetupWizard: () => void;
   onOpenCreateTeamStudio: () => void;
-  onOpenTeamMessages?: (scope?: TeamMessageChannelScope) => void;
+  onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
   onInspectAthlete?: (athleteId: string) => void;
   openRollCallSignal?: number;
+  onConsumedRollCallSignal?: () => void;
   onOpenExternalSyncWithContext?: (ctx?: {
     initialTab?: 'PASTE_IMPORT' | 'CONNECT_ICS' | 'BOOKMARKLET';
     initialPasteMode?: 'ROSTER' | 'SCHEDULE' | 'MEET_RESULTS';
@@ -115,6 +116,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   onOpenTeamMessages,
   onInspectAthlete,
   openRollCallSignal = 0,
+  onConsumedRollCallSignal,
   onOpenExternalSyncWithContext,
 }) => {
   const [homePane, setHomePane] = useState<'OVERVIEW' | 'ROLL_CALL'>('OVERVIEW');
@@ -126,8 +128,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   useEffect(() => {
     if (openRollCallSignal > 0) {
       setHomePane('ROLL_CALL');
+      onConsumedRollCallSignal?.();
     }
-  }, [openRollCallSignal]);
+  }, [openRollCallSignal, onConsumedRollCallSignal]);
 
   useEffect(() => {
     return () => {
@@ -326,7 +329,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   onClick={() => handleTogglePin(ath.id)}
                   className={`mr-bracket-action cursor-pointer transition-colors ${
                     isPinned
-                      ? '!border-ap-clay !bg-ap-clay/10 !text-ap-clay dark:!border-ap-volt dark:!text-ap-volt'
+                      ? '!border-[var(--ap-school-accent)] !bg-ap-clay/10 ap-text-brand'
                       : isHovered
                         ? 'border-ap-ink/35 dark:border-white/35'
                         : ''
@@ -552,7 +555,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       </div>
 
       {/* RIGHT STICKY DESKTOP RAIL: LIVE DOSSIER + MESSAGING */}
-      <aside className="lg:col-span-4 space-y-3 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
+      <div className="lg:col-span-4 space-y-3 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
         <div className="hidden lg:block">
           <WorkspaceErrorBoundary fallbackTitle="Live Athlete Dossier" restoreTab="coach">
             <Suspense fallback={null}>
@@ -563,7 +566,11 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 pinnedAthleteId={pinnedAthleteId}
                 onTogglePin={handleTogglePin}
                 onInspectAthlete={onInspectAthlete}
-                onOpenMessaging={onOpenTeamMessages ? () => onOpenTeamMessages('ALL_TEAM') : undefined}
+                onOpenMessaging={
+                  onOpenTeamMessages
+                    ? (memId) => onOpenTeamMessages('DIRECT_TRANSPARENT', memId)
+                    : undefined
+                }
               />
             </Suspense>
           </WorkspaceErrorBoundary>
@@ -650,7 +657,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           </div>
         )}
       </section>
-      </aside>
+      </div>
     </div>
   );
 };

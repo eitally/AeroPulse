@@ -23,7 +23,43 @@ import {
 
 export const timingRouter = express.Router();
 
+const PIN_WINDOW_MS = 10 * 60_000;
+const PIN_OUTER_CGNAT_LIMIT = 120;
+const PIN_INVALID_LOCKOUT_LIMIT = 8;
+const MAX_PIN_LOCKOUT_KEYS = 2000;
+
+// Tracks IP+passCode pairs that have already exhausted their invalid-PIN failure budget
+// so valid PIN submissions from shared Stadium Wi-Fi NATs never consume lockout attempts.
+const pinFailureLockouts = new Map<string, number>();
+
+function getPinLockoutRetryAfterSecs(failKey: string): number {
+  const lockedUntil = pinFailureLockouts.get(failKey);
+  if (!lockedUntil) return 0;
+  const remainingMs = lockedUntil - Date.now();
+  if (remainingMs <= 0) {
+    pinFailureLockouts.delete(failKey);
+    return 0;
+  }
+  return Math.max(1, Math.ceil(remainingMs / 1000));
+}
+
+function markPinFailureLockedOut(failKey: string, durationMs: number): void {
+  const now = Date.now();
+  if (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
+    for (const [k, expiresAt] of pinFailureLockouts.entries()) {
+      if (expiresAt <= now) pinFailureLockouts.delete(k);
+    }
+    while (pinFailureLockouts.size >= MAX_PIN_LOCKOUT_KEYS) {
+      const oldest = pinFailureLockouts.keys().next().value;
+      if (oldest === undefined) break;
+      pinFailureLockouts.delete(oldest);
+    }
+  }
+  pinFailureLockouts.set(failKey, now + Math.max(1000, durationMs));
+}
+
 export function resetTimingDelegationRateLimitsForTesting(): void {
+  pinFailureLockouts.clear();
   resetRateLimitsForTesting('timing_');
 }
 
@@ -53,25 +89,60 @@ timingRouter.get('/api/teams/public/timing-pass/:passCode', async (req: Request,
         : typeof req.query.pin === 'string'
           ? req.query.pin.trim()
           : undefined;
+    const failKey = `timing_pin_try:${clientIp}:${passCode}`;
     if (rawPin) {
-      const pinLimit = await checkDistributedRateLimitAsync(
-        `timing_pin_try:${clientIp}:${passCode}`,
-        8,
-        10 * 60_000
+      const outerLimit = await checkDistributedRateLimitAsync(
+        `timing_pin_outer:${clientIp}:${passCode}`,
+        PIN_OUTER_CGNAT_LIMIT,
+        PIN_WINDOW_MS
       );
-      if (!pinLimit.allowed) {
+      if (!outerLimit.allowed) {
         res.status(429).json({
           found: true,
           pinRequired: true,
           pinVerified: false,
           error: 'Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.',
-          retryAfterSecs: pinLimit.retryAfterSecs,
+          retryAfterSecs: outerLimit.retryAfterSecs,
+        });
+        return;
+      }
+
+      const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
+      if (lockedRetrySecs > 0) {
+        res.status(429).json({
+          found: true,
+          pinRequired: true,
+          pinVerified: false,
+          error: 'Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.',
+          retryAfterSecs: lockedRetrySecs,
         });
         return;
       }
     }
 
     const payload = await getPublicDelegatedTimingPass({ passCode, pin: rawPin });
+    if (rawPin && payload.statusCode === 403 && payload.pinRequired && !payload.pinVerified) {
+      const failLimit = await checkDistributedRateLimitAsync(
+        failKey,
+        PIN_INVALID_LOCKOUT_LIMIT,
+        PIN_WINDOW_MS
+      );
+      if (!failLimit.allowed) {
+        markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1000);
+        res.status(429).json({
+          found: true,
+          pinRequired: true,
+          pinVerified: false,
+          error: 'Too many PIN attempts. Ask the coach for a fresh pass or try again shortly.',
+          retryAfterSecs: failLimit.retryAfterSecs,
+        });
+        return;
+      }
+      if (failLimit.remaining === 0) {
+        markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
+      }
+    }
+
     const { statusCode, ...body } = payload;
     res.status(statusCode).json(body);
   } catch (err) {
@@ -109,17 +180,28 @@ timingRouter.post(
           : typeof req.body?.pin === 'string'
             ? req.body.pin.trim()
             : undefined;
+      const failKey = `timing_pin_try:${clientIp}:${passCode}`;
       if (pin) {
-        const pinLimit = await checkDistributedRateLimitAsync(
-          `timing_pin_try:${clientIp}:${passCode}`,
-          8,
-          10 * 60_000
+        const outerLimit = await checkDistributedRateLimitAsync(
+          `timing_pin_outer:${clientIp}:${passCode}`,
+          PIN_OUTER_CGNAT_LIMIT,
+          PIN_WINDOW_MS
         );
-        if (!pinLimit.allowed) {
+        if (!outerLimit.allowed) {
           res.status(429).json({
             ok: false,
             error: 'Too many PIN attempts. Please wait a few minutes.',
-            retryAfterSecs: pinLimit.retryAfterSecs,
+            retryAfterSecs: outerLimit.retryAfterSecs,
+          });
+          return;
+        }
+
+        const lockedRetrySecs = getPinLockoutRetryAfterSecs(failKey);
+        if (lockedRetrySecs > 0) {
+          res.status(429).json({
+            ok: false,
+            error: 'Too many PIN attempts. Please wait a few minutes.',
+            retryAfterSecs: lockedRetrySecs,
           });
           return;
         }
@@ -141,6 +223,25 @@ timingRouter.post(
         originUrl,
       });
       if (!outcome.ok) {
+        if (outcome.statusCode === 403 && pin) {
+          const failLimit = await checkDistributedRateLimitAsync(
+            failKey,
+            PIN_INVALID_LOCKOUT_LIMIT,
+            PIN_WINDOW_MS
+          );
+          if (!failLimit.allowed) {
+            markPinFailureLockedOut(failKey, failLimit.retryAfterSecs * 1000);
+            res.status(429).json({
+              ok: false,
+              error: 'Too many PIN attempts. Please wait a few minutes.',
+              retryAfterSecs: failLimit.retryAfterSecs,
+            });
+            return;
+          }
+          if (failLimit.remaining === 0) {
+            markPinFailureLockedOut(failKey, PIN_WINDOW_MS);
+          }
+        }
         res.status(outcome.statusCode).json({
           ok: false,
           error: outcome.error || 'Failed to submit splits.',

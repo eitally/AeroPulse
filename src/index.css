@@ -1091,6 +1091,22 @@ html.dark.ap-midnight-slate .ap-pill-active {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.ap-mobile-dock .ap-nav-volt-active {
+  border: 1px solid rgba(18, 20, 19, 0.14);
+  border-top: 2px solid var(--ap-school-accent);
+  background-color: #ede9df;
+  color: #121413;
+  box-shadow: none;
+}
+
+.dark .ap-mobile-dock .ap-nav-volt-active {
+  border: 1px solid rgba(246, 243, 236, 0.16);
+  border-top: 2px solid var(--ap-school-accent-dark);
+  background-color: #252826;
+  color: #f6f3ec;
+  box-shadow: none;
+}
+
 /* ==========================================================================
    Intentional Reduced-Motion Accessibility (WCAG 2.1 SC 2.3.3)
    ========================================================================== */
@@ -1209,7 +1225,9 @@ html.dark.ap-midnight-slate .ap-pill-active {
 
   .mr-sticky-rail {
     position: sticky;
-    top: 1rem;
+    top: 4.5rem;
+    max-height: calc(100dvh - 5.5rem);
+    overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }

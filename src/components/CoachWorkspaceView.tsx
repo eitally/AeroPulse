@@ -211,7 +211,7 @@ export interface CoachWorkspaceViewProps {
   onOpenRosterModal: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
   onOpenCoachGuide?: () => void;
-  onOpenTeamMessages?: (scope?: TeamMessageChannelScope) => void;
+  onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
   onOpenDelegateTimingModal?: (preset?: {
     meetTitle?: string;
     meetDate?: string;
@@ -658,7 +658,9 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         return;
       }
       if (action.type === 'MESSAGING') {
-        onOpenTeamMessages?.();
+        if (activeTeam) {
+          onOpenTeamMessages?.('DIRECT_TRANSPARENT');
+        }
         return;
       }
       if (action.type === 'SELECT_MEET') {
@@ -671,7 +673,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         setDrawerAthleteId(action.athleteId);
       }
     },
-    [onOpenTeamMessages, setSubTab]
+    [activeTeam, onOpenTeamMessages, setSubTab]
   );
 
   const workspaceScope = useMemo(
@@ -913,6 +915,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onOpenTeamMessages={onOpenTeamMessages}
               onInspectAthlete={(athId) => setDrawerAthleteId(athId)}
               openRollCallSignal={openRollCallSignal}
+              onConsumedRollCallSignal={() => setOpenRollCallSignal(0)}
               onOpenExternalSyncWithContext={(ctx) => {
                 setExternalSyncLaunchCtx(ctx || null);
                 setIsExternalSyncOpen(true);
@@ -1207,6 +1210,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onOpenClipboard={() => setSubTab('CLIPBOARD')}
               onOpenExternalSync={() => setIsExternalSyncOpen(true)}
               onOpenPublicTeamHub={onOpenPublicTeamHub}
+              onOpenTeamMessages={onOpenTeamMessages}
             />
           </Suspense>
         </WorkspaceErrorBoundary>
@@ -1374,6 +1378,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onClose={() => setCommandPaletteOpen(false)}
               meets={commandPaletteMeets}
               athletes={scopedConnectedAthletes}
+              canOpenMessaging={Boolean(activeTeam && onOpenTeamMessages)}
               onNavigate={handleCoachCommandAction}
             />
           </Suspense>
