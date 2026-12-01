@@ -999,14 +999,20 @@ html.dark.ap-midnight-slate .ap-pill-active {
 
 .ap-container {
   width: 100%;
-  max-width: 96rem;
+  max-width: 1220px;
   margin-inline: auto;
   padding-inline: 0.5rem;
 }
 
+@media (min-width: 640px) {
+  .ap-container {
+    padding-inline: 1.25rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .ap-container {
-    padding-inline: clamp(1rem, 2.2vw, 2rem);
+    padding-inline: clamp(1.25rem, 2.2vw, 2rem);
   }
 }
 
@@ -1253,6 +1259,29 @@ dialog::backdrop {
 }
 dialog.mr-command-dialog:not([open]) {
   display: none;
+}
+
+/* Cap visible Meet Entries rows to 15 until coach expands ("Show all N entries") */
+[data-meet-entries-capped='true']
+  [data-testid='meet-entries-filter-strip']
+  + div
+  > div:nth-child(n + 16) {
+  display: none;
+}
+
+/* Mobile WCAG 2.1 AA >= 44px touch targets inside Coach Meets & Plan workspace */
+@media (max-width: 639px) {
+  [data-testid='coach-meets-workspace'] button:not(:disabled),
+  [data-testid='coach-meets-workspace'] select,
+  [data-testid='coach-meets-workspace'] a[href] {
+    min-height: 2.75rem !important;
+  }
+
+  [data-testid='coach-meets-workspace'] button[aria-label='Previous month'],
+  [data-testid='coach-meets-workspace'] button[aria-label='Next month'],
+  [data-testid='coach-meets-workspace'] button[aria-label^='Remove '] {
+    min-width: 2.75rem;
+  }
 }
 
 @media print {

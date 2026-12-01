@@ -19,7 +19,7 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
   onOpenBrandStudio,
 }) => {
   return (
-    <footer className="pt-5 pb-2 border-t border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-ap-muted dark:text-ap-muted-dark">
+    <footer className="pt-4 sm:pt-5 pb-2 border-t border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 text-xs text-ap-muted dark:text-ap-muted-dark">
       <div className="flex items-center gap-3">
         <AeroPulseLogo size="sm" surface="auto" />
         <span className="hidden sm:inline opacity-45">·</span>
@@ -27,43 +27,43 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
           Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-4 font-medium">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 sm:gap-y-1 font-medium">
         <button
           type="button"
           onClick={onOpenProfile}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
         >
           {hideCyclingFtpLabel ? 'Profile & Zones' : `Zones & FTP (${athleteFtp}W)`}
         </button>
         <button
           type="button"
           onClick={onOpenDataSources}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
         >
           Data Sources
         </button>
         <button
           type="button"
           onClick={onOpenGuide}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
         >
           Guide
         </button>
         <a
           href="/privacy"
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
         >
           Privacy
         </a>
         <a
           href="/terms"
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
         >
           Terms
         </a>
         <a
           href="/procurement"
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
         >
           Compliance
         </a>
@@ -75,7 +75,7 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
               onOpenBrandStudio();
             }
           }}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center font-semibold text-ap-clay dark:text-ap-volt hover:underline cursor-pointer"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center font-semibold text-ap-clay dark:text-ap-volt hover:underline cursor-pointer"
         >
           Brand &amp; Style Guide
         </a>

@@ -167,21 +167,8 @@ export function hasUrgentAthleteTeamSignal(
   );
 }
 
-type DateRangePreset =
-  | '7D'
-  | '1M'
-  | '42D'
-  | '3M'
-  | '6M'
-  | '1Y'
-  | '2Y'
-  | 'ALL'
-  | 'CUSTOM';
-
-type MilestoneCategory =
-  | 'EFTP_BREAKTHROUGH'
-  | 'RACE_OR_DISTANCE_PR'
-  | 'POWER_OR_BENCHMARK_PR';
+type DateRangePreset = '7D' | '1M' | '42D' | '3M' | '6M' | '1Y' | '2Y' | 'ALL' | 'CUSTOM';
+type MilestoneCategory = 'EFTP_BREAKTHROUGH' | 'RACE_OR_DISTANCE_PR' | 'POWER_OR_BENCHMARK_PR';
 
 interface PmcMilestone {
   category: MilestoneCategory;
@@ -191,20 +178,7 @@ interface PmcMilestone {
   activity?: UnifiedActivity;
 }
 
-const SHORT_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function formatIntervalsRangeLabel(startStr: string, endStr: string): string {
   const fmt = (s: string) => {
@@ -1000,11 +974,19 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
     [plannedEvents, todayIso]
   );
 
+  const [isMobileTeamCardOpen, setIsMobileTeamCardOpen] = useState<boolean>(false);
+  const [isMobileAttendanceOpen, setIsMobileAttendanceOpen] = useState<boolean>(false);
+
   const promoteTeamCardAboveHero = useMemo(
     () =>
       activeTeam?.myRole === 'PARENT_FOLLOWER' ||
       hasUrgentAthleteTeamSignal(activeTeam, todayIso),
     [activeTeam, todayIso]
+  );
+
+  const enabledPracticeVenues = useMemo(
+    () => (activeTeam?.brand.practiceVenues || []).filter((v) => v.enabled),
+    [activeTeam?.brand.practiceVenues]
   );
 
   const teamStatusCard = activeTeam ? (
@@ -1017,20 +999,48 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         />
       </Suspense>
     ) : (
-      <AthleteTeamStatusAndNotesCard
-        activeTeam={activeTeam}
-        myTeams={myTeams}
-        todayIso={todayIso}
-        isSampleDemoMode={isSampleDemoMode}
-        activities={activities}
-        onTeamsUpdated={onTeamsUpdated}
-        onLaunchDelegatedTiming={onLaunchDelegatedTiming}
-      />
+      <div className="space-y-2">
+        <button
+          type="button"
+          data-testid="mobile-team-status-toggle"
+          aria-expanded={isMobileTeamCardOpen}
+          onClick={() => setIsMobileTeamCardOpen((prev) => !prev)}
+          className="md:hidden w-full min-h-[44px] rounded-2xl liquid-glass px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span
+              className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase shrink-0 ${
+                promoteTeamCardAboveHero ? 'ap-status-caution' : 'ap-status-info'
+              }`}
+            >
+              {promoteTeamCardAboveHero ? 'Team Update' : 'Team Hub'}
+            </span>
+            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              {activeTeam.brand.shortName || activeTeam.brand.name} · Schedule, RSVP &amp; Notes
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
+            <span>{isMobileTeamCardOpen ? 'Hide' : 'Expand'}</span>
+            {isMobileTeamCardOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </span>
+        </button>
+        <div className={isMobileTeamCardOpen ? 'block' : 'hidden md:block'}>
+          <AthleteTeamStatusAndNotesCard
+            activeTeam={activeTeam}
+            myTeams={myTeams}
+            todayIso={todayIso}
+            isSampleDemoMode={isSampleDemoMode}
+            activities={activities}
+            onTeamsUpdated={onTeamsUpdated}
+            onLaunchDelegatedTiming={onLaunchDelegatedTiming}
+          />
+        </div>
+      </div>
     )
   ) : null;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]">
       {/* Independent Athlete Performance Analytics Bar — AI Coach lives exclusively here */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <span className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
@@ -1040,7 +1050,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           type="button"
           data-testid="analytics-open-ai-coach-btn"
           onClick={() => onOpenCoachWithPrompt('Review my current readiness, load balance, and today’s workout prescription.')}
-          className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" weight="fill" />
           <span>Ask AI Coach</span>
@@ -1086,14 +1096,33 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
       {activeTeam &&
         activeTeam.myRole !== 'PARENT_FOLLOWER' &&
-        (activeTeam.brand.practiceVenues || []).some((v) => v.enabled) && (
-          <PracticeAttendanceCheckInCard
-            activeTeam={activeTeam}
-            myTeams={myTeams}
-            todayIso={todayIso}
-            isSampleDemoMode={isSampleDemoMode}
-            onTeamsUpdated={onTeamsUpdated}
-          />
+        enabledPracticeVenues.length > 0 && (
+          <div className="space-y-2">
+            <button
+              type="button"
+              data-testid="mobile-practice-attendance-toggle"
+              aria-expanded={isMobileAttendanceOpen}
+              onClick={() => setIsMobileAttendanceOpen((prev) => !prev)}
+              className="md:hidden w-full min-h-[44px] rounded-2xl liquid-glass px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                Practice Attendance · {enabledPracticeVenues[0].name}
+              </span>
+              <span className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
+                <span>{isMobileAttendanceOpen ? 'Hide' : 'Check In'}</span>
+                {isMobileAttendanceOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </span>
+            </button>
+            <div className={isMobileAttendanceOpen ? 'block' : 'hidden md:block'}>
+              <PracticeAttendanceCheckInCard
+                activeTeam={activeTeam}
+                myTeams={myTeams}
+                todayIso={todayIso}
+                isSampleDemoMode={isSampleDemoMode}
+                onTeamsUpdated={onTeamsUpdated}
+              />
+            </div>
+          </div>
         )}
 
       {onRecordSessionCheckIn &&
@@ -1243,7 +1272,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               <button
                 type="button"
                 onClick={() => setOrthoDrawerOverride(!isOrthoDrawerVisible)}
-                className={`rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                   isOrthoDrawerVisible
                     ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
                     : 'liquid-glass-subtle hover:border-[#84CC16] dark:hover:border-ap-volt/40'
@@ -1288,7 +1317,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsGitDiffOpen((prev) => !prev)}
-                  className={`rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                     isGitDiffOpen
                       ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
                       : 'liquid-glass-subtle hover:border-[#84CC16] dark:hover:border-ap-volt/40'
@@ -1326,7 +1355,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsStudentCheckInOpen((prev) => !prev)}
-                className={`rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                   isStudentCheckInOpen ||
                   studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
                     ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
@@ -1390,16 +1419,16 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               </div>
 
               <div
-                className={`grid grid-cols-1 sm:grid-cols-2 ${
+                className={`grid grid-cols-2 ${
                   workspaceScope.showSpikedMeter ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-                } gap-2.5`}
+                } gap-2 sm:gap-2.5`}
               >
-                <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
+                <div className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5">
                   <div className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     {formatOrthoChannelLabel(1, plainLanguageMode)}
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between font-mono tabular-nums">
-                    <span className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="mt-1 flex items-baseline justify-between gap-1 font-mono tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       {orthopedicSummary.centralAutonomicLoad7d} TSS
                     </span>
                     <span className="text-xs font-semibold ap-ink-sky">
@@ -1408,12 +1437,12 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
+                <div className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5">
                   <div className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     {formatOrthoChannelLabel(2, plainLanguageMode)}
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between font-mono tabular-nums">
-                    <span className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="mt-1 flex items-baseline justify-between gap-1 font-mono tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       {orthopedicSummary.eccentricImpactLoad7d} pts
                     </span>
                     <span
@@ -1430,12 +1459,12 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
+                <div className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5">
                   <div className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     {formatOrthoChannelLabel(3, plainLanguageMode)}
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between font-mono tabular-nums">
-                    <span className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="mt-1 flex items-baseline justify-between gap-1 font-mono tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       {orthopedicSummary.concentricTorqueLoad7d} pts
                     </span>
                     <span className="text-xs text-slate-600 dark:text-slate-300">
@@ -1447,13 +1476,13 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 {workspaceScope.showSpikedMeter && (
                 <div
                   data-testid="ortho-spike-budget-tile"
-                  className="rounded-xl liquid-glass-subtle px-3.5 py-2.5"
+                  className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5"
                 >
                   <div className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     4. Spiked-Meter &amp; Curve Budget
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between font-mono tabular-nums">
-                    <span className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="mt-1 flex items-baseline justify-between gap-1 font-mono tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       {orthopedicSummary.spikedMeters7d}/{orthopedicSummary.spikedMetersWeeklyCap}m
                     </span>
                     <span
@@ -1485,7 +1514,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 min-w-[240px]">
+                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 min-w-[240px] max-w-[68ch]">
                   {orthopedicSummary.guardrailRecommendation}
                 </p>
 
@@ -1932,7 +1961,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsCustomizeOpen(false)}
-                    className="text-2xs font-mono text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                    className="min-h-[44px] sm:min-h-[30px] px-2 text-2xs font-mono text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                   >
                     Done
                   </button>
@@ -1941,9 +1970,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 <div className="space-y-1">
                   <div className="flex justify-between font-mono text-2xs">
                     <label htmlFor={`${formId}-sim-daily-tss`}>Simulated TSS/day:</label>
-                    <span className="font-bold ap-ink-teal">
-                      {simulatedDailyTss} TSS
-                    </span>
+                    <span className="font-bold ap-ink-teal">{simulatedDailyTss} TSS</span>
                   </div>
                   <input
                     id={`${formId}-sim-daily-tss`}
@@ -1952,9 +1979,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                     max={150}
                     step={5}
                     value={simulatedDailyTss}
-                    onChange={(e) =>
-                      setSimulatedDailyTss(Number(e.target.value))
-                    }
+                    onChange={(e) => setSimulatedDailyTss(Number(e.target.value))}
                     className="w-full accent-[#1C5436] dark:accent-[#C8FF00]"
                   />
                 </div>
@@ -1968,7 +1993,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                         `My current Fitness (CTL) is ${latestDay.ctl}, Fatigue (ATL) is ${latestDay.atl}, Form (TSB) is ${latestDay.tsb} (${getIntervalsFormZone(latestDay.tsb).label}), Sleep Score is ${latestWithSleep.sleepScore}, and HRV is ${latestWithHrv.hrvRMSSD}ms. Analyze my fitness/fatigue trend and recommend adjustments for the coming week.`
                       );
                     }}
-                    className="w-full min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-pine text-xs font-semibold transition-all cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-pine text-xs font-semibold transition-all cursor-pointer"
                   >
                     Ask AI Coach About My PMC
                   </button>
@@ -1987,8 +2012,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           </div>
         </div>
 
-        {/* Daily Activities Bar (responsive wrapping on mobile, static 58px height on sm+ so desktop SVG never shifts) */}
-        <div className="px-2.5 sm:px-5 py-1.5 bg-white/30 dark:bg-ap-turf/35 border-b border-slate-200/60 dark:border-white/10 min-h-[52px] sm:h-[58px] sm:min-h-[58px] sm:max-h-[58px] overflow-hidden flex items-start justify-between gap-2 sm:gap-3 text-xs">
+        {/* Daily Activities Bar (compact 1-2 rows on mobile, static 58px height on sm+ so desktop SVG never shifts) */}
+        <div className="px-2.5 sm:px-5 py-1.5 bg-white/30 dark:bg-ap-turf/35 border-b border-slate-200/60 dark:border-white/10 min-h-[48px] max-h-[88px] overflow-y-auto sm:h-[58px] sm:min-h-[58px] sm:max-h-[58px] sm:overflow-hidden flex items-start justify-between gap-2 sm:gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-1.5 sm:max-h-[46px] sm:overflow-hidden flex-1">
             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900/5 dark:bg-white/10 font-mono font-bold text-slate-800 dark:text-slate-100 shrink-0">
               {activePoint.date}
@@ -2058,7 +2083,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   key={`ms-pill-${mIdx}`}
                   type="button"
                   onClick={() => ms.activity && onSelectActivity && onSelectActivity(ms.activity)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-mono text-2xs font-bold border shadow-2xs transition-transform hover:scale-[1.01] shrink-0"
+                  className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1 sm:py-0.5 rounded-lg font-mono text-2xs font-bold border shadow-2xs transition-transform hover:scale-[1.01] shrink-0 cursor-pointer"
                   style={{
                     backgroundColor: `${ms.colorHex}1F`,
                     borderColor: `${ms.colorHex}66`,
@@ -2066,10 +2091,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   }}
                   title="Click to inspect milestone workout streams"
                 >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: ms.colorHex }}
-                  />
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: ms.colorHex }} />
                   <span className="truncate max-w-[300px]">{ms.detailLabel}</span>
                 </button>
               ))}
@@ -2090,7 +2112,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                     key={act.id}
                     type="button"
                     onClick={() => onSelectActivity && onSelectActivity(act)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border font-medium transition-transform hover:scale-[1.01] max-w-[300px] shrink-0"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1 sm:py-0.5 rounded-lg border font-medium transition-transform hover:scale-[1.01] max-w-[300px] shrink-0 cursor-pointer"
                     style={{
                       backgroundColor: actFocus.badgeBg,
                       borderColor: `${actFocus.solidColor}55`,
@@ -2098,13 +2120,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                     }}
                     title={`${act.name} — ${actLoad} TSS · ${actFocus.label}`}
                   >
-                    <span
-                      className="w-2 h-2 rounded-xs shrink-0"
-                      style={{ backgroundColor: actFocus.solidColor }}
-                    />
-                    <span className="truncate max-w-[155px] text-slate-900 dark:text-slate-100">
-                      {act.name}
-                    </span>
+                    <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: actFocus.solidColor }} />
+                    <span className="truncate max-w-[155px] text-slate-900 dark:text-slate-100">{act.name}</span>
                     <span className="font-mono text-2xs font-bold shrink-0">
                       ({actLoad} TSS · {actFocus.shortLabel})
                     </span>
@@ -2133,7 +2150,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               fallback={
                 <div
                   className="w-full rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300"
-                  style={{ height: `${isCompactMobile ? 380 : 390}px` }}
+                  style={{ height: `${isCompactMobile ? 320 : 390}px` }}
                 >
                   Loading Performance Management Chart…
                 </div>
@@ -2145,7 +2162,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 onSelectActivity={onSelectActivity}
                 onSelectDate={handlePmcSelectDate}
                 onSelectDateRange={handlePmcSelectDateRange}
-                height={isCompactMobile ? 380 : 390}
+                height={isCompactMobile ? 320 : 390}
               />
             </Suspense>
           </WorkspaceErrorBoundary>
@@ -2157,15 +2174,15 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
       {/* ==========================================================================
           2. 14-DAY READINESS LEDGER & KEY BIOMETRICS
          ========================================================================== */}
-      <div id="fitness-sec-ledger" className="scroll-mt-28 space-y-5">
+      <div id="fitness-sec-ledger" className="scroll-mt-28 space-y-4 sm:space-y-5">
         {collapsedSections.ledger ? (
-          <div className="rounded-2xl liquid-glass px-5 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
+          <div className="rounded-2xl liquid-glass px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                 14-Day Readiness Ledger &amp; Key Biometrics
               </span>
-              <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
+              <span className="text-2xs sm:text-xs font-mono text-emerald-700 dark:text-emerald-400">
                 HRV {latestWithHrv.hrvRMSSD > 0 ? `${latestWithHrv.hrvRMSSD}ms` : '—'} · EF{' '}
                 {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
               </span>
@@ -2174,7 +2191,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               type="button"
               aria-expanded={false}
               onClick={() => toggleSection('ledger')}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-semibold flex items-center gap-1"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-semibold flex items-center gap-1 cursor-pointer shrink-0"
             >
               <span>Expand Ledger &amp; KPIs</span>
               <ChevronDown className="w-3.5 h-3.5" />

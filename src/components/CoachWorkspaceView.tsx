@@ -779,7 +779,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
 
   return (
     <div
-      className={`space-y-3 max-w-[1200px] mx-auto w-full lg:max-w-[1380px] mr-broadsheet-canvas lg:px-3.5 lg:py-2.5 lg:rounded-xl ${broadsheetWatermarkClass}`}
+      className={`space-y-3 max-w-[1200px] mx-auto w-full lg:max-w-[1220px] mr-broadsheet-canvas lg:px-3.5 lg:py-2.5 lg:rounded-xl ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
       {/* Sleek borderless Coach Utility Strip (Scope Lens · Quick Jump ⌘K · Meet Day); omitted on Stopwatch */}
@@ -941,7 +941,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                       setTrainingSubView(tab.id);
                       setSubTab('WORKOUTS');
                     }}
-                    className={`min-h-[42px] px-1 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[42px] px-1 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
                         : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'

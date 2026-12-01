@@ -6,6 +6,8 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Copy,
   Download,
@@ -52,6 +54,7 @@ export function formatPublicPlaceFinish(placeFinish?: string | null): string {
 }
 
 type FieldHubFilter = 'ALL' | 'JUMPS' | 'THROWS' | 'POLE_VAULT' | 'MULTI';
+type LeaderboardCategoryFilter = 'ALL' | 'DISTANCE' | 'SPRINTS_HURDLES' | 'FIELD';
 
 const FIELD_HUB_FILTER_OPTIONS: ReadonlyArray<{ id: FieldHubFilter; label: string }> = [
   { id: 'ALL', label: 'All Field' },
@@ -60,6 +63,41 @@ const FIELD_HUB_FILTER_OPTIONS: ReadonlyArray<{ id: FieldHubFilter; label: strin
   { id: 'POLE_VAULT', label: 'Vault' },
   { id: 'MULTI', label: 'Multi' },
 ];
+
+const LEADERBOARD_CATEGORY_OPTIONS: ReadonlyArray<{
+  id: LeaderboardCategoryFilter;
+  label: string;
+}> = [
+  { id: 'ALL', label: 'All Events' },
+  { id: 'DISTANCE', label: 'Distance' },
+  { id: 'SPRINTS_HURDLES', label: 'Sprints & Hurdles' },
+  { id: 'FIELD', label: 'Field' },
+];
+
+const DEFAULT_MARKS_PER_GROUP = 5;
+const DEFAULT_EXPANDED_MOBILE_GROUPS = 3;
+const DEFAULT_VISIBLE_MEETS = 6;
+
+function classifyEventGroupCategory(
+  eventLabel: string,
+  distanceMeters: number
+): Exclude<LeaderboardCategoryFilter, 'ALL'> {
+  const lower = eventLabel.toLowerCase();
+  if (
+    /\b(jump|vault|shot|discus|javelin|hammer|throw|weight|multi|decathlon|heptathlon|pentathlon|lj|tj|hj|pv|sp|dt|jt|ht)\b/.test(
+      lower
+    )
+  ) {
+    return 'FIELD';
+  }
+  if (
+    /\b(hurdle|mh|60m|100m|200m|300m|400m|4x100|4x200|4x400|sprint|dash)\b/.test(lower) ||
+    (Number.isFinite(distanceMeters) && distanceMeters > 0 && distanceMeters < 800)
+  ) {
+    return 'SPRINTS_HURDLES';
+  }
+  return 'DISTANCE';
+}
 
 function formatPublicFieldWindBadge(item: PublicTeamHubFieldPrItem): string | null {
   if (typeof item.windMps === 'number' && Number.isFinite(item.windMps)) {
@@ -81,7 +119,17 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
   const [payload, setPayload] = useState<PublicTeamHubPayload | null>(initialPayloadForTest);
   const [loading, setLoading] = useState<boolean>(!initialPayloadForTest);
   const [selectedSquad, setSelectedSquad] = useState<string>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<LeaderboardCategoryFilter>('ALL');
   const [selectedFieldFilter, setSelectedFieldFilter] = useState<FieldHubFilter>('ALL');
+  const [expandedEventMarks, setExpandedEventMarks] = useState<Record<string, boolean>>({});
+  const [groupOpenOverrides, setGroupOpenOverrides] = useState<Record<string, boolean>>({});
+  const [expandedFieldGroupMarks, setExpandedFieldGroupMarks] = useState<Record<string, boolean>>({});
+  const [showAllMeets, setShowAllMeets] = useState<boolean>(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 639px)').matches
+      : false
+  );
   const [followNotice, setFollowNotice] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [showCalendarSubscribe, setShowCalendarSubscribe] = useState<boolean>(false);
@@ -92,6 +140,15 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
     tone: 'ok' | 'error';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     if (initialPayloadForTest) {
@@ -217,6 +274,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
     return Array.from(groups.values())
       .map((g) => ({
         ...g,
+        category: classifyEventGroupCategory(g.eventLabel, g.distanceMeters),
         rows: [...g.rows].sort((a, b) => {
           const tA = a.officialResults[0]?.fatTimeSecs ?? Number.POSITIVE_INFINITY;
           const tB = b.officialResults[0]?.fatTimeSecs ?? Number.POSITIVE_INFINITY;
@@ -226,6 +284,11 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
       }))
       .sort((a, b) => a.distanceMeters - b.distanceMeters);
   }, [visibleRoster]);
+
+  const filteredRosterByEventGroup = useMemo(() => {
+    if (selectedCategory === 'ALL') return rosterByEventGroup;
+    return rosterByEventGroup.filter((g) => g.category === selectedCategory);
+  }, [rosterByEventGroup, selectedCategory]);
 
   const fieldPrGroups = useMemo(() => {
     const items = payload?.fieldLeaderboard || [];
@@ -437,7 +500,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
         Skip to team hub content
       </a>
       <header className="liquid-glass-header sticky top-0 z-30 px-3.5 sm:px-6 py-2.5">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-[1140px] mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -500,7 +563,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
         </div>
       </header>
 
-      <main id="public-hub-main" tabIndex={-1} className="max-w-6xl mx-auto px-3.5 sm:px-6 py-5">
+      <main id="public-hub-main" tabIndex={-1} className="max-w-[1140px] mx-auto px-3.5 sm:px-6 py-5">
         <div className="ap-content-stage rounded-2xl p-3.5 sm:p-6 space-y-4">
         {loading ? (
           <div className="ap-card p-6 text-center font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -577,7 +640,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge flex flex-wrap items-center justify-between gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
-                  <span>
+                  <span className="max-w-[68ch]">
                     Safe-Sport Team Hub: Displays public meet schedules, rosters, and official results only. Private athlete health metrics, personal contacts, and GPS routes are never shown.
                   </span>
                 </div>
@@ -770,116 +833,137 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {[...payload.upcomingMeets, ...payload.recentSchedule].map((meet) => {
-                      const isUpcoming = payload.upcomingMeets.some((u) => u.id === meet.id);
+                    {(() => {
+                      const combinedMeets = [...payload.upcomingMeets, ...payload.recentSchedule];
+                      const visibleMeets = showAllMeets
+                        ? combinedMeets
+                        : combinedMeets.slice(0, DEFAULT_VISIBLE_MEETS);
                       return (
-                        <div
-                          key={meet.id}
-                          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2 font-mono text-2xs">
-                            <span
-                              className={
-                                isUpcoming
-                                  ? 'font-bold text-ap-cobalt dark:text-ap-volt'
-                                  : 'text-ap-muted dark:text-ap-muted-dark'
-                              }
-                            >
-                              {meet.date}
-                              {meet.scheduledTime
-                                ? ` · ${formatPracticeTime12h(meet.scheduledTime)}`
-                                : ''}
-                            </span>
-                            <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                              {typeof meet.meetDelayMinutes === 'number' && meet.meetDelayMinutes > 0 && (
-                                <span
-                                  data-testid="public-hub-meet-delay-badge"
-                                  className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold"
-                                >
-                                  +{meet.meetDelayMinutes}m Delay
-                                </span>
-                              )}
-                              <span className="px-1.5 py-0.5 rounded bg-white dark:bg-ap-turf text-ap-muted dark:text-ap-muted-dark">
-                                {isUpcoming ? 'Upcoming' : 'Completed'}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-xs sm:text-sm font-bold">{meet.name}</div>
-                          {meet.description && (
-                            <p
-                              data-testid="public-hub-meet-description"
-                              className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed whitespace-pre-line"
-                            >
-                              {meet.description}
-                            </p>
-                          )}
-                          {meet.locationName && (
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                meet.locationName
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              data-testid="public-hub-meet-maps-link"
-                              className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-cobalt dark:hover:text-ap-volt hover:underline max-w-full"
-                              title={`Open ${meet.locationName} in Google Maps`}
-                            >
-                              <MapPin className="w-3.5 h-3.5 shrink-0" />
-                              <span className="truncate">{meet.locationName}</span>
-                              <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
-                            </a>
-                          )}
-                          {(meet.busDepartureTime ||
-                            (meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim())) ||
-                            (meet.curatedAlbumLinks && meet.curatedAlbumLinks.length > 0)) && (
-                            <div className="pt-1 flex flex-wrap items-center gap-2 text-2xs font-mono">
-                              {meet.busDepartureTime && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge text-ap-ink dark:text-ap-chalk">
-                                  <Clock className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
-                                  {`${
-                                    payload.brand?.shortName || payload.brand?.name || 'Team'
-                                  } Team Bus ${
-                                    formatPracticeTime12h(meet.busDepartureTime) ||
-                                    meet.busDepartureTime
-                                  }`}
-                                </span>
-                              )}
-                              {meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim()) && (
-                                <a
-                                  href={meet.liveResultsUrl.trim()}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  data-testid="public-hub-live-results-link"
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold hover:underline"
-                                >
-                                  <span>
-                                    {formatLiveTimingDisplayLabel(
-                                      meet.liveResultsUrl,
-                                      meet.liveResultsLabel
-                                    )}
+                        <>
+                          {visibleMeets.map((meet) => {
+                            const isUpcoming = payload.upcomingMeets.some((u) => u.id === meet.id);
+                            return (
+                              <div
+                                key={meet.id}
+                                className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2 font-mono text-2xs">
+                                  <span
+                                    className={
+                                      isUpcoming
+                                        ? 'font-bold text-ap-cobalt dark:text-ap-volt'
+                                        : 'text-ap-muted dark:text-ap-muted-dark'
+                                    }
+                                  >
+                                    {meet.date}
+                                    {meet.scheduledTime
+                                      ? ` · ${formatPracticeTime12h(meet.scheduledTime)}`
+                                      : ''}
                                   </span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )}
-                              {(meet.curatedAlbumLinks || [])
-                                .filter((alb) => alb.visibility === 'PUBLIC_HUB' && /^https:\/\//i.test(alb.url))
-                                .map((alb) => (
+                                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                    {typeof meet.meetDelayMinutes === 'number' && meet.meetDelayMinutes > 0 && (
+                                      <span
+                                        data-testid="public-hub-meet-delay-badge"
+                                        className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold"
+                                      >
+                                        +{meet.meetDelayMinutes}m Delay
+                                      </span>
+                                    )}
+                                    <span className="px-1.5 py-0.5 rounded bg-white dark:bg-ap-turf text-ap-muted dark:text-ap-muted-dark">
+                                      {isUpcoming ? 'Upcoming' : 'Completed'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="text-xs sm:text-sm font-bold">{meet.name}</div>
+                                {meet.description && (
+                                  <p
+                                    data-testid="public-hub-meet-description"
+                                    className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed whitespace-pre-line max-w-[68ch]"
+                                  >
+                                    {meet.description}
+                                  </p>
+                                )}
+                                {meet.locationName && (
                                   <a
-                                    key={alb.id}
-                                    href={alb.url}
+                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                      meet.locationName
+                                    )}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk font-semibold hover:underline"
+                                    data-testid="public-hub-meet-maps-link"
+                                    className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-cobalt dark:hover:text-ap-volt hover:underline max-w-full"
+                                    title={`Open ${meet.locationName} in Google Maps`}
                                   >
-                                    <span>{alb.label}</span>
-                                    <ExternalLink className="w-3 h-3" />
+                                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="truncate">{meet.locationName}</span>
+                                    <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
                                   </a>
-                                ))}
-                            </div>
+                                )}
+                                {(meet.busDepartureTime ||
+                                  (meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim())) ||
+                                  (meet.curatedAlbumLinks && meet.curatedAlbumLinks.length > 0)) && (
+                                  <div className="pt-1 flex flex-wrap items-center gap-2 text-2xs font-mono">
+                                    {meet.busDepartureTime && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge text-ap-ink dark:text-ap-chalk">
+                                        <Clock className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
+                                        {`${
+                                          payload.brand?.shortName || payload.brand?.name || 'Team'
+                                        } Team Bus ${
+                                          formatPracticeTime12h(meet.busDepartureTime) ||
+                                          meet.busDepartureTime
+                                        }`}
+                                      </span>
+                                    )}
+                                    {meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim()) && (
+                                      <a
+                                        href={meet.liveResultsUrl.trim()}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-testid="public-hub-live-results-link"
+                                        className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold hover:underline"
+                                      >
+                                        <span>
+                                          {formatLiveTimingDisplayLabel(
+                                            meet.liveResultsUrl,
+                                            meet.liveResultsLabel
+                                          )}
+                                        </span>
+                                        <ExternalLink className="w-3 h-3" />
+                                      </a>
+                                    )}
+                                    {(meet.curatedAlbumLinks || [])
+                                      .filter((alb) => alb.visibility === 'PUBLIC_HUB' && /^https:\/\//i.test(alb.url))
+                                      .map((alb) => (
+                                        <a
+                                          key={alb.id}
+                                          href={alb.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk font-semibold hover:underline"
+                                        >
+                                          <span>{alb.label}</span>
+                                          <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {combinedMeets.length > DEFAULT_VISIBLE_MEETS && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllMeets((prev) => !prev)}
+                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                            >
+                              {showAllMeets
+                                ? `Show first ${DEFAULT_VISIBLE_MEETS} meets`
+                                : `Show all ${combinedMeets.length} meets`}
+                            </button>
                           )}
-                        </div>
+                        </>
                       );
-                    })}
+                    })()}
                   </div>
                 )}
               </section>
@@ -968,70 +1052,180 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     <span>No roster athletes published yet.</span>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {rosterByEventGroup.map((group) => (
-                      <div key={group.eventLabel} className="space-y-1">
-                        <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt border-b border-ap-frame/20 dark:border-ap-edge pb-1">
-                          {group.eventLabel} ({group.rows.length})
-                        </div>
-                        <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge">
-                          {group.rows.map((ath) => {
-                            const latestMark = ath.officialResults[0];
-                            return (
-                              <div
-                                key={ath.membershipId}
-                                data-testid="public-hub-roster-row"
-                                className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-bold flex items-center gap-1.5">
-                                    <span className="truncate">{ath.name}</span>
-                                    {ath.externalProfileUrl && /^https:\/\//i.test(ath.externalProfileUrl.trim()) && (
-                                      <a
-                                        href={ath.externalProfileUrl.trim()}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={`Open external profile for ${ath.name}`}
-                                        className="text-ap-cobalt dark:text-ap-volt"
-                                      >
-                                        <ExternalLink className="w-3.5 h-3.5" />
-                                      </a>
-                                    )}
-                                  </div>
-                                  <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                                    {ath.squadGroup}
-                                    {ath.graduationYear ? ` · Class of ${ath.graduationYear}` : ''}
-                                  </div>
-                                </div>
+                  <div className="space-y-3">
+                    {/* Event-Category Filter Strip */}
+                    <div
+                      role="group"
+                      aria-label="Filter leaderboard by event category"
+                      data-testid="public-hub-event-category-filter"
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      {LEADERBOARD_CATEGORY_OPTIONS.map((opt) => {
+                        const active = selectedCategory === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedCategory(opt.id)}
+                            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
+                                : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-cobalt/60 dark:hover:border-ap-volt/60'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                                <div className="text-right font-mono shrink-0">
-                                  {latestMark ? (
-                                    <>
-                                      <div className="font-extrabold text-ap-cobalt dark:text-ap-volt">
-                                        {latestMark.displayFatTime}{' '}
-                                        <span className="font-normal text-2xs text-ap-muted dark:text-ap-muted-dark">
-                                          ({latestMark.eventLabel})
-                                        </span>
-                                      </div>
-                                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                                        {latestMark.meetName}
-                                        {formatPublicPlaceFinish(latestMark.placeFinish)
-                                          ? ` · ${formatPublicPlaceFinish(latestMark.placeFinish)}`
-                                          : ''}
-                                      </div>
-                                    </>
+                    {filteredRosterByEventGroup.length === 0 ? (
+                      <div className="rounded-xl ap-card-inset p-3.5 text-xs text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-between gap-2">
+                        <span>No track marks in this event category yet.</span>
+                        {selectedCategory === 'FIELD' && (payload.fieldLeaderboard || []).length > 0 && (
+                          <a
+                            href="#public-hub-field-prs"
+                            className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg ap-btn-secondary inline-flex items-center text-xs font-bold text-ap-cobalt dark:text-ap-volt"
+                          >
+                            Jump to Field Event PRs ↓
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {filteredRosterByEventGroup.map((group, groupIdx) => {
+                          const defaultOpen =
+                            !isMobileViewport ||
+                            selectedCategory !== 'ALL' ||
+                            groupIdx < DEFAULT_EXPANDED_MOBILE_GROUPS;
+                          const isGroupOpen =
+                            groupOpenOverrides[group.eventLabel] ?? defaultOpen;
+                          const isShowingAllMarks = Boolean(expandedEventMarks[group.eventLabel]);
+                          const visibleGroupRows = isShowingAllMarks
+                            ? group.rows
+                            : group.rows.slice(0, DEFAULT_MARKS_PER_GROUP);
+                          const hasMoreMarks = group.rows.length > DEFAULT_MARKS_PER_GROUP;
+
+                          return (
+                            <div
+                              key={group.eventLabel}
+                              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge bg-ap-chalk/40 dark:bg-ap-carbon/50 overflow-hidden"
+                            >
+                              <button
+                                type="button"
+                                aria-expanded={isGroupOpen}
+                                onClick={() =>
+                                  setGroupOpenOverrides((prev) => ({
+                                    ...prev,
+                                    [group.eventLabel]: !isGroupOpen,
+                                  }))
+                                }
+                                className="w-full min-h-[44px] sm:min-h-[36px] px-3 py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer border-b border-ap-frame/15 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon hover:bg-ap-chalk dark:hover:bg-ap-turf/60 transition-colors"
+                              >
+                                <span className="text-2xs sm:text-xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt tabular-nums">
+                                  {group.eventLabel} ({group.rows.length})
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
+                                  <span>
+                                    {isGroupOpen
+                                      ? hasMoreMarks && !isShowingAllMarks
+                                        ? `Top ${DEFAULT_MARKS_PER_GROUP}`
+                                        : 'Expanded'
+                                      : 'Expand'}
+                                  </span>
+                                  {isGroupOpen ? (
+                                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                                   ) : (
-                                    <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                                      {ath.seedMarkOrFtp ? `Seed ${ath.seedMarkOrFtp}` : 'Rostered'}
+                                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                </span>
+                              </button>
+
+                              {isGroupOpen && (
+                                <div className="px-3">
+                                  <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge">
+                                    {visibleGroupRows.map((ath) => {
+                                      const latestMark = ath.officialResults[0];
+                                      return (
+                                        <div
+                                          key={ath.membershipId}
+                                          data-testid="public-hub-roster-row"
+                                          className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                                        >
+                                          <div className="min-w-0">
+                                            <div className="font-bold flex items-center gap-1.5">
+                                              <span className="truncate">{ath.name}</span>
+                                              {ath.externalProfileUrl && /^https:\/\//i.test(ath.externalProfileUrl.trim()) && (
+                                                <a
+                                                  href={ath.externalProfileUrl.trim()}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  aria-label={`Open external profile for ${ath.name}`}
+                                                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-ap-cobalt dark:text-ap-volt"
+                                                >
+                                                  <ExternalLink className="w-3.5 h-3.5" />
+                                                </a>
+                                              )}
+                                            </div>
+                                            <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                                              {ath.squadGroup}
+                                              {ath.graduationYear ? ` · Class of ${ath.graduationYear}` : ''}
+                                            </div>
+                                          </div>
+
+                                          <div className="text-right font-mono tabular-nums shrink-0">
+                                            {latestMark ? (
+                                              <>
+                                                <div className="font-extrabold text-ap-cobalt dark:text-ap-volt">
+                                                  {latestMark.displayFatTime}{' '}
+                                                  <span className="font-normal text-2xs text-ap-muted dark:text-ap-muted-dark">
+                                                    ({latestMark.eventLabel})
+                                                  </span>
+                                                </div>
+                                                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                                                  {latestMark.meetName}
+                                                  {formatPublicPlaceFinish(latestMark.placeFinish)
+                                                    ? ` · ${formatPublicPlaceFinish(latestMark.placeFinish)}`
+                                                    : ''}
+                                                </div>
+                                              </>
+                                            ) : (
+                                              <div className="font-bold text-ap-ink dark:text-ap-chalk">
+                                                {ath.seedMarkOrFtp ? `Seed ${ath.seedMarkOrFtp}` : 'Rostered'}
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {hasMoreMarks && (
+                                    <div className="py-2 border-t border-ap-frame/15 dark:border-ap-edge">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedEventMarks((prev) => ({
+                                            ...prev,
+                                            [group.eventLabel]: !isShowingAllMarks,
+                                          }))
+                                        }
+                                        className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                                      >
+                                        {isShowingAllMarks
+                                          ? `Show top ${DEFAULT_MARKS_PER_GROUP}`
+                                          : `Show all ${group.rows.length}`}
+                                      </button>
                                     </div>
                                   )}
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
-                    ))}
+                    )}
                   </div>
                 )}
               </section>
@@ -1093,6 +1287,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
 
             {(payload.fieldLeaderboard || []).length > 0 && (
               <section
+                id="public-hub-field-prs"
                 data-testid="public-hub-field-prs"
                 className="ap-card p-4 sm:p-5 space-y-3"
               >
@@ -1141,67 +1336,90 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {fieldPrGroups.map((group) => (
-                      <div
-                        key={group.eventCode}
-                        className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-ap-edge pb-1.5">
-                          <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
-                            {group.eventLabel}
-                          </span>
-                          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                            {group.rows.length} PR{group.rows.length === 1 ? '' : 's'}
-                          </span>
-                        </div>
-                        <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge">
-                          {group.rows.map((pr, idx) => {
-                            const windBadge = formatPublicFieldWindBadge(pr);
-                            return (
-                              <div
-                                key={`${pr.id}-${pr.membershipId || pr.displayName}`}
-                                data-testid="public-hub-field-row"
-                                className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-bold flex items-center gap-1.5">
-                                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                                      #{idx + 1}
-                                    </span>
-                                    <span className="truncate">{pr.displayName}</span>
-                                    {windBadge && (
-                                      <span
-                                        title={
-                                          pr.isWindAided
-                                            ? 'Wind-aided mark (> +2.0 m/s)'
-                                            : 'Wind-legal reading'
-                                        }
-                                        className={`px-1.5 py-0.5 rounded font-mono text-2xs font-bold tabular-nums ${
-                                          pr.isWindAided
-                                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
-                                            : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
-                                        }`}
-                                      >
-                                        {windBadge}
+                    {fieldPrGroups.map((group) => {
+                      const isShowingAllField = Boolean(expandedFieldGroupMarks[group.eventCode]);
+                      const visibleFieldRows = isShowingAllField
+                        ? group.rows
+                        : group.rows.slice(0, DEFAULT_MARKS_PER_GROUP);
+                      const hasMoreFieldRows = group.rows.length > DEFAULT_MARKS_PER_GROUP;
+                      return (
+                        <div
+                          key={group.eventCode}
+                          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-ap-edge pb-1.5">
+                            <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
+                              {group.eventLabel}
+                            </span>
+                            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                              {group.rows.length} PR{group.rows.length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge">
+                            {visibleFieldRows.map((pr, idx) => {
+                              const windBadge = formatPublicFieldWindBadge(pr);
+                              return (
+                                <div
+                                  key={`${pr.id}-${pr.membershipId || pr.displayName}`}
+                                  data-testid="public-hub-field-row"
+                                  className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-bold flex items-center gap-1.5">
+                                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                                        #{idx + 1}
                                       </span>
-                                    )}
+                                      <span className="truncate">{pr.displayName}</span>
+                                      {windBadge && (
+                                        <span
+                                          title={
+                                            pr.isWindAided
+                                              ? 'Wind-aided mark (> +2.0 m/s)'
+                                              : 'Wind-legal reading'
+                                          }
+                                          className={`px-1.5 py-0.5 rounded font-mono text-2xs font-bold tabular-nums ${
+                                            pr.isWindAided
+                                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                                              : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                                          }`}
+                                        >
+                                          {windBadge}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                                      {pr.squadGroup || 'Team'}
+                                      {pr.graduationYear ? ` · '${String(pr.graduationYear).slice(-2)}` : ''}
+                                      {pr.meetName ? ` · ${pr.meetName}` : ''}
+                                      {pr.date ? ` (${pr.date})` : ''}
+                                    </div>
                                   </div>
-                                  <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-                                    {pr.squadGroup || 'Team'}
-                                    {pr.graduationYear ? ` · '${String(pr.graduationYear).slice(-2)}` : ''}
-                                    {pr.meetName ? ` · ${pr.meetName}` : ''}
-                                    {pr.date ? ` (${pr.date})` : ''}
+                                  <div className="text-right font-mono font-extrabold text-ap-cobalt dark:text-ap-volt shrink-0 tabular-nums">
+                                    {pr.displayMark}
                                   </div>
                                 </div>
-                                <div className="text-right font-mono font-extrabold text-ap-cobalt dark:text-ap-volt shrink-0 tabular-nums">
-                                  {pr.displayMark}
-                                </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
+                          {hasMoreFieldRows && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedFieldGroupMarks((prev) => ({
+                                  ...prev,
+                                  [group.eventCode]: !isShowingAllField,
+                                }))
+                              }
+                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                            >
+                              {isShowingAllField
+                                ? `Show top ${DEFAULT_MARKS_PER_GROUP}`
+                                : `Show all ${group.rows.length}`}
+                            </button>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -1211,14 +1429,14 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
         </div>
       </main>
 
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pb-6">
+      <div className="max-w-[1140px] mx-auto px-3.5 sm:px-6 pb-6">
         <footer className="bg-ap-obsidian text-ap-chalk border border-ap-edge rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-2xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-ap-chalk">MeetReady Safe-Sport Team Hub</span>
             <span className="text-ap-muted-dark" aria-hidden="true">·</span>
             <a
               href="/?role=coach&utm_source=parent_hub&utm_medium=footer&utm_campaign=team_hub"
-              className="font-bold text-ap-volt hover:underline"
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center font-bold text-ap-volt hover:underline"
             >
               Coaching Track, Field or XC? Start a Free Founding Season Pilot →
             </a>

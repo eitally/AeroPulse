@@ -109,6 +109,8 @@ const StadiumStagingCanvas = lazyWithRetry(
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
 type PlanningDetailTab = 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
 
+const DEFAULT_VISIBLE_MEET_ENTRIES = 15;
+
 const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
   { id: 'ALL', label: 'All Event Groups' },
   { id: 'DISTANCE', label: 'Distance' },
@@ -200,6 +202,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     subView === 'RELAYS' ? 'RELAYS' : 'ENTRIES'
   );
   const [showDesktopMonthGrid, setShowDesktopMonthGrid] = useState<boolean>(false);
+  const [showMobileCalendar, setShowMobileCalendar] = useState<boolean>(false);
+  const [showAllMeetEntries, setShowAllMeetEntries] = useState<boolean>(false);
+  const [entriesSubFilterState, setEntriesSubFilterState] = useState<{
+    search: boolean;
+    event: boolean;
+  }>({ search: false, event: false });
   const [openComposerSignal, setOpenComposerSignal] = useState<number>(0);
 
   const injuredMemberIds = useMemo(() => {
@@ -307,6 +315,11 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     () => seasonMeets.find((m) => m.id === selectedMeetId) || seasonMeets[0] || null,
     [seasonMeets, selectedMeetId]
   );
+
+  useEffect(() => {
+    setShowAllMeetEntries(false);
+    setEntriesSubFilterState({ search: false, event: false });
+  }, [selectedMeet?.id]);
 
   const [entriesSnapshotsByMeet, setEntriesSnapshotsByMeet] = useState<
     Record<
@@ -476,6 +489,19 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           : ('EXTERNAL_MEET' as MeetSeedingAuthority),
     };
   }, [selectedMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly, previousMeetEntries]);
+
+  const scopedMeetEntryCount = useMemo(
+    () =>
+      activeMeetSnapshot.entries.filter((e) =>
+        eventMatchesCoachGroups(e.eventCode, effectiveMeetGroups)
+      ).length,
+    [activeMeetSnapshot.entries, effectiveMeetGroups]
+  );
+  const isEntriesSubFilterActive = entriesSubFilterState.search || entriesSubFilterState.event;
+  const shouldCapMeetEntries =
+    !showAllMeetEntries &&
+    !isEntriesSubFilterActive &&
+    scopedMeetEntryCount > DEFAULT_VISIBLE_MEET_ENTRIES;
 
   const selectedMeetRsvps = useMemo(() => {
     if (!selectedMeet?.eventId) return [];
@@ -687,7 +713,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-planning"
             aria-selected={!isMeetDayScreen && !isReportScreen}
             onClick={() => onSelectSubView('CALENDAR')}
-            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
               !isMeetDayScreen && !isReportScreen
                 ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                 : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -701,7 +727,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-meetday"
             aria-selected={isMeetDayScreen}
             onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
               isMeetDayScreen
                 ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                 : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -715,7 +741,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-report"
             aria-selected={isReportScreen}
             onClick={() => onSelectSubView('REPORT')}
-            className={`min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
               isReportScreen
                 ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                 : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -740,7 +766,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             onChange={(e) =>
               setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
             }
-            className="min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
           >
             {hasAssignedScope && (
               <option value="MY_SCOPE">
@@ -836,8 +862,33 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             </Suspense>
           </WorkspaceErrorBoundary>
 
+          {selectedMeet && (
+            <div className="md:hidden">
+              <button
+                type="button"
+                data-testid="meets-mobile-calendar-toggle"
+                aria-expanded={showMobileCalendar}
+                onClick={() => setShowMobileCalendar((v) => !v)}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-bold cursor-pointer"
+              >
+                <span>
+                  Season Calendar · {seasonMeets.length} meet{seasonMeets.length === 1 ? '' : 's'}
+                </span>
+                <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  {showMobileCalendar ? 'Hide ▲' : `${formatMeetShortDate(selectedMeet.date)} ▼`}
+                </span>
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className={showDesktopMonthGrid ? 'lg:col-span-4' : 'lg:hidden'}>
+            <div
+              className={
+                showDesktopMonthGrid
+                  ? `${showMobileCalendar || !selectedMeet ? 'block' : 'hidden md:block'} lg:col-span-4`
+                  : `${showMobileCalendar || !selectedMeet ? 'block' : 'hidden md:block'} lg:hidden`
+              }
+            >
               <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
                 <Suspense
                   fallback={
@@ -856,7 +907,10 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     photoOptOutAthleteNames={photoOptOutAthleteNames}
                     isSaving={isSavingTeamEvent}
                     openComposerSignal={openComposerSignal}
-                    onSelectMeet={setSelectedMeetId}
+                    onSelectMeet={(meetId) => {
+                      setSelectedMeetId(meetId);
+                      setShowMobileCalendar(false);
+                    }}
                     onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
                   />
                 </Suspense>
@@ -925,7 +979,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                           href={selectedMeet.liveResultsUrl.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
+                          className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
                         >
                           <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -1073,7 +1127,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   <div
                     role="tablist"
                     aria-label="Selected Meet Planning Sections"
-                    className="flex flex-wrap items-center gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1.5"
+                    className="flex flex-wrap items-center gap-4 sm:gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1.5"
                   >
                     <button
                       type="button"
@@ -1081,7 +1135,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       data-testid="meets-subview-meetday"
                       aria-selected={planningDetailTab === 'ENTRIES'}
                       onClick={() => setPlanningDetailTab('ENTRIES')}
-                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
                         planningDetailTab === 'ENTRIES'
                           ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                           : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -1096,7 +1150,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       data-testid="meets-subview-stadium"
                       aria-selected={planningDetailTab === 'STADIUM'}
                       onClick={() => setPlanningDetailTab('STADIUM')}
-                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
                         planningDetailTab === 'STADIUM'
                           ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                           : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -1112,7 +1166,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         data-testid="meets-subview-relays"
                         aria-selected={planningDetailTab === 'RELAYS'}
                         onClick={() => setPlanningDetailTab('RELAYS')}
-                        className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                        className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
                           planningDetailTab === 'RELAYS'
                             ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                             : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -1128,7 +1182,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       data-testid="meets-subview-logistics"
                       aria-selected={planningDetailTab === 'LOGISTICS'}
                       onClick={() => setPlanningDetailTab('LOGISTICS')}
-                      className={`min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
                         planningDetailTab === 'LOGISTICS'
                           ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
                           : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -1197,53 +1251,105 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         </div>
                       }
                     >
-                      <MeetDayHeatAndFlightModal
-                        key={selectedMeet.id}
-                        isOpen={true}
-                        inline={true}
-                        hideBackButton={true}
-                        allowedEventGroups={effectiveMeetGroups}
-                        anchoredMeet={{
-                          id: selectedMeet.id,
-                          meetTitle: selectedMeet.title,
-                          meetDate: selectedMeet.date,
-                          packetId: selectedMeet.packetId,
-                          liveResultsUrl: selectedMeet.liveResultsUrl,
-                          meetDelayMinutes: selectedMeet.meetDelayMinutes,
-                          meetHostingMode: selectedMeet.meetHostingMode,
+                      <div
+                        data-meet-entries-capped={shouldCapMeetEntries ? 'true' : 'false'}
+                        className="space-y-2.5"
+                        onInput={(e) => {
+                          const el = e.target as HTMLElement | null;
+                          if (el?.getAttribute('data-testid') === 'meet-entries-search-input') {
+                            const val = (el as HTMLInputElement).value.trim();
+                            setEntriesSubFilterState((prev) =>
+                              prev.search === Boolean(val) ? prev : { ...prev, search: Boolean(val) }
+                            );
+                          }
                         }}
-                        externalEntries={activeMeetSnapshot.entries}
-                        onExternalEntriesChange={(nextEntries) => {
-                          handleEntriesSnapshotChange({
-                            meetKey: selectedMeet.id,
-                            entries: nextEntries,
-                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
-                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
-                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
-                          });
+                        onChange={(e) => {
+                          const el = e.target as HTMLElement | null;
+                          if (el?.getAttribute('data-testid') === 'meet-filter-event') {
+                            const active = (el as HTMLSelectElement).value !== 'ALL';
+                            setEntriesSubFilterState((prev) =>
+                              prev.event === active ? prev : { ...prev, event: active }
+                            );
+                          }
                         }}
-                        onEntriesSnapshotChange={handleEntriesSnapshotChange}
-                        onClose={() => onSelectSubView('CALENDAR')}
-                        activeTeam={activeTeam}
-                        myTeams={myTeams}
-                        meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
-                        connectedAthletes={connectedAthletesOnly}
-                        onTeamsUpdated={onTeamsUpdated}
-                        onLaunchEventStopwatch={(preset) => {
-                          onLaunchStopwatchPreset({
-                            meetTitle: preset.meetTitle,
-                            meetDate: preset.meetDate,
-                            eventCode: preset.eventCode,
-                            sessionType: 'RACE',
-                            runners: preset.runners.map((r) => ({
-                              membershipId: r.membershipId,
-                              athleteName: r.athleteName,
-                              hipOrLane: r.laneOrHip,
-                            })),
-                          });
+                        onClick={(e) => {
+                          const btn = (e.target as HTMLElement | null)?.closest('button');
+                          if (btn?.textContent?.trim() === 'Clear Search Filters') {
+                            setEntriesSubFilterState({ search: false, event: false });
+                          }
                         }}
-                        onDelegateEventTimer={onDelegateEventTimer}
-                      />
+                      >
+                        <MeetDayHeatAndFlightModal
+                          key={selectedMeet.id}
+                          isOpen={true}
+                          inline={true}
+                          hideBackButton={true}
+                          allowedEventGroups={effectiveMeetGroups}
+                          anchoredMeet={{
+                            id: selectedMeet.id,
+                            meetTitle: selectedMeet.title,
+                            meetDate: selectedMeet.date,
+                            packetId: selectedMeet.packetId,
+                            liveResultsUrl: selectedMeet.liveResultsUrl,
+                            meetDelayMinutes: selectedMeet.meetDelayMinutes,
+                            meetHostingMode: selectedMeet.meetHostingMode,
+                          }}
+                          externalEntries={activeMeetSnapshot.entries}
+                          onExternalEntriesChange={(nextEntries) => {
+                            handleEntriesSnapshotChange({
+                              meetKey: selectedMeet.id,
+                              entries: nextEntries,
+                              partitionByDivision: activeMeetSnapshot.partitionByDivision,
+                              meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
+                              seedingAuthority: activeMeetSnapshot.seedingAuthority,
+                            });
+                          }}
+                          onEntriesSnapshotChange={handleEntriesSnapshotChange}
+                          onClose={() => onSelectSubView('CALENDAR')}
+                          activeTeam={activeTeam}
+                          myTeams={myTeams}
+                          meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
+                          connectedAthletes={connectedAthletesOnly}
+                          onTeamsUpdated={onTeamsUpdated}
+                          onLaunchEventStopwatch={(preset) => {
+                            onLaunchStopwatchPreset({
+                              meetTitle: preset.meetTitle,
+                              meetDate: preset.meetDate,
+                              eventCode: preset.eventCode,
+                              sessionType: 'RACE',
+                              runners: preset.runners.map((r) => ({
+                                membershipId: r.membershipId,
+                                athleteName: r.athleteName,
+                                hipOrLane: r.laneOrHip,
+                              })),
+                            });
+                          }}
+                          onDelegateEventTimer={onDelegateEventTimer}
+                        />
+                        {scopedMeetEntryCount > DEFAULT_VISIBLE_MEET_ENTRIES &&
+                          !isEntriesSubFilterActive && (
+                            <div
+                              data-testid="meet-entries-pagination-bar"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl ap-card-inset px-3.5 py-2 text-xs"
+                            >
+                              <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
+                                {showAllMeetEntries
+                                  ? `Showing all ${scopedMeetEntryCount} entries`
+                                  : `Showing first ${DEFAULT_VISIBLE_MEET_ENTRIES} of ${scopedMeetEntryCount} entries`}
+                              </span>
+                              <button
+                                type="button"
+                                data-testid="meet-entries-show-all-btn"
+                                onClick={() => setShowAllMeetEntries((v) => !v)}
+                                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer"
+                              >
+                                {showAllMeetEntries
+                                  ? `Collapse to ${DEFAULT_VISIBLE_MEET_ENTRIES}`
+                                  : `Show all ${scopedMeetEntryCount} entries`}
+                              </button>
+                            </div>
+                          )}
+                      </div>
                     </Suspense>
                   </WorkspaceErrorBoundary>
                 )}

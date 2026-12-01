@@ -362,7 +362,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     data-testid={`school-accent-preset-${preset.id}`}
                     aria-pressed={active}
                     onClick={() => handleSelectSchoolAccent(preset.lightHex)}
-                    className={`min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
                       active
                         ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
                         : 'bg-white dark:bg-ap-carbon border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
@@ -560,7 +560,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60"
     >
       <div className="w-full max-w-md h-full bg-ap-chalk dark:bg-ap-obsidian text-ap-ink dark:text-ap-chalk border-l border-ap-frame/20 dark:border-ap-edge-dark shadow-2xl flex flex-col overflow-hidden">
         {deskContent}

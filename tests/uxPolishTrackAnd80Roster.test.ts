@@ -127,8 +127,15 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       'utf8'
     );
     expect(landingSrc).toContain('data-testid="hero-track-svg"');
+    expect(landingSrc).toContain('data-testid="homepage-m-underlay"');
     expect(landingSrc).not.toContain('log jumps');
-    expect(landingSrc).toContain('md:grid-cols-3');
+    expect(landingSrc).not.toContain('coach@school.edu');
+    expect(landingSrc).not.toContain('two-adult');
+    expect(landingSrc).toContain('Explore Coach Sample');
+    expect(landingSrc).toContain('School Athlete Sample');
+    expect(landingSrc).toContain('Independent Athlete Sample');
+    expect(landingSrc).toContain('Always free for athletes &amp; parents');
+    expect(landingSrc).toContain('md:grid-cols-2');
   });
 
   it('removes Quick Launch Panels, wide Meet Plan matrix, redundant school banner, and keeps persistent header date + Quick Jump ⌘K', () => {

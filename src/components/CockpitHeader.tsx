@@ -1255,7 +1255,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
             {myTeams.length > 0 && activeTab !== 'coach' && (
-              <div className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl liquid-capsule-track px-2.5 py-1 shrink-0">
+              <div className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl liquid-capsule-track px-2.5 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{
@@ -1269,7 +1269,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     onSelectActiveTeam(e.target.value ? e.target.value : null)
                   }
                   aria-label="Switch Active Team Workspace (Mobile)"
-                  className="bg-transparent text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate rounded"
+                  className="min-h-[44px] sm:min-h-[34px] bg-transparent text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate rounded cursor-pointer"
                 >
                   {myTeams.map((t) => (
                     <option
@@ -1291,7 +1291,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
 
             {showMobileAthleteSwitcher && (
-              <div className="min-h-[44px] inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2.5 py-1 shrink-0">
+              <div className="min-h-[44px] inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2.5 shrink-0">
                 <Users className="w-3.5 h-3.5 ap-text-brand shrink-0" weight="duotone" />
                 <select
                   value={activeViewedAthleteId}
@@ -1300,7 +1300,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     setSelectedActivity(null);
                   }}
                   aria-label="Switch Active Athlete Profile (Mobile)"
-                  className="bg-transparent text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk max-w-[125px] truncate rounded"
+                  className="min-h-[44px] sm:min-h-[34px] bg-transparent text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk max-w-[125px] truncate rounded cursor-pointer"
                 >
                   <option value="SELF" className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
                     {primaryAthleteDisplayName} (You)

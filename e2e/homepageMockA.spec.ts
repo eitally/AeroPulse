@@ -36,9 +36,10 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
       page.getByRole('heading', { name: /Every event\. Every mark\.\s*One team platform\./i })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /Start Your Free Team Pilot/i })
+      page.getByRole('heading', { name: /Sign In or Get Started/i })
     ).toBeVisible();
-    await expect(page.getByTestId('hero-trust-strip')).toBeVisible();
+    await expect(page.getByTestId('hero-trust-strip')).toContainText('Always free for athletes & parents');
+    await expect(page.getByTestId('homepage-m-underlay')).toBeVisible();
     await expect(page.getByTestId('hero-static-product-preview')).toBeVisible();
 
     // Ensure inline fake athlete telemetry preview is permanently gone from splash
@@ -46,30 +47,33 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.getByTestId('specimen-coach-panel')).toHaveCount(0);
     await expect(page.getByTestId('specimen-atl-value')).toHaveCount(0);
 
-    // Prominent No Advertising. Ever. card + Interactive Sample card
+    // Prominent No Advertising. Ever. + single SafeSport/FERPA/COPPA line & consistent arrow-free Sample CTAs
     await expect(page.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
     await expect(page.getByTestId('splash-sample-card')).toBeVisible();
-    await expect(page.getByTestId('explore-coach-sample-btn')).toContainText('Coach Sample');
-    await expect(page.getByTestId('try-school-athlete-sample-btn')).toContainText('School Athlete');
-    await expect(page.getByTestId('try-athlete-sample-btn')).toContainText('Independent Athlete');
-    await expect(page.getByTestId('open-fan-stopwatch-btn')).toContainText('Fan Stopwatch');
+    await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Explore Coach Sample');
+    await expect(page.getByTestId('try-school-athlete-sample-btn')).toHaveText('School Athlete Sample');
+    await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Independent Athlete Sample');
+    await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Fan Stopwatch');
 
-    // Symmetric 4-point benefits matrix including Automated setup & Athletic.net / TFRRS sync
+    // Middle For Coaches + 50/50 Bottom For Athletes | For Parents & Fans (zero duplicate links)
     const matrix = page.getByTestId('splash-benefits-matrix');
     await expect(matrix).toContainText('For Coaches');
-    await expect(matrix).toContainText('Automated roster & event-group setup');
-    await expect(matrix).toContainText('Easy Athletic.net & TFRRS official results sync');
-    await expect(matrix).toContainText('Trackside stopwatch & field events sheet');
-    await expect(matrix).toContainText('SafeSport two-adult messaging & push alerts');
+    await expect(matrix).toContainText('offline track splits and multi-pit field marks');
+    await expect(matrix).toContainText('Athletic.net, TFRRS, and FinishLynx');
+    await expect(matrix).toContainText('parent/guardian CC messaging');
+    await expect(matrix).not.toContainText('two-adult');
     await expect(matrix).toContainText('For Athletes');
-    await expect(matrix).toContainText('Verified official meet & race history');
-    await expect(matrix).toContainText("Guardian-CC'd coach workout feedback");
+    await expect(matrix).toContainText('verified career record');
+    await expect(matrix).toContainText('For Parents & Fans');
     await expect(matrix).not.toContainText('Team OS');
     await expect(matrix).not.toContainText('60s');
 
-    // Unified auth card: no separate Register or Set Up Your Team buttons; email input always visible
+    // Unified auth card: neutral Email address placeholder (zero .edu bias)
     const authCard = page.getByTestId('homepage-auth-card');
-    await expect(authCard.getByLabel('Email address')).toBeVisible();
+    const emailInput = authCard.getByLabel('Email address');
+    await expect(emailInput).toBeVisible();
+    await expect(emailInput).toHaveAttribute('placeholder', 'Email address');
+    await expect(emailInput).toHaveValue('');
     await expect(authCard.getByTestId('continue-with-email-btn')).toBeVisible();
     await expect(authCard.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toBeVisible();
@@ -111,7 +115,7 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     // Toggle Coach <-> Athlete role helper
     await expect(page.getByTestId('homepage-role-helper')).toContainText('Team Setup');
     await page.getByTestId('onboarding-role-athlete').click();
-    await expect(page.getByRole('heading', { name: /Join Team or Start Free/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Sign In or Get Started/i })).toBeVisible();
     await expect(page.getByTestId('homepage-role-helper')).toContainText('join your team');
     await page.getByTestId('onboarding-role-coach').click();
 

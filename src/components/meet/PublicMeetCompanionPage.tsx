@@ -4,6 +4,8 @@ import {
   ArrowUpRight,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronRight,
   ClipboardPaste,
   Clock,
   Copy,
@@ -256,6 +258,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
   const [selectedSchool, setSelectedSchool] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [delayMinutes, setDelayMinutes] = useState<number>(0);
+  const [showMobileDelayControls, setShowMobileDelayControls] = useState<boolean>(false);
+  const [expandedHeatKeys, setExpandedHeatKeys] = useState<Record<string, boolean>>({});
+  const [expandAllHeatsOverride, setExpandAllHeatsOverride] = useState<boolean | null>(null);
   const [watchlistKeys, setWatchlistKeys] = useState<string[]>(() => readStoredWatchlist());
   const [recentMeets, setRecentMeets] = useState<PublicMeetProgramPayload[]>(() =>
     listLocalUniversalMeets()
@@ -319,6 +324,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
     setRecentMeets(listLocalUniversalMeets());
     setSelectedSchool('ALL');
     setSearchQuery('');
+    setExpandedHeatKeys({});
+    setExpandAllHeatsOverride(null);
+    setShowMobileDelayControls(false);
     setPublishNotice(null);
     setPasteError(null);
 
@@ -885,7 +893,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
     >
       {/* Top Bar */}
       <header className={`sticky top-0 z-30 border-b ${headerBg}`}>
-        <div className="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-[1140px] mx-auto px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <AeroPulseLogo size="sm" surface={isDark ? 'on-dark' : 'on-light'} />
             <span
@@ -937,7 +945,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-5 py-5 space-y-5">
+      <main className="flex-1 w-full max-w-[1140px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-3 sm:space-y-4">
         {/* 30-Second Paste Studio */}
         {showPasteStudio && (
           <section
@@ -1122,12 +1130,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
         {!showPasteStudio && program && (
           <>
             {/* Meet Masthead & Live Ticker */}
-            <section className={`rounded-xl border p-4 sm:p-6 space-y-4 ${cardBg}`}>
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+            <section className={`rounded-xl border p-3.5 sm:p-5 space-y-2.5 sm:space-y-3.5 ${cardBg}`}>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold tabular-nums border ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold tabular-nums border ${
                         isDark
                           ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
                           : 'bg-[#EDE9DF] border-[#CFC9BC] text-[#2C2A26]'
@@ -1137,24 +1145,24 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       {program.meetDate}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold tabular-nums ${mutedText}`}
+                      className={`inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold tabular-nums ${mutedText}`}
                     >
                       <Users className="w-3.5 h-3.5" />
                       {program.schools.length} schools · {program.participantCount} entries
                     </span>
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                  <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">
                     {program.meetTitle}
                   </h1>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm">
                     {venueMapsUrl && (
                       <a
                         href={venueMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2 text-[#B83A24] dark:text-[#F07A65] hover:opacity-85 min-h-[44px] sm:min-h-0"
+                        className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2 text-[#B83A24] dark:text-[#F07A65] hover:opacity-85 min-h-[44px] sm:min-h-[36px] py-1"
                       >
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span>
@@ -1178,7 +1186,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     href={program.liveResultsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-4 py-2.5 rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors"
+                    className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors"
                   >
                     <span>
                       Official Live Results
@@ -1191,12 +1199,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
               {/* Live Stadium Conditions & 30:00 NFHS Lightning Countdown Banner */}
               {program.weatherStatus && weatherEval && (
-                <div data-testid="meet-weather-banner" className="space-y-2">
+                <div data-testid="meet-weather-banner" className="space-y-1.5">
                   {program.weatherStatus.lightningActive && lightningRemainingMs > 0 && (
                     <div
                       role="alert"
                       data-testid="meet-lightning-countdown"
-                      className="rounded-lg px-3.5 py-2.5 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
+                      className="rounded-lg px-3 py-2 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
                     >
                       <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
                         <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
@@ -1211,24 +1219,26 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   )}
 
                   <div
-                    className={`rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums ${insetBg}`}
+                    className={`rounded-lg border px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 text-[11px] sm:text-xs font-mono tabular-nums ${insetBg}`}
                   >
-                    <span className="font-bold uppercase tracking-wider text-[11px]">
+                    <span className="hidden sm:inline font-bold uppercase tracking-wider text-[11px]">
                       Stadium Conditions
                     </span>
                     {weatherEval.tempF !== undefined && (
                       <span>
-                        Temp: <strong>{weatherEval.tempF}°F</strong>
+                        <span className="hidden sm:inline">Temp: </span>
+                        <strong>{weatherEval.tempF}°F</strong>
                       </span>
                     )}
                     {weatherEval.dewPointF !== undefined && (
                       <span>
-                        Dew: <strong>{weatherEval.dewPointF}°F</strong>
+                        <span className="sm:hidden" aria-hidden="true">· </span>
+                        Dew <strong>{weatherEval.dewPointF}°F</strong>
                       </span>
                     )}
                     {weatherEval.thermalSum !== undefined && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span>
+                        <span className="hidden sm:inline">
                           Hadley Sum: <strong>{weatherEval.thermalSum}</strong>
                         </span>
                         {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
@@ -1246,7 +1256,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     {weatherEval.windMps !== undefined && (
                       <span className="inline-flex items-center gap-1.5">
                         <span>
-                          Wind: <strong>{formatWindMps(weatherEval.windMps)} m/s</strong>
+                          <span className="sm:hidden" aria-hidden="true">· </span>
+                          Wind <strong>{formatWindMps(weatherEval.windMps)}</strong>
+                          <span className="hidden sm:inline"> m/s</span>
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${
@@ -1255,7 +1267,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                               : 'bg-[#B83A24] text-white'
                           }`}
                         >
-                          {weatherEval.isWindLegal ? 'Legal' : 'Wind-Aided'}
+                          {weatherEval.isWindLegal ? 'LEGAL' : 'Wind-Aided'}
                         </span>
                       </span>
                     )}
@@ -1265,54 +1277,83 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
               {/* Live Status Ticker: Now on Track & First Call */}
               {(program.nowOnTrackLabel || program.firstCallLabel) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {program.nowOnTrackLabel && (
                     <div
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-bold border ${
+                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-mono font-bold border ${
                         isDark
                           ? 'bg-[#151816] border-[#2C312E] text-[#F6F3EC]'
                           : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#121413]'
                       }`}
                     >
-                      <span className="px-1.5 py-0.5 rounded bg-[#D8FF2A] text-[#121413] text-[11px] font-extrabold uppercase tracking-wider">
+                      <span className="px-1.5 py-0.5 rounded bg-[#D8FF2A] text-[#121413] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">
                         Now on Track
                       </span>
-                      <span>{program.nowOnTrackLabel}</span>
+                      <span className="truncate">{program.nowOnTrackLabel}</span>
                     </div>
                   )}
                   {program.firstCallLabel && (
                     <div
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border ${
+                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-mono font-semibold border ${
                         isDark
                           ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
                           : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
                       }`}
                     >
                       <span className="uppercase font-extrabold tracking-wider">First Call:</span>
-                      <span>{program.firstCallLabel}</span>
+                      <span className="truncate">{program.firstCallLabel}</span>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Interactive Rolling Delay Shift Bar */}
+              {/* Interactive Rolling Delay Shift Bar (1-tap collapsible on mobile, always open on sm:+) */}
               <div
                 data-testid="meet-delay-selector"
-                className={`rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2.5 ${insetBg}`}
+                className={`rounded-lg border p-2 sm:p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 ${insetBg}`}
               >
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 shrink-0 text-[#B83A24] dark:text-[#F07A65]" />
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider">
-                    Rolling Schedule Shift
-                  </span>
-                  {delayMinutes > 0 && (
-                    <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#B83A24] text-white">
-                      +{delayMinutes}m applied
+                <div className="flex items-center justify-between gap-2">
+                  <div className="hidden sm:flex items-center gap-2">
+                    <Clock className="w-4 h-4 shrink-0 text-[#B83A24] dark:text-[#F07A65]" />
+                    <span className="text-xs font-mono font-bold uppercase tracking-wider">
+                      Rolling Schedule Shift
                     </span>
-                  )}
+                    {delayMinutes > 0 && (
+                      <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#B83A24] text-white">
+                        +{delayMinutes}m applied
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="meet-mobile-delay-toggle"
+                    aria-expanded={showMobileDelayControls}
+                    onClick={() => setShowMobileDelayControls((prev) => !prev)}
+                    className={`sm:hidden w-full min-h-[44px] px-3 py-2 rounded-lg text-xs font-mono font-bold tabular-nums border inline-flex items-center justify-between gap-2 cursor-pointer ${btnSurface}`}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 shrink-0 text-[#B83A24] dark:text-[#F07A65]" />
+                      <span>
+                        Delay: {delayMinutes > 0 ? `+${delayMinutes}m` : 'On Time'} ·{' '}
+                        {showMobileDelayControls ? 'Done' : 'Adjust'}
+                      </span>
+                    </span>
+                    {showMobileDelayControls ? (
+                      <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Meet delay adjustment">
+                <div
+                  className={`${
+                    showMobileDelayControls ? 'flex' : 'hidden sm:flex'
+                  } flex-wrap items-center gap-1.5`}
+                  role="group"
+                  aria-label="Meet delay adjustment"
+                >
                   {DELAY_PRESETS_MINUTES.map((mins) => {
                     const active = delayMinutes === mins;
                     return (
@@ -1321,7 +1362,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         type="button"
                         aria-pressed={active}
                         onClick={() => setDelayMinutes(mins)}
-                        className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
                           active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
                         }`}
                       >
@@ -1439,212 +1480,289 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3.5">
-                    {filteredHeats.map(({ heat, participants, adjustedCallTime, adjustedStartTime }, idx) => {
-                      const timeButtonLabel =
-                        selectedSchool !== 'ALL'
-                          ? `Time ${selectedSchool} (${participants.length}) →`
-                          : 'Time This Heat →';
+                  <div className="space-y-3">
+                    {(() => {
+                      const hasActiveFilter =
+                        selectedSchool !== 'ALL' || searchQuery.trim().length > 0;
+                      const nowTrackNorm = (program.nowOnTrackLabel || '').trim().toLowerCase();
+                      const allExpanded = expandAllHeatsOverride === true;
 
                       return (
-                        <article
-                          key={heat.heatKey}
-                          className={`rounded-xl border overflow-hidden ${cardBg}`}
-                        >
-                          {/* Heat Header */}
-                          <div
-                            className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${
-                              isDark
-                                ? 'bg-[#151816] border-[#2C312E]'
-                                : 'bg-[#FAF8F4] border-[#CFC9BC]'
-                            }`}
-                          >
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h2 className="text-base font-extrabold tracking-tight">
-                                  {heat.eventLabel}
-                                </h2>
-                                <span
-                                  className={`px-2 py-0.5 rounded text-xs font-mono font-semibold ${
+                        <>
+                          {filteredHeats.length > 2 && !hasActiveFilter && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                              <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
+                                {filteredHeats.length} heats &amp; flights · tap any event to expand
+                              </span>
+                              <button
+                                type="button"
+                                data-testid="meet-expand-all-heats-btn"
+                                onClick={() => {
+                                  setExpandedHeatKeys({});
+                                  setExpandAllHeatsOverride(allExpanded ? false : true);
+                                }}
+                                className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${btnSurface}`}
+                              >
+                                {allExpanded
+                                  ? 'Collapse to top 2'
+                                  : `Expand all (${filteredHeats.length})`}
+                              </button>
+                            </div>
+                          )}
+
+                          {filteredHeats.map(({ heat, participants, adjustedCallTime, adjustedStartTime }, idx) => {
+                            const isNowOnTrack = Boolean(
+                              nowTrackNorm &&
+                                nowTrackNorm.includes(heat.eventLabel.trim().toLowerCase())
+                            );
+                            const defaultExpanded = hasActiveFilter || idx < 2 || isNowOnTrack;
+                            const isExpanded =
+                              hasActiveFilter
+                                ? true
+                                : expandedHeatKeys[heat.heatKey] ??
+                                  (expandAllHeatsOverride !== null
+                                    ? expandAllHeatsOverride || idx < 2 || isNowOnTrack
+                                    : defaultExpanded);
+
+                            const timeButtonLabel =
+                              selectedSchool !== 'ALL'
+                                ? `Time ${selectedSchool} (${participants.length}) →`
+                                : 'Time This Heat →';
+
+                            return (
+                              <article
+                                key={heat.heatKey}
+                                className={`rounded-xl border overflow-hidden ${cardBg}`}
+                              >
+                                {/* Heat Header (1-tap accordion toggle + Time This Heat action) */}
+                                <div
+                                  className={`px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 ${
+                                    isExpanded ? 'border-b ' : ''
+                                  }${
                                     isDark
-                                      ? 'bg-[#242826] text-[#D6D1C7]'
-                                      : 'bg-[#EDE9DF] text-[#2C2A26]'
+                                      ? 'bg-[#151816] border-[#2C312E]'
+                                      : 'bg-[#FAF8F4] border-[#CFC9BC]'
                                   }`}
                                 >
-                                  {heat.division}
-                                </span>
-                                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold tabular-nums bg-[#B83A24] text-white">
-                                  {heat.isField ? 'Flight' : 'Heat'} {heat.heatOrFlightNumber}
-                                </span>
-                                {heat.isScoredOfficial && (
-                                  <span className="px-2 py-0.5 rounded text-[11px] font-mono font-extrabold uppercase tracking-wider bg-[#1E4D36] text-white">
-                                    OFFICIAL FAT
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono tabular-nums ${mutedText}`}>
-                                {adjustedCallTime && (
-                                  <span>
-                                    Call: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedCallTime}</strong>
-                                  </span>
-                                )}
-                                {adjustedStartTime && (
-                                  <span>
-                                    Start: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedStartTime}</strong>
-                                  </span>
-                                )}
-                                {heat.windMps !== undefined && (
-                                  <span>
-                                    Wind: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{formatWindMps(heat.windMps)} m/s</strong>
-                                    {heat.windMps > 2.0 ? ' (Wind-Aided)' : ''}
-                                  </span>
-                                )}
-                                <span>{participants.length} {participants.length === 1 ? 'entry' : 'entries'}</span>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              data-testid={`meet-time-heat-btn-${idx}`}
-                              onClick={() => handleTimeHeat(heat, participants, selectedSchool)}
-                              className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer shrink-0"
-                            >
-                              <Timer className="w-4 h-4 shrink-0" />
-                              <span>{timeButtonLabel}</span>
-                            </button>
-                          </div>
-
-                          {/* Participant Rows */}
-                          <ul className={`divide-y ${isDark ? 'divide-[#2C312E]' : 'divide-[#EDE9DF]'}`}>
-                            {participants.map((p) => {
-                              const watchKey = buildWatchlistAthleteKey(program.slug, p);
-                              const isFollowed = watchlistSet.has(watchKey);
-                              const slotText =
-                                p.laneOrHip ||
-                                (p.order !== undefined ? `#${p.order}` : '—');
-                              const placeLabel =
-                                p.place ||
-                                (p.placeNumeric !== undefined ? formatOrdinalPlace(p.placeNumeric) : '');
-                              const coachSplitRecords = (p.coachSplits || []).filter(
-                                (s) => s.timingProvenance === 'COACH_HAND_TIMED'
-                              );
-
-                              return (
-                                <li key={p.id} className="px-4 py-2.5 space-y-2">
-                                  <div className="flex items-center justify-between gap-3">
-                                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                                      <span
-                                        className={`w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-2 py-1 rounded text-center border ${
-                                          isDark
-                                            ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
-                                            : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26]'
-                                        }`}
-                                      >
-                                        {slotText}
-                                      </span>
-
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                          <span className="text-sm font-bold truncate">
-                                            {p.athleteName}
+                                  <button
+                                    type="button"
+                                    aria-expanded={isExpanded}
+                                    data-testid={`meet-heat-toggle-${idx}`}
+                                    onClick={() =>
+                                      setExpandedHeatKeys((prev) => ({
+                                        ...prev,
+                                        [heat.heatKey]: !isExpanded,
+                                      }))
+                                    }
+                                    className="flex-1 min-w-[200px] min-h-[44px] text-left flex items-center justify-between gap-2 cursor-pointer"
+                                  >
+                                    <div className="space-y-1 min-w-0">
+                                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                        <h2 className="text-sm sm:text-base font-extrabold tracking-tight">
+                                          {heat.eventLabel}
+                                        </h2>
+                                        <span
+                                          className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-mono font-semibold ${
+                                            isDark
+                                              ? 'bg-[#242826] text-[#D6D1C7]'
+                                              : 'bg-[#EDE9DF] text-[#2C2A26]'
+                                          }`}
+                                        >
+                                          {heat.division}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded text-[11px] sm:text-xs font-mono font-bold tabular-nums bg-[#B83A24] text-white">
+                                          {heat.isField ? 'Flight' : 'Heat'} {heat.heatOrFlightNumber}
+                                        </span>
+                                        {heat.isScoredOfficial && (
+                                          <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-extrabold uppercase tracking-wider bg-[#1E4D36] text-white">
+                                            OFFICIAL FAT
                                           </span>
-                                          {p.bibNumber && (
-                                            <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
-                                              Bib #{p.bibNumber}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <div className={`text-xs truncate ${mutedText}`}>
-                                          {p.schoolName}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2.5 shrink-0">
-                                      <div className="text-right font-mono tabular-nums">
-                                        {p.officialResult ? (
-                                          <>
-                                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                              <span className="px-1.5 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-extrabold uppercase tracking-wider">
-                                                OFFICIAL FAT
-                                              </span>
-                                              <span className="text-xs font-extrabold">
-                                                {p.officialResult}
-                                              </span>
-                                            </div>
-                                            <div className={`text-[11px] ${mutedText}`}>
-                                              {[placeLabel, p.wind ? `Wind ${p.wind}` : '']
-                                                .filter(Boolean)
-                                                .join(' · ') || 'Official FAT'}
-                                            </div>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <div className="text-xs font-bold">
-                                              {p.seedMark || 'NT'}
-                                            </div>
-                                            <div className={`text-[11px] ${mutedText}`}>Seed</div>
-                                          </>
                                         )}
                                       </div>
 
-                                      <button
-                                        type="button"
-                                        data-testid="meet-follow-athlete-btn"
-                                        aria-pressed={isFollowed}
-                                        aria-label={
-                                          isFollowed
-                                            ? `Remove ${p.athleteName} from My Watchlist`
-                                            : `Follow ${p.athleteName} in My Watchlist`
-                                        }
-                                        onClick={() => toggleFollowParticipant(p)}
-                                        className={`min-w-[44px] min-h-[44px] rounded-lg border inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
-                                          isFollowed
-                                            ? 'bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A]'
-                                            : isDark
-                                              ? 'bg-[#151816] border-[#2C312E] text-[#A39E93] hover:text-[#F6F3EC]'
-                                              : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#57544D] hover:text-[#121413]'
-                                        }`}
-                                      >
-                                        <span aria-hidden="true">{isFollowed ? '★' : '☆'}</span>
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  {/* Coach-Timed Splits (Unofficial) — never overwrites Official FAT */}
-                                  {coachSplitRecords.length > 0 && (
-                                    <div className="pl-0 sm:pl-[76px] space-y-1">
-                                      {coachSplitRecords.map((split, sIdx) => (
-                                        <div
-                                          key={`${p.id}-csplit-${sIdx}`}
-                                          className={`rounded-md border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums ${insetBg}`}
-                                        >
-                                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                            <span className="font-bold text-[#B83A24] dark:text-[#F07A65]">
-                                              Coach-Timed Splits (Unofficial):
-                                            </span>
-                                            <span>
-                                              {split.lapSplitsSecs.map(formatCoachLapSplit).join(' · ')}
-                                            </span>
-                                            {split.displayTotal && (
-                                              <span className="font-bold">({split.displayTotal})</span>
-                                            )}
-                                          </div>
-                                          <span className={`text-[11px] ${mutedText}`}>
-                                            {split.capturedByLabel}
+                                      <div className={`flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-0.5 text-[11px] sm:text-xs font-mono tabular-nums ${mutedText}`}>
+                                        {adjustedCallTime && (
+                                          <span>
+                                            Call: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedCallTime}</strong>
                                           </span>
-                                        </div>
-                                      ))}
+                                        )}
+                                        {adjustedStartTime && (
+                                          <span>
+                                            Start: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedStartTime}</strong>
+                                          </span>
+                                        )}
+                                        {heat.windMps !== undefined && (
+                                          <span>
+                                            Wind: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{formatWindMps(heat.windMps)} m/s</strong>
+                                            {heat.windMps > 2.0 ? ' (Wind-Aided)' : ''}
+                                          </span>
+                                        )}
+                                        <span>{participants.length} {participants.length === 1 ? 'entry' : 'entries'}</span>
+                                      </div>
                                     </div>
+
+                                    <span
+                                      className={`inline-flex items-center gap-1 text-xs font-mono font-semibold shrink-0 ${mutedText}`}
+                                    >
+                                      <span className="hidden sm:inline">
+                                        {isExpanded ? 'Hide' : 'Show'}
+                                      </span>
+                                      {isExpanded ? (
+                                        <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                      ) : (
+                                        <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                      )}
+                                    </span>
+                                  </button>
+
+                                  {isExpanded && (
+                                    <button
+                                      type="button"
+                                      data-testid={`meet-time-heat-btn-${idx}`}
+                                      onClick={() => handleTimeHeat(heat, participants, selectedSchool)}
+                                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <Timer className="w-4 h-4 shrink-0" />
+                                      <span>{timeButtonLabel}</span>
+                                    </button>
                                   )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </article>
+                                </div>
+
+                                {/* Participant Rows */}
+                                {isExpanded && (
+                                  <ul className={`divide-y ${isDark ? 'divide-[#2C312E]' : 'divide-[#EDE9DF]'}`}>
+                                    {participants.map((p) => {
+                                      const watchKey = buildWatchlistAthleteKey(program.slug, p);
+                                      const isFollowed = watchlistSet.has(watchKey);
+                                      const slotText =
+                                        p.laneOrHip ||
+                                        (p.order !== undefined ? `#${p.order}` : '—');
+                                      const placeLabel =
+                                        p.place ||
+                                        (p.placeNumeric !== undefined ? formatOrdinalPlace(p.placeNumeric) : '');
+                                      const coachSplitRecords = (p.coachSplits || []).filter(
+                                        (s) => s.timingProvenance === 'COACH_HAND_TIMED'
+                                      );
+
+                                      return (
+                                        <li key={p.id} className="px-3.5 sm:px-4 py-2.5 space-y-2">
+                                          <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+                                            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                              <span
+                                                className={`w-14 sm:w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-1.5 sm:px-2 py-1 rounded text-center border ${
+                                                  isDark
+                                                    ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
+                                                    : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26]'
+                                                }`}
+                                              >
+                                                {slotText}
+                                              </span>
+
+                                              <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                                  <span className="text-sm font-bold truncate">
+                                                    {p.athleteName}
+                                                  </span>
+                                                  {p.bibNumber && (
+                                                    <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
+                                                      Bib #{p.bibNumber}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <div className={`text-xs truncate ${mutedText}`}>
+                                                  {p.schoolName}
+                                                </div>
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 shrink-0">
+                                              <div className="text-right font-mono tabular-nums">
+                                                {p.officialResult ? (
+                                                  <>
+                                                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                                      <span className="px-1.5 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                                                        OFFICIAL FAT
+                                                      </span>
+                                                      <span className="text-xs font-extrabold">
+                                                        {p.officialResult}
+                                                      </span>
+                                                    </div>
+                                                    <div className={`text-[11px] ${mutedText}`}>
+                                                      {[placeLabel, p.wind ? `Wind ${p.wind}` : '']
+                                                        .filter(Boolean)
+                                                        .join(' · ') || 'Official FAT'}
+                                                    </div>
+                                                  </>
+                                                ) : (
+                                                  <>
+                                                    <div className="text-xs font-bold">
+                                                      {p.seedMark || 'NT'}
+                                                    </div>
+                                                    <div className={`text-[11px] ${mutedText}`}>Seed</div>
+                                                  </>
+                                                )}
+                                              </div>
+
+                                              <button
+                                                type="button"
+                                                data-testid="meet-follow-athlete-btn"
+                                                aria-pressed={isFollowed}
+                                                aria-label={
+                                                  isFollowed
+                                                    ? `Remove ${p.athleteName} from My Watchlist`
+                                                    : `Follow ${p.athleteName} in My Watchlist`
+                                                }
+                                                onClick={() => toggleFollowParticipant(p)}
+                                                className={`min-w-[44px] min-h-[44px] rounded-lg border inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
+                                                  isFollowed
+                                                    ? 'bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A]'
+                                                    : isDark
+                                                      ? 'bg-[#151816] border-[#2C312E] text-[#A39E93] hover:text-[#F6F3EC]'
+                                                      : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#57544D] hover:text-[#121413]'
+                                                }`}
+                                              >
+                                                <span aria-hidden="true">{isFollowed ? '★' : '☆'}</span>
+                                              </button>
+                                            </div>
+                                          </div>
+
+                                          {/* Coach-Timed Splits (Unofficial) — never overwrites Official FAT */}
+                                          {coachSplitRecords.length > 0 && (
+                                            <div className="pl-0 sm:pl-[76px] space-y-1">
+                                              {coachSplitRecords.map((split, sIdx) => (
+                                                <div
+                                                  key={`${p.id}-csplit-${sIdx}`}
+                                                  className={`rounded-md border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums ${insetBg}`}
+                                                >
+                                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                                    <span className="font-bold text-[#B83A24] dark:text-[#F07A65]">
+                                                      Coach-Timed Splits (Unofficial):
+                                                    </span>
+                                                    <span>
+                                                      {split.lapSplitsSecs.map(formatCoachLapSplit).join(' · ')}
+                                                    </span>
+                                                    {split.displayTotal && (
+                                                      <span className="font-bold">({split.displayTotal})</span>
+                                                    )}
+                                                  </div>
+                                                  <span className={`text-[11px] ${mutedText}`}>
+                                                    {split.capturedByLabel}
+                                                  </span>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </article>
+                            );
+                          })}
+                        </>
                       );
-                    })}
+                    })()}
                   </div>
                 )}
               </section>
@@ -2170,7 +2288,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
       {/* Provenance & Trust Footer */}
       <footer className={`border-t mt-8 ${headerBg}`}>
-        <div className="max-w-5xl mx-auto px-3 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div className="max-w-[1140px] mx-auto px-3 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
           <div className={`inline-flex items-center gap-2 font-mono ${secondaryText}`}>
             <ShieldCheck className="w-4 h-4 shrink-0 text-[#1E4D36] dark:text-[#86EFAC]" />
             <span>

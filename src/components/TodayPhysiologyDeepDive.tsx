@@ -125,6 +125,12 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
     () => new Map()
   );
+  const [showFullCurvesOnMobile, setShowFullCurvesOnMobile] = useState<boolean>(false);
+  const [isMobileRacePredictorOpen, setIsMobileRacePredictorOpen] = useState<boolean>(false);
+  const [isMobileFtpTrajectoryOpen, setIsMobileFtpTrajectoryOpen] = useState<boolean>(false);
+  const [isMobilePolarizationOpen, setIsMobilePolarizationOpen] = useState<boolean>(false);
+  const [isMobileVolumeTargetsOpen, setIsMobileVolumeTargetsOpen] = useState<boolean>(false);
+  const [isMobileSixZoneOpen, setIsMobileSixZoneOpen] = useState<boolean>(false);
   const formId = useId();
 
   useEffect(() => {
@@ -524,11 +530,11 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     <section
       data-testid={standalone ? 'standalone-progress-view' : 'today-physiology-deep-dive'}
       aria-label="Physiology & Telemetry Deep-Dive"
-      className="ap-dense-telemetry rounded-2xl liquid-glass p-4 sm:p-5 space-y-4"
+      className="ap-dense-telemetry rounded-2xl liquid-glass p-3 sm:p-5 space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]"
     >
       <div
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
       >
         {standalone ? (
           <div className="flex items-center gap-2.5">
@@ -539,7 +545,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Progress &amp; Physiology Analytics
               </h1>
-              <p className="text-2xs text-slate-600 dark:text-slate-300">
+              <p className="text-2xs text-slate-600 dark:text-slate-300 max-w-[68ch]">
                 Power/Pace curves, Durability, Zone progression, Calibration &amp; Custom charts
               </p>
             </div>
@@ -577,7 +583,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         <div
           role="tablist"
           aria-label="Today physiology deep-dive sections"
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0"
         >
           {navTabs.map((tab) => {
             const Icon = tab.icon;
@@ -590,7 +596,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 aria-selected={active}
                 data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
                 onClick={() => handleSelectSection(tab.id)}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   active
                     ? 'ap-nav-volt-active shadow-xs'
                     : 'liquid-glass-subtle text-slate-700 dark:text-slate-200 hover:border-[#28573B]'
@@ -605,33 +611,78 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       </div>
 
       {effectiveOpen && (
-        <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-6">
+        <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-4 sm:space-y-6">
           {activeSection === 'CURVES' && (
-            <div className="space-y-6">
+            <div className="space-y-3.5 sm:space-y-6">
               {renderStrava90dCue()}
-              <PhysiologyView
-                curves={INITIAL_POWER_PACE_CURVES}
-                benchmarkSegments={benchmarkSegments}
-                activities={activities}
-                wellnessDays={wellnessDays}
-                envFilter={envFilter}
-                distanceUnit={distanceUnit}
-                athleteWeightKg={athleteWeightKg}
-                athleteProfile={athleteProfile}
-                onScanMoreSegments={onScanMoreSegments}
-                isScanningSegments={isScanningSegments}
-                onSelectActivity={onSelectActivity}
-                onOpenActivitiesSegments={onOpenActivitiesSegments}
-                onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              />
+              <div
+                className={`max-sm:[&_.liquid-capsule-track_button]:min-h-[44px] max-sm:[&>div>section:nth-of-type(4)_button]:min-h-[44px] max-sm:[&>div]:space-y-3.5 max-sm:[&>div>section]:p-3.5 max-sm:[&>div>section]:space-y-3 ${
+                  !showFullCurvesOnMobile
+                    ? 'max-md:[&>div>section:nth-of-type(1)>div:nth-child(n+4)]:hidden max-md:[&>div>section:nth-of-type(2)]:hidden max-md:[&>div>section:nth-of-type(3)>div:nth-child(2)>div:nth-child(n+2)]:hidden max-md:[&>div>section:nth-of-type(3)>div:nth-child(3)>div:nth-child(n+2)]:hidden max-md:[&>div>section:nth-of-type(4)]:hidden'
+                    : ''
+                }`}
+              >
+                <PhysiologyView
+                  curves={INITIAL_POWER_PACE_CURVES}
+                  benchmarkSegments={benchmarkSegments}
+                  activities={activities}
+                  wellnessDays={wellnessDays}
+                  envFilter={envFilter}
+                  distanceUnit={distanceUnit}
+                  athleteWeightKg={athleteWeightKg}
+                  athleteProfile={athleteProfile}
+                  onScanMoreSegments={onScanMoreSegments}
+                  isScanningSegments={isScanningSegments}
+                  onSelectActivity={onSelectActivity}
+                  onOpenActivitiesSegments={onOpenActivitiesSegments}
+                  onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                />
+              </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <button
+                type="button"
+                data-testid="mobile-curves-expand-btn"
+                aria-expanded={showFullCurvesOnMobile}
+                onClick={() => setShowFullCurvesOnMobile((prev) => !prev)}
+                className="md:hidden w-full min-h-[44px] rounded-2xl liquid-glass-subtle px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+              >
+                <span className="truncate">
+                  {showFullCurvesOnMobile
+                    ? 'Show Compact Mobile View'
+                    : 'Full Curve Tables, Durability & Age-Graded Radars'}
+                </span>
+                <span className="inline-flex items-center gap-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                  <span>{showFullCurvesOnMobile ? 'Collapse' : 'Expand'}</span>
+                  {showFullCurvesOnMobile ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </span>
+              </button>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
                 <section
                   className={`${
                     showCyclingFtpTrajectory ? 'lg:col-span-6' : 'lg:col-span-12'
-                  } rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3`}
+                  } rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={isMobileRacePredictorOpen}
+                    onClick={() => setIsMobileRacePredictorOpen((prev) => !prev)}
+                    className="md:hidden w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white min-w-0">
+                      <Timer className="w-4 h-4 text-[#059669] shrink-0" />
+                      <span className="truncate">Running Race Time Predictor</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-mono font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                      <span>
+                        {raceAndFtpPredictions.events[1]?.totalSecs > 0
+                          ? `5K ${formatDuration(raceAndFtpPredictions.events[1].totalSecs)}`
+                          : 'Predict'}
+                      </span>
+                      {isMobileRacePredictorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </span>
+                  </button>
+                  <div className="hidden md:flex items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <Timer className="w-4 h-4 text-[#059669]" />
                       <span>Running Race Time Predictor</span>
@@ -656,35 +707,54 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       );
                     })()}
                   </div>
-                  <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs font-mono tabular-nums">
-                    {raceAndFtpPredictions.events.map((ev) => (
-                      <div key={ev.label} className="py-2 flex items-center justify-between gap-2">
-                        <span className="font-sans font-semibold text-slate-800 dark:text-slate-200">{ev.label}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-slate-500">
-                            {ev.paceSecsPerKm > 0 ? formatPace(ev.paceSecsPerKm, distanceUnit) : '—'}
-                          </span>
-                          <span className="font-bold ap-ink-emerald dark:text-ap-volt">
-                            {ev.totalSecs > 0 ? formatDuration(ev.totalSecs) : '—'}
-                          </span>
+                  <div className={`${isMobileRacePredictorOpen ? 'block' : 'hidden md:block'} space-y-3`}>
+                    <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs font-mono tabular-nums">
+                      {raceAndFtpPredictions.events.map((ev) => (
+                        <div key={ev.label} className="py-2 flex items-center justify-between gap-2">
+                          <span className="font-sans font-semibold text-slate-800 dark:text-slate-200">{ev.label}</span>
+                          <div className="flex items-center gap-3">
+                            <span className="text-slate-500">
+                              {ev.paceSecsPerKm > 0 ? formatPace(ev.paceSecsPerKm, distanceUnit) : '—'}
+                            </span>
+                            <span className="font-bold ap-ink-emerald dark:text-ap-volt">
+                              {ev.totalSecs > 0 ? formatDuration(ev.totalSecs) : '—'}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    {onOpenOfficialRaceModal && (
+                      <button
+                        type="button"
+                        onClick={onOpenOfficialRaceModal}
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer"
+                      >
+                        + Log Official Race Result
+                      </button>
+                    )}
                   </div>
-                  {onOpenOfficialRaceModal && (
-                    <button
-                      type="button"
-                      onClick={onOpenOfficialRaceModal}
-                      className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer"
-                    >
-                      + Log Official Race Result
-                    </button>
-                  )}
                 </section>
 
                 {showCyclingFtpTrajectory && (
-                  <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                  <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3">
+                    <button
+                      type="button"
+                      aria-expanded={isMobileFtpTrajectoryOpen}
+                      onClick={() => setIsMobileFtpTrajectoryOpen((prev) => !prev)}
+                      className="md:hidden w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white min-w-0">
+                        <TrendingUp className="w-4 h-4 ap-ink-sky shrink-0" />
+                        <span className="truncate">Cycling FTP Trajectory</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-2xs font-mono font-bold ap-ink-sky shrink-0">
+                        <span>
+                          {raceAndFtpPredictions.currentFtp > 0 ? `${raceAndFtpPredictions.currentFtp}W` : 'Uncalibrated'}
+                        </span>
+                        {isMobileFtpTrajectoryOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </span>
+                    </button>
+                    <div className="hidden md:flex items-center justify-between gap-2">
                       <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <TrendingUp className="w-4 h-4 ap-ink-sky" />
                         <span>Cycling FTP Trajectory</span>
@@ -693,6 +763,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                         {raceAndFtpPredictions.currentFtp > 0 ? `${raceAndFtpPredictions.currentFtp}W` : 'Uncalibrated'}
                       </span>
                     </div>
+                    <div className={isMobileFtpTrajectoryOpen ? 'block' : 'hidden md:block'}>
                     {raceAndFtpPredictions.currentFtp > 0 ? (
                       <div className="space-y-2.5">
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono tabular-nums">
@@ -720,16 +791,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           ))}
                         </div>
                         {raceAndFtpPredictions.ftp30d === null && (
-                          <p className="text-2xs text-slate-500 dark:text-slate-400">
+                          <p className="text-2xs text-slate-500 dark:text-slate-400 max-w-[68ch]">
                             Sync at least 14 days of dated cycling power telemetry to unlock empirical 30/60-day FTP trend projections.
                           </p>
                         )}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-[68ch]">
                         Set Cycling FTP in Athlete Profile or sync a power ride to track FTP trajectory.
                       </p>
                     )}
+                    </div>
                   </section>
                 )}
               </div>
@@ -737,9 +809,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
           )}
 
           {activeSection === 'DURABILITY' && (
-            <div className="space-y-6">
+            <div className="space-y-3.5 sm:space-y-6">
               {/* Fatigue-Sliced Durability */}
-              <section className="rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-4">
+              <section className="rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Flame className="w-4 h-4 text-[#EA580C]" />
@@ -760,7 +832,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                         key={sp}
                         type="button"
                         onClick={() => setDurabilitySport(sp)}
-                        className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                           durabilitySport === sp ? 'liquid-capsule-active text-slate-900 dark:text-white' : 'text-slate-500'
                         }`}
                       >
@@ -769,9 +841,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono text-xs tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 font-mono text-xs tabular-nums">
                   {durabilityReport.buckets.map((pt) => (
-                    <div key={pt.bucketIndex} className="rounded-xl border border-slate-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon p-3 space-y-1">
+                    <div key={pt.bucketIndex} className="rounded-xl border border-slate-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon p-2.5 sm:p-3 space-y-1">
                       <div className="text-2xs font-sans text-slate-500">{pt.fatigueLabel}</div>
                       <div className="text-sm font-bold text-slate-900 dark:text-white">
                         {pt.retentionPct > 0 ? `${pt.retentionPct}% retained` : '—'}
@@ -780,16 +852,31 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-slate-600 dark:text-slate-300 max-w-[68ch]">
                   {durabilityReport.limiterExplanation} {durabilityReport.fuelingPrescription}
                 </p>
               </section>
 
               {/* 80/20 Seiler Intensity Distribution + Annual Mileage */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
+                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+                  <button
+                    type="button"
+                    aria-expanded={isMobilePolarizationOpen}
+                    onClick={() => setIsMobilePolarizationOpen((prev) => !prev)}
+                    className="md:hidden w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      Volume &amp; 80/20 Polarization ({totalsAndPolarization.distributionStyle})
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-600 dark:text-slate-300 shrink-0">
+                      <span>{totalsAndPolarization.count} acts</span>
+                      {isMobilePolarizationOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </span>
+                  </button>
+                  <div className={`${isMobilePolarizationOpen ? 'block' : 'hidden md:block'} space-y-4`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="hidden md:block text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       Volume &amp; 80/20 Polarization ({totalsAndPolarization.distributionStyle})
                     </h3>
                     <select
@@ -845,11 +932,27 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   <div className="text-2xs font-mono text-slate-600 dark:text-slate-300">
                     {totalsAndPolarization.count} sessions · {formatDistance(totalsAndPolarization.totalDistMeters, distanceUnit, 1)} · {totalsAndPolarization.totalLoad.toLocaleString()} TSS
                   </div>
+                  </div>
                 </section>
 
-                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-4">
+                <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+                  <button
+                    type="button"
+                    aria-expanded={isMobileVolumeTargetsOpen}
+                    onClick={() => setIsMobileVolumeTargetsOpen((prev) => !prev)}
+                    className="md:hidden w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {currentYear} Annual Volume Targets
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-600 dark:text-slate-300 shrink-0">
+                      <span>Run {runSummary.pctOfAnnualTarget}% · Bike {bikeSummary.pctOfAnnualTarget}%</span>
+                      {isMobileVolumeTargetsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </span>
+                  </button>
+                  <div className={`${isMobileVolumeTargetsOpen ? 'block' : 'hidden md:block'} space-y-4`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="hidden md:block text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                       {currentYear} Annual Volume Targets
                     </h3>
                     <select
@@ -888,9 +991,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           value={runInput}
                           onChange={(e) => setRunInput(e.target.value)}
                           aria-label={`Running Annual Target (${distanceUnit})`}
-                          className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
                         />
-                        <button type="submit" className="min-h-[40px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
+                        <button type="submit" className="min-h-[44px] sm:min-h-[38px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
                           Save
                         </button>
                       </div>
@@ -917,9 +1020,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           value={bikeInput}
                           onChange={(e) => setBikeInput(e.target.value)}
                           aria-label={`Cycling Annual Target (${distanceUnit})`}
-                          className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
                         />
-                        <button type="submit" className="min-h-[40px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
+                        <button type="submit" className="min-h-[44px] sm:min-h-[38px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
                           Save
                         </button>
                       </div>
@@ -950,13 +1053,14 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           value={swimInput}
                           onChange={(e) => setSwimInput(e.target.value)}
                           aria-label={`Swimming Annual Target (${distanceUnit === 'mi' ? 'yd' : 'm'})`}
-                          className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1 font-mono text-xs"
                         />
-                        <button type="submit" className="min-h-[40px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
+                        <button type="submit" className="min-h-[44px] sm:min-h-[38px] px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer">
                           Save
                         </button>
                       </div>
                     </form>
+                  </div>
                   </div>
                 </section>
               </div>
@@ -964,7 +1068,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
           )}
 
           {activeSection === 'PROGRESSION' && (
-            <div className="space-y-6">
+            <div className="space-y-3.5 sm:space-y-6">
               <TrackProgressionAndCalibrationPanel
                 activities={activities}
                 wellnessDays={wellnessDays}
@@ -986,8 +1090,24 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 }}
               />
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <section className="lg:col-span-7 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3">
+              <button
+                type="button"
+                aria-expanded={isMobileSixZoneOpen}
+                onClick={() => setIsMobileSixZoneOpen((prev) => !prev)}
+                className="md:hidden w-full min-h-[44px] rounded-2xl liquid-glass-subtle px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white truncate">
+                  <Gauge className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                  <span className="truncate">6-Zone Progression &amp; Auto-Calibration</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-600 dark:text-slate-300 shrink-0">
+                  <span>{paceAndPowerInsights.badgeLabel}</span>
+                  {isMobileSixZoneOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </span>
+              </button>
+
+              <div className={`${isMobileSixZoneOpen ? 'grid' : 'hidden md:grid'} grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5`}>
+                <section className="lg:col-span-7 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3">
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Gauge className="w-4 h-4 text-[#7C3AED]" />
                     <span>6-Zone Energy System Progression (1.0–10.0)</span>
@@ -1015,7 +1135,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   </div>
                 </section>
 
-                <section className="lg:col-span-5 rounded-2xl liquid-glass-subtle p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+                <section className="lg:col-span-5 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3 flex flex-col justify-between">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7]">
@@ -1026,7 +1146,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                         {paceAndPowerInsights.badgeLabel}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-[68ch]">
                       {paceAndPowerInsights.headline}
                     </p>
                     <div className="text-2xs font-mono tabular-nums text-slate-700 dark:text-slate-200">

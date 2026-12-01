@@ -40,6 +40,17 @@ export interface CoachExecutionDigestPanelProps {
   onOpenTeamPlan: () => void;
 }
 
+const DIGEST_PAGE_SIZE = 12;
+
+const DIGEST_ATTENTION_RANK: Record<string, number> = {
+  PAIN_FLAG: 0,
+  INJURED: 1,
+  HIGH_RPE_STRAIN: 2,
+  HIGH_LIFE_STRESS: 3,
+  MISSED_KEY_SESSIONS: 4,
+  ON_TRACK: 5,
+};
+
 export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps> = ({
   roster,
   selfFallback,
@@ -57,7 +68,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
 }) => {
   const [filterMode, setFilterMode] = useState<'ALL' | 'ATTENTION' | 'ON_TRACK'>('ALL');
   const [digestSearch, setDigestSearch] = useState<string>('');
-  const [showAllDigestRows, setShowAllDigestRows] = useState<boolean>(false);
+  const [visibleCount, setVisibleCount] = useState<number>(DIGEST_PAGE_SIZE);
   const athleteMembers = useMemo(
     () =>
       (activeTeam?.memberships || []).filter(
@@ -195,22 +206,49 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               eventGroupFilter.includes(r.eventGroup as CoachEventGroup)
           )
         : digest.rows;
-    if (filterMode === 'ATTENTION') {
-      return groupScoped.filter((r) => r.attentionReason !== 'ON_TRACK');
-    }
-    if (filterMode === 'ON_TRACK') {
-      return groupScoped.filter((r) => r.attentionReason === 'ON_TRACK');
-    }
-    return groupScoped;
-  }, [digest.rows, eventGroupFilter, filterMode]);
+    const filtered =
+      filterMode === 'ATTENTION'
+        ? groupScoped.filter((r) => r.attentionReason !== 'ON_TRACK')
+        : filterMode === 'ON_TRACK'
+          ? groupScoped.filter((r) => r.attentionReason === 'ON_TRACK')
+          : groupScoped;
 
-  const visibleDigestRows = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      const rankA = DIGEST_ATTENTION_RANK[a.attentionReason] ?? 5;
+      const rankB = DIGEST_ATTENTION_RANK[b.attentionReason] ?? 5;
+      if (rankA !== rankB) return rankA - rankB;
+
+      const watchA = readinessByAthleteId.get(a.athleteId)?.watchLight;
+      const watchB = readinessByAthleteId.get(b.athleteId)?.watchLight;
+      const watchRankA =
+        watchA === 'RED_MEDICAL_REVIEW' ? 0 : watchA === 'AMBER_WATCH' ? 1 : 2;
+      const watchRankB =
+        watchB === 'RED_MEDICAL_REVIEW' ? 0 : watchB === 'AMBER_WATCH' ? 1 : 2;
+      if (watchRankA !== watchRankB) return watchRankA - watchRankB;
+
+      const todayA = a.checkedInToday || a.isSelfFallback ? 0 : 1;
+      const todayB = b.checkedInToday || b.isSelfFallback ? 0 : 1;
+      if (todayA !== todayB) return todayA - todayB;
+
+      return a.name.localeCompare(b.name);
+    });
+  }, [digest.rows, eventGroupFilter, filterMode, readinessByAthleteId]);
+
+  useEffect(() => {
+    setVisibleCount(DIGEST_PAGE_SIZE);
+  }, [filterMode, digestSearch, eventGroupFilter]);
+
+  const searchedRows = useMemo(() => {
     const q = digestSearch.trim().toLowerCase();
-    const searched = q
+    return q
       ? visibleRows.filter((r) => r.name.toLowerCase().includes(q))
       : visibleRows;
-    return showAllDigestRows ? searched : searched.slice(0, 25);
-  }, [digestSearch, showAllDigestRows, visibleRows]);
+  }, [digestSearch, visibleRows]);
+
+  const visibleDigestRows = useMemo(
+    () => searchedRows.slice(0, visibleCount),
+    [searchedRows, visibleCount]
+  );
 
   return (
     <section
@@ -270,14 +308,10 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
             placeholder={`Search ${digest.rows.length} athletes...`}
             className="w-full sm:w-64 min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
           />
-          {visibleRows.length > 25 && (
-            <button
-              type="button"
-              onClick={() => setShowAllDigestRows((prev) => !prev)}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg ap-card-inset text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              {showAllDigestRows ? 'Show First 25' : `Show All (${visibleRows.length})`}
-            </button>
+          {searchedRows.length > DIGEST_PAGE_SIZE && (
+            <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              Showing {visibleDigestRows.length} of {searchedRows.length} (flagged first)
+            </span>
           )}
         </div>
       )}
@@ -450,7 +484,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                             )}
                           </div>
                           {distinctNote && (
-                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1.5">
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1.5 max-w-[68ch]">
                               {row.attentionReason === 'ON_TRACK' ? (
                                 <CheckCircle2 className="w-3.5 h-3.5 ap-ink-emerald shrink-0" />
                               ) : (
@@ -505,6 +539,49 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               </div>
             ));
           })()}
+
+          {searchedRows.length > DIGEST_PAGE_SIZE && (
+            <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                Showing {visibleDigestRows.length} of {searchedRows.length} athletes
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleDigestRows.length < searchedRows.length && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="digest-load-more-btn"
+                      onClick={() =>
+                        setVisibleCount((prev) =>
+                          Math.min(searchedRows.length, prev + DIGEST_PAGE_SIZE)
+                        )
+                      }
+                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-mono font-bold tabular-nums cursor-pointer"
+                    >
+                      Show {Math.min(DIGEST_PAGE_SIZE, searchedRows.length - visibleDigestRows.length)} more ({visibleDigestRows.length} / {searchedRows.length})
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="digest-show-all-btn"
+                      onClick={() => setVisibleCount(searchedRows.length)}
+                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    >
+                      Show All
+                    </button>
+                  </>
+                )}
+                {visibleCount > DIGEST_PAGE_SIZE && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(DIGEST_PAGE_SIZE)}
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                  >
+                    Show First {DIGEST_PAGE_SIZE}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -524,7 +601,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               key={al.id}
               className="text-2xs font-mono text-ap-ink dark:text-ap-chalk flex flex-wrap items-center justify-between gap-2"
             >
-              <span>{al.summary}</span>
+              <span className="max-w-[68ch]">{al.summary}</span>
               <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-900 dark:text-amber-200">
                 {al.deliveryStatus === 'SENT' ? 'Guardian Notified' : al.deliveryStatus}
               </span>
@@ -615,7 +692,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-ap-ink dark:text-ap-chalk leading-snug">
+                  <p className="text-xs text-ap-ink dark:text-ap-chalk leading-snug max-w-[68ch]">
                     {c.body}
                   </p>
                 </div>
