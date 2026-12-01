@@ -28,9 +28,9 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     }
     const sampleCard = page.getByTestId('splash-sample-card');
     await expect(sampleCard).toContainText('01:08.42');
-    await sampleCard.getByRole('tab', { name: /Pace Pods & Field Sheet/i }).click();
-    await expect(sampleCard).toContainText('High Jump');
-    await sampleCard.getByRole('tab', { name: /Trackside Stopwatch/i }).click();
+    await sampleCard.getByRole('tab', { name: /Visual Workout Planner & Pace Pods/i }).click();
+    await expect(sampleCard).toContainText('3:04');
+    await sampleCard.getByRole('tab', { name: /Offline Stopwatch & Field Sheets/i }).click();
     await expect(sampleCard).toContainText('01:08.42');
     await expect(
       page.getByRole('heading', { name: /Every event\. Every mark\.\s*One team platform\./i })
@@ -38,14 +38,21 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(
       page.getByRole('heading', { name: /Sign In or Get Started/i })
     ).toBeVisible();
-    await expect(page.getByTestId('hero-trust-strip')).toContainText('Always free for athletes & parents');
+    await expect(page.getByTestId('hero-trust-strip')).toContainText(
+      'Always free for individual athletes & parents'
+    );
     await expect(page.getByTestId('homepage-m-underlay')).toBeVisible();
+    await expect(page.getByTestId('hero-track-svg')).toBeVisible();
     await expect(page.getByTestId('hero-static-product-preview')).toBeVisible();
 
     // Ensure inline fake athlete telemetry preview is permanently gone from splash
     await expect(page.getByTestId('homepage-live-cockpit-preview')).toHaveCount(0);
     await expect(page.getByTestId('specimen-coach-panel')).toHaveCount(0);
     await expect(page.getByTestId('specimen-atl-value')).toHaveCount(0);
+
+    // Zero em-dashes rendered anywhere on the homepage
+    const bodyText = await page.evaluate(() => document.body.innerText);
+    expect(bodyText).not.toContain('—');
 
     // Prominent No Advertising. Ever. + single SafeSport/FERPA/COPPA line & consistent arrow-free Sample CTAs
     await expect(page.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
@@ -55,15 +62,18 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Independent Athlete Sample');
     await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Fan Stopwatch');
 
-    // Middle For Coaches + 50/50 Bottom For Athletes | For Parents & Fans (zero duplicate links)
+    // Four equal vertical-rail showcases (Coaches, Individual Athletes, School Athletes, Parents & Fans)
     const matrix = page.getByTestId('splash-benefits-matrix');
     await expect(matrix).toContainText('For Coaches');
-    await expect(matrix).toContainText('offline track splits and multi-pit field marks');
-    await expect(matrix).toContainText('Athletic.net, TFRRS, and FinishLynx');
-    await expect(matrix).toContainText('parent/guardian CC messaging');
+    await expect(matrix).toContainText('Run full team practices');
+    await expect(matrix).not.toContainText('80-athlete');
+    await expect(matrix).toContainText('Parent/Guardian CC');
     await expect(matrix).not.toContainText('two-adult');
-    await expect(matrix).toContainText('For Athletes');
-    await expect(matrix).toContainText('verified career record');
+    await expect(matrix).toContainText('Hy-Tek, Athletic.net & FinishLynx Sync');
+    await expect(matrix).toContainText('For Individual Athletes');
+    await expect(matrix).toContainText('Dual-Engine Cardio + Orthopedic Load');
+    await expect(matrix).toContainText('For School & Team Athletes');
+    await expect(matrix).toContainText('Built for Athletic Directors & District Safety');
     await expect(matrix).toContainText('For Parents & Fans');
     await expect(matrix).not.toContainText('Team OS');
     await expect(matrix).not.toContainText('60s');
@@ -112,11 +122,15 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     );
     expect(overflowLight).toBe(false);
 
-    // Toggle Coach <-> Athlete role helper
+    // Toggle Coach <-> Athlete <-> Parent role helper (Parent hides Strava cleanly)
     await expect(page.getByTestId('homepage-role-helper')).toContainText('Team Setup');
     await page.getByTestId('onboarding-role-athlete').click();
     await expect(page.getByRole('heading', { name: /Sign In or Get Started/i })).toBeVisible();
     await expect(page.getByTestId('homepage-role-helper')).toContainText('join your team');
+    await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toBeVisible();
+    await page.getByTestId('onboarding-role-parent').click();
+    await expect(page.getByTestId('homepage-role-helper')).toContainText('Family Hub');
+    await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toHaveCount(0);
     await page.getByTestId('onboarding-role-coach').click();
 
     // Clickable COPPA 13+ explainer modal

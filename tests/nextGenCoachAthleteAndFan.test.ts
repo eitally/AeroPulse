@@ -137,8 +137,9 @@ describe('Coach Simplification, Roster Modal & Dual Athlete Views Static Verific
     expect(checkIn).toContain('Sleep Quality');
 
     const landing = fs.readFileSync('src/components/auth/AuthLandingStepOne.tsx', 'utf8');
+    const showcase = fs.readFileSync('src/components/auth/HomepagePillarShowcase.tsx', 'utf8');
     expect(landing).toContain('try-school-athlete-sample-btn');
     expect(landing).toContain('try-athlete-sample-btn');
-    expect(landing).toContain('open-fan-stopwatch-btn');
+    expect(showcase).toContain('open-fan-stopwatch-btn');
   });
 });

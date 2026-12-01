@@ -19,6 +19,7 @@ import {
 import { AeroPulseLogo } from '../AeroPulseLogo';
 import type { StravaOAuthJoinContext } from '../StravaAuthGate';
 import { AuthByoStravaKeysSection } from './AuthByoStravaKeysSection';
+import { HomepagePillarShowcase } from './HomepagePillarShowcase';
 import {
   GoogleGIcon,
   PENDING_TEAM_JOIN_STORAGE_KEY,
@@ -138,10 +139,18 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   const [magicLinkDevUrl, setMagicLinkDevUrl] = useState<string | null>(null);
   const [isSendingMagicLink, setIsSendingMagicLink] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
-  const [heroPreviewTab, setHeroPreviewTab] = useState<'stopwatch' | 'pods'>('stopwatch');
+  const [authTab, setAuthTab] = useState<'COACH' | 'ATHLETE' | 'PARENT'>(onboardingRole);
   const [pendingSharedWorkout, setPendingSharedWorkout] = useState(() =>
     peekPendingSharedWorkout()
   );
+
+  const effectiveAuthTab: 'COACH' | 'ATHLETE' | 'PARENT' =
+    onboardingRole === 'COACH' ? 'COACH' : authTab === 'PARENT' ? 'PARENT' : 'ATHLETE';
+
+  const handleSelectAuthTab = (tab: 'COACH' | 'ATHLETE' | 'PARENT') => {
+    setAuthTab(tab);
+    selectOnboardingRole(tab === 'COACH' ? 'COACH' : 'ATHLETE');
+  };
 
   const isTeamCodeDrawerOpen = Boolean(showTeamCodeDrawer || activeBrand);
   const step1Busy = busy || isSendingMagicLink || isGoogleRedirecting;
@@ -254,7 +263,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       </svg>
 
       <div className="relative z-10 max-w-[1220px] w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 flex-1 flex flex-col">
-        {/* Clean Header — Canonical MeetReady Logo + Team Code + Schools & ADs (zero duplicate links) */}
+        {/* Clean Header: Canonical MeetReady Logo + Quiet Section Links + Schools & ADs + Theme Toggle */}
         <header className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3.5 sm:mb-6 border-b border-ap-frame/25 dark:border-white/20">
           <a
             href="#top"
@@ -270,7 +279,41 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </span>
           </a>
 
-          <nav className="flex items-center gap-1.5 sm:gap-3 shrink-0" aria-label="Primary actions">
+          <nav className="flex items-center gap-1.5 sm:gap-4 shrink-0" aria-label="Primary actions">
+            <div className="hidden lg:flex items-center gap-4 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark mr-1">
+              <a
+                href="#for-coaches"
+                className="hover:text-ap-clay dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+              >
+                Coaches
+              </a>
+              <a
+                href="#for-individual-athletes"
+                className="hover:text-ap-ink dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+              >
+                Individual Athletes
+              </a>
+              <a
+                href="#for-school-athletes"
+                className="hover:text-ap-clay dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+              >
+                School Athletes
+              </a>
+              <a
+                href="#for-parents-and-fans"
+                className="hover:text-ap-clay dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+              >
+                Parents &amp; Fans
+              </a>
+            </div>
+
+            <a
+              href="/for-athletic-directors"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2 items-center text-xs sm:text-sm font-semibold whitespace-nowrap text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
+            >
+              Schools &amp; ADs
+            </a>
+
             {onToggleDark && (
               <button
                 type="button"
@@ -292,34 +335,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 )}
               </button>
             )}
-
-            <button
-              type="button"
-              data-testid="header-team-code-btn"
-              onClick={() => handleOpenTeamCodeDrawer(false, true)}
-              aria-expanded={isTeamCodeDrawerOpen}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 sm:px-4 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                activeBrand
-                  ? 'ap-nav-volt-active'
-                  : 'border border-ap-frame/30 dark:border-white/30 bg-white/85 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk hover:bg-ap-inset dark:hover:bg-ap-turf'
-              }`}
-            >
-              {activeBrand ? (
-                <span className="max-w-[120px] sm:max-w-none truncate">{activeBrand.shortName}</span>
-              ) : (
-                <>
-                  <span className="sm:hidden">Team Code</span>
-                  <span className="hidden sm:inline">Have a team code?</span>
-                </>
-              )}
-            </button>
-
-            <a
-              href="/for-athletic-directors"
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2 items-center text-xs sm:text-sm font-semibold whitespace-nowrap text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
-            >
-              Schools &amp; ADs
-            </a>
           </nav>
         </header>
 
@@ -383,81 +398,108 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
         {/* Row 1: Mondo Heritage Hero (Overlapping Realistic 2:1 Track + Short 110mH Chute + In-Hero CTAs) + Crisp Sign-In */}
         <div className="space-y-3.5 sm:space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
-            {/* Row 1 Left: Committed Mondo Clay Track Hero */}
+            {/* Row 1 Left: Committed Mondo Clay Track Hero with Inline Right-to-Left Fading Track Underlay */}
             <section
               aria-label="MeetReady Track, Field and Cross Country Overview"
-              className="lg:col-span-7 xl:col-span-8 w-full rounded-xl bg-gradient-to-br from-[#B83A24] to-[#9E2E1A] dark:from-[#A3311D] dark:to-[#842514] text-[#F6F3EC] relative overflow-hidden px-4 py-5 sm:px-8 sm:py-8 flex flex-col justify-between gap-4 sm:gap-6"
+              className="lg:col-span-7 xl:col-span-8 w-full rounded-xl bg-gradient-to-br from-[#B83A24] to-[#9A2C19] dark:from-[#9F2E1A] dark:to-[#7D2212] text-[#F6F3EC] relative overflow-hidden px-5 py-6 sm:px-8 sm:py-8 flex flex-col justify-between gap-5 sm:gap-6"
             >
-              {/* Realistic 2:1 Olympic 400m Oval + Short Authentic Tangential 110mH Chute Overlapping Slogan */}
+              {/* Monumental 2:1 Olympic 400m Oval + Short Authentic Tangential 110mH Chute: Solid on Right, Smooth Gradient Fade to Invisible on Left */}
               <svg
                 data-testid="hero-track-svg"
                 viewBox="0 0 640 284"
                 fill="none"
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute -right-8 sm:-right-6 top-1/2 -translate-y-1/2 w-[420px] sm:w-[540px] xl:w-[600px] h-auto opacity-20 sm:opacity-30"
+                className="pointer-events-none select-none absolute -right-10 sm:-right-8 top-1/2 -translate-y-1/2 w-[500px] sm:w-[660px] xl:w-[760px] h-auto"
               >
-                {/* Subtle infield fill */}
-                <rect x="164" y="68" width="408" height="152" rx="76" fill="#121413" fillOpacity="0.1" />
-                {/* 6 Concentric Full Oval Lane Lines (Outer 480x224 = 2.14:1, Inner 408x152, rx=76..112) */}
-                {[0, 1, 2, 3, 4, 5, 6].map((k) => {
-                  const r = 76 + k * 6;
-                  const x = 240 - r;
-                  const y = 144 - r;
-                  const w = 256 + 2 * r;
-                  const h = 2 * r;
-                  const isEdge = k === 0 || k === 6;
-                  return (
+                <defs>
+                  <linearGradient
+                    id={`${formId}-track-fade-grad`}
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="0%"
+                  >
+                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                    <stop offset="26%" stopColor="#FFFFFF" stopOpacity="0.03" />
+                    <stop offset="54%" stopColor="#FFFFFF" stopOpacity="0.42" />
+                    <stop offset="80%" stopColor="#FFFFFF" stopOpacity="0.86" />
+                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="1" />
+                  </linearGradient>
+                  <mask id={`${formId}-track-fade-mask`}>
                     <rect
-                      key={`hero-oval-${k}`}
-                      x={x}
-                      y={y}
-                      width={w}
-                      height={h}
-                      rx={r}
-                      stroke="#F6F3EC"
-                      strokeOpacity={isEdge ? 0.92 : 0.55}
-                      strokeWidth={isEdge ? 2 : 1.15}
+                      x="0"
+                      y="0"
+                      width="640"
+                      height="284"
+                      fill={`url(#${formId}-track-fade-grad)`}
                     />
-                  );
-                })}
-                {/* Short Authentic Tangential 110mH Straightaway Chute (extends flush left from curve tangent x=240 to x=92, just 36px past outer curve apex x=128) */}
-                {[0, 1, 2, 3, 4, 5, 6].map((k) => {
-                  const y = 220 + k * 6;
-                  const isEdge = k === 0 || k === 6;
-                  return (
-                    <line
-                      key={`hero-chute-${k}`}
-                      x1="92"
-                      y1={y}
-                      x2={k === 0 ? 240 : 496}
-                      y2={y}
-                      stroke="#F6F3EC"
-                      strokeOpacity={isEdge ? 0.92 : 0.55}
-                      strokeWidth={isEdge ? 2 : 1.15}
-                    />
-                  );
-                })}
-                {/* Chute Left End Cap */}
-                <line x1="92" y1="220" x2="92" y2="256" stroke="#F6F3EC" strokeWidth="2" />
-                {/* 110mH Start Line */}
-                <line
-                  x1="106"
-                  y1="220"
-                  x2="106"
-                  y2="256"
-                  stroke="#F6F3EC"
-                  strokeWidth="2"
-                  strokeDasharray="4 3"
-                />
-                {/* 100m Start Line */}
-                <line x1="142" y1="220" x2="142" y2="256" stroke="#F6F3EC" strokeWidth="1.6" strokeOpacity="0.85" />
-                {/* 200m Curve Start Mark */}
-                <line x1="240" y1="32" x2="240" y2="68" stroke="#F6F3EC" strokeWidth="1.8" strokeDasharray="3 3" strokeOpacity="0.85" />
-                {/* Start / Finish Line */}
-                <line x1="496" y1="220" x2="496" y2="256" stroke="#D8FF2A" strokeWidth="3.5" />
+                  </mask>
+                </defs>
+
+                <g mask={`url(#${formId}-track-fade-mask)`} opacity="0.58">
+                  {/* Subtle infield fill */}
+                  <rect x="164" y="68" width="408" height="152" rx="76" fill="#121413" fillOpacity="0.14" />
+                  {/* 6 Concentric Full Oval Lane Lines (Outer 480x224 = 2.14:1, Inner 408x152, rx=76..112) */}
+                  {[0, 1, 2, 3, 4, 5, 6].map((k) => {
+                    const r = 76 + k * 6;
+                    const x = 240 - r;
+                    const y = 144 - r;
+                    const w = 256 + 2 * r;
+                    const h = 2 * r;
+                    const isEdge = k === 0 || k === 6;
+                    return (
+                      <rect
+                        key={`hero-oval-${k}`}
+                        x={x}
+                        y={y}
+                        width={w}
+                        height={h}
+                        rx={r}
+                        stroke="#F6F3EC"
+                        strokeOpacity={isEdge ? 0.96 : 0.62}
+                        strokeWidth={isEdge ? 2.2 : 1.2}
+                      />
+                    );
+                  })}
+                  {/* Short Authentic Tangential 110mH Straightaway Chute */}
+                  {[0, 1, 2, 3, 4, 5, 6].map((k) => {
+                    const y = 220 + k * 6;
+                    const isEdge = k === 0 || k === 6;
+                    return (
+                      <line
+                        key={`hero-chute-${k}`}
+                        x1="92"
+                        y1={y}
+                        x2={k === 0 ? 240 : 496}
+                        y2={y}
+                        stroke="#F6F3EC"
+                        strokeOpacity={isEdge ? 0.96 : 0.62}
+                        strokeWidth={isEdge ? 2.2 : 1.2}
+                      />
+                    );
+                  })}
+                  {/* Chute Left End Cap */}
+                  <line x1="92" y1="220" x2="92" y2="256" stroke="#F6F3EC" strokeWidth="2.2" />
+                  {/* 110mH Start Line */}
+                  <line
+                    x1="106"
+                    y1="220"
+                    x2="106"
+                    y2="256"
+                    stroke="#F6F3EC"
+                    strokeWidth="2"
+                    strokeDasharray="4 3"
+                  />
+                  {/* 100m Start Line */}
+                  <line x1="142" y1="220" x2="142" y2="256" stroke="#F6F3EC" strokeWidth="1.6" strokeOpacity="0.88" />
+                  {/* 200m Curve Start Mark */}
+                  <line x1="240" y1="32" x2="240" y2="68" stroke="#F6F3EC" strokeWidth="1.8" strokeDasharray="3 3" strokeOpacity="0.88" />
+                  {/* Start / Finish Line */}
+                  <line x1="496" y1="220" x2="496" y2="256" stroke="#D8FF2A" strokeWidth="3.8" />
+                </g>
               </svg>
 
-              <div className="relative z-10 space-y-2.5 sm:space-y-3.5 max-w-[56ch]">
+              <div className="relative z-10 space-y-3 sm:space-y-4 max-w-[54ch]">
                 <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.94] text-4xl sm:text-5xl xl:text-[56px] text-[#F6F3EC]">
                   {activeBrand ? (
                     `Join ${activeBrand.name} on MeetReady`
@@ -478,7 +520,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   </div>
                 )}
 
-                <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/95 max-w-[54ch]">
+                <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/95 max-w-[52ch]">
                   {activeBrand
                     ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
                     : 'Every hundredth of a second, every personal best, and every athlete on your roster deserves better than soggy clipboards and scattered group chats. Time practices offline, score field pits live, and run meet day from one home.'}
@@ -487,11 +529,13 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 {!activeBrand && (
                   <p
                     data-testid="hero-trust-strip"
-                    className="text-xs sm:text-sm font-semibold text-[#F6F3EC]"
+                    className="text-sm sm:text-base lg:text-[17px] font-bold leading-snug text-[#F6F3EC]"
                   >
-                    <span className="text-[#D8FF2A] font-extrabold">Always free for athletes &amp; parents</span>
+                    <span className="text-[#D8FF2A] font-extrabold">
+                      Always free for individual athletes &amp; parents
+                    </span>
                     <span aria-hidden="true" className="mx-2 opacity-60">·</span>
-                    <span>Free founding season for coaches</span>
+                    <span className="font-extrabold">Free founding season for coaches</span>
                   </p>
                 )}
               </div>
@@ -510,7 +554,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     type="button"
                     data-testid="try-school-athlete-sample-btn"
                     onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
-                    className="min-h-[46px] px-4 py-2 rounded-lg border border-[#F6F3EC]/55 bg-[#121413]/30 hover:bg-[#121413]/55 text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="min-h-[46px] px-4 py-2 rounded-lg border border-[#F6F3EC]/55 bg-[#121413]/35 hover:bg-[#121413]/55 text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
                     title="Preview the no-watch team view for school athletes"
                   >
                     School Athlete Sample
@@ -519,8 +563,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     type="button"
                     data-testid="try-athlete-sample-btn"
                     onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
-                    className="min-h-[46px] px-4 py-2 rounded-lg border border-[#F6F3EC]/55 bg-[#121413]/30 hover:bg-[#121413]/55 text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
-                    title="Preview full endurance training load & physiology analytics"
+                    className="min-h-[46px] px-4 py-2 rounded-lg border border-[#F6F3EC]/55 bg-[#121413]/35 hover:bg-[#121413]/55 text-[#F6F3EC] font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
+                    title="Preview full endurance training load and physiology analytics"
                   >
                     Independent Athlete Sample
                   </button>
@@ -528,7 +572,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               )}
             </section>
 
-            {/* Row 1 Right: Compact Sign-In Card */}
+            {/* Row 1 Right: Simplified 3-Role Sign-In Card */}
             <aside
               aria-label="Sign in or get started"
               data-testid="homepage-auth-card"
@@ -543,15 +587,15 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   <div
                     role="group"
                     aria-label="Choose your MeetReady role"
-                    className="grid grid-cols-2 gap-1 p-1 rounded-full border border-ap-frame dark:border-white/25 bg-ap-chalk dark:bg-ap-obsidian"
+                    className="grid grid-cols-3 gap-1 p-1 rounded-full border border-ap-frame dark:border-white/25 bg-ap-chalk dark:bg-ap-obsidian"
                   >
                     <button
                       type="button"
                       data-testid="onboarding-role-coach"
-                      aria-pressed={onboardingRole === 'COACH'}
-                      onClick={() => selectOnboardingRole('COACH')}
-                      className={`min-h-[44px] lg:min-h-[36px] px-3 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
-                        onboardingRole === 'COACH'
+                      aria-pressed={effectiveAuthTab === 'COACH'}
+                      onClick={() => handleSelectAuthTab('COACH')}
+                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                        effectiveAuthTab === 'COACH'
                           ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-obsidian'
                           : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
                       }`}
@@ -561,24 +605,39 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     <button
                       type="button"
                       data-testid="onboarding-role-athlete"
-                      aria-pressed={onboardingRole === 'ATHLETE'}
-                      onClick={() => selectOnboardingRole('ATHLETE')}
-                      className={`min-h-[44px] lg:min-h-[36px] px-3 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
-                        onboardingRole === 'ATHLETE'
+                      aria-pressed={effectiveAuthTab === 'ATHLETE'}
+                      onClick={() => handleSelectAuthTab('ATHLETE')}
+                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                        effectiveAuthTab === 'ATHLETE'
                           ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-obsidian'
                           : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
                       }`}
                     >
-                      Athlete / Parent
+                      Athlete
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="onboarding-role-parent"
+                      aria-pressed={effectiveAuthTab === 'PARENT'}
+                      onClick={() => handleSelectAuthTab('PARENT')}
+                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                        effectiveAuthTab === 'PARENT'
+                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-obsidian'
+                          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                      }`}
+                    >
+                      Parent
                     </button>
                   </div>
                   <p
                     data-testid="homepage-role-helper"
                     className="text-2xs sm:text-xs leading-snug text-center text-ap-muted dark:text-ap-muted-dark"
                   >
-                    {onboardingRole === 'COACH'
+                    {effectiveAuthTab === 'COACH'
                       ? 'Sign in below to create your account and start Team Setup.'
-                      : 'Sign in below to sync workouts, open Family Hub, or join your team.'}
+                      : effectiveAuthTab === 'PARENT'
+                        ? 'Sign in with email or Google for Family Hub, bus RSVPs, and schedule alerts.'
+                        : 'Sign in below to sync workouts or join your team.'}
                   </p>
                 </div>
               )}
@@ -756,26 +815,45 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => void handleStravaLaunchClick('cloud', false)}
-                  disabled={step1Busy}
-                  className="w-full min-h-[48px] lg:min-h-[40px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
-                >
-                  {isRedirecting ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <StravaChevronMark className="w-[18px] h-[18px] text-[#FC4C02] shrink-0" />
-                  )}
-                  <span>
-                    {isRedirecting
-                      ? 'Opening Strava…'
-                      : activeBrand
-                        ? `Connect with Strava to Join ${activeBrand.shortName}`
-                        : 'Connect with Strava'}
-                  </span>
-                </button>
+                {effectiveAuthTab !== 'PARENT' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleStravaLaunchClick('cloud', false)}
+                    disabled={step1Busy}
+                    className="w-full min-h-[48px] lg:min-h-[40px] py-1.5 px-4 rounded-full bg-ap-chalk dark:bg-ap-obsidian border border-ap-frame dark:border-white/30 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
+                  >
+                    {isRedirecting ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <StravaChevronMark className="w-[18px] h-[18px] text-[#FC4C02] shrink-0" />
+                    )}
+                    <span>
+                      {isRedirecting
+                        ? 'Opening Strava…'
+                        : activeBrand
+                          ? `Connect with Strava to Join ${activeBrand.shortName}`
+                          : 'Connect with Strava'}
+                    </span>
+                  </button>
+                )}
               </div>
+
+              {/* Quiet One-Time School Team Code Trigger (Only for first-time team joiners) */}
+              {!activeBrand && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    data-testid="header-team-code-btn"
+                    onClick={() => handleOpenTeamCodeDrawer(false, true)}
+                    aria-expanded={isTeamCodeDrawerOpen}
+                    className="min-h-[44px] sm:min-h-[28px] px-2 inline-flex items-center justify-center text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-ap-volt underline underline-offset-2 cursor-pointer transition-colors"
+                  >
+                    {isTeamCodeDrawerOpen
+                      ? 'Hide team code field'
+                      : 'Joining a school team? Enter a team code'}
+                  </button>
+                </div>
+              )}
 
               {/* Self-Hosted BYO Strava Keys */}
               {showByoStravaSection && (
@@ -819,255 +897,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </aside>
           </div>
 
-          {/* Row 2 & 3 Container (`splash-benefits-matrix`): Middle For Coaches + Live Proof, Bottom 50/50 For Athletes | For Parents & Fans */}
-          <div data-testid="splash-benefits-matrix" className="space-y-3.5 sm:space-y-5">
-            {/* Row 2: FOR COACHES + Interactive Live Chronometer & Field Sheet Proof */}
-            <section
-              data-testid="splash-sample-card"
-              aria-label="For Coaches and live trackside instrument preview"
-              className="w-full rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/90 dark:bg-ap-carbon/90 p-4 sm:p-6 shadow-sm"
-            >
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-center">
-                <div className="lg:col-span-7 space-y-2.5 sm:space-y-3.5">
-                  <div>
-                    <div className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-clay dark:text-ap-volt">
-                      For Coaches
-                    </div>
-                    <h2 className="font-sans text-lg sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
-                      Run 80-athlete practices and Saturday meets without losing a beat.
-                    </h2>
-                  </div>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5 text-xs sm:text-sm text-ap-ink/90 dark:text-ap-chalk/90 leading-snug">
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Ditch the rain-soaked clipboard — capture offline track splits and multi-pit field marks from one screen</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Keep every athlete seen — auto-scaled pace pods, 1-tap attendance, and daily soreness flags</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Skip Sunday-night re-entry — sync official results straight from Athletic.net, TFRRS, and FinishLynx</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Keep families aligned — parent/guardian CC messaging and instant weather alerts</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="lg:col-span-5 rounded-xl bg-[#121413] dark:bg-[#161917] text-[#F6F3EC] border border-[#2C312E] dark:border-white/20 p-4 space-y-3.5">
-                  <div
-                    role="tablist"
-                    aria-label="Product specimen preview"
-                    className="grid grid-cols-2 gap-1 p-1 rounded-lg border border-white/20 bg-[#191C1A]"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={heroPreviewTab === 'stopwatch'}
-                      onClick={() => setHeroPreviewTab('stopwatch')}
-                      className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
-                        heroPreviewTab === 'stopwatch'
-                          ? 'bg-[#F6F3EC] text-[#121413]'
-                          : 'text-[#A39E93] hover:text-[#F6F3EC]'
-                      }`}
-                    >
-                      Trackside Stopwatch
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={heroPreviewTab === 'pods'}
-                      onClick={() => setHeroPreviewTab('pods')}
-                      className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
-                        heroPreviewTab === 'pods'
-                          ? 'bg-[#F6F3EC] text-[#121413]'
-                          : 'text-[#A39E93] hover:text-[#F6F3EC]'
-                      }`}
-                    >
-                      Pace Pods &amp; Field Sheet
-                    </button>
-                  </div>
-
-                  <div data-testid="hero-static-product-preview" className="space-y-3">
-                    {heroPreviewTab === 'stopwatch' ? (
-                      <>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div className="font-mono text-3xl sm:text-4xl font-bold tabular-nums tracking-[-0.03em] text-[#F6F3EC]">
-                            01:08.42
-                          </div>
-                          <div className="font-mono text-2xs uppercase tracking-wider text-[#A39E93]">
-                            400m · Rep 4
-                          </div>
-                        </div>
-                        <div className="divide-y divide-white/12 font-mono text-xs tabular-nums">
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">Pod A · Varsity</span>
-                            <span className="text-[#D8FF2A] font-semibold">01:05.33</span>
-                            <span className="text-[#A39E93]">01:03.37</span>
-                          </div>
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">Pod B · JV</span>
-                            <span className="text-[#F6F3EC]">01:06.75</span>
-                            <span className="text-[#A39E93]">01:06.58</span>
-                          </div>
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">Pod C · Frosh</span>
-                            <span className="text-[#F6F3EC]">01:08.14</span>
-                            <span className="text-[#A39E93]">01:08.46</span>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div className="font-mono text-3xl sm:text-4xl font-bold tabular-nums tracking-[-0.03em] text-[#F6F3EC]">
-                            6&apos; 04.0&quot;
-                          </div>
-                          <div className="font-mono text-2xs uppercase tracking-wider text-[#D8FF2A]">
-                            High Jump PR
-                          </div>
-                        </div>
-                        <div className="divide-y divide-white/12 font-mono text-xs tabular-nums">
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">High Jump</span>
-                            <span className="text-[#D8FF2A] font-semibold">6&apos; 04.0&quot;</span>
-                            <span className="text-[#A39E93]">O XO</span>
-                          </div>
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">Shot Put</span>
-                            <span className="text-[#F6F3EC]">48&apos; 06.5&quot;</span>
-                            <span className="text-[#A39E93]">+1&apos; 2&quot; PR</span>
-                          </div>
-                          <div className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="font-sans font-semibold text-[#F6F3EC]">Pole Vault</span>
-                            <span className="text-[#F6F3EC]">14&apos; 06.0&quot;</span>
-                            <span className="text-[#A39E93]">Cleared</span>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Row 3: Symmetrical 50/50 Bottom Split — For Athletes | For Parents & Fans */}
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
-              <section
-                aria-label="For Athletes"
-                className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/90 dark:bg-ap-carbon/90 p-4 sm:p-6 flex flex-col space-y-2.5 sm:space-y-3 shadow-sm"
-              >
-                <div>
-                  <div className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-clay dark:text-ap-volt">
-                    For Athletes
-                  </div>
-                  <h2 className="font-sans text-base sm:text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
-                    Show up ready, celebrate every PR — no watch required.
-                  </h2>
-                </div>
-                <ul className="space-y-2.5 text-xs sm:text-sm text-ap-ink/90 dark:text-ap-chalk/90 leading-snug">
-                  <li className="flex items-start gap-2">
-                    <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                    <span>Know today&apos;s workout, your meet events, and your lane in seconds — even without a GPS watch</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                    <span>Build a verified career record of every official mark, split, and personal best</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                    <span>Training solo? Switch to Independent mode for full pace zones, workload curves, and season plans</span>
-                  </li>
-                </ul>
-              </section>
-
-              <section
-                aria-label="For Parents and Fans"
-                className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/90 dark:bg-ap-carbon/90 p-4 sm:p-6 flex flex-col justify-between space-y-3 sm:space-y-4 shadow-sm"
-              >
-                <div className="space-y-3">
-                  <div>
-                    <div className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-clay dark:text-ap-volt">
-                      For Parents &amp; Fans
-                    </div>
-                    <h2 className="font-sans text-base sm:text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
-                      Never miss your athlete&apos;s heat from the bleachers.
-                    </h2>
-                  </div>
-                  <ul className="space-y-2.5 text-xs sm:text-sm text-ap-ink/90 dark:text-ap-chalk/90 leading-snug">
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Follow live heat sheets, lane assignments, and lightning or bus delay alerts</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Confirm meet attendance and subscribe to team schedules in one tap</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-ap-clay dark:text-ap-volt font-bold mt-0.5" aria-hidden="true">•</span>
-                      <span>Time runners from the stands and share crisp split cards before official results even post</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Single Canonical Place for Fan Stopwatch, Meet Companion & Paste Heat Sheet (Zero Duplication) */}
-                <div className="pt-3 border-t border-ap-frame/12 dark:border-white/10 flex flex-wrap items-center gap-2">
-                  <a
-                    href="/meet/valley-classic-2026"
-                    data-testid="open-meet-companion-btn"
-                    onClick={(e) => {
-                      if (
-                        onOpenMeetCompanion &&
-                        !e.metaKey &&
-                        !e.ctrlKey &&
-                        !e.shiftKey &&
-                        !e.altKey
-                      ) {
-                        e.preventDefault();
-                        onOpenMeetCompanion('valley-classic-2026');
-                      }
-                    }}
-                    className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg bg-[#B83A24] hover:bg-[#9E2E1A] text-[#F6F3EC] font-bold text-xs inline-flex items-center justify-center transition-colors"
-                  >
-                    Open Meet Companion
-                  </a>
-                  {onOpenFanView && (
-                    <button
-                      type="button"
-                      data-testid="open-fan-stopwatch-btn"
-                      onClick={onOpenFanView}
-                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border border-ap-frame/25 dark:border-white/25 bg-ap-chalk dark:bg-ap-obsidian hover:bg-ap-inset dark:hover:bg-ap-turf text-ap-ink dark:text-ap-chalk font-bold text-xs inline-flex items-center justify-center cursor-pointer transition-colors"
-                      title="Time multiple runners from the stands — no login required"
-                    >
-                      Fan Stopwatch
-                    </button>
-                  )}
-                  <a
-                    href="/meet/new"
-                    data-testid="open-meet-companion-new-btn"
-                    onClick={(e) => {
-                      if (
-                        onOpenMeetCompanion &&
-                        !e.metaKey &&
-                        !e.ctrlKey &&
-                        !e.shiftKey &&
-                        !e.altKey
-                      ) {
-                        e.preventDefault();
-                        onOpenMeetCompanion('new');
-                      }
-                    }}
-                    className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border border-ap-frame/25 dark:border-white/25 bg-ap-chalk dark:bg-ap-obsidian hover:bg-ap-inset dark:hover:bg-ap-turf text-ap-ink dark:text-ap-chalk font-bold text-xs inline-flex items-center justify-center transition-colors"
-                  >
-                    Paste Heat Sheet
-                  </a>
-                </div>
-              </section>
-            </div>
-          </div>
+          {/* 4-Pillar Vertical-Rail Showcase: Coaches (Clay), Individual Athletes (Asphalt), School Athletes (Clay), Parents & Fans (Clay) */}
+          <HomepagePillarShowcase
+            onEnterSampleDemo={onEnterSampleDemo}
+            onOpenFanView={onOpenFanView}
+            onOpenMeetCompanion={onOpenMeetCompanion}
+          />
         </div>
       </main>
 
