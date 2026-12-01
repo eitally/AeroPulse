@@ -27,6 +27,13 @@ const ShareWorkoutPage = lazyWithRetry(() => import('./ShareWorkoutPage'), {
 const PublicTeamHubPage = lazyWithRetry(() => import('./PublicTeamHubPage'), {
   chunkKey: 'PublicTeamHubPage',
 });
+const PublicMeetCompanionPage = lazyWithRetry(
+  () =>
+    import('./meet/PublicMeetCompanionPage').then((m) => ({
+      default: m.PublicMeetCompanionPage,
+    })),
+  { chunkKey: 'PublicMeetCompanionPage' }
+);
 const DelegatedTimingPadPage = lazyWithRetry(
   () =>
     import('./stopwatch/DelegatedTimingPadPage').then((m) => ({
@@ -47,6 +54,7 @@ const StravaAuthGate = lazyWithRetry(() => import('./StravaAuthGate'), {
 
 export interface PublicStandaloneRoutesProps {
   publicTeamSlug: string | null;
+  publicMeetSlug: string | null;
   delegatedPassCode: string | null;
   isFanRoute: boolean;
   isBrandRoute: boolean;
@@ -59,6 +67,12 @@ export interface PublicStandaloneRoutesProps {
   effectiveTeams: TeamSummaryWithRole[];
   onTeamsUpdated: (teams: TeamSummaryWithRole[], activeId?: string) => void;
   closePublicTeamHub: (tab: ActiveTab) => void;
+  onOpenFanStopwatchFromMeet: (meetSlug?: string) => void;
+  onOpenMeetSlug: (slug: string) => void;
+  closePublicMeetCompanion: () => void;
+  isAuthenticatedCoach?: boolean;
+  activeTeamId?: string | null;
+  activeTeamName?: string | null;
   isSampleDemoMode: boolean;
   closeDelegatedPass: () => void;
   closeFanView: () => void;
@@ -132,6 +146,37 @@ export const PublicStandaloneRoutes: React.FC<PublicStandaloneRoutesProps> = (pr
               localTeamsFallback={props.effectiveTeams}
               onFollowedTeam={props.onTeamsUpdated}
               onExitHub={() => props.closePublicTeamHub(props.activeTab)}
+            />
+          </React.Suspense>
+        </WorkspaceErrorBoundary>
+      </IconContext.Provider>
+    );
+  }
+
+  if (props.publicMeetSlug && !props.isFanRoute) {
+    return (
+      <IconContext.Provider value={{ weight: 'duotone' }}>
+        <WorkspaceErrorBoundary
+          resetKey={`public-meet-companion-${props.publicMeetSlug}`}
+          fallbackTitle="Universal Meet Companion Needs Recovery"
+        >
+          <React.Suspense
+            fallback={
+              <div className="min-h-screen flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                Loading MeetReady Meet Companion…
+              </div>
+            }
+          >
+            <PublicMeetCompanionPage
+              slug={props.publicMeetSlug}
+              isDark={props.isDark}
+              onToggleDark={props.onToggleDark}
+              onOpenFanStopwatch={props.onOpenFanStopwatchFromMeet}
+              onExitCompanion={props.closePublicMeetCompanion}
+              onOpenMeetSlug={props.onOpenMeetSlug}
+              isAuthenticatedCoach={props.isAuthenticatedCoach}
+              activeTeamId={props.activeTeamId}
+              activeTeamName={props.activeTeamName}
             />
           </React.Suspense>
         </WorkspaceErrorBoundary>

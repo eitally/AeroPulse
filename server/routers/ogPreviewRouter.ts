@@ -3,13 +3,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response, type Router } from 'express';
 import { getPublicTeamHubBySlugOrCode } from '../athleticSyncService.ts';
+import { getPublicMeetCompanionBySlug } from '../publicMeetService.ts';
 import { escapeHtml } from '../securityUtils.ts';
 import { previewTeamJoinInvite } from '../teamService.ts';
+import { sanitizePublicMeetSlug } from '../../src/utils/publicMeetRoute.ts';
 import {
   decodeSharedWorkoutPayload,
   formatSharedWorkoutOgSummary,
 } from '../../src/utils/shareWorkoutCodec.ts';
-import type { PublicTeamHubPayload, TeamInvitePreviewPayload } from '../../src/types.ts';
+import type {
+  PublicMeetProgramPayload,
+  PublicTeamHubPayload,
+  TeamInvitePreviewPayload,
+} from '../../src/types.ts';
 
 const CANONICAL_ORIGIN = 'https://meetready.app';
 const STATIC_OG_IMAGE = 'https://meetready.app/brand/meetready-og-1200x630.png';
@@ -51,6 +57,7 @@ export interface OgPreviewRouterOptions {
   htmlShell?: string;
   loadTeamHub?: (slugOrCode: string) => Promise<PublicTeamHubPayload>;
   loadTeamJoinPreview?: (codeOrSlug: string) => Promise<TeamInvitePreviewPayload>;
+  loadPublicMeet?: (slug: string) => Promise<PublicMeetProgramPayload | null>;
 }
 
 function resolveDistIndexHtml(customPath?: string): string {
@@ -202,6 +209,51 @@ function buildJoinOgMetadata(slug: string, preview: TeamInvitePreviewPayload | n
   };
 }
 
+function redactEmailsForOg(raw?: string): string {
+  return String(raw || '')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted]')
+    .trim();
+}
+
+function buildPublicMeetOgMetadata(
+  slug: string,
+  meet: PublicMeetProgramPayload | null
+): OgMetadataInput {
+  const safeSlugSegment = encodeURIComponent(
+    meet?.slug || sanitizePublicMeetSlug(slug) || 'meet'
+  );
+  const url = `${CANONICAL_ORIGIN}/meet/${safeSlugSegment}`;
+
+  if (meet) {
+    const meetTitle = redactEmailsForOg(meet.meetTitle) || 'Track & Field Meet';
+    const meetDate = redactEmailsForOg(meet.meetDate);
+    const venueName = redactEmailsForOg(meet.venueName);
+    const schoolCount = Array.isArray(meet.schools) ? meet.schools.length : 0;
+    const schoolLabel = `${schoolCount} ${schoolCount === 1 ? 'school' : 'schools'}`;
+    const summaryParts = [
+      meetTitle,
+      meetDate,
+      venueName,
+      schoolLabel,
+      'Zero login · Live Heat Lookup & 0.01s Splits — MeetReady',
+    ].filter(Boolean);
+
+    return {
+      title: `${meetTitle}${meetDate ? ` (${meetDate})` : ''} — MeetReady`,
+      description: summaryParts.join(' · '),
+      canonicalUrl: url,
+      ogUrl: url,
+    };
+  }
+
+  return {
+    title: 'Universal Meet Companion — MeetReady',
+    description: 'Zero login · Live Heat Lookup & 0.01s Splits — MeetReady',
+    canonicalUrl: url,
+    ogUrl: url,
+  };
+}
+
 export function createOgPreviewRouter(options: OgPreviewRouterOptions = {}): Router {
   const router = express.Router();
   let cachedHtmlShell: string | null = options.htmlShell ?? null;
@@ -216,6 +268,25 @@ export function createOgPreviewRouter(options: OgPreviewRouterOptions = {}): Rou
 
   const loadHub = options.loadTeamHub ?? getPublicTeamHubBySlugOrCode;
   const loadJoin = options.loadTeamJoinPreview ?? ((codeOrSlug: string) => previewTeamJoinInvite(codeOrSlug));
+  const loadMeet = options.loadPublicMeet ?? getPublicMeetCompanionBySlug;
+
+  router.get('/meet/:slug', async (req: Request, res: Response) => {
+    const slug = String(req.params.slug || '').trim();
+    let meet: PublicMeetProgramPayload | null = null;
+    if (slug) {
+      try {
+        meet = await loadMeet(slug);
+      } catch {
+        meet = null;
+      }
+    }
+    const meta = buildPublicMeetOgMetadata(slug || 'meet', meet);
+    const html = injectOgMetadataIntoHtml(getHtmlShell(), meta);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    res.type('text/html; charset=utf-8');
+    res.status(200).send(html);
+  });
 
   router.get('/team/:slug', async (req: Request, res: Response) => {
     const slug = String(req.params.slug || '').trim();

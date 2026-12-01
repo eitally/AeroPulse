@@ -105,6 +105,14 @@
       "destination": "/api/index"
     },
     {
+      "source": "/meet/:slug",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/meet/:slug/",
+      "destination": "/api/index"
+    },
+    {
       "source": "/join/:slug",
       "destination": "/api/index"
     },

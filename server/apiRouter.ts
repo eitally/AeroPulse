@@ -44,6 +44,7 @@ import { activitiesRouter } from './routers/activitiesRouter.ts';
 import { coachRouter } from './routers/coachRouter.ts';
 import { webhookRouter } from './routers/webhookRouter.ts';
 import { analyticsRouter } from './routers/analyticsRouter.ts';
+import { publicMeetRouter } from './routers/publicMeetRouter.ts';
 
 export const apiRouter = express.Router();
 
@@ -138,7 +139,8 @@ apiRouter.use((req: Request, res: Response, next: NextFunction) => {
     const skipPrewarm =
       reqPath === '/api/health' ||
       reqPath === '/api/analytics/event' ||
-      reqPath.startsWith('/api/teams/public/');
+      reqPath.startsWith('/api/teams/public/') ||
+      (req.method === 'GET' && reqPath.startsWith('/api/meets/public/'));
     const scopeKey = skipPrewarm ? '' : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {
       Promise.all([
@@ -234,6 +236,7 @@ apiRouter.use(activitiesRouter);
 apiRouter.use(coachRouter);
 apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
+apiRouter.use(publicMeetRouter);
 
 // ----------------------------------------------------------------------------
 // Backward-Compatibility Re-Exports (Test Suites & External Consumers)

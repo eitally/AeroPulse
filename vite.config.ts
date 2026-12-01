@@ -113,6 +113,8 @@ export default defineConfig(() => {
             '**/assets/UPlotStreamChart-*',
             '**/assets/ShareWorkoutPage-*',
             '**/assets/PublicTeamHubPage-*',
+            '**/assets/PublicMeetCompanionPage-*',
+            '**/assets/universalMeetParser-*',
             '**/assets/AICoachDrawer-*',
             '**/assets/ArchiveOnboardingWizard-*',
             '**/assets/ScholasticRelayAndTopTimesPanel-*',

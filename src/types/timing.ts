@@ -2,6 +2,8 @@ import type { CuratedMeetAlbumLink } from './commsAndEvents.ts';
 
 export type MeetPriorityTier = 'DUAL_TRAINING_THROUGH' | 'INVITATIONAL_B' | 'CHAMPIONSHIP_A';
 
+export type MeetGenderDivision = 'M' | 'F' | 'NONBINARY';
+
 export type TrackSplitTimingContext =
   | 'OPEN_FAT'
   | 'HAND_CONVERTED'

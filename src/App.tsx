@@ -98,6 +98,7 @@ import {
 } from './utils/workspaceRouting';
 import { useDelegatedTimingRoute } from './utils/delegatedTimingRoute';
 import { useFanViewRoute } from './utils/fanViewRoute';
+import { getPublicMeetSlugFromLocation, sanitizePublicMeetSlug } from './utils/publicMeetRoute';
 
 export { parseWorkspaceHash };
 
@@ -110,6 +111,35 @@ export default function App() {
   const { publicTeamSlug, openPublicTeamHub, closePublicTeamHub } = usePublicTeamHubRoute();
   const { delegatedPassCode, closeDelegatedPass } = useDelegatedTimingRoute();
   const { isFanRoute, openFanView, closeFanView } = useFanViewRoute();
+  const [publicMeetSlug, setPublicMeetSlug] = useState<string | null>(() => getPublicMeetSlugFromLocation());
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncMeet = () => setPublicMeetSlug(getPublicMeetSlugFromLocation());
+    window.addEventListener('popstate', syncMeet);
+    return () => window.removeEventListener('popstate', syncMeet);
+  }, []);
+  const openPublicMeetCompanion = useCallback((slug: string) => {
+    const clean = sanitizePublicMeetSlug(slug) || 'new';
+    setPublicMeetSlug(clean);
+    try { window.history.pushState(null, '', `/meet/${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
+  }, []);
+  const closePublicMeetCompanion = useCallback(() => {
+    setPublicMeetSlug(null);
+    try { window.history.pushState(null, '', '/'); window.scrollTo({ top: 0, behavior: 'auto' }); } catch { /* ignore */ }
+  }, []);
+  const openFanStopwatchFromMeet = useCallback((meetSlug?: string) => {
+    const clean = meetSlug ? sanitizePublicMeetSlug(meetSlug) : '';
+    setPublicMeetSlug(null);
+    try {
+      window.history.pushState(null, '', clean ? `/?view=fan&meet=${encodeURIComponent(clean)}` : '/?view=fan');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch { /* ignore */ }
+  }, []);
+  const handleCloseFanView = useCallback(() => {
+    const returnMeet = typeof window !== 'undefined' ? sanitizePublicMeetSlug(new URLSearchParams(window.location.search).get('meet') || '') : '';
+    closeFanView();
+    if (returnMeet) openPublicMeetCompanion(returnMeet);
+  }, [closeFanView, openPublicMeetCompanion]);
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     const restoredTab = consumeRestoredTabAfterChunkReload();
     if (restoredTab) return restoredTab;
@@ -1266,6 +1296,7 @@ export default function App() {
 
   const isWorkspaceRendered = Boolean(
     !publicTeamSlug &&
+      !publicMeetSlug &&
       !isBrandRoute &&
       !isShareRoute &&
       (isSampleDemoMode ||
@@ -1679,13 +1710,14 @@ export default function App() {
     !isSampleDemoMode &&
       (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
   );
-  if (publicTeamSlug || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
+  if (publicTeamSlug || publicMeetSlug || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
     const hasWorkspace =
       isSampleDemoMode ||
       (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
     return (
       <PublicStandaloneRoutes
         publicTeamSlug={publicTeamSlug}
+        publicMeetSlug={publicMeetSlug}
         delegatedPassCode={delegatedPassCode}
         isFanRoute={isFanRoute}
         isBrandRoute={isBrandRoute}
@@ -1698,9 +1730,15 @@ export default function App() {
         effectiveTeams={effectiveTeams}
         onTeamsUpdated={effectiveOnTeamsUpdated}
         closePublicTeamHub={closePublicTeamHub}
+        onOpenFanStopwatchFromMeet={openFanStopwatchFromMeet}
+        onOpenMeetSlug={openPublicMeetCompanion}
+        closePublicMeetCompanion={closePublicMeetCompanion}
+        isAuthenticatedCoach={Boolean(!isSampleDemoMode && (currentUser || hasStravaClientCredentials()) && canAccessCoachWorkspace)}
+        activeTeamId={effectiveActiveTeamId}
+        activeTeamName={effectiveActiveTeam?.brand?.name || null}
         isSampleDemoMode={isSampleDemoMode}
         closeDelegatedPass={closeDelegatedPass}
-        closeFanView={closeFanView}
+        closeFanView={handleCloseFanView}
         closeBrand={closeBrand}
         sharedWorkout={sharedWorkout}
         athleteProfile={athleteProfile}

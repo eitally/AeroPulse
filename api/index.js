@@ -1,9 +1,9 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express25 from "express";
+import express26 from "express";
 
 // server/apiRouter.ts
-import express23 from "express";
+import express24 from "express";
 
 // server/securityUtils.ts
 import crypto from "crypto";
@@ -35598,9 +35598,2048 @@ analyticsRouter.get("/api/analytics/summary", async (req, res) => {
   }
 });
 
+// server/routers/publicMeetRouter.ts
+import express23 from "express";
+
+// server/publicMeetService.ts
+import crypto28 from "node:crypto";
+
+// src/utils/publicMeetRoute.ts
+function sanitizePublicMeetSlug(raw) {
+  return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 72);
+}
+
+// src/physiology/universalMeetParser.ts
+var MAX_PUBLIC_MEET_PARTICIPANTS = 2500;
+var TIMING_PROVENANCE_NOTICE = "Unofficial hand-timed splits captured in MeetReady never overwrite Official FAT results.";
+var MEET_EVENT_CATALOG = [
+  { code: "55m", label: "55m Dash", category: "TRACK" },
+  { code: "60m", label: "60m Dash", category: "TRACK" },
+  { code: "100m", label: "100m Dash", category: "TRACK" },
+  { code: "200m", label: "200m Dash", category: "TRACK" },
+  { code: "400m", label: "400m Dash", category: "TRACK" },
+  { code: "800m", label: "800m Run", category: "TRACK" },
+  { code: "1500m", label: "1500m Run", category: "TRACK" },
+  { code: "1600m", label: "1600m / Mile", category: "TRACK" },
+  { code: "3000m", label: "3000m Run", category: "TRACK" },
+  { code: "3000mSC", label: "3000m Steeplechase", category: "TRACK" },
+  { code: "3200m", label: "3200m / 2-Mile", category: "TRACK" },
+  { code: "5000m", label: "5000m Run", category: "TRACK" },
+  { code: "10000m", label: "10,000m Run", category: "TRACK" },
+  { code: "55mH", label: "55m Hurdles", category: "TRACK" },
+  { code: "60mH", label: "60m Hurdles", category: "TRACK" },
+  { code: "100mH", label: "100m Hurdles", category: "TRACK" },
+  { code: "110mH", label: "110m Hurdles", category: "TRACK" },
+  { code: "300mH", label: "300m Hurdles", category: "TRACK" },
+  { code: "400mH", label: "400m Hurdles", category: "TRACK" },
+  { code: "4x100m", label: "4\xD7100m Relay", category: "RELAY" },
+  { code: "4x200m", label: "4\xD7200m Relay", category: "RELAY" },
+  { code: "4x400m", label: "4\xD7400m Relay", category: "RELAY" },
+  { code: "4x800m", label: "4\xD7800m Relay", category: "RELAY" },
+  { code: "4x1600m", label: "4\xD71600m Relay", category: "RELAY" },
+  { code: "4xMile", label: "4\xD7Mile Relay", category: "RELAY" },
+  { code: "SMR", label: "Sprint Medley Relay (SMR)", category: "RELAY" },
+  { code: "DMR", label: "Distance Medley Relay (DMR)", category: "RELAY" },
+  { code: "LJ", label: "Long Jump", category: "FIELD" },
+  { code: "TJ", label: "Triple Jump", category: "FIELD" },
+  { code: "HJ", label: "High Jump", category: "FIELD" },
+  { code: "PV", label: "Pole Vault", category: "FIELD" },
+  { code: "SP", label: "Shot Put", category: "FIELD" },
+  { code: "WT", label: "Weight Throw", category: "FIELD" },
+  { code: "DISCUS", label: "Discus", category: "FIELD" },
+  { code: "JAVELIN", label: "Javelin", category: "FIELD" },
+  { code: "HAMMER", label: "Hammer", category: "FIELD" }
+];
+var EVENT_SPEC_BY_LOWER = new Map(
+  MEET_EVENT_CATALOG.map((spec) => [spec.code.toLowerCase(), spec])
+);
+function isFieldEventCodeLocal(eventCode) {
+  const spec = EVENT_SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.category === "FIELD";
+  return /^(?:wt|weight\s*throw)$/i.test(String(eventCode || "").trim());
+}
+function isRelayEventCodeLocal(eventCode) {
+  const spec = EVENT_SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.category === "RELAY";
+  return /^4x|^dmr|^smr/i.test(String(eventCode || "").trim());
+}
+function isUnlanedDistanceEventLocal(eventCode) {
+  const code = String(eventCode || "").trim().toLowerCase();
+  if (code === "800m" || code === "1500m" || code === "1600m" || code === "1 mile" || code === "mile" || code === "3000m" || code === "3000msc" || code === "3200m" || code === "5000m" || code === "10000m" || code === "4x800m" || code === "4x1600m" || code === "4xmile" || code === "dmr") {
+    return true;
+  }
+  const distMatch = code.match(/^(\d{3,5})m$/);
+  return Boolean(distMatch && Number(distMatch[1]) >= 800);
+}
+function formatOfficialLaneOrHipLocal(eventCode, laneOrHip) {
+  const clean = String(laneOrHip || "").trim();
+  if (!clean) return "";
+  if (/[a-z]/i.test(clean)) return clean;
+  return isUnlanedDistanceEventLocal(eventCode) ? `Box/Hip ${clean}` : `Lane ${clean}`;
+}
+function resolveEventLabel(eventCode, fallbackTitle) {
+  const spec = EVENT_SPEC_BY_LOWER.get(String(eventCode || "").trim().toLowerCase());
+  if (spec) return spec.label;
+  const fallback = String(fallbackTitle || "").trim();
+  return fallback || eventCode || "Track Event";
+}
+function extractMeetEventCodeLocal(line, genderHint) {
+  const s = String(line || "").trim();
+  if (!s) return null;
+  const g = /\b(?:girls?|women'?s?|female)\b/i.test(s) ? "F" : /\b(?:boys?|men'?s?|male)\b/i.test(s) ? "M" : genderHint;
+  const patterns = [
+    [/\b4\s*[x×]\s*1600(?:\s*(?:m|meters?))?\b/i, "4x1600m"],
+    [/\b4\s*[x×]\s*(?:1\s*)?mile\b/i, "4xMile"],
+    [/\b4\s*[x×]\s*100(?:\s*(?:m|meters?))?\b/i, "4x100m"],
+    [/\b4\s*[x×]\s*200(?:\s*(?:m|meters?))?\b/i, "4x200m"],
+    [/\b4\s*[x×]\s*400(?:\s*(?:m|meters?))?\b/i, "4x400m"],
+    [/\b4\s*[x×]\s*800(?:\s*(?:m|meters?))?\b/i, "4x800m"],
+    [/\b(?:sprint\s+medley(?:\s+relay)?|smr)\b/i, "SMR"],
+    [/\b(?:distance\s+medley(?:\s+relay)?|dmr)\b/i, "DMR"],
+    [/\b(?:3,?000\s*(?:m|meters?)?\s*(?:sc|steeple(?:chase)?)|steeple(?:chase)?)\b/i, "3000mSC"],
+    [/\b55\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "55mH"],
+    [/\b60\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "60mH"],
+    [/\b100\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "100mH"],
+    [/\b110\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, g === "F" ? "100mH" : "110mH"],
+    [/\b300\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "300mH"],
+    [/\b400\s*(?:m|meters?)?\s*(?:h|hurdles?)\b/i, "400mH"],
+    [/\b10,?000\s*(?:m|meters?)\b/i, "10000m"],
+    [/\b5,?000\s*(?:m|meters?)\b/i, "5000m"],
+    [/\b(?:3,?200\s*(?:m|meters?)|2\s*mile)\b/i, "3200m"],
+    [/\b3,?000\s*(?:m|meters?)\b/i, "3000m"],
+    [/\b(?:1,?600\s*(?:m|meters?)|1\s*mile|mile)\b/i, "1600m"],
+    [/\b1,?500\s*(?:m|meters?)\b/i, "1500m"],
+    [/\b800\s*(?:m|meters?)\b/i, "800m"],
+    [/\b400\s*(?:m|meters?)\b/i, "400m"],
+    [/\b200\s*(?:m|meters?)\b/i, "200m"],
+    [/\b100\s*(?:m|meters?)\b/i, "100m"],
+    [/\b60\s*(?:m|meters?)\b/i, "60m"],
+    [/\b55\s*(?:m|meters?)\b/i, "55m"],
+    [/\b(?:long\s+jump|lj)\b/i, "LJ"],
+    [/\b(?:triple\s+jump|tj)\b/i, "TJ"],
+    [/\b(?:high\s+jump|hj)\b/i, "HJ"],
+    [/\b(?:pole\s+vault|pv)\b/i, "PV"],
+    [/\b(?:shot\s+put|sp)\b/i, "SP"],
+    [/\b(?:weight\s+throw|wt)\b/i, "WT"],
+    [/\bdiscus\b/i, "DISCUS"],
+    [/\bjavelin\b/i, "JAVELIN"],
+    [/\bhammer\b/i, "HAMMER"]
+  ];
+  for (const [re, code] of patterns) {
+    if (re.test(s)) return code;
+  }
+  return null;
+}
+function extractGenderFromLine(line) {
+  if (/\b(?:girls?|women'?s?|female)\b/i.test(line)) return "F";
+  if (/\b(?:boys?|men'?s?|male)\b/i.test(line)) return "M";
+  if (/\bnon[-\s]?binary\b/i.test(line)) return "NONBINARY";
+  return void 0;
+}
+function extractDivisionFromLine(line) {
+  if (/\bfrosh\s*\/?\s*soph|\bf\/s\b|\bfreshman\b/i.test(line)) return "Frosh/Soph";
+  if (/\bjunior\s+varsity|\bjv\b/i.test(line)) return "Junior Varsity";
+  if (/\bvarsity\b/i.test(line)) return "Varsity";
+  if (/\bopen\b/i.test(line)) return "Open";
+  return void 0;
+}
+function extractClockTimesFromLine(line) {
+  let callTime;
+  let startTime;
+  const callMatch = line.match(
+    /(?:check[-\s]?in|call(?:\s*time)?)\s*[:@-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)/i
+  );
+  if (callMatch) {
+    callTime = callMatch[1].replace(/\s+/g, " ").toUpperCase();
+  }
+  const withoutCall = callMatch ? line.replace(callMatch[0], " ") : line;
+  const startMatch = withoutCall.match(
+    /(?:starts?(?:\s*at)?\s*[:@-]?\s*)?(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i
+  );
+  if (startMatch) {
+    startTime = startMatch[1].replace(/\s+/g, " ").toUpperCase();
+  }
+  return { startTime, callTime };
+}
+function parseClockMinutes(rawTime) {
+  const s = String(rawTime || "").trim();
+  if (!s) return null;
+  const ampm = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (ampm) {
+    let hh = Number(ampm[1]);
+    const mm = Number(ampm[2]);
+    const mer = ampm[3].toUpperCase();
+    if (hh < 1 || hh > 12 || mm < 0 || mm > 59) return null;
+    if (mer === "AM" && hh === 12) hh = 0;
+    else if (mer === "PM" && hh < 12) hh += 12;
+    return hh * 60 + mm;
+  }
+  const h24 = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (h24) {
+    const hh = Number(h24[1]);
+    const mm = Number(h24[2]);
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+    return hh * 60 + mm;
+  }
+  return null;
+}
+function normalizeDisplayName(raw) {
+  let clean = String(raw || "").replace(/#\d{1,6}/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const commaParts = clean.split(",");
+  if (commaParts.length === 2) {
+    const last = commaParts[0].trim();
+    const first = commaParts[1].trim();
+    if (first && last) {
+      clean = `${first} ${last}`;
+    }
+  }
+  return clean.slice(0, 80);
+}
+function normalizeSchoolName(raw) {
+  const clean = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 72);
+  return clean || "Unattached";
+}
+function isLikelySeparatorOrColumnHeader(line) {
+  const t = line.trim();
+  if (!t || /^[-=_*~]{3,}$/.test(t)) return true;
+  if (/^(?:lane|ln|pos(?:\/hip)?|order|pl|place|comp#?)\s+.*(?:name|athlete|team|school)/i.test(t)) {
+    return true;
+  }
+  if (/^top\s+\d+\s+advance/i.test(t)) return true;
+  if (/^(?:meet|stadium|facility|national|state|conference|league)\s+record/i.test(t)) return true;
+  if (/^hy-?tek'?s\s+meet\s+manager/i.test(t)) return true;
+  if (/^page\s+\d+\s+of\s+\d+/i.test(t)) return true;
+  return false;
+}
+var MARK_TOKEN_REGEX = /^(?:NT|NM|ND|NH|DNS|DNF|DQ|FS|FOUL|SCR|\d{1,2}:\d{2}(?:\.\d{1,3})?[a-z]?|\d{1,3}\.\d{2,3}[a-z]?|\d{1,3}-\d{2}(?:\.\d{1,2})?|\d{1,3}'\s*\d{1,2}(?:\.\d{1,2})?"?|\d{1,3}\.\d{1,2}m)$/i;
+var WIND_TOKEN_REGEX = /^[+-]\d\.\d$/;
+var PLACE_TOKEN_REGEX = /^\d{1,3}(?:st|nd|rd|th)$/i;
+var GRADE_TOKEN_REGEX = /^(?:6|7|8|9|10|11|12|FR|SO|JR|SR|GR|--)$/i;
+function isMarkToken(token) {
+  return MARK_TOKEN_REGEX.test(token.trim());
+}
+function parseCsvLine(line) {
+  const out = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+function parseLeadingPositiveInt(raw) {
+  const m = String(raw || "").match(/(\d{1,3})/);
+  if (!m) return void 0;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : void 0;
+}
+function extractTrailingMarksFromHyTekLine(raw) {
+  let body = raw.trim();
+  let wind;
+  let place;
+  const foundMarks = [];
+  for (let iter = 0; iter < 4; iter += 1) {
+    const windMatch = body.match(/\s+([+-]\d\.\d)$/);
+    if (windMatch && !wind) {
+      wind = windMatch[1];
+      body = body.slice(0, windMatch.index).trim();
+      continue;
+    }
+    const placeMatch = body.match(/\s+(\d{1,3}(?:st|nd|rd|th))$/i);
+    if (placeMatch && !place) {
+      place = placeMatch[1];
+      body = body.slice(0, placeMatch.index).trim();
+      continue;
+    }
+    const feetInchSpace = body.match(/\s+(\d{1,3}'\s*\d{1,2}(?:\.\d{1,2})?"?)$/);
+    if (feetInchSpace) {
+      foundMarks.unshift(feetInchSpace[1].trim());
+      body = body.slice(0, feetInchSpace.index).trim();
+      continue;
+    }
+    const lastTokMatch = body.match(/\s+(\S+)$/);
+    if (lastTokMatch && isMarkToken(lastTokMatch[1])) {
+      foundMarks.unshift(lastTokMatch[1].trim());
+      body = body.slice(0, lastTokMatch.index).trim();
+      continue;
+    }
+    break;
+  }
+  let seedMark;
+  let officialResult;
+  if (foundMarks.length >= 2) {
+    seedMark = foundMarks[0];
+    officialResult = foundMarks[1];
+  } else if (foundMarks.length === 1) {
+    seedMark = foundMarks[0];
+  }
+  return { body, seedMark, officialResult, wind, place };
+}
+function splitHyTekNameAndSchool(rawLeft) {
+  const trimmed = rawLeft.trim();
+  if (!trimmed) return { athleteName: "", schoolName: "Unattached" };
+  const yrMatch = trimmed.match(
+    /^(.+?)\s+(9|10|11|12|FR|SO|JR|SR|Fr|So|Jr|Sr|GR|--)\s+(.+)$/
+  );
+  if (yrMatch) {
+    return {
+      athleteName: normalizeDisplayName(yrMatch[1]),
+      schoolName: normalizeSchoolName(yrMatch[3])
+    };
+  }
+  const multiSpaceParts = trimmed.split(/\s{2,}|\t+/).map((p) => p.trim()).filter(Boolean);
+  if (multiSpaceParts.length >= 2) {
+    const namePart = multiSpaceParts[0];
+    if (multiSpaceParts.length >= 3 && GRADE_TOKEN_REGEX.test(multiSpaceParts[1])) {
+      return {
+        athleteName: normalizeDisplayName(namePart),
+        schoolName: normalizeSchoolName(multiSpaceParts.slice(2).join(" "))
+      };
+    }
+    return {
+      athleteName: normalizeDisplayName(namePart),
+      schoolName: normalizeSchoolName(multiSpaceParts.slice(1).join(" "))
+    };
+  }
+  return {
+    athleteName: normalizeDisplayName(trimmed),
+    schoolName: "Unattached"
+  };
+}
+function detectTabularHeaderMap(cols) {
+  if (cols.length < 3) return null;
+  const map = {};
+  let recognized = 0;
+  cols.forEach((rawCol, idx) => {
+    const c = rawCol.toLowerCase().replace(/[^a-z0-9/]+/g, " ").trim();
+    if (!c) return;
+    if (/^(?:event|event code|event name)$/.test(c)) {
+      map.eventIdx = idx;
+      recognized += 1;
+    } else if (/^(?:division|div|level)$/.test(c)) {
+      map.divisionIdx = idx;
+      recognized += 1;
+    } else if (/^(?:gender|sex)$/.test(c)) {
+      map.genderIdx = idx;
+      recognized += 1;
+    } else if (/^(?:heat|section|sec)$/.test(c)) {
+      map.heatIdx = idx;
+      recognized += 1;
+    } else if (/^(?:flight|flt)$/.test(c)) {
+      map.flightIdx = idx;
+      recognized += 1;
+    } else if (/^(?:lane|ln|hip|box|pos|pos\/hip|order|lane\/hip)$/.test(c)) {
+      map.laneIdx = idx;
+      recognized += 1;
+    } else if (/^(?:bib|comp|comp#|bib#|number)$/.test(c)) {
+      map.bibIdx = idx;
+      recognized += 1;
+    } else if (/^(?:name|athlete|athlete name|competitor|runner)$/.test(c)) {
+      map.nameIdx = idx;
+      recognized += 1;
+    } else if (/^(?:first|first name|fname)$/.test(c)) {
+      map.firstNameIdx = idx;
+      recognized += 1;
+    } else if (/^(?:last|last name|lname)$/.test(c)) {
+      map.lastNameIdx = idx;
+      recognized += 1;
+    } else if (/^(?:school|team|affiliation|club|org)$/.test(c)) {
+      map.schoolIdx = idx;
+      recognized += 1;
+    } else if (/^(?:seed|seed mark|seed time|entry|entry mark)$/.test(c)) {
+      map.seedIdx = idx;
+      recognized += 1;
+    } else if (/^(?:result|official|finals|mark|time|fat)$/.test(c)) {
+      map.resultIdx = idx;
+      recognized += 1;
+    } else if (/^(?:place|pl|rank)$/.test(c)) {
+      map.placeIdx = idx;
+      recognized += 1;
+    } else if (/^(?:wind)$/.test(c)) {
+      map.windIdx = idx;
+      recognized += 1;
+    } else if (/^(?:start|start time|time)$/.test(c)) {
+      map.startTimeIdx = idx;
+      recognized += 1;
+    } else if (/^(?:call|call time|check in|checkin)$/.test(c)) {
+      map.callTimeIdx = idx;
+      recognized += 1;
+    }
+  });
+  const hasNameCol = map.nameIdx !== void 0 || map.firstNameIdx !== void 0 && map.lastNameIdx !== void 0;
+  return recognized >= 2 && hasNameCol ? map : null;
+}
+function groupPublicMeetEntriesIntoHeats(entries) {
+  const heatMap = /* @__PURE__ */ new Map();
+  const heatOrder = [];
+  for (const entry of entries) {
+    const isField = isFieldEventCodeLocal(entry.eventCode) || entry.flight !== void 0;
+    const heatOrFlightNumber = isField ? Math.max(1, entry.flight || 1) : Math.max(1, entry.heat || 1);
+    const cleanDiv = entry.division?.trim() || "Varsity";
+    const gPart = entry.genderDivision || "OPEN";
+    const heatKey = `${entry.eventCode.toLowerCase()}-${gPart.toLowerCase()}-${cleanDiv.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${isField ? "f" : "h"}${heatOrFlightNumber}`;
+    let group = heatMap.get(heatKey);
+    if (!group) {
+      group = {
+        heatKey,
+        eventCode: entry.eventCode,
+        eventLabel: entry.eventLabel || resolveEventLabel(entry.eventCode),
+        division: cleanDiv,
+        ...entry.genderDivision ? { genderDivision: entry.genderDivision } : {},
+        isField,
+        heatOrFlightNumber,
+        ...entry.eventStartTime ? { eventStartTime: entry.eventStartTime } : {},
+        ...entry.checkInCallTime ? { checkInCallTime: entry.checkInCallTime } : {},
+        participants: []
+      };
+      heatMap.set(heatKey, group);
+      heatOrder.push(heatKey);
+    } else {
+      if (!group.eventStartTime && entry.eventStartTime) {
+        group.eventStartTime = entry.eventStartTime;
+      }
+      if (!group.checkInCallTime && entry.checkInCallTime) {
+        group.checkInCallTime = entry.checkInCallTime;
+      }
+    }
+    group.participants.push(entry);
+  }
+  const orderIdxMap = new Map(heatOrder.map((k, idx) => [k, idx]));
+  const heats = Array.from(heatMap.values());
+  for (const heat of heats) {
+    heat.participants.sort((a, b) => {
+      const posA = heat.isField ? a.order ?? 999 : parseLeadingPositiveInt(a.laneOrHip) ?? 999;
+      const posB = heat.isField ? b.order ?? 999 : parseLeadingPositiveInt(b.laneOrHip) ?? 999;
+      return posA - posB || a.athleteName.localeCompare(b.athleteName);
+    });
+  }
+  heats.sort((a, b) => {
+    const timeA = parseClockMinutes(a.eventStartTime);
+    const timeB = parseClockMinutes(b.eventStartTime);
+    if (timeA !== null && timeB !== null && timeA !== timeB) {
+      return timeA - timeB;
+    }
+    if (timeA !== null && timeB === null) return -1;
+    if (timeA === null && timeB !== null) return 1;
+    return (orderIdxMap.get(a.heatKey) ?? 0) - (orderIdxMap.get(b.heatKey) ?? 0);
+  });
+  return heats;
+}
+function parseUniversalMeetProgram(rawText, meta) {
+  const safeText = typeof rawText === "string" ? rawText : "";
+  const lines = safeText.split(/\r?\n/);
+  const entries = [];
+  const seenDedupe = /* @__PURE__ */ new Set();
+  let currentEventCode = null;
+  let currentEventLabel;
+  let currentGender;
+  let currentDivision = "Varsity";
+  let currentHeat = 1;
+  let currentFlight;
+  let currentStartTime;
+  let currentCallTime;
+  let tabularHeaderMap = null;
+  let tabularDelim = null;
+  const pushEntry = (candidate) => {
+    if (entries.length >= MAX_PUBLIC_MEET_PARTICIPANTS) return;
+    const athleteName = candidate.athleteName.trim().slice(0, 80);
+    if (!athleteName) return;
+    const schoolName = normalizeSchoolName(candidate.schoolName);
+    const evCode = candidate.eventCode.trim() || "OPEN";
+    const isField = isFieldEventCodeLocal(evCode) || candidate.flight !== void 0;
+    const heatNum = isField ? void 0 : Math.max(1, candidate.heat || 1);
+    const flightNum = isField ? Math.max(1, candidate.flight || 1) : void 0;
+    const dedupeKey = [
+      evCode.toLowerCase(),
+      candidate.genderDivision || "",
+      (candidate.division || "Varsity").toLowerCase(),
+      isField ? `f${flightNum}` : `h${heatNum}`,
+      athleteName.toLowerCase(),
+      schoolName.toLowerCase(),
+      (candidate.laneOrHip || "").toLowerCase(),
+      candidate.order ?? ""
+    ].join("|");
+    if (seenDedupe.has(dedupeKey)) return;
+    seenDedupe.add(dedupeKey);
+    entries.push({
+      id: `pm_${entries.length + 1}`,
+      eventCode: evCode,
+      eventLabel: candidate.eventLabel || resolveEventLabel(evCode),
+      division: candidate.division || "Varsity",
+      ...candidate.genderDivision ? { genderDivision: candidate.genderDivision } : {},
+      ...heatNum !== void 0 ? { heat: heatNum } : {},
+      ...flightNum !== void 0 ? { flight: flightNum } : {},
+      ...candidate.laneOrHip ? { laneOrHip: candidate.laneOrHip } : {},
+      ...candidate.order !== void 0 ? { order: candidate.order } : {},
+      ...candidate.bibNumber ? { bibNumber: candidate.bibNumber } : {},
+      athleteName,
+      schoolName,
+      ...candidate.seedMark ? { seedMark: candidate.seedMark } : {},
+      ...candidate.officialResult ? { officialResult: candidate.officialResult } : {},
+      ...candidate.place ? { place: candidate.place } : {},
+      ...candidate.wind ? { wind: candidate.wind } : {},
+      ...candidate.eventStartTime ? { eventStartTime: candidate.eventStartTime } : {},
+      ...candidate.checkInCallTime ? { checkInCallTime: candidate.checkInCallTime } : {},
+      ...candidate.isRelay ? { isRelay: true } : {},
+      ...candidate.relayTeamCode ? { relayTeamCode: candidate.relayTeamCode } : {},
+      ...candidate.timingProvenance ? { timingProvenance: candidate.timingProvenance } : {}
+    });
+  };
+  for (let i = 0; i < lines.length; i += 1) {
+    if (entries.length >= MAX_PUBLIC_MEET_PARTICIPANTS) break;
+    const line = lines[i].trim();
+    if (!line || isLikelySeparatorOrColumnHeader(line)) continue;
+    const evtHeaderMatch = line.match(
+      /^(\d{1,4})\s*[,;]\s*(\d{1,2})\s*[,;]\s*(\d{1,3})\s*[,;]\s*([^,;]+)(?:[,;](.*))?$/
+    );
+    if (evtHeaderMatch) {
+      tabularHeaderMap = null;
+      tabularDelim = null;
+      const heatNum = Number(evtHeaderMatch[3]);
+      const evTitle = evtHeaderMatch[4].trim();
+      const extra = evtHeaderMatch[5] || "";
+      const g = extractGenderFromLine(evTitle);
+      const ev = extractMeetEventCodeLocal(evTitle, g);
+      currentEventCode = ev || evTitle.slice(0, 24);
+      currentEventLabel = ev ? resolveEventLabel(ev, evTitle) : evTitle.slice(0, 48);
+      if (g) currentGender = g;
+      else currentGender = void 0;
+      const div = extractDivisionFromLine(evTitle);
+      currentDivision = div || "Varsity";
+      const times = extractClockTimesFromLine(`${evTitle} ${extra}`);
+      currentStartTime = times.startTime;
+      currentCallTime = times.callTime;
+      if (isFieldEventCodeLocal(currentEventCode)) {
+        currentFlight = Number.isFinite(heatNum) && heatNum > 0 ? heatNum : 1;
+        currentHeat = 1;
+      } else {
+        currentHeat = Number.isFinite(heatNum) && heatNum > 0 ? heatNum : 1;
+        currentFlight = void 0;
+      }
+      continue;
+    }
+    if (/^[,;]/.test(line)) {
+      const delim = line.includes(";") && !line.includes(",") ? ";" : ",";
+      const cols = line.split(delim).map((c) => c.trim());
+      const bibRaw = cols[1] || "";
+      const laneRaw = cols[2] || "";
+      const lastCol = cols[3] || "";
+      const firstCol = cols[4] || "";
+      const affilCol = cols[5] || "";
+      const seedCol = cols[6] || "";
+      const evCode = currentEventCode || "OPEN";
+      const isField = isFieldEventCodeLocal(evCode) || currentFlight !== void 0;
+      const isRelayEv = isRelayEventCodeLocal(evCode);
+      if (!lastCol && !firstCol) continue;
+      let athleteName = "";
+      let schoolName = affilCol;
+      let isRelay = false;
+      let relayTeamCode;
+      if (!firstCol && lastCol) {
+        const relayMatch = lastCol.match(/^(.+?)\s+['"(\[]\s*([A-Z])\s*['")\]]$/i) || (isRelayEv ? lastCol.match(/^(.+?)\s+([A-D])$/) : null);
+        if (relayMatch || isRelayEv) {
+          isRelay = true;
+          relayTeamCode = relayMatch ? relayMatch[2].toUpperCase() : "A";
+          const squadSchool = relayMatch ? relayMatch[1].trim() : lastCol;
+          athleteName = lastCol;
+          schoolName = affilCol || squadSchool;
+        } else {
+          athleteName = normalizeDisplayName(lastCol);
+          schoolName = affilCol || "Unattached";
+        }
+      } else {
+        athleteName = `${firstCol} ${lastCol}`.replace(/\s+/g, " ").trim();
+        schoolName = affilCol || "Unattached";
+      }
+      const laneNum = parseLeadingPositiveInt(laneRaw);
+      pushEntry({
+        eventCode: evCode,
+        eventLabel: currentEventLabel || resolveEventLabel(evCode),
+        division: currentDivision,
+        genderDivision: currentGender,
+        ...isField ? {
+          flight: currentFlight || 1,
+          ...laneNum !== void 0 ? { order: laneNum } : {}
+        } : {
+          heat: currentHeat || 1,
+          ...laneRaw ? { laneOrHip: formatOfficialLaneOrHipLocal(evCode, laneRaw) } : {}
+        },
+        ...bibRaw ? { bibNumber: bibRaw } : {},
+        athleteName,
+        schoolName,
+        ...seedCol && isMarkToken(seedCol) ? { seedMark: seedCol } : {},
+        eventStartTime: currentStartTime,
+        checkInCallTime: currentCallTime,
+        ...isRelay ? { isRelay: true, relayTeamCode } : {},
+        timingProvenance: "OFFICIAL_FAT"
+      });
+      continue;
+    }
+    if (!tabularHeaderMap) {
+      const candidateDelim = line.includes("|") ? "|" : line.includes("	") ? "	" : line.split(",").length >= 4 ? "," : null;
+      if (candidateDelim) {
+        const cols = candidateDelim === "," ? parseCsvLine(line) : line.split(candidateDelim).map((c) => c.trim());
+        const detectedMap = detectTabularHeaderMap(cols);
+        if (detectedMap) {
+          tabularHeaderMap = detectedMap;
+          tabularDelim = candidateDelim;
+          continue;
+        }
+      }
+    }
+    const headerTimes = extractClockTimesFromLine(line);
+    const detectedEv = extractMeetEventCodeLocal(line, currentGender);
+    const isExplicitEventHeader = /^Event\s+\d+/i.test(line) || detectedEv !== null && !line.includes("|") && !line.includes("	") && !/^(?:(?:Lane|Ln|Hip|Box|Pos|Order)\s*#?\s*)?\d{1,2}\s+/i.test(line) && (/\b(?:Boys?|Girls?|Men|Women|Varsity|Junior Varsity|JV|Frosh|Relay|Medley|Dash|Run|Hurdles|Steeple(?:chase)?|Jump|Vault|Put|Weight|Throw|Discus|Javelin|Hammer|Timed Finals|Prelims|Finals)\b/i.test(
+      line
+    ) || /·/.test(line));
+    if (isExplicitEventHeader) {
+      tabularHeaderMap = null;
+      tabularDelim = null;
+      const g = extractGenderFromLine(line);
+      if (g) currentGender = g;
+      else if (/^Event\s+\d+/i.test(line)) currentGender = void 0;
+      currentEventCode = detectedEv || line.replace(/^Event\s+\d+\s*/i, "").slice(0, 24).trim();
+      currentEventLabel = detectedEv ? resolveEventLabel(detectedEv, line) : currentEventCode || "Track Event";
+      const div = extractDivisionFromLine(line);
+      if (div) currentDivision = div;
+      else if (/^Event\s+\d+/i.test(line)) currentDivision = "Varsity";
+      currentHeat = 1;
+      currentFlight = isFieldEventCodeLocal(currentEventCode) ? 1 : void 0;
+      currentStartTime = headerTimes.startTime;
+      currentCallTime = headerTimes.callTime;
+      continue;
+    }
+    const heatHeaderMatch = line.match(/^(?:Heat|Section)\s+(\d{1,3})\b/i);
+    if (heatHeaderMatch) {
+      currentHeat = Number(heatHeaderMatch[1]) || 1;
+      currentFlight = void 0;
+      if (headerTimes.startTime) currentStartTime = headerTimes.startTime;
+      if (headerTimes.callTime) currentCallTime = headerTimes.callTime;
+      continue;
+    }
+    const flightHeaderMatch = line.match(/^Flight\s+(\d{1,3})\b/i);
+    if (flightHeaderMatch) {
+      currentFlight = Number(flightHeaderMatch[1]) || 1;
+      if (headerTimes.startTime) currentStartTime = headerTimes.startTime;
+      if (headerTimes.callTime) currentCallTime = headerTimes.callTime;
+      continue;
+    }
+    if (/^(?:Start\s*Time|Check[-\s]?in|Call\s*Time)(?:\s*[:@-]|\s+)/i.test(line)) {
+      if (headerTimes.startTime) currentStartTime = headerTimes.startTime;
+      if (headerTimes.callTime) currentCallTime = headerTimes.callTime;
+      continue;
+    }
+    if (tabularHeaderMap && tabularDelim) {
+      const cols = tabularDelim === "," ? parseCsvLine(line) : line.split(tabularDelim).map((c) => c.trim());
+      if (cols.length >= 3) {
+        const getCol = (idx) => idx !== void 0 ? (cols[idx] || "").trim() : "";
+        const evRaw = getCol(tabularHeaderMap.eventIdx);
+        const rowGender = extractGenderFromLine(getCol(tabularHeaderMap.genderIdx) || evRaw) || currentGender;
+        const evCode = extractMeetEventCodeLocal(evRaw, rowGender) || evRaw || currentEventCode || "OPEN";
+        const divRaw = getCol(tabularHeaderMap.divisionIdx) || extractDivisionFromLine(evRaw) || currentDivision;
+        const rawName = tabularHeaderMap.nameIdx !== void 0 ? getCol(tabularHeaderMap.nameIdx) : `${getCol(tabularHeaderMap.firstNameIdx)} ${getCol(tabularHeaderMap.lastNameIdx)}`.trim();
+        const athleteName = normalizeDisplayName(rawName);
+        if (athleteName) {
+          const schoolName = normalizeSchoolName(getCol(tabularHeaderMap.schoolIdx));
+          const isField = isFieldEventCodeLocal(evCode) || Boolean(getCol(tabularHeaderMap.flightIdx));
+          const heatVal = parseLeadingPositiveInt(getCol(tabularHeaderMap.heatIdx)) || currentHeat || 1;
+          const flightVal = parseLeadingPositiveInt(getCol(tabularHeaderMap.flightIdx)) || currentFlight || 1;
+          const laneCell = getCol(tabularHeaderMap.laneIdx);
+          const laneNum = parseLeadingPositiveInt(laneCell);
+          const bibCell = getCol(tabularHeaderMap.bibIdx).replace(/^#/, "");
+          const seedCell = getCol(tabularHeaderMap.seedIdx);
+          const resultCell = getCol(tabularHeaderMap.resultIdx);
+          const placeCell = getCol(tabularHeaderMap.placeIdx);
+          const windCell = getCol(tabularHeaderMap.windIdx);
+          const startCell = getCol(tabularHeaderMap.startTimeIdx) || currentStartTime;
+          const callCell = getCol(tabularHeaderMap.callTimeIdx) || currentCallTime;
+          const isRelay = isRelayEventCodeLocal(evCode);
+          const relayCodeMatch = isRelay ? athleteName.match(/['"(\[]\s*([A-Z])\s*['")\]]|\s+([A-D])$/i) : null;
+          pushEntry({
+            eventCode: evCode,
+            eventLabel: resolveEventLabel(evCode),
+            division: divRaw,
+            genderDivision: rowGender,
+            ...isField ? { flight: flightVal, ...laneNum !== void 0 ? { order: laneNum } : {} } : {
+              heat: heatVal,
+              ...laneCell ? { laneOrHip: formatOfficialLaneOrHipLocal(evCode, laneCell) } : {}
+            },
+            ...bibCell ? { bibNumber: bibCell } : {},
+            athleteName,
+            schoolName,
+            ...seedCell ? { seedMark: seedCell } : {},
+            ...resultCell ? { officialResult: resultCell } : {},
+            ...placeCell ? { place: placeCell } : {},
+            ...windCell ? { wind: windCell } : {},
+            ...startCell ? { eventStartTime: startCell } : {},
+            ...callCell ? { checkInCallTime: callCell } : {},
+            ...isRelay ? {
+              isRelay: true,
+              relayTeamCode: (relayCodeMatch?.[1] || relayCodeMatch?.[2] || "A").toUpperCase()
+            } : {}
+          });
+          continue;
+        }
+      }
+    }
+    const flexDelim = line.includes("|") ? "|" : line.includes("	") ? "	" : line.split(",").length >= 3 && !/\s{2,}/.test(line) ? "," : null;
+    if (flexDelim) {
+      const cols = (flexDelim === "," ? parseCsvLine(line) : line.split(flexDelim).map((c) => c.trim())).filter(
+        (c) => c.length > 0
+      );
+      if (cols.length >= 2) {
+        let evCode = currentEventCode;
+        let rowGender = currentGender;
+        let rowDivision = currentDivision;
+        let heatVal;
+        let flightVal;
+        let laneRaw;
+        let lanePrefix;
+        let bibRaw;
+        let seedMark;
+        let officialResult;
+        let place;
+        let wind;
+        let startTime = currentStartTime;
+        let callTime = currentCallTime;
+        const textCols = [];
+        for (const col of cols) {
+          const times = extractClockTimesFromLine(col);
+          if (times.callTime) callTime = times.callTime;
+          if (times.startTime && /^\s*(?:starts?|call|check|\d{1,2}:\d{2}\s*(?:AM|PM))/i.test(col)) {
+            startTime = times.startTime;
+            continue;
+          }
+          const heatMatch = col.match(/^(?:H|Heat|Sec|Section)\s*#?\s*(\d{1,3})$/i);
+          if (heatMatch) {
+            heatVal = Number(heatMatch[1]);
+            continue;
+          }
+          const flightMatch = col.match(/^(?:F|Flt|Flight)\s*#?\s*(\d{1,3})$/i);
+          if (flightMatch) {
+            flightVal = Number(flightMatch[1]);
+            continue;
+          }
+          const laneMatch = col.match(/^(L|Ln|Lane|Hip|Box|Box\/Hip|Pos|Order|Alley)\s*#?\s*(\d{1,3})$/i);
+          if (laneMatch) {
+            lanePrefix = laneMatch[1].toLowerCase();
+            laneRaw = laneMatch[2];
+            continue;
+          }
+          const bibMatch = col.match(/^(?:Bib\s*#?|#)\s*(\d{1,6})$/i);
+          if (bibMatch) {
+            bibRaw = bibMatch[1];
+            continue;
+          }
+          if (WIND_TOKEN_REGEX.test(col)) {
+            wind = col;
+            continue;
+          }
+          if (PLACE_TOKEN_REGEX.test(col)) {
+            place = col;
+            continue;
+          }
+          if (GRADE_TOKEN_REGEX.test(col)) {
+            continue;
+          }
+          if (isMarkToken(col)) {
+            if (!seedMark) seedMark = col;
+            else if (!officialResult) officialResult = col;
+            continue;
+          }
+          const colGender = extractGenderFromLine(col);
+          const colEv = extractMeetEventCodeLocal(col, colGender || rowGender);
+          if (colEv && (col.length <= 36 || /\b(?:meter|dash|run|hurdles|relay|jump|vault|put|discus|javelin|hammer)\b/i.test(col))) {
+            evCode = colEv;
+            if (colGender) rowGender = colGender;
+            const colDiv = extractDivisionFromLine(col);
+            if (colDiv) rowDivision = colDiv;
+            continue;
+          }
+          if (/^\d{1,2}$/.test(col) && textCols.length === 0 && !laneRaw) {
+            laneRaw = col;
+            continue;
+          }
+          textCols.push(col);
+        }
+        const resolvedEv = evCode || "OPEN";
+        const isField = isFieldEventCodeLocal(resolvedEv) || flightVal !== void 0 || lanePrefix === "order";
+        const isRelay = isRelayEventCodeLocal(resolvedEv);
+        const athleteName = normalizeDisplayName(textCols[0] || "");
+        if (athleteName) {
+          const schoolName = normalizeSchoolName(textCols[1] || (isRelay ? athleteName.replace(/\s+['"(\[]?[A-D]['")\]]?$/, "") : ""));
+          const laneNum = parseLeadingPositiveInt(laneRaw);
+          let formattedLane;
+          if (laneRaw) {
+            if (lanePrefix === "hip") formattedLane = `Hip ${laneRaw}`;
+            else if (lanePrefix === "box") formattedLane = `Box ${laneRaw}`;
+            else if (lanePrefix === "alley") formattedLane = `Alley ${laneRaw}`;
+            else formattedLane = formatOfficialLaneOrHipLocal(resolvedEv, laneRaw);
+          }
+          const relayCodeMatch = isRelay ? athleteName.match(/['"(\[]\s*([A-Z])\s*['")\]]|\s+([A-D])$/i) : null;
+          pushEntry({
+            eventCode: resolvedEv,
+            eventLabel: resolveEventLabel(resolvedEv),
+            division: rowDivision,
+            genderDivision: rowGender,
+            ...isField ? {
+              flight: flightVal || currentFlight || 1,
+              ...laneNum !== void 0 ? { order: laneNum } : {}
+            } : {
+              heat: heatVal || currentHeat || 1,
+              ...formattedLane ? { laneOrHip: formattedLane } : {}
+            },
+            ...bibRaw ? { bibNumber: bibRaw } : {},
+            athleteName,
+            schoolName,
+            ...seedMark ? { seedMark } : {},
+            ...officialResult ? { officialResult } : {},
+            ...place ? { place } : {},
+            ...wind ? { wind } : {},
+            eventStartTime: startTime,
+            checkInCallTime: callTime,
+            ...isRelay ? {
+              isRelay: true,
+              relayTeamCode: (relayCodeMatch?.[1] || relayCodeMatch?.[2] || "A").toUpperCase()
+            } : {}
+          });
+          continue;
+        }
+      }
+    }
+    if (/^\d\)\s+/.test(line)) {
+      continue;
+    }
+    if (currentEventCode && isRelayEventCodeLocal(currentEventCode)) {
+      const relaySquadMatch = line.match(
+        /^(?:(?:Lane|Ln|Hip|Box|Pos)\s*#?\s*)?(\d{1,2})\s+(.+?)\s+['"(\[]\s*([A-Z])\s*['")\]]\s*(.*)$/i
+      );
+      if (relaySquadMatch) {
+        const laneRaw = relaySquadMatch[1];
+        const schoolRaw = relaySquadMatch[2].trim();
+        const relayCode = relaySquadMatch[3].toUpperCase();
+        const tail = relaySquadMatch[4] || "";
+        const marks = extractTrailingMarksFromHyTekLine(`x ${tail}`);
+        pushEntry({
+          eventCode: currentEventCode,
+          eventLabel: currentEventLabel || resolveEventLabel(currentEventCode),
+          division: currentDivision,
+          genderDivision: currentGender,
+          heat: currentHeat || 1,
+          laneOrHip: formatOfficialLaneOrHipLocal(currentEventCode, laneRaw),
+          athleteName: `${schoolRaw} '${relayCode}'`,
+          schoolName: normalizeSchoolName(schoolRaw),
+          ...marks.seedMark ? { seedMark: marks.seedMark } : {},
+          ...marks.officialResult ? { officialResult: marks.officialResult } : {},
+          ...marks.place ? { place: marks.place } : {},
+          eventStartTime: currentStartTime,
+          checkInCallTime: currentCallTime,
+          isRelay: true,
+          relayTeamCode: relayCode
+        });
+        continue;
+      }
+    }
+    const rowMatch = line.match(
+      /^(?:(Box\/Hip|Pos\/Hip|Lane|Ln|Hip|Box|Alley|Order|Pos)\s*#?\s*)?(\d{1,3})\s+(?:#(\d{1,6})\s+|(\d{3,6})\s+(?=[A-Za-z]))?(.+)$/i
+    );
+    if (rowMatch) {
+      const keyword = (rowMatch[1] || "").toLowerCase();
+      const posNum = rowMatch[2];
+      const bibFromLead = rowMatch[3] || rowMatch[4];
+      const rest = rowMatch[5].trim();
+      const inlineEv = extractMeetEventCodeLocal(rest, currentGender);
+      const evCode = currentEventCode || inlineEv;
+      if (!evCode) continue;
+      const bibFromBody = bibFromLead || rest.match(/\b(?:Bib\s*#?|#)\s*(\d{1,6})\b/i)?.[1];
+      const cleanRest = rest.replace(/\b(?:Bib\s*#?|#)\s*\d{1,6}\b/gi, " ").trim();
+      const { body, seedMark, officialResult, wind, place } = extractTrailingMarksFromHyTekLine(cleanRest);
+      const { athleteName, schoolName } = splitHyTekNameAndSchool(body);
+      if (!athleteName) continue;
+      const isField = isFieldEventCodeLocal(evCode) || currentFlight !== void 0 || keyword === "order";
+      const posLabel = keyword === "hip" ? `Hip ${posNum}` : keyword === "box" ? `Box ${posNum}` : keyword === "alley" ? `Alley ${posNum}` : formatOfficialLaneOrHipLocal(evCode, posNum);
+      const rowTimes = extractClockTimesFromLine(line);
+      pushEntry({
+        eventCode: evCode,
+        eventLabel: currentEventLabel || resolveEventLabel(evCode),
+        division: currentDivision,
+        genderDivision: currentGender,
+        ...isField ? {
+          flight: currentFlight || 1,
+          order: Number(posNum)
+        } : {
+          heat: currentHeat || 1,
+          laneOrHip: posLabel
+        },
+        ...bibFromBody ? { bibNumber: bibFromBody } : {},
+        athleteName,
+        schoolName,
+        ...seedMark ? { seedMark } : {},
+        ...officialResult ? { officialResult } : {},
+        ...place ? { place } : {},
+        ...wind ? { wind } : {},
+        eventStartTime: rowTimes.startTime || currentStartTime,
+        checkInCallTime: rowTimes.callTime || currentCallTime
+      });
+    }
+  }
+  const heats = groupPublicMeetEntriesIntoHeats(entries);
+  const schools = Array.from(
+    new Set(
+      entries.map((e) => e.schoolName.trim()).filter((s) => s.length > 0)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+  const meetTitle = String(meta?.meetTitle || "Track & Field Meet Program").trim().slice(0, 120) || "Track & Field Meet Program";
+  const rawDate = String(meta?.meetDate || "").trim().slice(0, 10);
+  const meetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const slug = sanitizePublicMeetSlug(meta?.slug || `${meetTitle}-${meetDate.slice(0, 4)}`) || "meet-program";
+  const rawDelay = Number(meta?.meetDelayMinutes ?? 0);
+  const meetDelayMinutes = Number.isFinite(rawDelay) ? Math.max(0, Math.min(240, Math.round(rawDelay))) : 0;
+  return {
+    slug,
+    meetTitle,
+    meetDate,
+    ...meta?.venueName?.trim() ? { venueName: meta.venueName.trim().slice(0, 120) } : {},
+    ...meta?.venueAddress?.trim() ? { venueAddress: meta.venueAddress.trim().slice(0, 180) } : {},
+    ...meta?.liveResultsUrl?.trim() ? { liveResultsUrl: meta.liveResultsUrl.trim().slice(0, 500) } : {},
+    ...meta?.timingCompanyName?.trim() ? { timingCompanyName: meta.timingCompanyName.trim().slice(0, 100) } : {},
+    ...meta?.hostTeamName?.trim() ? { hostTeamName: meta.hostTeamName.trim().slice(0, 100) } : {},
+    ...meta?.visitingLogisticsNote?.trim() ? { visitingLogisticsNote: meta.visitingLogisticsNote.trim().slice(0, 500) } : {},
+    meetDelayMinutes,
+    ...meta?.nowOnTrackLabel?.trim() ? { nowOnTrackLabel: meta.nowOnTrackLabel.trim().slice(0, 120) } : {},
+    ...meta?.firstCallLabel?.trim() ? { firstCallLabel: meta.firstCallLabel.trim().slice(0, 120) } : {},
+    schools,
+    heats,
+    participantCount: entries.length,
+    sourceKind: meta?.sourceKind || "PASTE_IMPORT",
+    timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function buildSampleUniversalMeetProgram() {
+  const sampleEntries = [
+    // Girls 1600m Varsity — Heat 1 (Now on Track)
+    {
+      id: "vc_1",
+      eventCode: "1600m",
+      eventLabel: "1600m / Mile",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Box/Hip 1",
+      bibNumber: "104",
+      athleteName: "Maya Lin",
+      schoolName: "Willow Glen HS",
+      seedMark: "4:58.20",
+      checkInCallTime: "9:40 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_2",
+      eventCode: "1600m",
+      eventLabel: "1600m / Mile",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Box/Hip 2",
+      bibNumber: "211",
+      athleteName: "Elena Ruiz",
+      schoolName: "Lincoln HS",
+      seedMark: "5:02.15",
+      checkInCallTime: "9:40 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_3",
+      eventCode: "1600m",
+      eventLabel: "1600m / Mile",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Box/Hip 3",
+      bibNumber: "318",
+      athleteName: "Priya Nair",
+      schoolName: "Northview HS",
+      seedMark: "5:06.80",
+      checkInCallTime: "9:40 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_4",
+      eventCode: "1600m",
+      eventLabel: "1600m / Mile",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Box/Hip 4",
+      bibNumber: "409",
+      athleteName: "Chloe Brooks",
+      schoolName: "Oak Grove HS",
+      seedMark: "5:11.40",
+      checkInCallTime: "9:40 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Boys 400m Varsity — Heat 1 (First Call)
+    {
+      id: "vc_5",
+      eventCode: "400m",
+      eventLabel: "400m Dash",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Lane 4",
+      bibNumber: "220",
+      athleteName: "Devon Carter",
+      schoolName: "Lincoln HS",
+      seedMark: "49.18",
+      checkInCallTime: "10:05 AM",
+      eventStartTime: "10:25 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_6",
+      eventCode: "400m",
+      eventLabel: "400m Dash",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Lane 5",
+      bibNumber: "112",
+      athleteName: "Marcus Chen",
+      schoolName: "Willow Glen HS",
+      seedMark: "49.64",
+      checkInCallTime: "10:05 AM",
+      eventStartTime: "10:25 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_7",
+      eventCode: "400m",
+      eventLabel: "400m Dash",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Lane 3",
+      bibNumber: "325",
+      athleteName: "Jordan Bell",
+      schoolName: "Northview HS",
+      seedMark: "50.12",
+      checkInCallTime: "10:05 AM",
+      eventStartTime: "10:25 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Boys 400m Varsity — Heat 2 (First Call)
+    {
+      id: "vc_8",
+      eventCode: "400m",
+      eventLabel: "400m Dash",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 2,
+      laneOrHip: "Lane 4",
+      bibNumber: "417",
+      athleteName: "Mateo Silva",
+      schoolName: "Oak Grove HS",
+      seedMark: "51.30",
+      checkInCallTime: "10:10 AM",
+      eventStartTime: "10:30 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_9",
+      eventCode: "400m",
+      eventLabel: "400m Dash",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 2,
+      laneOrHip: "Lane 5",
+      bibNumber: "118",
+      athleteName: "Noah Park",
+      schoolName: "Willow Glen HS",
+      seedMark: "51.85",
+      checkInCallTime: "10:10 AM",
+      eventStartTime: "10:30 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Girls 100m Varsity — Heat 1
+    {
+      id: "vc_10",
+      eventCode: "100m",
+      eventLabel: "100m Dash",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 4",
+      bibNumber: "422",
+      athleteName: "Zoe Washington",
+      schoolName: "Oak Grove HS",
+      seedMark: "12.08",
+      checkInCallTime: "10:30 AM",
+      eventStartTime: "10:50 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_11",
+      eventCode: "100m",
+      eventLabel: "100m Dash",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 5",
+      bibNumber: "233",
+      athleteName: "Amara Okafor",
+      schoolName: "Lincoln HS",
+      seedMark: "12.24",
+      checkInCallTime: "10:30 AM",
+      eventStartTime: "10:50 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_12",
+      eventCode: "100m",
+      eventLabel: "100m Dash",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 3",
+      bibNumber: "330",
+      athleteName: "Hannah Kim",
+      schoolName: "Northview HS",
+      seedMark: "12.41",
+      checkInCallTime: "10:30 AM",
+      eventStartTime: "10:50 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Boys 800m Varsity — Heat 1
+    {
+      id: "vc_13",
+      eventCode: "800m",
+      eventLabel: "800m Run",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Box/Hip 1",
+      bibNumber: "129",
+      athleteName: "Liam Ortiz",
+      schoolName: "Willow Glen HS",
+      seedMark: "1:55.40",
+      checkInCallTime: "10:55 AM",
+      eventStartTime: "11:15 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_14",
+      eventCode: "800m",
+      eventLabel: "800m Run",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Box/Hip 2",
+      bibNumber: "341",
+      athleteName: "Caleb Foster",
+      schoolName: "Northview HS",
+      seedMark: "1:56.90",
+      checkInCallTime: "10:55 AM",
+      eventStartTime: "11:15 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_15",
+      eventCode: "800m",
+      eventLabel: "800m Run",
+      division: "Varsity",
+      genderDivision: "M",
+      heat: 1,
+      laneOrHip: "Box/Hip 3",
+      bibNumber: "245",
+      athleteName: "Ethan Alvarez",
+      schoolName: "Lincoln HS",
+      seedMark: "1:58.15",
+      checkInCallTime: "10:55 AM",
+      eventStartTime: "11:15 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Girls 4x400m Relay Varsity — Heat 1
+    {
+      id: "vc_16",
+      eventCode: "4x400m",
+      eventLabel: "4\xD7400m Relay",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 4",
+      athleteName: "Willow Glen HS 'A'",
+      schoolName: "Willow Glen HS",
+      seedMark: "3:58.40",
+      checkInCallTime: "11:45 AM",
+      eventStartTime: "12:05 PM",
+      isRelay: true,
+      relayTeamCode: "A",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_17",
+      eventCode: "4x400m",
+      eventLabel: "4\xD7400m Relay",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 5",
+      athleteName: "Lincoln HS 'A'",
+      schoolName: "Lincoln HS",
+      seedMark: "4:01.20",
+      checkInCallTime: "11:45 AM",
+      eventStartTime: "12:05 PM",
+      isRelay: true,
+      relayTeamCode: "A",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_18",
+      eventCode: "4x400m",
+      eventLabel: "4\xD7400m Relay",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 3",
+      athleteName: "Northview HS 'A'",
+      schoolName: "Northview HS",
+      seedMark: "4:04.75",
+      checkInCallTime: "11:45 AM",
+      eventStartTime: "12:05 PM",
+      isRelay: true,
+      relayTeamCode: "A",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_19",
+      eventCode: "4x400m",
+      eventLabel: "4\xD7400m Relay",
+      division: "Varsity",
+      genderDivision: "F",
+      heat: 1,
+      laneOrHip: "Lane 6",
+      athleteName: "Oak Grove HS 'A'",
+      schoolName: "Oak Grove HS",
+      seedMark: "4:08.10",
+      checkInCallTime: "11:45 AM",
+      eventStartTime: "12:05 PM",
+      isRelay: true,
+      relayTeamCode: "A",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Boys Long Jump Varsity — Flight 1
+    {
+      id: "vc_20",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "M",
+      flight: 1,
+      order: 1,
+      bibNumber: "451",
+      athleteName: "Isaiah Brooks",
+      schoolName: "Oak Grove HS",
+      seedMark: "21-06.50",
+      checkInCallTime: "9:35 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_21",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "M",
+      flight: 1,
+      order: 2,
+      bibNumber: "258",
+      athleteName: "Lucas Morales",
+      schoolName: "Lincoln HS",
+      seedMark: "21-11.00",
+      checkInCallTime: "9:35 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_22",
+      eventCode: "LJ",
+      eventLabel: "Long Jump",
+      division: "Varsity",
+      genderDivision: "M",
+      flight: 1,
+      order: 3,
+      bibNumber: "162",
+      athleteName: "Owen Reyes",
+      schoolName: "Willow Glen HS",
+      seedMark: "22-03.25",
+      checkInCallTime: "9:35 AM",
+      eventStartTime: "10:00 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    // Girls Shot Put Varsity — Flight 1
+    {
+      id: "vc_23",
+      eventCode: "SP",
+      eventLabel: "Shot Put",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 1,
+      bibNumber: "368",
+      athleteName: "Sofia Delgado",
+      schoolName: "Northview HS",
+      seedMark: "36-09.00",
+      checkInCallTime: "10:05 AM",
+      eventStartTime: "10:30 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    },
+    {
+      id: "vc_24",
+      eventCode: "SP",
+      eventLabel: "Shot Put",
+      division: "Varsity",
+      genderDivision: "F",
+      flight: 1,
+      order: 2,
+      bibNumber: "474",
+      athleteName: "Tessa Nguyen",
+      schoolName: "Oak Grove HS",
+      seedMark: "38-04.50",
+      checkInCallTime: "10:05 AM",
+      eventStartTime: "10:30 AM",
+      timingProvenance: "OFFICIAL_FAT"
+    }
+  ];
+  const heats = groupPublicMeetEntriesIntoHeats(sampleEntries);
+  return {
+    slug: "valley-classic-2026",
+    meetTitle: "Valley Classic Invitational",
+    meetDate: "2026-04-18",
+    venueName: "Westmont Track Stadium",
+    venueAddress: "4805 Westmont Ave, Campbell, CA 95008",
+    liveResultsUrl: "https://live.athletic.net/meets/valley-classic-2026",
+    timingCompanyName: "Bay Area FAT Timing",
+    hostTeamName: "Willow Glen HS",
+    visitingLogisticsNote: "Team drop-off at South Gate. Tents on East grass berm only. Clerk check-in opens 20 min before track events at the 100m start.",
+    meetDelayMinutes: 10,
+    nowOnTrackLabel: "Girls 1600m \xB7 Heat 1",
+    firstCallLabel: "Boys 400m \xB7 Heats 1\u20132",
+    schools: ["Lincoln HS", "Northview HS", "Oak Grove HS", "Willow Glen HS"],
+    heats,
+    participantCount: sampleEntries.length,
+    sourceKind: "SAMPLE_DEMO",
+    timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
+    updatedAt: "2026-04-18T16:45:00.000Z"
+  };
+}
+
+// server/publicMeetService.ts
+var SAMPLE_MEET_SLUG = "valley-classic-2026";
+var ALLOWED_TIMING_PROVENANCE = /* @__PURE__ */ new Set([
+  "OFFICIAL_FAT",
+  "COACH_HAND_TIMED",
+  "FAN_UNOFFICIAL"
+]);
+var ALLOWED_SOURCE_KINDS = /* @__PURE__ */ new Set([
+  "HOST_PUBLISHED",
+  "PASTE_IMPORT",
+  "SAMPLE_DEMO"
+]);
+function sanitizeOptionalText2(raw, maxLen) {
+  if (typeof raw !== "string") return void 0;
+  const trimmed = raw.trim().slice(0, maxLen);
+  return trimmed || void 0;
+}
+function sanitizeOptionalPositiveInt(raw, min, max) {
+  if (raw === null || raw === void 0 || raw === "") return void 0;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return void 0;
+  const rounded = Math.round(num);
+  return rounded >= min && rounded <= max ? rounded : void 0;
+}
+function sanitizeGenderDivision(raw) {
+  const s = String(raw || "").trim().toUpperCase();
+  if (s === "M" || s === "F" || s === "NONBINARY") return s;
+  return void 0;
+}
+function sanitizeOpaqueParticipantId(raw, fallbackIdx) {
+  const candidate = typeof raw === "string" ? raw.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) : "";
+  if (!candidate || /^(?:mem_|usr_|sid_|ath_)/i.test(candidate) || candidate.includes("@")) {
+    return `pm_${fallbackIdx}`;
+  }
+  return candidate;
+}
+function projectParticipantEntryAllowlist(raw, fallbackIdx) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw;
+  const athleteName = sanitizeOptionalText2(obj.athleteName, 80);
+  const eventCode = sanitizeOptionalText2(obj.eventCode, 32);
+  if (!athleteName || !eventCode) return null;
+  const eventLabel = sanitizeOptionalText2(obj.eventLabel, 64) || eventCode;
+  const division = sanitizeOptionalText2(obj.division, 32) || "Varsity";
+  const genderDivision = sanitizeGenderDivision(obj.genderDivision);
+  const heat = sanitizeOptionalPositiveInt(obj.heat, 1, 200);
+  const flight = sanitizeOptionalPositiveInt(obj.flight, 1, 100);
+  const laneOrHip = sanitizeOptionalText2(obj.laneOrHip, 24);
+  const order = sanitizeOptionalPositiveInt(obj.order, 1, 500);
+  const bibNumber = sanitizeOptionalText2(obj.bibNumber, 20);
+  const schoolName = sanitizeOptionalText2(obj.schoolName, 72) || "Unattached";
+  const seedMark = sanitizeOptionalText2(obj.seedMark, 32);
+  const officialResult = sanitizeOptionalText2(obj.officialResult, 32);
+  const place = sanitizeOptionalText2(obj.place, 16);
+  const wind = sanitizeOptionalText2(obj.wind, 16);
+  const eventStartTime = sanitizeOptionalText2(obj.eventStartTime, 24);
+  const checkInCallTime = sanitizeOptionalText2(obj.checkInCallTime, 24);
+  const isRelay = obj.isRelay === true;
+  const relayTeamCode = sanitizeOptionalText2(obj.relayTeamCode, 4)?.toUpperCase();
+  const rawProv = sanitizeOptionalText2(obj.timingProvenance, 24);
+  const timingProvenance = rawProv && ALLOWED_TIMING_PROVENANCE.has(rawProv) ? rawProv : void 0;
+  return {
+    id: sanitizeOpaqueParticipantId(obj.id, fallbackIdx),
+    eventCode,
+    eventLabel,
+    division,
+    ...genderDivision ? { genderDivision } : {},
+    ...heat !== void 0 ? { heat } : {},
+    ...flight !== void 0 ? { flight } : {},
+    ...laneOrHip ? { laneOrHip } : {},
+    ...order !== void 0 ? { order } : {},
+    ...bibNumber ? { bibNumber } : {},
+    athleteName,
+    schoolName,
+    ...seedMark ? { seedMark } : {},
+    ...officialResult ? { officialResult } : {},
+    ...place ? { place } : {},
+    ...wind ? { wind } : {},
+    ...eventStartTime ? { eventStartTime } : {},
+    ...checkInCallTime ? { checkInCallTime } : {},
+    ...isRelay ? { isRelay: true } : {},
+    ...relayTeamCode ? { relayTeamCode } : {},
+    ...timingProvenance ? { timingProvenance } : {}
+  };
+}
+function projectPublicMeetCompanionPayload(raw) {
+  const obj = raw || {};
+  const slug = sanitizePublicMeetSlug(String(obj.slug || "")) || "meet-program";
+  const meetTitle = sanitizeOptionalText2(obj.meetTitle, 120) || "Track & Field Meet Program";
+  const rawDate = sanitizeOptionalText2(obj.meetDate, 10) || "";
+  const meetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const venueName = sanitizeOptionalText2(obj.venueName, 120);
+  const venueAddress = sanitizeOptionalText2(obj.venueAddress, 180);
+  const rawLiveUrl = sanitizeOptionalText2(obj.liveResultsUrl, 500);
+  const liveResultsUrl = rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : void 0;
+  const timingCompanyName = sanitizeOptionalText2(obj.timingCompanyName, 100);
+  const hostTeamName = sanitizeOptionalText2(obj.hostTeamName, 100);
+  const visitingLogisticsNote = sanitizeOptionalText2(obj.visitingLogisticsNote, 500);
+  const rawDelay = Number(obj.meetDelayMinutes ?? 0);
+  const meetDelayMinutes = Number.isFinite(rawDelay) ? Math.max(0, Math.min(240, Math.round(rawDelay))) : 0;
+  const nowOnTrackLabel = sanitizeOptionalText2(obj.nowOnTrackLabel, 120);
+  const firstCallLabel = sanitizeOptionalText2(obj.firstCallLabel, 120);
+  const rawSourceKind = sanitizeOptionalText2(obj.sourceKind, 24);
+  const sourceKind = rawSourceKind && ALLOWED_SOURCE_KINDS.has(rawSourceKind) ? rawSourceKind : "HOST_PUBLISHED";
+  const updatedAt = sanitizeOptionalText2(obj.updatedAt, 40) || (/* @__PURE__ */ new Date()).toISOString();
+  const rawHeats = Array.isArray(obj.heats) ? obj.heats : [];
+  const heats = [];
+  const schoolSet = /* @__PURE__ */ new Set();
+  let totalParticipants = 0;
+  for (let hIdx = 0; hIdx < rawHeats.length; hIdx += 1) {
+    if (totalParticipants >= MAX_PUBLIC_MEET_PARTICIPANTS) break;
+    const rawHeat = rawHeats[hIdx];
+    if (!rawHeat || typeof rawHeat !== "object" || Array.isArray(rawHeat)) continue;
+    const hObj = rawHeat;
+    const rawParticipants = Array.isArray(hObj.participants) ? hObj.participants : [];
+    const projectedParticipants = [];
+    for (let pIdx = 0; pIdx < rawParticipants.length; pIdx += 1) {
+      if (totalParticipants >= MAX_PUBLIC_MEET_PARTICIPANTS) break;
+      const projected = projectParticipantEntryAllowlist(
+        rawParticipants[pIdx],
+        totalParticipants + 1
+      );
+      if (projected) {
+        projectedParticipants.push(projected);
+        schoolSet.add(projected.schoolName);
+        totalParticipants += 1;
+      }
+    }
+    if (projectedParticipants.length === 0) continue;
+    const firstP = projectedParticipants[0];
+    const eventCode = sanitizeOptionalText2(hObj.eventCode, 32) || firstP.eventCode;
+    const eventLabel = sanitizeOptionalText2(hObj.eventLabel, 64) || firstP.eventLabel;
+    const division = sanitizeOptionalText2(hObj.division, 32) || firstP.division;
+    const genderDivision = sanitizeGenderDivision(hObj.genderDivision) || firstP.genderDivision;
+    const isField = hObj.isField === true || firstP.flight !== void 0;
+    const heatOrFlightNumber = sanitizeOptionalPositiveInt(hObj.heatOrFlightNumber, 1, 200) || (isField ? firstP.flight || 1 : firstP.heat || 1);
+    const heatKey = sanitizeOptionalText2(hObj.heatKey, 80) || `${eventCode.toLowerCase()}-${(genderDivision || "open").toLowerCase()}-${division.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${isField ? "f" : "h"}${heatOrFlightNumber}`;
+    const eventStartTime = sanitizeOptionalText2(hObj.eventStartTime, 24) || firstP.eventStartTime;
+    const checkInCallTime = sanitizeOptionalText2(hObj.checkInCallTime, 24) || firstP.checkInCallTime;
+    heats.push({
+      heatKey,
+      eventCode,
+      eventLabel,
+      division,
+      ...genderDivision ? { genderDivision } : {},
+      isField,
+      heatOrFlightNumber,
+      ...eventStartTime ? { eventStartTime } : {},
+      ...checkInCallTime ? { checkInCallTime } : {},
+      participants: projectedParticipants
+    });
+  }
+  const schools = Array.from(schoolSet).sort((a, b) => a.localeCompare(b));
+  return {
+    slug,
+    meetTitle,
+    meetDate,
+    ...venueName ? { venueName } : {},
+    ...venueAddress ? { venueAddress } : {},
+    ...liveResultsUrl ? { liveResultsUrl } : {},
+    ...timingCompanyName ? { timingCompanyName } : {},
+    ...hostTeamName ? { hostTeamName } : {},
+    ...visitingLogisticsNote ? { visitingLogisticsNote } : {},
+    meetDelayMinutes,
+    ...nowOnTrackLabel ? { nowOnTrackLabel } : {},
+    ...firstCallLabel ? { firstCallLabel } : {},
+    schools,
+    heats,
+    participantCount: totalParticipants,
+    sourceKind,
+    timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
+    updatedAt
+  };
+}
+function isActiveCoachingStaff(doc, callerSid) {
+  const callerMem = (doc.memberships || []).find(
+    (m) => m.userSid === callerSid && m.status !== "REVOKED" && m.status !== "ALUMNI"
+  );
+  if (!callerMem) return false;
+  return callerMem.role === "HEAD_COACH" || callerMem.role === "ASSISTANT_COACH" || callerMem.role === "ORG_ADMIN";
+}
+function abbreviateNameFirstLastInitial(rawName) {
+  const parts = String(rawName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+  }
+  return parts[0] || "Athlete";
+}
+function normalizeSchoolMatchKey(raw) {
+  return String(raw || "").toLowerCase().replace(/\b(?:high\s+school|hs|track|field|xc|cross\s+country)\b/gi, " ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function normalizeNameMatchKey(raw) {
+  return String(raw || "").toLowerCase().replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function isHostSchoolMatch(entrySchoolName, teamBrand) {
+  const entryNorm = normalizeSchoolMatchKey(entrySchoolName);
+  if (!entryNorm) return false;
+  const brandCandidates = [teamBrand.name, teamBrand.shortName].map((s) => normalizeSchoolMatchKey(s)).filter(Boolean);
+  for (const cand of brandCandidates) {
+    if (entryNorm === cand || cand.length >= 3 && entryNorm.includes(cand) || entryNorm.length >= 3 && cand.includes(entryNorm)) {
+      return true;
+    }
+  }
+  return false;
+}
+function enforceFerpaSafeNamingOnEntry(params) {
+  const {
+    entry,
+    rawEntryMeta,
+    hostDoc,
+    globalIdx,
+    externalOfficialFeed,
+    memberById,
+    memberByName
+  } = params;
+  const rawMembershipId = typeof rawEntryMeta?.membershipId === "string" ? rawEntryMeta.membershipId.trim() : "";
+  const isHostSchool = isHostSchoolMatch(entry.schoolName, hostDoc.brand);
+  const matchedMember = (rawMembershipId ? memberById.get(rawMembershipId) : void 0) || (isHostSchool ? memberByName.get(normalizeNameMatchKey(entry.athleteName)) : void 0);
+  const directoryOptOut = rawEntryMeta?.directoryInfoOptOut === true || matchedMember?.directoryInfoOptOut === true;
+  if (directoryOptOut) {
+    const bibLabel = entry.bibNumber || String(globalIdx);
+    return {
+      ...entry,
+      athleteName: `${entry.schoolName} \xB7 Bib #${bibLabel}`
+    };
+  }
+  if (entry.isRelay) {
+    return entry;
+  }
+  const sourcedFromExternalFeed = Boolean(
+    externalOfficialFeed || rawEntryMeta?.externalSource || rawEntryMeta?.sourcedFromExternalFeed === true || rawEntryMeta?.fromExternalOfficialFeed === true || matchedMember?.externalSource
+  );
+  if (sourcedFromExternalFeed) {
+    return entry;
+  }
+  let isHostMinor = false;
+  let consentStatus;
+  if (matchedMember) {
+    const ageResolved = resolveAthleteAgeTier({
+      birthMonthYear: matchedMember.birthMonthYear,
+      birthYear: matchedMember.birthYear,
+      orgType: hostDoc.brand.orgType,
+      graduationYear: matchedMember.graduationYear
+    });
+    isHostMinor = ageResolved.ageTier === "UNKNOWN" ? Boolean(matchedMember.isMinorU18) : ageResolved.isMinorU18;
+    consentStatus = matchedMember.parentConsentStatus;
+  } else if (rawEntryMeta && (isHostSchool || rawEntryMeta.isMinorU18 === true)) {
+    isHostMinor = rawEntryMeta.isMinorU18 === true;
+    consentStatus = typeof rawEntryMeta.parentConsentStatus === "string" ? rawEntryMeta.parentConsentStatus : void 0;
+  }
+  if (isHostMinor && consentStatus !== "ACKNOWLEDGED") {
+    return {
+      ...entry,
+      athleteName: abbreviateNameFirstLastInitial(entry.athleteName)
+    };
+  }
+  return entry;
+}
+async function getPublicMeetCompanionBySlug(slug) {
+  const cleanSlug = sanitizePublicMeetSlug(slug);
+  if (!cleanSlug) return null;
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return projectPublicMeetCompanionPayload(buildSampleUniversalMeetProgram());
+  }
+  const doc = await loadTenantVaultAsync(
+    `public_meet:${cleanSlug}`,
+    null
+  );
+  if (!doc) return null;
+  return projectPublicMeetCompanionPayload(doc);
+}
+async function publishPublicMeetCompanion(params) {
+  const cleanTeamId = String(params.teamId || "").trim();
+  if (!cleanTeamId) {
+    return { ok: false, status: 400, error: "teamId is required." };
+  }
+  const teamDoc = await loadTeamDocRaw(cleanTeamId);
+  if (!teamDoc) {
+    return { ok: false, status: 404, error: "Team not found." };
+  }
+  if (!isActiveCoachingStaff(teamDoc, params.callerSid)) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Active Head Coach, Assistant Coach, or Org Admin role required to publish a public meet companion."
+    };
+  }
+  const input = params.input || {};
+  const meetTitle = sanitizeOptionalText2(input.meetTitle, 120) || `${teamDoc.brand.name} Meet Companion`;
+  const rawDate = sanitizeOptionalText2(input.meetDate, 10) || "";
+  const meetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const requestedSlug = sanitizePublicMeetSlug(
+    String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
+  );
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto28.randomBytes(4).toString("hex")}`;
+  if (slug === SAMPLE_MEET_SLUG) {
+    return {
+      ok: false,
+      status: 400,
+      error: "That sample meet URL slug is reserved. Please choose another slug."
+    };
+  }
+  const rawLiveUrl = sanitizeOptionalText2(input.liveResultsUrl, 500);
+  const safeLiveUrl = rawLiveUrl && isSafeHttpsUrl(rawLiveUrl) ? rawLiveUrl : void 0;
+  const externalOfficialFeed = input.externalOfficialFeed === true || input.fromExternalOfficialFeed === true || input.sourcedFromExternalFeed === true;
+  const memberById = /* @__PURE__ */ new Map();
+  const memberByName = /* @__PURE__ */ new Map();
+  for (const m of teamDoc.memberships || []) {
+    if (m.status === "REVOKED" || m.role !== "ATHLETE") continue;
+    const typed = m;
+    memberById.set(typed.membershipId, typed);
+    const nameKey = normalizeNameMatchKey(typed.invitedName);
+    if (nameKey && !memberByName.has(nameKey)) {
+      memberByName.set(nameKey, typed);
+    }
+  }
+  const rawHeatSheetText = typeof input.rawHeatSheetText === "string" ? input.rawHeatSheetText.trim() : "";
+  let basePayload;
+  if (rawHeatSheetText) {
+    const parsed = parseUniversalMeetProgram(rawHeatSheetText, {
+      slug,
+      meetTitle,
+      meetDate,
+      venueName: sanitizeOptionalText2(input.venueName, 120),
+      venueAddress: sanitizeOptionalText2(input.venueAddress, 180),
+      liveResultsUrl: safeLiveUrl,
+      timingCompanyName: sanitizeOptionalText2(input.timingCompanyName, 100),
+      hostTeamName: sanitizeOptionalText2(input.hostTeamName, 100) || teamDoc.brand.name,
+      visitingLogisticsNote: sanitizeOptionalText2(input.visitingLogisticsNote, 500),
+      meetDelayMinutes: typeof input.meetDelayMinutes === "number" ? input.meetDelayMinutes : 0,
+      nowOnTrackLabel: sanitizeOptionalText2(input.nowOnTrackLabel, 120),
+      firstCallLabel: sanitizeOptionalText2(input.firstCallLabel, 120),
+      sourceKind: "HOST_PUBLISHED"
+    });
+    let runningIdx = 0;
+    const ferpaHeats = parsed.heats.map((h) => ({
+      ...h,
+      participants: h.participants.map((p) => {
+        runningIdx += 1;
+        return enforceFerpaSafeNamingOnEntry({
+          entry: p,
+          hostDoc: teamDoc,
+          globalIdx: runningIdx,
+          externalOfficialFeed,
+          memberById,
+          memberByName
+        });
+      })
+    }));
+    basePayload = {
+      ...parsed,
+      heats: ferpaHeats,
+      sourceKind: "HOST_PUBLISHED"
+    };
+  } else {
+    const collectedEntries = [];
+    const rawEntries = [];
+    if (Array.isArray(input.heats)) {
+      for (const h of input.heats) {
+        if (!h || typeof h !== "object" || Array.isArray(h)) continue;
+        const hObj = h;
+        const parts = Array.isArray(hObj.participants) ? hObj.participants : [];
+        for (const p of parts) {
+          if (rawEntries.length >= MAX_PUBLIC_MEET_PARTICIPANTS) break;
+          if (p && typeof p === "object" && !Array.isArray(p)) {
+            rawEntries.push({ raw: p, heatObj: hObj });
+          }
+        }
+      }
+    } else if (Array.isArray(input.entries)) {
+      for (const p of input.entries) {
+        if (rawEntries.length >= MAX_PUBLIC_MEET_PARTICIPANTS) break;
+        if (p && typeof p === "object" && !Array.isArray(p)) {
+          rawEntries.push({ raw: p });
+        }
+      }
+    }
+    for (let idx = 0; idx < rawEntries.length; idx += 1) {
+      const { raw: r, heatObj } = rawEntries[idx];
+      const merged = {
+        ...r,
+        ...heatObj?.eventCode && !r.eventCode ? { eventCode: heatObj.eventCode } : {},
+        ...heatObj?.eventLabel && !r.eventLabel ? { eventLabel: heatObj.eventLabel } : {},
+        ...heatObj?.division && !r.division ? { division: heatObj.division } : {},
+        ...heatObj?.genderDivision && !r.genderDivision ? { genderDivision: heatObj.genderDivision } : {},
+        ...heatObj?.eventStartTime && !r.eventStartTime ? { eventStartTime: heatObj.eventStartTime } : {},
+        ...heatObj?.checkInCallTime && !r.checkInCallTime ? { checkInCallTime: heatObj.checkInCallTime } : {},
+        ...heatObj?.isField === true && heatObj?.heatOrFlightNumber && r.flight === void 0 ? { flight: heatObj.heatOrFlightNumber } : {},
+        ...heatObj?.isField !== true && heatObj?.heatOrFlightNumber && r.heat === void 0 ? { heat: heatObj.heatOrFlightNumber } : {}
+      };
+      const projectedEntry = projectParticipantEntryAllowlist(merged, idx + 1);
+      if (!projectedEntry) continue;
+      const ferpaSafeEntry = enforceFerpaSafeNamingOnEntry({
+        entry: projectedEntry,
+        rawEntryMeta: r,
+        hostDoc: teamDoc,
+        globalIdx: idx + 1,
+        externalOfficialFeed,
+        memberById,
+        memberByName
+      });
+      collectedEntries.push(ferpaSafeEntry);
+    }
+    const heats = groupPublicMeetEntriesIntoHeats(collectedEntries);
+    const schools = Array.from(new Set(collectedEntries.map((e) => e.schoolName))).sort(
+      (a, b) => a.localeCompare(b)
+    );
+    basePayload = {
+      slug,
+      meetTitle,
+      meetDate,
+      ...sanitizeOptionalText2(input.venueName, 120) ? { venueName: sanitizeOptionalText2(input.venueName, 120) } : {},
+      ...sanitizeOptionalText2(input.venueAddress, 180) ? { venueAddress: sanitizeOptionalText2(input.venueAddress, 180) } : {},
+      ...safeLiveUrl ? { liveResultsUrl: safeLiveUrl } : {},
+      ...sanitizeOptionalText2(input.timingCompanyName, 100) ? { timingCompanyName: sanitizeOptionalText2(input.timingCompanyName, 100) } : {},
+      hostTeamName: sanitizeOptionalText2(input.hostTeamName, 100) || teamDoc.brand.name,
+      ...sanitizeOptionalText2(input.visitingLogisticsNote, 500) ? { visitingLogisticsNote: sanitizeOptionalText2(input.visitingLogisticsNote, 500) } : {},
+      meetDelayMinutes: typeof input.meetDelayMinutes === "number" && Number.isFinite(input.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(input.meetDelayMinutes))) : 0,
+      ...sanitizeOptionalText2(input.nowOnTrackLabel, 120) ? { nowOnTrackLabel: sanitizeOptionalText2(input.nowOnTrackLabel, 120) } : {},
+      ...sanitizeOptionalText2(input.firstCallLabel, 120) ? { firstCallLabel: sanitizeOptionalText2(input.firstCallLabel, 120) } : {},
+      schools,
+      heats,
+      participantCount: collectedEntries.length,
+      sourceKind: "HOST_PUBLISHED",
+      timingProvenanceNotice: TIMING_PROVENANCE_NOTICE,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  }
+  const projected = projectPublicMeetCompanionPayload(basePayload);
+  return withVaultLock(`public_meet:${slug}`, async () => {
+    const existing = await loadTenantVaultAsync(
+      `public_meet:${slug}`,
+      null
+    );
+    if (existing?.ownerTeamId && existing.ownerTeamId !== cleanTeamId) {
+      return {
+        ok: false,
+        status: 409,
+        error: "That public meet slug is already owned by another team."
+      };
+    }
+    const storedDoc = {
+      ...projected,
+      ownerTeamId: cleanTeamId,
+      publishedBySid: params.callerSid
+    };
+    await saveTenantVaultAsync(`public_meet:${slug}`, storedDoc);
+    await appendAuditLogAsync({
+      teamId: cleanTeamId,
+      actorSid: params.callerSid,
+      action: "PUBLIC_MEET_COMPANION_PUBLISHED",
+      targetId: slug,
+      metadata: {
+        meetTitle: projected.meetTitle,
+        schoolCount: projected.schools.length,
+        participantCount: projected.participantCount
+      }
+    });
+    return {
+      ok: true,
+      slug,
+      meet: projected
+    };
+  });
+}
+async function updatePublicMeetLiveStatus(params) {
+  const cleanSlug = sanitizePublicMeetSlug(params.slug);
+  if (!cleanSlug) {
+    return { ok: false, status: 400, error: "Valid meet slug is required." };
+  }
+  if (cleanSlug === SAMPLE_MEET_SLUG) {
+    return { ok: false, status: 403, error: "Sample demo meet cannot be modified." };
+  }
+  return withVaultLock(`public_meet:${cleanSlug}`, async () => {
+    const existing = await loadTenantVaultAsync(
+      `public_meet:${cleanSlug}`,
+      null
+    );
+    if (!existing) {
+      return { ok: false, status: 404, error: "Public meet not found." };
+    }
+    if (!existing.ownerTeamId) {
+      return { ok: false, status: 403, error: "This meet has no owning team." };
+    }
+    const teamDoc = await loadTeamDocRaw(existing.ownerTeamId);
+    if (!teamDoc || !isActiveCoachingStaff(teamDoc, params.callerSid)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Active coaching staff permissions required to update live meet status."
+      };
+    }
+    const nextDelay = typeof params.meetDelayMinutes === "number" && Number.isFinite(params.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(params.meetDelayMinutes))) : existing.meetDelayMinutes;
+    const nextNowOnTrack = params.nowOnTrackLabel !== void 0 ? sanitizeOptionalText2(params.nowOnTrackLabel, 120) : existing.nowOnTrackLabel;
+    const nextFirstCall = params.firstCallLabel !== void 0 ? sanitizeOptionalText2(params.firstCallLabel, 120) : existing.firstCallLabel;
+    const updatedRaw = {
+      ...existing,
+      meetDelayMinutes: nextDelay,
+      nowOnTrackLabel: nextNowOnTrack,
+      firstCallLabel: nextFirstCall,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const projected = projectPublicMeetCompanionPayload(updatedRaw);
+    const storedDoc = {
+      ...projected,
+      ownerTeamId: existing.ownerTeamId,
+      publishedBySid: existing.publishedBySid
+    };
+    await saveTenantVaultAsync(`public_meet:${cleanSlug}`, storedDoc);
+    await appendAuditLogAsync({
+      teamId: existing.ownerTeamId,
+      actorSid: params.callerSid,
+      action: "PUBLIC_MEET_STATUS_UPDATED",
+      targetId: cleanSlug,
+      metadata: {
+        meetDelayMinutes: projected.meetDelayMinutes,
+        nowOnTrackLabel: projected.nowOnTrackLabel,
+        firstCallLabel: projected.firstCallLabel
+      }
+    });
+    return {
+      ok: true,
+      meet: projected
+    };
+  });
+}
+
+// server/routers/publicMeetRouter.ts
+var MAX_PUBLISH_PAYLOAD_BYTES = 512 * 1024;
+var publicMeetRouter = express23.Router();
+publicMeetRouter.get(
+  "/api/meets/public/:slug",
+  async (req, res) => {
+    try {
+      const clientIp = getClientRateLimitIp(req);
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_read:${clientIp}`,
+        180,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many requests. Please try again shortly.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.removeHeader("Pragma");
+      res.setHeader(
+        "Cache-Control",
+        "public, s-maxage=15, stale-while-revalidate=30"
+      );
+      const slug = String(req.params.slug || "").trim();
+      const meet = await getPublicMeetCompanionBySlug(slug);
+      if (!meet) {
+        res.status(404).json({ ok: false, error: "Public meet not found." });
+        return;
+      }
+      res.json({ ok: true, meet });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to load public meet."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/publish",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const declaredContentLength = Number(req.headers["content-length"] || 0);
+      const rawBodyBytes = req.rawBody?.byteLength ?? 0;
+      const serializedBytes = rawBodyBytes > 0 ? rawBodyBytes : Buffer.byteLength(JSON.stringify(req.body || {}), "utf8");
+      if (Number.isFinite(declaredContentLength) && declaredContentLength > MAX_PUBLISH_PAYLOAD_BYTES || serializedBytes > MAX_PUBLISH_PAYLOAD_BYTES) {
+        res.status(413).json({
+          ok: false,
+          error: "Meet program payload exceeds 512 KB limit."
+        });
+        return;
+      }
+      const body = req.body || {};
+      const teamId = String(body.teamId || "").trim();
+      if (!teamId) {
+        res.status(400).json({ ok: false, error: "teamId is required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_pub:${teamId}`,
+        10,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many publish requests for this team. Please wait a minute.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const result = await publishPublicMeetCompanion({
+        callerSid: claims.sid,
+        teamId,
+        input: body
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to publish public meet companion."
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        slug: result.slug,
+        meet: result.meet
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to publish public meet companion."
+      });
+    }
+  }
+);
+publicMeetRouter.patch(
+  "/api/meets/public/:slug/status",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `pub_meet_status:${claims.sid}`,
+        30,
+        6e4
+      );
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSecs));
+        res.status(429).json({
+          ok: false,
+          error: "Too many live meet status updates. Please try again shortly.",
+          retryAfterSecs: rl.retryAfterSecs
+        });
+        return;
+      }
+      const body = req.body || {};
+      const rawDelay = body.meetDelayMinutes !== void 0 && body.meetDelayMinutes !== null ? Number(body.meetDelayMinutes) : void 0;
+      const meetDelayMinutes = rawDelay !== void 0 && Number.isFinite(rawDelay) ? rawDelay : void 0;
+      const result = await updatePublicMeetLiveStatus({
+        callerSid: claims.sid,
+        slug: String(req.params.slug || ""),
+        ...meetDelayMinutes !== void 0 ? { meetDelayMinutes } : {},
+        ...typeof body.nowOnTrackLabel === "string" ? { nowOnTrackLabel: body.nowOnTrackLabel } : {},
+        ...typeof body.firstCallLabel === "string" ? { firstCallLabel: body.firstCallLabel } : {}
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          ok: false,
+          error: result.error || "Unable to update public meet status."
+        });
+        return;
+      }
+      res.json({ ok: true, meet: result.meet });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to update public meet status."
+      });
+    }
+  }
+);
+
 // server/apiRouter.ts
 var SERVER_BOOT_ISO = (/* @__PURE__ */ new Date()).toISOString();
-var apiRouter = express23.Router();
+var apiRouter = express24.Router();
 var SAFE_CSRF_METHODS = /* @__PURE__ */ new Set(["GET", "HEAD", "OPTIONS"]);
 function isOriginAllowedForCsrf(req, rawOrigin) {
   const safeOrigin = resolveSafeOrigin(rawOrigin);
@@ -35656,12 +37695,12 @@ function csrfOriginCheckMiddleware(req, res, next) {
 }
 apiRouter.use(securityHeadersMiddleware);
 apiRouter.use(csrfOriginCheckMiddleware);
-apiRouter.use(express23.urlencoded({ extended: false }));
+apiRouter.use(express24.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
     const reqPath = (req.path || req.url || "").split("?")[0];
-    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/analytics/event" || reqPath.startsWith("/api/teams/public/");
+    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/analytics/event" || reqPath.startsWith("/api/teams/public/") || req.method === "GET" && reqPath.startsWith("/api/meets/public/");
     const scopeKey = skipPrewarm ? "" : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {
       Promise.all([
@@ -35677,7 +37716,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-01T01:56:48Z" ? "2026-12-01T01:56:48Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-01T02:13:34Z" ? "2026-12-01T02:13:34Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -35746,12 +37785,13 @@ apiRouter.use(activitiesRouter);
 apiRouter.use(coachRouter);
 apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
+apiRouter.use(publicMeetRouter);
 
 // server/routers/ogPreviewRouter.ts
 import fs9 from "node:fs";
 import path3 from "node:path";
 import { fileURLToPath } from "node:url";
-import express24 from "express";
+import express25 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -36041,8 +38081,43 @@ function buildJoinOgMetadata(slug, preview) {
     ogUrl: cleanJoinUrl
   };
 }
+function redactEmailsForOg(raw) {
+  return String(raw || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted]").trim();
+}
+function buildPublicMeetOgMetadata(slug, meet) {
+  const safeSlugSegment = encodeURIComponent(
+    meet?.slug || sanitizePublicMeetSlug(slug) || "meet"
+  );
+  const url = `${CANONICAL_ORIGIN}/meet/${safeSlugSegment}`;
+  if (meet) {
+    const meetTitle = redactEmailsForOg(meet.meetTitle) || "Track & Field Meet";
+    const meetDate = redactEmailsForOg(meet.meetDate);
+    const venueName = redactEmailsForOg(meet.venueName);
+    const schoolCount = Array.isArray(meet.schools) ? meet.schools.length : 0;
+    const schoolLabel = `${schoolCount} ${schoolCount === 1 ? "school" : "schools"}`;
+    const summaryParts = [
+      meetTitle,
+      meetDate,
+      venueName,
+      schoolLabel,
+      "Zero login \xB7 Live Heat Lookup & 0.01s Splits \u2014 MeetReady"
+    ].filter(Boolean);
+    return {
+      title: `${meetTitle}${meetDate ? ` (${meetDate})` : ""} \u2014 MeetReady`,
+      description: summaryParts.join(" \xB7 "),
+      canonicalUrl: url,
+      ogUrl: url
+    };
+  }
+  return {
+    title: "Universal Meet Companion \u2014 MeetReady",
+    description: "Zero login \xB7 Live Heat Lookup & 0.01s Splits \u2014 MeetReady",
+    canonicalUrl: url,
+    ogUrl: url
+  };
+}
 function createOgPreviewRouter(options = {}) {
-  const router = express24.Router();
+  const router = express25.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -36053,6 +38128,24 @@ function createOgPreviewRouter(options = {}) {
   };
   const loadHub = options.loadTeamHub ?? getPublicTeamHubBySlugOrCode;
   const loadJoin = options.loadTeamJoinPreview ?? ((codeOrSlug) => previewTeamJoinInvite(codeOrSlug));
+  const loadMeet = options.loadPublicMeet ?? getPublicMeetCompanionBySlug;
+  router.get("/meet/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").trim();
+    let meet = null;
+    if (slug) {
+      try {
+        meet = await loadMeet(slug);
+      } catch {
+        meet = null;
+      }
+    }
+    const meta = buildPublicMeetOgMetadata(slug || "meet", meet);
+    const html = injectOgMetadataIntoHtml(getHtmlShell(), meta);
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    res.type("text/html; charset=utf-8");
+    res.status(200).send(html);
+  });
   router.get("/team/:slug", async (req, res) => {
     const slug = String(req.params.slug || "").trim();
     let payload = null;
@@ -36121,10 +38214,10 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express25();
+var app = express26();
 app.disable("x-powered-by");
 app.use(
-  express25.json({
+  express26.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {

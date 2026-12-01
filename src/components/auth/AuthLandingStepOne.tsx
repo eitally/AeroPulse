@@ -56,6 +56,7 @@ export interface AuthLandingStepOneProps {
   onToggleDark?: () => void;
   onEnterSampleDemo?: (preferredRole?: 'ATHLETE' | 'COACH' | 'SCHOOL_ATHLETE' | 'INDEPENDENT_ATHLETE') => void;
   onOpenFanView?: () => void;
+  onOpenMeetCompanion?: (slug?: string) => void;
   onOpenBrandStudio?: () => void;
   onOpenCoppaModal: () => void;
   busy: boolean;
@@ -107,6 +108,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   onToggleDark,
   onEnterSampleDemo,
   onOpenFanView,
+  onOpenMeetCompanion,
   onOpenBrandStudio,
   onOpenCoppaModal,
   busy,
@@ -925,6 +927,26 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       </button>
                     </>
                   )}
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <a
+                    href="/meet/valley-classic-2026"
+                    onClick={(e) => {
+                      if (
+                        onOpenMeetCompanion &&
+                        !e.metaKey &&
+                        !e.ctrlKey &&
+                        !e.shiftKey &&
+                        !e.altKey
+                      ) {
+                        e.preventDefault();
+                        onOpenMeetCompanion('valley-classic-2026');
+                      }
+                    }}
+                    className="min-h-[44px] sm:min-h-[32px] px-1 inline-flex items-center font-semibold text-[#F6F3EC] underline underline-offset-4 decoration-white/40 hover:decoration-[#D8FF2A] hover:text-[#D8FF2A] cursor-pointer transition-colors"
+                    title="Open Universal Meet Companion heat sheets & live track ticker — no login required"
+                  >
+                    Meet Companion
+                  </a>
                 </div>
               </div>
             </section>
@@ -984,13 +1006,53 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               </ul>
             </div>
 
-            <div className="sm:col-span-2 pt-3 border-t border-ap-frame/30 dark:border-white/20 space-y-1.5">
+            <div className="sm:col-span-2 pt-3 border-t border-ap-frame/30 dark:border-white/20 space-y-2">
               <h2 className="font-sans text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
                 For Parents &amp; Fans
               </h2>
               <p className="text-xs sm:text-sm text-ap-ink/90 dark:text-ap-chalk/90 leading-relaxed">
                 Free forever ($0): 1-tap bus &amp; meet RSVPs, personalized heat &amp; lane schedules with weather/delay alerts, live calendar subscribe, and a no-login multi-runner Fan Stopwatch from the stands.
               </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
+                <a
+                  href="/meet/valley-classic-2026"
+                  data-testid="open-meet-companion-btn"
+                  onClick={(e) => {
+                    if (
+                      onOpenMeetCompanion &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      onOpenMeetCompanion('valley-classic-2026');
+                    }
+                  }}
+                  className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-clay dark:text-ap-volt underline underline-offset-4 hover:opacity-80 transition-opacity"
+                >
+                  Open Universal Meet Companion →
+                </a>
+                <a
+                  href="/meet/new"
+                  data-testid="open-meet-companion-new-btn"
+                  onClick={(e) => {
+                    if (
+                      onOpenMeetCompanion &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      onOpenMeetCompanion('new');
+                    }
+                  }}
+                  className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink dark:text-ap-chalk underline underline-offset-4 hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
+                >
+                  Paste Any Heat Sheet (/meet/new) →
+                </a>
+              </div>
             </div>
           </section>
         </div>

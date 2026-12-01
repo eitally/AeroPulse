@@ -3,8 +3,13 @@ import { AeroPulseLogo } from '../AeroPulseLogo';
 import { MeetDayTrackInstrument } from '../coach/MeetDayTrackInstrument';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
-import type { PublicTeamHubPayload } from '../../types';
+import type { FanStopwatchHeatPreset, PublicTeamHubPayload } from '../../types';
+import type { SharedStopwatchSplitRow, SharedWorkoutPayload } from '../../utils/shareWorkoutCodec';
 import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
+import {
+  consumeFanStopwatchHeatPreset,
+  sanitizePublicMeetSlug,
+} from '../../utils/publicMeetRoute';
 import {
   formatTrackSplitTime,
   getRaceEventSplitConfig,
@@ -15,6 +20,7 @@ import {
   Calendar,
   Check,
   Copy,
+  Download,
   ExternalLink,
   Flag,
   MapPin,
@@ -30,6 +36,8 @@ interface FanRunner {
   id: string;
   name: string;
   lane: string;
+  schoolName?: string;
+  bibNumber?: string;
 }
 
 interface FanChuteEntry {
@@ -44,11 +52,21 @@ export interface FanSavedUnofficialHeat {
   savedAtIso: string;
   eventCode: string;
   eventLabel: string;
+  meetTitle?: string;
+  heatLabel?: string;
   runners: Array<{
     name: string;
     splitsSecs: number[];
     splitLabels: string[];
   }>;
+}
+
+function formatFanRunnerDisplayName(r: { name: string; schoolName?: string }): string {
+  const name = r.name.trim();
+  const school = r.schoolName?.trim();
+  if (!school) return name;
+  if (name.toLowerCase().includes(school.toLowerCase())) return name;
+  return `${name} (${school})`;
 }
 
 const FAN_UNOFFICIAL_SPLITS_STORAGE_KEY = 'meetready_fan_unofficial_splits_v1';
@@ -205,6 +223,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     return new URLSearchParams(window.location.search).get('team')?.trim() || null;
   }, []);
 
+  const meetSlugFromQuery = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = new URLSearchParams(window.location.search).get('meet')?.trim();
+    return raw ? sanitizePublicMeetSlug(raw) || null : null;
+  }, []);
+
   const [fanTab, setFanTab] = useState<'STOPWATCH' | 'SCHEDULE'>('STOPWATCH');
   const [selectedEventCode, setSelectedEventCode] = useState<string>(
     () => initialClock?.selectedEventCode || '800m'
@@ -217,13 +241,21 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       Boolean(getRaceEventSplitConfig(initialClock?.selectedEventCode || '800m').isRelay)
     );
   });
+  const [loadedMeetPreset, setLoadedMeetPreset] = useState<FanStopwatchHeatPreset | null>(null);
   const [newRunnerName, setNewRunnerName] = useState('');
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [downloadingCardKey, setDownloadingCardKey] = useState<string | null>(null);
+  const [hasSharedOrSavedSplits, setHasSharedOrSavedSplits] = useState(false);
   const [savedHeats, setSavedHeats] = useState<FanSavedUnofficialHeat[]>(() =>
     loadSavedFanHeats()
   );
   const [linkedTeamHub, setLinkedTeamHub] = useState<PublicTeamHubPayload | null>(null);
+
+  const backMeetSlug = useMemo(() => {
+    const candidate = loadedMeetPreset?.meetSlug || meetSlugFromQuery || '';
+    return candidate ? sanitizePublicMeetSlug(candidate) || null : null;
+  }, [loadedMeetPreset?.meetSlug, meetSlugFromQuery]);
 
   useEffect(() => {
     if (!teamSlug) return;
@@ -269,6 +301,37 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     () => getRaceEventSplitConfig(selectedEventCode),
     [selectedEventCode]
   );
+
+  // Consume optional pre-loaded heat handoff from /meet/:slug on mount
+  useEffect(() => {
+    const preset = consumeFanStopwatchHeatPreset();
+    if (!preset || !Array.isArray(preset.runners) || preset.runners.length === 0) return;
+    const matchedConfig = getRaceEventSplitConfig(preset.eventCode);
+    const presetRunners: FanRunner[] = preset.runners.slice(0, FAN_MAX_RUNNERS).map((r, idx) => {
+      const cleanLane =
+        r.laneOrHip?.trim() || (r.bibNumber?.trim() ? `#${r.bibNumber.trim()}` : `L${idx + 1}`);
+      return {
+        id: `fan-preset-${idx + 1}`,
+        name: r.name.trim() || `Runner ${idx + 1}`,
+        lane: cleanLane,
+        ...(r.schoolName?.trim() ? { schoolName: r.schoolName.trim() } : {}),
+        ...(r.bibNumber?.trim() ? { bibNumber: r.bibNumber.trim() } : {}),
+      };
+    });
+    setLoadedMeetPreset(preset);
+    setSelectedEventCode(matchedConfig.eventCode);
+    setRunners(presetRunners);
+    setRunning(false);
+    accumulatedRef.current = 0;
+    startedAtRef.current = 0;
+    startedAtEpochRef.current = 0;
+    setElapsedMs(0);
+    setSplitsByRunner({});
+    setChuteQueue([]);
+    setCopiedSummary(false);
+    setSavedNotice(null);
+    writePersistedFanLiveClock(null);
+  }, []);
 
   // Persist live clock, splits, chute, event, and custom runners to localStorage
   useEffect(() => {
@@ -510,19 +573,23 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       kind: 'TRACK',
       eventCode: eventConfig.eventCode,
       eventLabel: eventConfig.label,
-      divisionLabel: eventConfig.label,
-      heatOrFlightLabel: eventConfig.isRelay ? 'Relay Mode · Unofficial' : 'Fan Mode · Unofficial',
+      divisionLabel: loadedMeetPreset?.heatLabel || eventConfig.label,
+      heatOrFlightLabel: loadedMeetPreset
+        ? `${loadedMeetPreset.heatLabel} · Unofficial`
+        : eventConfig.isRelay
+          ? 'Relay Mode · Unofficial'
+          : 'Fan Mode · Unofficial',
       scheduledTimeLabel: 'Hand-Timed',
       hasDelayApplied: false,
       sortMinutes: 0,
       catalogOrder: 0,
       athletes: runners.map((r) => ({
         entryId: r.id,
-        name: r.name,
+        name: formatFanRunnerDisplayName(r),
         laneOrHip: r.lane,
       })),
     }),
-    [eventConfig, runners]
+    [eventConfig, loadedMeetPreset, runners]
   );
 
   const totalRecordedRunners = useMemo(
@@ -532,10 +599,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
 
   const buildHeatSummaryText = (
     evLabel: string,
-    heatRunners: Array<{ name: string; splitsSecs: number[]; splitLabels: string[] }>
+    heatRunners: Array<{ name: string; splitsSecs: number[]; splitLabels: string[] }>,
+    meetTitleOverride?: string
   ) => {
+    const titleSuffix = meetTitleOverride ? ` (${meetTitleOverride})` : '';
     const lines = [
-      `MeetReady Unofficial Fan Splits — ${evLabel}`,
+      `MeetReady Unofficial Fan Splits — ${evLabel}${titleSuffix}`,
       ...heatRunners.map((r) => {
         const formatted = r.splitsSecs
           .map((s, i) => {
@@ -552,15 +621,117 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     return lines.join('\n');
   };
 
+  const buildSplitCardPayload = (
+    evLabel: string,
+    heatRunners: Array<{ name: string; splitsSecs: number[]; splitLabels: string[] }>,
+    meetTitleOverride?: string,
+    heatLabelOverride?: string
+  ): SharedWorkoutPayload => {
+    const resolvedMeetTitle =
+      meetTitleOverride ||
+      loadedMeetPreset?.meetTitle ||
+      linkedTeamHub?.brand?.name ||
+      'MeetReady Stopwatch';
+
+    const splitRows: SharedStopwatchSplitRow[] = [];
+    if (heatRunners.length === 1 && heatRunners[0].splitsSecs.length > 1) {
+      const solo = heatRunners[0];
+      solo.splitsSecs.forEach((cumSecs, idx) => {
+        const lapDelta =
+          idx === 0 ? cumSecs : Math.max(0.01, cumSecs - solo.splitsSecs[idx - 1]);
+        const splitLabel = solo.splitLabels[idx] || `Lap ${idx + 1}`;
+        splitRows.push({
+          label: `${solo.name} · ${splitLabel}`.slice(0, 40),
+          lapTime: formatTrackSplitTime(lapDelta),
+          paceOrPower: `Cum ${formatTrackSplitTime(cumSecs)}`,
+          cumulativeTime: formatTrackSplitTime(cumSecs),
+        });
+      });
+    } else {
+      heatRunners.slice(0, 16).forEach((runner) => {
+        const totalSecs = runner.splitsSecs[runner.splitsSecs.length - 1] ?? 0;
+        const lapDeltas = runner.splitsSecs.map((s, idx) =>
+          formatTrackSplitTime(idx === 0 ? s : Math.max(0.01, s - runner.splitsSecs[idx - 1]))
+        );
+        const detail =
+          runner.splitsSecs.length > 1
+            ? lapDeltas.join(' / ').slice(0, 28)
+            : runner.splitLabels[0] || 'Finish';
+        splitRows.push({
+          label: runner.name.slice(0, 40),
+          lapTime: formatTrackSplitTime(totalSecs),
+          paceOrPower: detail,
+          cumulativeTime: formatTrackSplitTime(totalSecs),
+        });
+      });
+    }
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return {
+      kind: 'STOPWATCH',
+      version: 1,
+      title: `${evLabel} · ${resolvedMeetTitle}`,
+      sport: 'Running',
+      date: todayIso,
+      teamName: 'UNOFFICIAL · HAND-TIMED',
+      authorLabel: heatLabelOverride || loadedMeetPreset?.heatLabel || 'Fan Stopwatch',
+      description: `UNOFFICIAL · HAND-TIMED — ${evLabel}`,
+      defaultUnit: 'mi',
+      splits: splitRows,
+    };
+  };
+
+  const handleDownloadSplitCard = async (
+    cardKey: string,
+    evLabel: string,
+    heatRunners: Array<{ name: string; splitsSecs: number[]; splitLabels: string[] }>,
+    meetTitleOverride?: string,
+    heatLabelOverride?: string
+  ) => {
+    if (heatRunners.length === 0) return;
+    setDownloadingCardKey(cardKey);
+    try {
+      const { downloadShareCardPng } = await import('../../utils/shareWorkoutEngine');
+      const payload = buildSplitCardPayload(
+        evLabel,
+        heatRunners,
+        meetTitleOverride,
+        heatLabelOverride
+      );
+      const origin =
+        typeof window !== 'undefined' ? window.location.origin : 'https://meetready.app';
+      const shareUrl = backMeetSlug
+        ? `${origin}/meet/${encodeURIComponent(backMeetSlug)}`
+        : `${origin}/?view=fan`;
+      const downloaded = await downloadShareCardPng({
+        payload,
+        ftpWatts: 250,
+        thresholdPaceSecsPerKm: 245,
+        unit: 'mi',
+        shareUrl,
+      });
+      if (downloaded) {
+        setHasSharedOrSavedSplits(true);
+        setSavedNotice('Downloaded 1080×1350 Split Card PNG ✓');
+      } else {
+        setSavedNotice('Unable to generate Split Card PNG in this browser.');
+      }
+    } catch {
+      setSavedNotice('Unable to generate Split Card PNG right now.');
+    } finally {
+      setDownloadingCardKey(null);
+    }
+  };
+
   const handleCopySummary = async () => {
     const heatRunners = runners
       .filter((r) => (splitsByRunner[r.id] || []).length > 0)
       .map((r) => ({
-        name: r.name,
+        name: formatFanRunnerDisplayName(r),
         splitsSecs: splitsByRunner[r.id] || [],
         splitLabels: eventConfig.splitLabels,
       }));
-    const text = buildHeatSummaryText(eventConfig.label, heatRunners);
+    const text = buildHeatSummaryText(eventConfig.label, heatRunners, loadedMeetPreset?.meetTitle);
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -568,6 +739,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
           text,
         });
         setCopiedSummary(true);
+        setHasSharedOrSavedSplits(true);
         window.setTimeout(() => setCopiedSummary(false), 2000);
         return;
       } catch (err) {
@@ -578,6 +750,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedSummary(true);
+      setHasSharedOrSavedSplits(true);
       window.setTimeout(() => setCopiedSummary(false), 2000);
     } catch {
       // ignore clipboard errors
@@ -588,7 +761,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
     const heatRunners = runners
       .filter((r) => (splitsByRunner[r.id] || []).length > 0)
       .map((r) => ({
-        name: r.name,
+        name: formatFanRunnerDisplayName(r),
         splitsSecs: splitsByRunner[r.id] || [],
         splitLabels: eventConfig.splitLabels,
       }));
@@ -598,11 +771,14 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       savedAtIso: new Date().toISOString(),
       eventCode: eventConfig.eventCode,
       eventLabel: eventConfig.label,
+      ...(loadedMeetPreset?.meetTitle ? { meetTitle: loadedMeetPreset.meetTitle } : {}),
+      ...(loadedMeetPreset?.heatLabel ? { heatLabel: loadedMeetPreset.heatLabel } : {}),
       runners: heatRunners,
     };
     const next = [entry, ...savedHeats].slice(0, 25);
     setSavedHeats(next);
     saveFanHeatsToDevice(next);
+    setHasSharedOrSavedSplits(true);
     setSavedNotice('Saved unofficial hand-timed splits privately on this device ✓');
   };
 
@@ -669,6 +845,55 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       </header>
 
       <main className="max-w-[1040px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 flex-1">
+        {/* Pre-loaded Heat Handoff Banner (from /meet/:slug) */}
+        {loadedMeetPreset && (
+          <section
+            data-testid="fan-loaded-heat-banner"
+            className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-clay/35 dark:border-ap-volt/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/15 dark:text-ap-volt font-mono text-2xs font-bold uppercase tracking-wider">
+                  Heat Pre-Loaded
+                </span>
+                {loadedMeetPreset.schoolFilter && (
+                  <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
+                    School: {loadedMeetPreset.schoolFilter}
+                  </span>
+                )}
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                Pre-loaded from {loadedMeetPreset.meetTitle} · {loadedMeetPreset.heatLabel}
+              </div>
+            </div>
+
+            {backMeetSlug && (
+              <a
+                href={`/meet/${encodeURIComponent(backMeetSlug)}`}
+                data-testid="fan-back-to-meet-btn"
+                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              >
+                <span>← Back to Meet</span>
+              </a>
+            )}
+          </section>
+        )}
+
+        {!loadedMeetPreset && backMeetSlug && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/20 dark:border-white/15 px-3.5 py-2 text-xs">
+            <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Timing from Universal Meet Companion
+            </span>
+            <a
+              href={`/meet/${encodeURIComponent(backMeetSlug)}`}
+              data-testid="fan-back-to-meet-btn"
+              className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+            >
+              <span>← Back to Meet</span>
+            </a>
+          </div>
+        )}
+
         {/* Live Linked Team Banner (when launched via ?team=<slug>) */}
         {linkedTeamHub?.found && linkedTeamHub.brand && (() => {
           const nextTeamMeet = linkedTeamHub.upcomingMeets?.[0] || null;
@@ -844,6 +1069,35 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           )}
                         </button>
                       </ActionTooltip>
+                      <ActionTooltip tip="Download a clean 1080×1350 MeetReady Split Card PNG for texting or social sharing.">
+                        <button
+                          type="button"
+                          data-testid="fan-download-split-card-btn"
+                          disabled={downloadingCardKey === 'live'}
+                          onClick={() => {
+                            const heatRunners = runners
+                              .filter((r) => (splitsByRunner[r.id] || []).length > 0)
+                              .map((r) => ({
+                                name: formatFanRunnerDisplayName(r),
+                                splitsSecs: splitsByRunner[r.id] || [],
+                                splitLabels: eventConfig.splitLabels,
+                              }));
+                            void handleDownloadSplitCard(
+                              'live',
+                              eventConfig.label,
+                              heatRunners,
+                              loadedMeetPreset?.meetTitle,
+                              loadedMeetPreset?.heatLabel
+                            );
+                          }}
+                          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>
+                            {downloadingCardKey === 'live' ? 'Rendering…' : 'Split Card PNG'}
+                          </span>
+                        </button>
+                      </ActionTooltip>
                     </>
                   )}
                 </div>
@@ -881,6 +1135,11 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                       }
                       className="w-24 min-h-[36px] sm:min-h-0 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
                     />
+                    {r.schoolName && (
+                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark px-1 rounded bg-white/70 dark:bg-ap-obsidian/70">
+                        {r.schoolName}
+                      </span>
+                    )}
                     {runners.length > 1 && (
                       <button
                         type="button"
@@ -1026,17 +1285,38 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                             Unofficial · Private
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setHasSharedOrSavedSplits(true);
                               void navigator.clipboard?.writeText(
-                                buildHeatSummaryText(heat.eventLabel, heat.runners)
-                              )
-                            }
+                                buildHeatSummaryText(heat.eventLabel, heat.runners, heat.meetTitle)
+                              );
+                            }}
                             className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
                           >
                             Copy
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`fan-saved-split-card-btn-${heat.id}`}
+                            disabled={downloadingCardKey === heat.id}
+                            onClick={() =>
+                              void handleDownloadSplitCard(
+                                heat.id,
+                                heat.eventLabel,
+                                heat.runners,
+                                heat.meetTitle,
+                                heat.heatLabel
+                              )
+                            }
+                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-bold ap-text-brand hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                          >
+                            <Download className="w-3 h-3 shrink-0" />
+                            <span>
+                              {downloadingCardKey === heat.id ? 'Rendering…' : 'Split Card PNG'}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -1065,6 +1345,34 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     </div>
                   ))}
                 </div>
+              </section>
+            )}
+
+            {/* Calm Visiting-Coach Conversion Card (Post-Share / Non-Intrusive) */}
+            {(savedHeats.length > 0 ||
+              hasSharedOrSavedSplits ||
+              Boolean(loadedMeetPreset?.schoolFilter)) && (
+              <section
+                data-testid="fan-visiting-coach-cta"
+                className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/25 dark:border-white/20 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+              >
+                <p className="text-xs sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk leading-relaxed min-w-0 flex-1">
+                  Coaching{' '}
+                  <strong className="font-extrabold">
+                    {loadedMeetPreset?.schoolFilter || 'a Track & XC team'}
+                  </strong>
+                  ? Turn Saturday splits into Monday&apos;s pace pods, clipboards &amp; SafeSport
+                  parent hubs — <span className="font-mono font-bold">$0</span> Founding Season
+                  Pilot →
+                </p>
+                <button
+                  type="button"
+                  data-testid="fan-visiting-coach-cta-btn"
+                  onClick={onBackToSignIn}
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <span>Start Free Pilot →</span>
+                </button>
               </section>
             )}
           </div>

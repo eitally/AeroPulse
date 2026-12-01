@@ -581,16 +581,26 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     Safe-Sport Team Hub: Displays public meet schedules, rosters, and official results only. Private athlete health metrics, personal contacts, and GPS routes are never shown.
                   </span>
                 </div>
-                <a
-                  href={`/?view=fan&team=${encodeURIComponent(
-                    payload.brand.slug || payload.brand.joinCode || slugOrCode
-                  )}`}
-                  data-testid="public-hub-fan-stopwatch-link"
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-                >
-                  <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                  <span>Open Live Fan Stopwatch</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href="/meet/new"
+                    data-testid="public-hub-meet-companion-link"
+                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <Calendar className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                    <span>Open Universal Meet Companion →</span>
+                  </a>
+                  <a
+                    href={`/?view=fan&team=${encodeURIComponent(
+                      payload.brand.slug || payload.brand.joinCode || slugOrCode
+                    )}`}
+                    data-testid="public-hub-fan-stopwatch-link"
+                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                    <span>Open Live Fan Stopwatch</span>
+                  </a>
+                </div>
               </div>
             </section>
 
