@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AthleteProfile,
   CoachComplexityTier,
@@ -18,7 +18,7 @@ import type { VdotPodRosterInput } from '../../physiology/scholasticEngine';
 import type { SaveTeamEventInput } from '../../utils/teamEventsApi';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
-import { ExternalLink, Lock, Trophy } from '../icons/PhosphorIcons';
+import { Calendar, ExternalLink, Plus, Trophy, X } from '../icons/PhosphorIcons';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import {
   deserializePacketEntriesToMeetEntries,
@@ -33,7 +33,6 @@ import {
 import {
   buildCanonicalSeasonMeets,
   buildDemoInitialMeetEntries,
-  eventMatchesCoachGroups,
   formatMeetShortDate,
   MEET_READINESS_AREAS,
   pickDefaultScheduledMeet,
@@ -43,12 +42,17 @@ import {
   buildCarryOverMeetEntries,
   canCoachSignOffArea,
 } from '../../utils/meetLineupMatrixHelpers';
+import {
+  inferMeetSportMode,
+  type MeetSportMode,
+} from '../../utils/meetPlannerHelpers';
 import type { CoachDelegateTimingPreset } from '../stopwatch/CoachDelegateTimingModal';
 import type {
   SavedStopwatchEntry,
   TracksideStopwatchLaunchPreset,
 } from '../TracksideStopwatchView';
 import type { StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
+import type { StepOneSubMode } from './planner/MeetPlannerStepOneRoster';
 
 const CoachMeetOnlyCalendarRail = lazyWithRetry(
   () =>
@@ -56,14 +60,6 @@ const CoachMeetOnlyCalendarRail = lazyWithRetry(
       default: m.CoachMeetOnlyCalendarRail,
     })),
   { chunkKey: 'CoachMeetOnlyCalendarRail', restoreTab: 'coach' }
-);
-
-const CoachMeetLogisticsPanel = lazyWithRetry(
-  () =>
-    import('./CoachMeetLogisticsPanel').then((m) => ({
-      default: m.CoachMeetLogisticsPanel,
-    })),
-  { chunkKey: 'CoachMeetLogisticsPanel', restoreTab: 'coach' }
 );
 
 const CoachMeetDayConsole = lazyWithRetry(
@@ -82,34 +78,33 @@ const CoachMeetReportView = lazyWithRetry(
   { chunkKey: 'CoachMeetReportView', restoreTab: 'coach' }
 );
 
-const MeetDayHeatAndFlightModal = lazyWithRetry(
+const MeetPlannerStepOneRoster = lazyWithRetry(
   () =>
-    import('./MeetDayHeatAndFlightModal').then((m) => ({
-      default: m.MeetDayHeatAndFlightModal,
+    import('./planner/MeetPlannerStepOneRoster').then((m) => ({
+      default: m.MeetPlannerStepOneRoster,
     })),
-  { chunkKey: 'MeetDayHeatAndFlightModal', restoreTab: 'coach' }
+  { chunkKey: 'MeetPlannerStepOneRoster', restoreTab: 'coach' }
 );
 
-const ScholasticRelayAndTopTimesPanel = lazyWithRetry(
+const MeetPlannerStepTwoHeats = lazyWithRetry(
   () =>
-    import('../track/ScholasticRelayAndTopTimesPanel').then((m) => ({
-      default: m.ScholasticRelayAndTopTimesPanel,
+    import('./planner/MeetPlannerStepTwoHeats').then((m) => ({
+      default: m.MeetPlannerStepTwoHeats,
     })),
-  { chunkKey: 'ScholasticRelayAndTopTimesPanel', restoreTab: 'coach' }
+  { chunkKey: 'MeetPlannerStepTwoHeats', restoreTab: 'coach' }
 );
-const SeasonHorizonBar = lazyWithRetry(
-  () => import('./SeasonHorizonBar').then((m) => ({ default: m.SeasonHorizonBar })),
-  { chunkKey: 'SeasonHorizonBar', restoreTab: 'coach' }
-);
-const StadiumStagingCanvas = lazyWithRetry(
-  () => import('./StadiumStagingCanvas').then((m) => ({ default: m.StadiumStagingCanvas })),
-  { chunkKey: 'StadiumStagingCanvas', restoreTab: 'coach' }
+
+const MeetPlannerStepThreePublish = lazyWithRetry(
+  () =>
+    import('./planner/MeetPlannerStepThreePublish').then((m) => ({
+      default: m.MeetPlannerStepThreePublish,
+    })),
+  { chunkKey: 'MeetPlannerStepThreePublish', restoreTab: 'coach' }
 );
 
 export type MeetsPlanSubView = 'CALENDAR' | 'MEET_DAY' | 'RELAYS' | 'LIVE_MEET_DAY' | 'REPORT';
 type PlanningDetailTab = 'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS';
-
-const DEFAULT_VISIBLE_MEET_ENTRIES = 15;
+type PlannerStepNumber = 1 | 2 | 3;
 
 const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEventGroup; label: string }> = [
   { id: 'ALL', label: 'All Event Groups' },
@@ -198,17 +193,26 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
   const isMeetDayScreen = subView === 'LIVE_MEET_DAY';
   const isReportScreen = subView === 'REPORT';
-  const [planningDetailTab, setPlanningDetailTab] = useState<PlanningDetailTab>(() =>
-    subView === 'RELAYS' ? 'RELAYS' : 'ENTRIES'
+
+  const [activeStep, setActiveStep] = useState<PlannerStepNumber>(1);
+  const [stepOneSubModeSignal, setStepOneSubModeSignal] = useState<StepOneSubMode>(() =>
+    subView === 'RELAYS' ? 'RELAYS' : 'BY_ATHLETE'
   );
-  const [showDesktopMonthGrid, setShowDesktopMonthGrid] = useState<boolean>(false);
-  const [showMobileCalendar, setShowMobileCalendar] = useState<boolean>(false);
-  const [showAllMeetEntries, setShowAllMeetEntries] = useState<boolean>(false);
-  const [entriesSubFilterState, setEntriesSubFilterState] = useState<{
-    search: boolean;
-    event: boolean;
-  }>({ search: false, event: false });
+  const [stepOneKeyRev, setStepOneKeyRev] = useState(0);
+  const [stepTwoVisualOvalSignal, setStepTwoVisualOvalSignal] = useState(false);
+  const [stepTwoKeyRev, setStepTwoKeyRev] = useState(0);
+
+  const [calendarDrawerOpen, setCalendarDrawerOpen] = useState<boolean>(false);
   const [openComposerSignal, setOpenComposerSignal] = useState<number>(0);
+
+  useEffect(() => {
+    if (!calendarDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCalendarDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [calendarDrawerOpen]);
 
   const injuredMemberIds = useMemo(() => {
     const ids = new Set<string>();
@@ -227,7 +231,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     return ids;
   }, [activeTeam?.injuryCases, activeTeam?.memberships]);
 
-  // Coach Domain Scoping: defaults to coach's own assigned group(s) when scoped, hiding other groups behind dropdown
   const hasAssignedScope = Boolean(allowedEventGroups && allowedEventGroups.length > 0);
   const [domainFilter, setDomainFilter] = useState<'MY_SCOPE' | 'ALL' | CoachEventGroup>(() =>
     hasAssignedScope ? 'MY_SCOPE' : 'ALL'
@@ -247,9 +250,9 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
   useEffect(() => {
     if (subView === 'RELAYS') {
-      setPlanningDetailTab('RELAYS');
-    } else if (subView === 'MEET_DAY' || subView === 'CALENDAR') {
-      setPlanningDetailTab('ENTRIES');
+      setActiveStep(1);
+      setStepOneSubModeSignal('RELAYS');
+      setStepOneKeyRev((v) => v + 1);
     }
   }, [subView]);
 
@@ -260,7 +263,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     const serverPkts = activeTeam?.meetDayPackets || [];
     if (serverPkts.length === 0) return localPkts;
     if (localPkts.length === 0) return serverPkts;
-    // Merge preferring the fresher updatedAt per packetId so local/matrix saves survive reload immediately
     const byId = new Map<string, MeetDayPacketRecord>();
     for (const p of serverPkts) byId.set(p.packetId, p);
     for (const lp of localPkts) {
@@ -298,15 +300,20 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     if (externalSelectMeetId) {
       setSelectedMeetId(externalSelectMeetId);
     }
-    if (externalPlanningDetailTab) {
-      const validTab: PlanningDetailTab =
-        externalPlanningDetailTab === 'ENTRIES' ||
-        externalPlanningDetailTab === 'STADIUM' ||
-        externalPlanningDetailTab === 'RELAYS' ||
-        externalPlanningDetailTab === 'LOGISTICS'
-          ? externalPlanningDetailTab
-          : 'ENTRIES';
-      setPlanningDetailTab(validTab);
+    if (externalPlanningDetailTab === 'RELAYS') {
+      setActiveStep(1);
+      setStepOneSubModeSignal('RELAYS');
+      setStepOneKeyRev((v) => v + 1);
+    } else if (externalPlanningDetailTab === 'STADIUM') {
+      setActiveStep(2);
+      setStepTwoVisualOvalSignal(true);
+      setStepTwoKeyRev((v) => v + 1);
+    } else if (externalPlanningDetailTab === 'LOGISTICS') {
+      setActiveStep(3);
+    } else if (externalPlanningDetailTab === 'ENTRIES') {
+      setActiveStep(1);
+      setStepOneSubModeSignal('BY_ATHLETE');
+      setStepOneKeyRev((v) => v + 1);
     }
     onConsumedExternalNavigation?.();
   }, [externalSelectMeetId, externalPlanningDetailTab, onConsumedExternalNavigation]);
@@ -316,10 +323,17 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     [seasonMeets, selectedMeetId]
   );
 
-  useEffect(() => {
-    setShowAllMeetEntries(false);
-    setEntriesSubFilterState({ search: false, event: false });
-  }, [selectedMeet?.id]);
+  const [sportModeOverrideByMeet, setSportModeOverrideByMeet] = useState<
+    Record<string, MeetSportMode>
+  >({});
+
+  const activeSportMode: MeetSportMode = useMemo(() => {
+    if (!selectedMeet) return 'TRACK_FIELD';
+    if (sportModeOverrideByMeet[selectedMeet.id]) {
+      return sportModeOverrideByMeet[selectedMeet.id];
+    }
+    return inferMeetSportMode(selectedMeet, activeTeam);
+  }, [selectedMeet, sportModeOverrideByMeet, activeTeam]);
 
   const [entriesSnapshotsByMeet, setEntriesSnapshotsByMeet] = useState<
     Record<
@@ -333,28 +347,8 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     >
   >({});
 
-  const handleEntriesSnapshotChange = useCallback(
-    (snapshot: {
-      meetKey: string;
-      entries: MeetEntryRecord[];
-      partitionByDivision: boolean;
-      meetDelayMinutes: number;
-      seedingAuthority: MeetSeedingAuthority;
-    }) => {
-      setEntriesSnapshotsByMeet((prev) => ({
-        ...prev,
-        [snapshot.meetKey]: {
-          entries: snapshot.entries,
-          partitionByDivision: snapshot.partitionByDivision,
-          meetDelayMinutes: snapshot.meetDelayMinutes,
-          seedingAuthority: snapshot.seedingAuthority,
-        },
-      }));
-    },
-    []
-  );
-
-  const [headCoachOverrideByMeet, setHeadCoachOverrideByMeet] = useState<Record<string, boolean>>({});
+  const [draftSaveState, setDraftSaveState] = useState<'IDLE' | 'SAVING' | 'SAVED'>('IDLE');
+  const [unpublishedChangesByMeet, setUnpublishedChangesByMeet] = useState<Record<string, boolean>>({});
   const [publishedAtByMeet, setPublishedAtByMeet] = useState<Record<string, string>>({});
   const [publishedNoticeByMeet, setPublishedNoticeByMeet] = useState<Record<string, string>>({});
   const [isPublishingMeet, setIsPublishingMeet] = useState(false);
@@ -433,6 +427,43 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     [activeTeam, isDemoTeam, myTeams, onTeamsUpdated, teamScopeKey]
   );
 
+  const autoSaveTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current !== null) {
+        window.clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleAutoSave = useCallback(
+    (
+      targetMeet: ScheduledMeetItem,
+      nextSnapshot: {
+        entries: MeetEntryRecord[];
+        partitionByDivision: boolean;
+        meetDelayMinutes: number;
+        seedingAuthority: MeetSeedingAuthority;
+      }
+    ) => {
+      setEntriesSnapshotsByMeet((prev) => ({
+        ...prev,
+        [targetMeet.id]: nextSnapshot,
+      }));
+      setUnpublishedChangesByMeet((prev) => ({ ...prev, [targetMeet.id]: true }));
+      setDraftSaveState('SAVING');
+      if (autoSaveTimerRef.current !== null) {
+        window.clearTimeout(autoSaveTimerRef.current);
+      }
+      autoSaveTimerRef.current = window.setTimeout(() => {
+        void persistActiveMeetPacket(targetMeet, nextSnapshot, { syncServer: true }).finally(() => {
+          setDraftSaveState('SAVED');
+        });
+      }, 350);
+    },
+    [persistActiveMeetPacket]
+  );
+
   const previousMeet = useMemo(() => {
     if (!selectedMeet || seasonMeets.length < 2) return null;
     const sorted = [...seasonMeets].sort((a, b) => a.date.localeCompare(b.date));
@@ -470,7 +501,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
         seedingAuthority: selectedMeet.packet.seedingAuthority || 'EXTERNAL_MEET',
       };
     }
-    // Auto-carryover eligible non-injured entries from previous meet when starting a new meet
     const carried =
       previousMeetEntries.length > 0
         ? buildCarryOverMeetEntries({
@@ -490,19 +520,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     };
   }, [selectedMeet, entriesSnapshotsByMeet, activeTeam, connectedAthletesOnly, previousMeetEntries]);
 
-  const scopedMeetEntryCount = useMemo(
-    () =>
-      activeMeetSnapshot.entries.filter((e) =>
-        eventMatchesCoachGroups(e.eventCode, effectiveMeetGroups)
-      ).length,
-    [activeMeetSnapshot.entries, effectiveMeetGroups]
-  );
-  const isEntriesSubFilterActive = entriesSubFilterState.search || entriesSubFilterState.event;
-  const shouldCapMeetEntries =
-    !showAllMeetEntries &&
-    !isEntriesSubFilterActive &&
-    scopedMeetEntryCount > DEFAULT_VISIBLE_MEET_ENTRIES;
-
   const selectedMeetRsvps = useMemo(() => {
     if (!selectedMeet?.eventId) return [];
     return teamEventRsvpsByEventId[selectedMeet.eventId] || [];
@@ -511,9 +528,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   const selectedMeetRsvpsByMemberId = useMemo(() => {
     if (selectedMeetRsvps.length === 0) return nextMeetRsvpsByMemberId;
     const map: Record<string, TeamEventRsvpRecord> = {};
-    for (const r of selectedMeetRsvps) {
-      map[r.membershipId] = r;
-    }
+    for (const r of selectedMeetRsvps) map[r.membershipId] = r;
     return map;
   }, [selectedMeetRsvps, nextMeetRsvpsByMemberId]);
 
@@ -549,6 +564,35 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     activeTeam.myRole === 'HEAD_COACH' ||
     activeTeam.myRole === 'ORG_ADMIN';
 
+  const canSubmitAreaIds = useMemo(() => {
+    return MEET_READINESS_AREAS.filter((a) =>
+      canCoachSignOffArea({
+        areaId: a.id,
+        myRole: activeTeam?.myRole || 'HEAD_COACH',
+        myEventGroups: allowedEventGroups,
+      })
+    ).map((a) => a.id);
+  }, [activeTeam?.myRole, allowedEventGroups]);
+
+  const buildEventBasePayload = (meet: ScheduledMeetItem) => ({
+    ...(meet.eventId ? { eventId: meet.eventId } : {}),
+    eventType: 'MEET' as const,
+    title: meet.title,
+    date: meet.date,
+    ...(meet.startTime ? { startTime: meet.startTime } : {}),
+    ...(meet.locationName ? { locationName: meet.locationName } : {}),
+    ...(meet.busMode ? { busMode: meet.busMode } : {}),
+    ...(meet.busDepartureTime ? { busDepartureTime: meet.busDepartureTime } : {}),
+    ...(meet.busReturnTime ? { busReturnTime: meet.busReturnTime } : {}),
+    ...(meet.meetHostingMode ? { meetHostingMode: meet.meetHostingMode } : {}),
+    meetSportMode: sportModeOverrideByMeet[meet.id] || inferMeetSportMode(meet, activeTeam),
+    ...(meet.liveResultsUrl ? { liveResultsUrl: meet.liveResultsUrl } : {}),
+    ...(meet.liveResultsLabel ? { liveResultsLabel: meet.liveResultsLabel } : {}),
+    ...(meet.curatedAlbumLinks?.length ? { curatedAlbumLinks: meet.curatedAlbumLinks } : {}),
+    meetDelayMinutes: meet.meetDelayMinutes || 0,
+    visibilityScope: meet.visibilityScope || ('PUBLIC_HUB' as const),
+  });
+
   const handleToggleAreaSignOff = async (areaId: string) => {
     if (!selectedMeet || !onSaveTeamEvent) return;
     const allowed = canCoachSignOffArea({
@@ -562,29 +606,42 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       delete current[areaId];
     } else {
       current[areaId] = {
-        coachName: activeTeam?.brand.coachDisplayName || 'Coach',
+        coachName: activeTeam?.brand.coachDisplayName || selfProfile.name || 'Coach',
         signedOffAt: new Date().toISOString(),
       };
     }
     await onSaveTeamEvent({
-      ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
-      eventType: 'MEET',
-      title: selectedMeet.title,
-      date: selectedMeet.date,
-      ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
-      ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
-      ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
-      ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
-      ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
-      ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
-      ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
-      ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
-      ...(selectedMeet.curatedAlbumLinks?.length
-        ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
-        : {}),
-      meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
-      visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
+      ...buildEventBasePayload(selectedMeet),
       coachAreaSignOffs: current,
+    });
+  };
+
+  const handleToggleSportMode = async (nextMode: MeetSportMode) => {
+    if (!selectedMeet) return;
+    setSportModeOverrideByMeet((prev) => ({ ...prev, [selectedMeet.id]: nextMode }));
+    if (onSaveTeamEvent) {
+      try {
+        await onSaveTeamEvent({
+          ...buildEventBasePayload(selectedMeet),
+          meetSportMode: nextMode,
+          coachAreaSignOffs: selectedMeet.coachAreaSignOffs || {},
+        });
+      } catch {
+        // Keep local toggle active
+      }
+    }
+  };
+
+  const handleCopyFromPreviousMeet = () => {
+    if (!selectedMeet || previousMeetEntries.length === 0) return;
+    const carried = buildCarryOverMeetEntries({
+      previousEntries: previousMeetEntries,
+      activeTeam,
+      connectedAthletes: connectedAthletesOnly,
+    }).entries;
+    scheduleAutoSave(selectedMeet, {
+      ...activeMeetSnapshot,
+      entries: carried,
     });
   };
 
@@ -592,119 +649,68 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
     ? teamEventRsvpCounts[selectedMeet.eventId]
     : undefined;
 
-  const signOffCount = selectedMeet
-    ? MEET_READINESS_AREAS.filter((a) => Boolean(selectedMeet.coachAreaSignOffs?.[a.id])).length
-    : 0;
-  const missingSignOffAreas = selectedMeet
-    ? MEET_READINESS_AREAS.filter((a) => !selectedMeet.coachAreaSignOffs?.[a.id])
-    : [];
-  const allAreasSignedOff =
-    Boolean(selectedMeet) && signOffCount === MEET_READINESS_AREAS.length;
-  const hasHeadCoachOverride = Boolean(
-    selectedMeet &&
-      (headCoachOverrideByMeet[selectedMeet.id] !== undefined
-        ? headCoachOverrideByMeet[selectedMeet.id]
-        : Boolean(selectedMeet.headCoachOverride))
-  );
   const effectivePublishedAt = selectedMeet
     ? publishedAtByMeet[selectedMeet.id] || selectedMeet.publishedAt
     : undefined;
-  const canPublishMeetPlan = allAreasSignedOff || (isHeadCoachOrAdmin && hasHeadCoachOverride);
-
-  const handleToggleHeadCoachOverride = async () => {
-    if (!selectedMeet || !isHeadCoachOrAdmin) return;
-    const nextOverride = !hasHeadCoachOverride;
-    setHeadCoachOverrideByMeet((prev) => ({
-      ...prev,
-      [selectedMeet.id]: nextOverride,
-    }));
-    if (onSaveTeamEvent) {
-      try {
-        await onSaveTeamEvent({
-          ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
-          eventType: 'MEET',
-          title: selectedMeet.title,
-          date: selectedMeet.date,
-          ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
-          ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
-          ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
-          ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
-          ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
-          ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
-          ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
-          ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
-          ...(selectedMeet.curatedAlbumLinks?.length
-            ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
-            : {}),
-          ...(selectedMeet.packetId ? { packetId: selectedMeet.packetId } : {}),
-          meetDelayMinutes: selectedMeet.meetDelayMinutes || 0,
-          visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
-          coachAreaSignOffs: selectedMeet.coachAreaSignOffs || {},
-          headCoachOverride: nextOverride,
-        });
-      } catch {
-        // Keep local override toggle active
-      }
-    }
-  };
+  const hasUnpublishedChanges = Boolean(
+    selectedMeet && unpublishedChangesByMeet[selectedMeet.id]
+  );
 
   const handlePublishMeetPlan = async () => {
-    if (!selectedMeet || !canPublishMeetPlan || isPublishingMeet) return;
+    if (!selectedMeet || isPublishingMeet) return;
     setIsPublishingMeet(true);
     const nowIso = new Date().toISOString();
     const publisherName = activeTeam?.brand.coachDisplayName || selfProfile.name || 'Head Coach';
+    const allAreasSignedOff = MEET_READINESS_AREAS.every((a) =>
+      Boolean(selectedMeet.coachAreaSignOffs?.[a.id])
+    );
+
     try {
+      if (autoSaveTimerRef.current !== null) {
+        window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
       const savedPkt = await persistActiveMeetPacket(selectedMeet, activeMeetSnapshot, {
         syncServer: true,
       });
       if (onSaveTeamEvent) {
         await onSaveTeamEvent({
-          ...(selectedMeet.eventId ? { eventId: selectedMeet.eventId } : {}),
-          eventType: 'MEET',
-          title: selectedMeet.title,
-          date: selectedMeet.date,
-          ...(selectedMeet.startTime ? { startTime: selectedMeet.startTime } : {}),
-          ...(selectedMeet.locationName ? { locationName: selectedMeet.locationName } : {}),
-          ...(selectedMeet.busMode ? { busMode: selectedMeet.busMode } : {}),
-          ...(selectedMeet.busDepartureTime ? { busDepartureTime: selectedMeet.busDepartureTime } : {}),
-          ...(selectedMeet.busReturnTime ? { busReturnTime: selectedMeet.busReturnTime } : {}),
-          ...(selectedMeet.meetHostingMode ? { meetHostingMode: selectedMeet.meetHostingMode } : {}),
-          ...(selectedMeet.liveResultsUrl ? { liveResultsUrl: selectedMeet.liveResultsUrl } : {}),
-          ...(selectedMeet.liveResultsLabel ? { liveResultsLabel: selectedMeet.liveResultsLabel } : {}),
-          ...(selectedMeet.curatedAlbumLinks?.length
-            ? { curatedAlbumLinks: selectedMeet.curatedAlbumLinks }
-            : {}),
+          ...buildEventBasePayload(selectedMeet),
           packetId: savedPkt.packetId,
           meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes || selectedMeet.meetDelayMinutes || 0,
-          visibilityScope: selectedMeet.visibilityScope || 'PUBLIC_HUB',
           coachAreaSignOffs: selectedMeet.coachAreaSignOffs || {},
-          headCoachOverride: hasHeadCoachOverride,
+          headCoachOverride: isHeadCoachOrAdmin ? !allAreasSignedOff : false,
           publishedAt: nowIso,
           publishedByName: publisherName,
           publishAndAnnounce: true,
         });
       }
       setPublishedAtByMeet((prev) => ({ ...prev, [selectedMeet.id]: nowIso }));
+      setUnpublishedChangesByMeet((prev) => ({ ...prev, [selectedMeet.id]: false }));
+      setDraftSaveState('SAVED');
       setPublishedNoticeByMeet((prev) => ({
         ...prev,
-        [selectedMeet.id]: allAreasSignedOff
-          ? `Meet plan published & announced (${activeMeetSnapshot.entries.length} entries saved) ✓`
-          : `Meet plan published via Head Coach Override & announced (${activeMeetSnapshot.entries.length} entries saved) ✓`,
+        [selectedMeet.id]: `Published to athletes, families & Meet Day console (${
+          activeMeetSnapshot.entries.filter((e) => !e.scratched).length
+        } active entries) ✓`,
       }));
     } catch {
       setPublishedAtByMeet((prev) => ({ ...prev, [selectedMeet.id]: nowIso }));
+      setUnpublishedChangesByMeet((prev) => ({ ...prev, [selectedMeet.id]: false }));
       setPublishedNoticeByMeet((prev) => ({
         ...prev,
-        [selectedMeet.id]: 'Meet lineup saved locally — reconnect to dispatch team announcement.',
+        [selectedMeet.id]: 'Lineup saved locally — reconnect to dispatch team announcement.',
       }));
     } finally {
       setIsPublishingMeet(false);
     }
   };
 
+  const activeEntryCount = activeMeetSnapshot.entries.filter((e) => !e.scratched).length;
+
   return (
     <div data-testid="coach-meets-workspace" className="space-y-4">
-      {/* Clean Editorial Underline Navigation Bar (Meet Planning | Meet Day | Meet Report) + Coach Domain Dropdown */}
+      {/* Top Mode Bar: Meet Planning | Meet Day | Meet Report + Event Group Scope */}
       <div className="border-b border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Meet Screens" className="flex flex-wrap items-center gap-6">
           <button
@@ -751,7 +757,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </button>
         </div>
 
-        {/* Event Group Scope Dropdown (defaults to coach's own group; others stay tucked away) */}
         <div className="flex items-center gap-2 pb-1.5 text-xs">
           <label
             htmlFor="meets-event-group-scope"
@@ -782,7 +787,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
         </div>
       </div>
 
-      {/* SCREEN 3: PER-MEET RESULTS REPORT */}
+      {/* SCREEN 3: MEET REPORT */}
       {isReportScreen ? (
         <WorkspaceErrorBoundary fallbackTitle="Meet Report" restoreTab="coach">
           <Suspense
@@ -804,7 +809,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       ) : isMeetDayScreen ? (
-        /* SCREEN 2: MEET DAY (Calendar removed — Ambient Pulse + Blend 1 Queue + Bespoke Track/Field Instruments) */
+        /* SCREEN 2: MEET DAY CONSOLE */
         <WorkspaceErrorBoundary fallbackTitle="Meet Day Console" restoreTab="coach">
           <Suspense
             fallback={
@@ -837,571 +842,484 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       ) : (
-        /* SCREEN 1: MEET SCHEDULE & PLANNING (Horizon Studio Top Bar + Collapsible Calendar Rail + Right Meet Detail) */
+        /* SCREEN 1: 100% FULL-WIDTH 3-STEP MEET PLANNER + SLIDE-OVER CALENDAR DRAWER */
         <div className="space-y-4">
-          <WorkspaceErrorBoundary fallbackTitle="Season Horizon" restoreTab="coach">
-            <Suspense fallback={null}>
-              <SeasonHorizonBar
-                meets={seasonMeets}
-                selectedMeetId={selectedMeet?.id || null}
-                rsvpCountsByEventId={teamEventRsvpCounts}
-                todayIso={todayIso}
-                showMonthGrid={showDesktopMonthGrid}
-                onSelectMeet={setSelectedMeetId}
-                onToggleMonthGrid={() =>
-                  setShowDesktopMonthGrid((v) => {
-                    if (v) setOpenComposerSignal(0);
-                    return !v;
-                  })
-                }
-                onOpenScheduleMeet={() => {
-                  setShowDesktopMonthGrid(true);
-                  setOpenComposerSignal((n) => n + 1);
-                }}
-              />
-            </Suspense>
-          </WorkspaceErrorBoundary>
+          {/* Clean Full-Width Meet Switcher Header (Replaces Horizon Bar) */}
+          <div
+            data-testid="selected-meet-planning-header"
+            className="rounded-xl liquid-glass mr-masthead p-4 sm:p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+                {seasonMeets.length > 0 && selectedMeet ? (
+                  <select
+                    aria-label="Select meet to plan"
+                    data-testid="meet-planner-switcher"
+                    value={selectedMeet.id}
+                    onChange={(e) => setSelectedMeetId(e.target.value)}
+                    className="min-h-[42px] rounded-lg border border-ap-frame/30 dark:border-white/20 bg-white dark:bg-[#141715] px-3 text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk max-w-full"
+                  >
+                    {seasonMeets.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title} · {formatMeetShortDate(m.date)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+                    Season Meet Planner
+                  </h2>
+                )}
 
-          {selectedMeet && (
-            <div className="md:hidden">
+                {selectedMeet && (
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15 font-mono text-2xs font-bold">
+                    <button
+                      type="button"
+                      data-testid="meet-sport-mode-track"
+                      aria-pressed={activeSportMode === 'TRACK_FIELD'}
+                      onClick={() => void handleToggleSportMode('TRACK_FIELD')}
+                      className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                        activeSportMode === 'TRACK_FIELD'
+                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Track &amp; Field
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="meet-sport-mode-xc"
+                      aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
+                      onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
+                      className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                        activeSportMode === 'CROSS_COUNTRY'
+                          ? 'bg-[#1E4D36] text-[#F6F3EC]'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Cross Country
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 max-w-full">
+                {selectedMeet && (
+                  <span
+                    data-testid="meet-draft-status-pill"
+                    className={`px-2.5 py-1 rounded font-mono text-2xs font-bold ${
+                      effectivePublishedAt && !hasUnpublishedChanges
+                        ? 'ap-status-prime'
+                        : hasUnpublishedChanges
+                          ? 'ap-status-caution'
+                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {draftSaveState === 'SAVING'
+                      ? 'Saving…'
+                      : effectivePublishedAt && !hasUnpublishedChanges
+                        ? 'Published ✓'
+                        : hasUnpublishedChanges
+                          ? 'Draft Saved · Unpublished'
+                          : 'Draft Auto-Saved'}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="meet-calendar-drawer-toggle"
+                  onClick={() => {
+                    setOpenComposerSignal(0);
+                    setCalendarDrawerOpen(true);
+                  }}
+                  className="ap-btn-secondary !min-h-[40px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Calendar &amp; Schedule</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="meet-schedule-new-btn"
+                  onClick={() => {
+                    setCalendarDrawerOpen(true);
+                    setOpenComposerSignal((n) => n + 1);
+                  }}
+                  className="ap-btn-primary !min-h-[40px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Meet</span>
+                </button>
+              </div>
+            </div>
+
+            {selectedMeet &&
+              (selectedMeet.locationName ||
+                selectedMeetCounts ||
+                selectedMeet.liveResultsUrl) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ap-muted dark:text-ap-muted-dark">
+                  {selectedMeet.locationName && <span>{selectedMeet.locationName}</span>}
+                  {selectedMeetCounts && (
+                    <span className="font-mono font-semibold">
+                      {selectedMeetCounts.going} Going
+                      {selectedMeetCounts.out + selectedMeetCounts.conflict > 0
+                        ? ` · ${selectedMeetCounts.out + selectedMeetCounts.conflict} Out/Conflict`
+                        : ''}
+                    </span>
+                  )}
+                  {selectedMeet.liveResultsUrl &&
+                    /^https:\/\//i.test(selectedMeet.liveResultsUrl.trim()) && (
+                      <a
+                        href={selectedMeet.liveResultsUrl.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold ap-text-brand hover:underline"
+                      >
+                        <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                </div>
+              )}
+
+            {/* Linear 3-Step Workflow Rail (Zero Nested Sub-Tab Maze!) */}
+            {selectedMeet && (
+              <div
+                role="tablist"
+                aria-label="Meet Planning Steps"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-ap-frame/15 dark:border-white/10"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="meets-subview-meetday"
+                  aria-selected={activeStep === 1}
+                  onClick={() => setActiveStep(1)}
+                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    activeStep === 1
+                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
+                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                  }`}
+                >
+                  <div>
+                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 1</div>
+                    <div className="text-xs sm:text-sm font-extrabold">
+                      {activeSportMode === 'CROSS_COUNTRY'
+                        ? 'Varsity / JV Roster'
+                        : 'Roster & Events'}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold tabular-nums ${
+                      activeStep === 1
+                        ? 'bg-white/15 dark:bg-black/15'
+                        : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {activeEntryCount}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="meet-step-2-btn"
+                  aria-selected={activeStep === 2}
+                  onClick={() => setActiveStep(2)}
+                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    activeStep === 2
+                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
+                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                  }`}
+                >
+                  <div>
+                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 2</div>
+                    <div className="text-xs sm:text-sm font-extrabold">
+                      {activeSportMode === 'CROSS_COUNTRY'
+                        ? 'Race Sheets & Boxes'
+                        : 'Heats & Lanes'}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold ${
+                      activeStep === 2
+                        ? 'bg-white/15 dark:bg-black/15'
+                        : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {activeMeetSnapshot.seedingAuthority === 'HOST_DUAL_MEET' ? 'Home' : 'Away'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="meets-subview-logistics"
+                  aria-selected={activeStep === 3}
+                  onClick={() => setActiveStep(3)}
+                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    activeStep === 3
+                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
+                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                  }`}
+                >
+                  <div>
+                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 3</div>
+                    <div className="text-xs sm:text-sm font-extrabold">
+                      Review, Bus &amp; Publish
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold ${
+                      activeStep === 3
+                        ? 'bg-white/15 dark:bg-black/15'
+                        : effectivePublishedAt
+                          ? 'ap-status-prime'
+                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    {effectivePublishedAt ? 'Live ✓' : 'Draft'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Empty State or Active Step Body (100% Full Width!) */}
+          {!selectedMeet ? (
+            <div
+              data-testid="meet-planning-empty-state"
+              className="rounded-xl liquid-glass p-8 text-center space-y-3"
+            >
+              <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
+              <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                No Meets Scheduled Yet
+              </h2>
+              <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
+                Click <strong>Add Meet</strong> above to open the Month Calendar and schedule your first Track &amp; Field or Cross Country meet.
+              </p>
               <button
                 type="button"
-                data-testid="meets-mobile-calendar-toggle"
-                aria-expanded={showMobileCalendar}
-                onClick={() => setShowMobileCalendar((v) => !v)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-bold cursor-pointer"
+                onClick={() => {
+                  setCalendarDrawerOpen(true);
+                  setOpenComposerSignal((n) => n + 1);
+                }}
+                className="ap-btn-primary !min-h-[42px] px-5 text-xs font-bold cursor-pointer"
               >
-                <span>
-                  Season Calendar · {seasonMeets.length} meet{seasonMeets.length === 1 ? '' : 's'}
-                </span>
-                <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                  {showMobileCalendar ? 'Hide ▲' : `${formatMeetShortDate(selectedMeet.date)} ▼`}
-                </span>
+                + Schedule First Meet
               </button>
             </div>
+          ) : activeStep === 1 ? (
+            <WorkspaceErrorBoundary fallbackTitle="Step 1: Roster & Events" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-72 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                    Loading Roster &amp; Events…
+                  </div>
+                }
+              >
+                <MeetPlannerStepOneRoster
+                  key={`${selectedMeet.id}-${stepOneKeyRev}`}
+                  meet={selectedMeet}
+                  sportMode={activeSportMode}
+                  entries={activeMeetSnapshot.entries}
+                  onChangeEntries={(nextEntries) =>
+                    scheduleAutoSave(selectedMeet, {
+                      ...activeMeetSnapshot,
+                      entries: nextEntries,
+                    })
+                  }
+                  activeTeam={activeTeam}
+                  connectedAthletes={connectedAthletesOnly}
+                  podRoster={relayCandidates.length > 0 ? relayCandidates : podRoster}
+                  rsvpsByMemberId={selectedMeetRsvpsByMemberId}
+                  injuredMemberIds={injuredMemberIds}
+                  allowedEventGroups={effectiveMeetGroups}
+                  myAssignedCoachGroups={allowedEventGroups}
+                  canSubmitAreaIds={canSubmitAreaIds}
+                  onToggleAreaSignOff={(areaId) => void handleToggleAreaSignOff(areaId)}
+                  previousMeetTitle={previousMeet?.title}
+                  previousMeetEntryCount={previousMeetEntries.length}
+                  onCopyFromPreviousMeet={handleCopyFromPreviousMeet}
+                  showRelayOptimizer={showRelayOptimizer}
+                  initialSubMode={stepOneSubModeSignal}
+                  onGoToStepTwo={() => setActiveStep(2)}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          ) : activeStep === 2 ? (
+            <WorkspaceErrorBoundary fallbackTitle="Step 2: Heats & Lanes" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-72 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                    Loading Heats &amp; Lanes…
+                  </div>
+                }
+              >
+                <MeetPlannerStepTwoHeats
+                  key={`${selectedMeet.id}-${stepTwoKeyRev}`}
+                  meet={selectedMeet}
+                  sportMode={activeSportMode}
+                  seedingAuthority={activeMeetSnapshot.seedingAuthority}
+                  onChangeSeedingAuthority={(nextAuth) =>
+                    scheduleAutoSave(selectedMeet, {
+                      ...activeMeetSnapshot,
+                      seedingAuthority: nextAuth,
+                    })
+                  }
+                  entries={activeMeetSnapshot.entries}
+                  onChangeEntries={(nextEntries) =>
+                    scheduleAutoSave(selectedMeet, {
+                      ...activeMeetSnapshot,
+                      entries: nextEntries,
+                    })
+                  }
+                  partitionByDivision={activeMeetSnapshot.partitionByDivision}
+                  onChangePartitionByDivision={(nextPart) =>
+                    scheduleAutoSave(selectedMeet, {
+                      ...activeMeetSnapshot,
+                      partitionByDivision: nextPart,
+                    })
+                  }
+                  activeTeam={activeTeam}
+                  allowedEventGroups={effectiveMeetGroups}
+                  injuredMemberIds={injuredMemberIds}
+                  initialShowVisualOval={stepTwoVisualOvalSignal}
+                  onLaunchEventStopwatch={(preset) => {
+                    onLaunchStopwatchPreset({
+                      meetTitle: preset.meetTitle,
+                      meetDate: preset.meetDate,
+                      eventCode: preset.eventCode,
+                      sessionType: 'RACE',
+                      runners: preset.runners.map((r) => ({
+                        membershipId: r.membershipId,
+                        athleteName: r.athleteName,
+                        hipOrLane: r.laneOrHip,
+                      })),
+                    });
+                  }}
+                  onDelegateEventTimer={onDelegateEventTimer}
+                  onBackToStepOne={() => setActiveStep(1)}
+                  onGoToStepThree={() => setActiveStep(3)}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
+          ) : (
+            <WorkspaceErrorBoundary fallbackTitle="Step 3: Review & Publish" restoreTab="coach">
+              <Suspense
+                fallback={
+                  <div className="h-72 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                    Loading Review &amp; Publish…
+                  </div>
+                }
+              >
+                <MeetPlannerStepThreePublish
+                  key={selectedMeet.id}
+                  meet={selectedMeet}
+                  todayIso={todayIso}
+                  sportMode={activeSportMode}
+                  seedingAuthority={activeMeetSnapshot.seedingAuthority}
+                  partitionByDivision={activeMeetSnapshot.partitionByDivision}
+                  meetDelayMinutes={activeMeetSnapshot.meetDelayMinutes}
+                  entries={activeMeetSnapshot.entries}
+                  activeTeam={activeTeam}
+                  allowedEventGroups={allowedEventGroups}
+                  injuredMemberIds={injuredMemberIds}
+                  rsvps={selectedMeetRsvps}
+                  photoOptOutAthleteNames={photoOptOutAthleteNames}
+                  isHeadCoachOrAdmin={isHeadCoachOrAdmin}
+                  isPublishingMeet={isPublishingMeet}
+                  isSavingTeamEvent={isSavingTeamEvent}
+                  effectivePublishedAt={effectivePublishedAt}
+                  hasUnpublishedChanges={hasUnpublishedChanges}
+                  publishedNotice={publishedNoticeByMeet[selectedMeet.id]}
+                  onToggleAreaSignOff={(areaId) => void handleToggleAreaSignOff(areaId)}
+                  onReviewAreaInStepOne={(areaId) => {
+                    if (
+                      areaId === 'DISTANCE' ||
+                      areaId === 'SPRINTS' ||
+                      areaId === 'HURDLES' ||
+                      areaId === 'JUMPS' ||
+                      areaId === 'POLE_VAULT' ||
+                      areaId === 'THROWS'
+                    ) {
+                      setDomainFilter(areaId);
+                    }
+                    setActiveStep(1);
+                  }}
+                  onPublishMeetPlan={() => void handlePublishMeetPlan()}
+                  onSaveTeamEvent={onSaveTeamEvent}
+                  onSubmitAthleteRsvp={onSubmitAthleteRsvp}
+                  onDeleteMeetEvent={onDeleteScheduleEvent}
+                  onBackToStepTwo={() => setActiveStep(2)}
+                  onOpenMeetDayConsole={() => onSelectSubView('LIVE_MEET_DAY')}
+                />
+              </Suspense>
+            </WorkspaceErrorBoundary>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Slide-Over Month Calendar & Simple "+ Add Meet" Drawer */}
+          {calendarDrawerOpen && (
             <div
-              className={
-                showDesktopMonthGrid
-                  ? `${showMobileCalendar || !selectedMeet ? 'block' : 'hidden md:block'} lg:col-span-4`
-                  : `${showMobileCalendar || !selectedMeet ? 'block' : 'hidden md:block'} lg:hidden`
-              }
+              role="dialog"
+              aria-modal="true"
+              aria-label="Season Meet Calendar and Scheduler"
+              data-testid="meet-calendar-drawer"
+              className="fixed inset-0 z-50 flex justify-end bg-[#121413]/70"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setCalendarDrawerOpen(false);
+              }}
             >
-              <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
-                <Suspense
-                  fallback={
-                    <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                      Loading Meet Calendar…
-                    </div>
-                  }
-                >
-                  <CoachMeetOnlyCalendarRail
-                    teamId={activeTeam?.brand.teamId}
-                    isDemoMode={isDemoTeam}
-                    todayIso={todayIso}
-                    meets={seasonMeets}
-                    selectedMeetId={selectedMeet?.id || null}
-                    rsvpCountsByEventId={teamEventRsvpCounts}
-                    photoOptOutAthleteNames={photoOptOutAthleteNames}
-                    isSaving={isSavingTeamEvent}
-                    openComposerSignal={openComposerSignal}
-                    onSelectMeet={(meetId) => {
-                      setSelectedMeetId(meetId);
-                      setShowMobileCalendar(false);
-                    }}
-                    onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
-                  />
-                </Suspense>
-              </WorkspaceErrorBoundary>
-            </div>
-
-            <section
-              className={
-                showDesktopMonthGrid
-                  ? 'lg:col-span-8 space-y-4 min-w-0'
-                  : 'lg:col-span-12 space-y-4 min-w-0'
-              }
-            >
-              {!selectedMeet ? (
-                <div
-                  data-testid="meet-planning-empty-state"
-                  className="rounded-xl liquid-glass p-6 text-center space-y-2.5"
-                >
-                  <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
-                  <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-                    No Meets Scheduled Yet
-                  </h2>
-                  <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
-                    Use <strong>Schedule Meet</strong> to add your next dual meet or invitational.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Editorial Selected-Meet Header */}
-                  <div
-                    data-testid="selected-meet-planning-header"
-                    className="rounded-xl liquid-glass mr-masthead p-4 sm:p-5 space-y-3.5"
-                  >
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
-                      {selectedMeet.title}
+              <div className="w-full max-w-md h-full overflow-y-auto bg-ap-chalk dark:bg-[#121413] border-l border-ap-frame/25 dark:border-white/20 p-4 sm:p-5 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-ap-frame/15 dark:border-white/15">
+                  <div>
+                    <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                      Meet Calendar &amp; Schedule
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-md font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
-                      {formatMeetShortDate(selectedMeet.date)}
-                    </span>
-                    {selectedMeet.locationName && (
-                      <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                        · {selectedMeet.locationName}
-                      </span>
-                    )}
-                    {selectedMeetCounts && (
-                      <span className="text-xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
-                        · {selectedMeetCounts.going} Going
-                      </span>
-                    )}
-                    {effectivePublishedAt && (
-                      <span
-                        data-testid="meet-published-badge"
-                        className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold ap-status-prime"
-                      >
-                        Published ✓{' '}
-                        {new Date(effectivePublishedAt).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </span>
-                    )}
-                    {selectedMeet.liveResultsUrl &&
-                      /^https:\/\//i.test(selectedMeet.liveResultsUrl.trim()) && (
-                        <a
-                          href={selectedMeet.liveResultsUrl.trim()}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
-                        >
-                          <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      Switch meets or add a new meet without leaving your planner.
+                    </p>
                   </div>
-
-                  {/* Strict Multi-Coach Area Readiness Sign-Off Gate + Head Coach Override */}
-                  <div
-                    data-testid="meet-coach-readiness-strip"
-                    className="pt-2.5 border-t border-ap-frame/10 dark:border-ap-edge-dark space-y-2.5"
+                  <button
+                    type="button"
+                    aria-label="Close calendar drawer"
+                    data-testid="meet-calendar-drawer-close"
+                    onClick={() => setCalendarDrawerOpen(false)}
+                    className="min-h-[40px] min-w-[40px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold uppercase tracking-wider text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                          Required Coach Sign-Off:
-                        </span>
-                        <span
-                          data-testid="meet-readiness-summary"
-                          className={`font-bold ${
-                            canPublishMeetPlan
-                              ? 'text-emerald-700 dark:text-emerald-300'
-                              : 'text-ap-ink dark:text-ap-chalk'
-                          }`}
-                        >
-                          {allAreasSignedOff
-                            ? 'Meet Ready ✓ (All areas signed off)'
-                            : hasHeadCoachOverride
-                              ? `Head Coach Override Active (${signOffCount}/${MEET_READINESS_AREAS.length} signed)`
-                              : `${signOffCount} of ${MEET_READINESS_AREAS.length} areas complete · Waiting on ${missingSignOffAreas
-                                  .slice(0, 3)
-                                  .map((a) => a.label)
-                                  .join(', ')}${missingSignOffAreas.length > 3 ? ` +${missingSignOffAreas.length - 3}` : ''}`}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {!allAreasSignedOff && isHeadCoachOrAdmin && (
-                          <button
-                            type="button"
-                            data-testid="meet-head-coach-override-btn"
-                            aria-pressed={hasHeadCoachOverride}
-                            onClick={() => void handleToggleHeadCoachOverride()}
-                            className={`min-h-[44px] sm:!min-h-[32px] px-3 rounded-lg text-2xs font-bold cursor-pointer ${
-                              hasHeadCoachOverride
-                                ? 'ap-status-caution border border-amber-500/40'
-                                : 'ap-btn-secondary min-h-[44px] sm:!min-h-[32px]'
-                            }`}
-                          >
-                            {hasHeadCoachOverride
-                              ? 'Override Active (Click to Lock)'
-                              : 'Head Coach Override'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          data-testid="meet-publish-plan-btn"
-                          disabled={!canPublishMeetPlan || isPublishingMeet}
-                          title={
-                            canPublishMeetPlan
-                              ? 'Publish final meet lineup to athletes, families & Meet Day console'
-                              : 'All event coaches (or Head Coach Override) must sign off before publishing'
-                          }
-                          onClick={() => void handlePublishMeetPlan()}
-                          className={`min-h-[44px] sm:!min-h-[32px] px-3 rounded-lg text-2xs font-bold transition-colors ${
-                            canPublishMeetPlan
-                              ? 'ap-btn-primary mr-ink-stamp min-h-[44px] sm:!min-h-[32px] cursor-pointer disabled:opacity-50'
-                              : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark opacity-60 cursor-not-allowed'
-                          }`}
-                        >
-                          {isPublishingMeet
-                            ? 'Publishing…'
-                            : canPublishMeetPlan
-                              ? 'Publish Meet Plan ✓'
-                              : 'Publish Locked'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {publishedNoticeByMeet[selectedMeet.id] && (
-                      <div
-                        role="status"
-                        data-testid="meet-publish-feedback"
-                        className="rounded-lg ap-status-prime px-3 py-1.5 text-2xs font-semibold"
-                      >
-                        {publishedNoticeByMeet[selectedMeet.id]}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg mr-signoff-keyway px-3 py-2">
-                      {MEET_READINESS_AREAS.map((area) => {
-                        const signOffInfo = selectedMeet.coachAreaSignOffs?.[area.id];
-                        const signed = Boolean(signOffInfo);
-                        const canToggle = canCoachSignOffArea({
-                          areaId: area.id,
-                          myRole: activeTeam?.myRole || 'HEAD_COACH',
-                          myEventGroups: allowedEventGroups,
-                        });
-                        return (
-                          <button
-                            key={area.id}
-                            type="button"
-                            disabled={!canToggle}
-                            data-testid={`meet-readiness-area-${area.id.toLowerCase()}`}
-                            aria-pressed={signed}
-                            title={
-                              !canToggle
-                                ? `Only the ${area.label} coach or Head Coach can sign off ${area.label}`
-                                : signed
-                                  ? `Signed off by ${signOffInfo?.coachName || 'Coach'} — click to revoke`
-                                  : `Mark ${area.label} entries & seeds complete`
-                            }
-                            onClick={() => void handleToggleAreaSignOff(area.id)}
-                            className={`min-h-[44px] sm:!min-h-[32px] inline-flex items-center gap-1.5 text-xs font-semibold ${
-                              !canToggle
-                                ? 'opacity-55 cursor-not-allowed text-ap-muted dark:text-ap-muted-dark'
-                                : signed
-                                  ? 'text-ap-ink dark:text-ap-chalk cursor-pointer'
-                                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer'
-                            }`}
-                          >
-                            <span
-                              className={`w-4 h-4 rounded inline-flex items-center justify-center text-[10px] font-black border ${
-                                signed
-                                  ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
-                                  : 'border-ap-frame/35 dark:border-white/30'
-                              }`}
-                            >
-                              {signed ? (
-                                '✓'
-                              ) : canToggle ? (
-                                ''
-                              ) : (
-                                <Lock className="w-3 h-3" aria-hidden="true" />
-                              )}
-                            </span>
-                            <span>{area.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Clean Underline Sub-Tabs (`Entries | Stadium Staging | Relays | Logistics`) */}
-                  <div
-                    role="tablist"
-                    aria-label="Selected Meet Planning Sections"
-                    className="flex flex-wrap items-center gap-4 sm:gap-5 border-t border-ap-frame/10 dark:border-ap-edge-dark pt-1.5"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      data-testid="meets-subview-meetday"
-                      aria-selected={planningDetailTab === 'ENTRIES'}
-                      onClick={() => setPlanningDetailTab('ENTRIES')}
-                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
-                        planningDetailTab === 'ENTRIES'
-                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
-                    >
-                      Entries
-                    </button>
-
-                    <button
-                      type="button"
-                      role="tab"
-                      data-testid="meets-subview-stadium"
-                      aria-selected={planningDetailTab === 'STADIUM'}
-                      onClick={() => setPlanningDetailTab('STADIUM')}
-                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
-                        planningDetailTab === 'STADIUM'
-                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
-                    >
-                      Stadium Staging
-                    </button>
-
-                    {showRelayOptimizer && (
-                      <button
-                        type="button"
-                        role="tab"
-                        data-testid="meets-subview-relays"
-                        aria-selected={planningDetailTab === 'RELAYS'}
-                        onClick={() => setPlanningDetailTab('RELAYS')}
-                        className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
-                          planningDetailTab === 'RELAYS'
-                            ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                            : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                        }`}
-                      >
-                        Relays
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      role="tab"
-                      data-testid="meets-subview-logistics"
-                      aria-selected={planningDetailTab === 'LOGISTICS'}
-                      onClick={() => setPlanningDetailTab('LOGISTICS')}
-                      className={`min-h-[44px] sm:min-h-[38px] pb-1.5 pt-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
-                        planningDetailTab === 'LOGISTICS'
-                          ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                          : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
-                    >
-                      Logistics
-                    </button>
-                  </div>
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {planningDetailTab === 'STADIUM' && (
-                  <WorkspaceErrorBoundary fallbackTitle="Stadium Staging Canvas" restoreTab="coach">
-                    <Suspense
-                      fallback={
-                        <div className="h-80 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                          Loading Stadium Staging Canvas…
-                        </div>
-                      }
-                    >
-                      <StadiumStagingCanvas
-                        key={selectedMeet.id}
-                        meetTitle={selectedMeet.title}
-                        entries={activeMeetSnapshot.entries}
-                        activeTeam={activeTeam}
-                        allowedEventGroups={effectiveMeetGroups}
-                        injuredMemberIds={injuredMemberIds}
-                        onJumpToEntries={() => setPlanningDetailTab('ENTRIES')}
-                        onScratchEntry={(entryId) => {
-                          const targetEntry = activeMeetSnapshot.entries.find(
-                            (entry) => entry.id === entryId
-                          );
-                          if (
-                            !targetEntry ||
-                            !eventMatchesCoachGroups(targetEntry.eventCode, effectiveMeetGroups)
-                          ) {
-                            return;
-                          }
-                          const nextEntries = activeMeetSnapshot.entries.map((entry) =>
-                            entry.id === entryId ? { ...entry, scratched: true } : entry
-                          );
-                          const nextSnapshot = {
-                            entries: nextEntries,
-                            partitionByDivision: activeMeetSnapshot.partitionByDivision,
-                            meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
-                            seedingAuthority: activeMeetSnapshot.seedingAuthority,
-                          };
-                          handleEntriesSnapshotChange({
-                            meetKey: selectedMeet.id,
-                            ...nextSnapshot,
-                          });
-                          void persistActiveMeetPacket(selectedMeet, nextSnapshot, {
-                            syncServer: true,
-                          });
-                        }}
-                      />
-                    </Suspense>
-                  </WorkspaceErrorBoundary>
-                )}
-
-                {planningDetailTab === 'ENTRIES' && (
-                  <WorkspaceErrorBoundary fallbackTitle="Meet Entries & Heats" restoreTab="coach">
-                    <Suspense
-                      fallback={
-                        <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                          Loading Meet Entries &amp; Heats…
-                        </div>
-                      }
-                    >
-                      <div
-                        data-meet-entries-capped={shouldCapMeetEntries ? 'true' : 'false'}
-                        className="space-y-2.5"
-                        onInput={(e) => {
-                          const el = e.target as HTMLElement | null;
-                          if (el?.getAttribute('data-testid') === 'meet-entries-search-input') {
-                            const val = (el as HTMLInputElement).value.trim();
-                            setEntriesSubFilterState((prev) =>
-                              prev.search === Boolean(val) ? prev : { ...prev, search: Boolean(val) }
-                            );
-                          }
-                        }}
-                        onChange={(e) => {
-                          const el = e.target as HTMLElement | null;
-                          if (el?.getAttribute('data-testid') === 'meet-filter-event') {
-                            const active = (el as HTMLSelectElement).value !== 'ALL';
-                            setEntriesSubFilterState((prev) =>
-                              prev.event === active ? prev : { ...prev, event: active }
-                            );
-                          }
-                        }}
-                        onClick={(e) => {
-                          const btn = (e.target as HTMLElement | null)?.closest('button');
-                          if (btn?.textContent?.trim() === 'Clear Search Filters') {
-                            setEntriesSubFilterState({ search: false, event: false });
-                          }
-                        }}
-                      >
-                        <MeetDayHeatAndFlightModal
-                          key={selectedMeet.id}
-                          isOpen={true}
-                          inline={true}
-                          hideBackButton={true}
-                          allowedEventGroups={effectiveMeetGroups}
-                          anchoredMeet={{
-                            id: selectedMeet.id,
-                            meetTitle: selectedMeet.title,
-                            meetDate: selectedMeet.date,
-                            packetId: selectedMeet.packetId,
-                            liveResultsUrl: selectedMeet.liveResultsUrl,
-                            meetDelayMinutes: selectedMeet.meetDelayMinutes,
-                            meetHostingMode: selectedMeet.meetHostingMode,
-                          }}
-                          externalEntries={activeMeetSnapshot.entries}
-                          onExternalEntriesChange={(nextEntries) => {
-                            handleEntriesSnapshotChange({
-                              meetKey: selectedMeet.id,
-                              entries: nextEntries,
-                              partitionByDivision: activeMeetSnapshot.partitionByDivision,
-                              meetDelayMinutes: activeMeetSnapshot.meetDelayMinutes,
-                              seedingAuthority: activeMeetSnapshot.seedingAuthority,
-                            });
-                          }}
-                          onEntriesSnapshotChange={handleEntriesSnapshotChange}
-                          onClose={() => onSelectSubView('CALENDAR')}
-                          activeTeam={activeTeam}
-                          myTeams={myTeams}
-                          meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
-                          connectedAthletes={connectedAthletesOnly}
-                          onTeamsUpdated={onTeamsUpdated}
-                          onLaunchEventStopwatch={(preset) => {
-                            onLaunchStopwatchPreset({
-                              meetTitle: preset.meetTitle,
-                              meetDate: preset.meetDate,
-                              eventCode: preset.eventCode,
-                              sessionType: 'RACE',
-                              runners: preset.runners.map((r) => ({
-                                membershipId: r.membershipId,
-                                athleteName: r.athleteName,
-                                hipOrLane: r.laneOrHip,
-                              })),
-                            });
-                          }}
-                          onDelegateEventTimer={onDelegateEventTimer}
-                        />
-                        {scopedMeetEntryCount > DEFAULT_VISIBLE_MEET_ENTRIES &&
-                          !isEntriesSubFilterActive && (
-                            <div
-                              data-testid="meet-entries-pagination-bar"
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl ap-card-inset px-3.5 py-2 text-xs"
-                            >
-                              <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
-                                {showAllMeetEntries
-                                  ? `Showing all ${scopedMeetEntryCount} entries`
-                                  : `Showing first ${DEFAULT_VISIBLE_MEET_ENTRIES} of ${scopedMeetEntryCount} entries`}
-                              </span>
-                              <button
-                                type="button"
-                                data-testid="meet-entries-show-all-btn"
-                                onClick={() => setShowAllMeetEntries((v) => !v)}
-                                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer"
-                              >
-                                {showAllMeetEntries
-                                  ? `Collapse to ${DEFAULT_VISIBLE_MEET_ENTRIES}`
-                                  : `Show all ${scopedMeetEntryCount} entries`}
-                              </button>
-                            </div>
-                          )}
+                <WorkspaceErrorBoundary fallbackTitle="Meet Calendar" restoreTab="coach">
+                  <Suspense
+                    fallback={
+                      <div className="h-64 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+                        Loading Meet Calendar…
                       </div>
-                    </Suspense>
-                  </WorkspaceErrorBoundary>
-                )}
-
-                {planningDetailTab === 'RELAYS' && showRelayOptimizer && (
-                  <WorkspaceErrorBoundary fallbackTitle="Relay & Top Times" restoreTab="coach">
-                    <Suspense
-                      fallback={
-                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                          Loading Relay Optimizer &amp; Top Times…
-                        </div>
-                      }
-                    >
-                      <ScholasticRelayAndTopTimesPanel
-                        candidates={relayCandidates.length > 0 ? relayCandidates : podRoster}
-                        roster={connectedAthletesOnly.filter(
-                          (a) => a.status === 'CONNECTED' && a.teamMemberStatus !== 'REVOKED'
-                        )}
-                        meetRsvpsByMemberId={selectedMeetRsvpsByMemberId}
-                      />
-                    </Suspense>
-                  </WorkspaceErrorBoundary>
-                )}
-
-                {planningDetailTab === 'LOGISTICS' && (
-                  <WorkspaceErrorBoundary fallbackTitle="Meet Transport & Logistics" restoreTab="coach">
-                    <Suspense
-                      fallback={
-                        <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                          Loading Transport &amp; Live Link…
-                        </div>
-                      }
-                    >
-                      <CoachMeetLogisticsPanel
-                        meet={selectedMeet}
-                        todayIso={todayIso}
-                        rsvps={selectedMeetRsvps}
-                        memberships={activeTeam?.memberships || []}
-                        injuryCases={activeTeam?.injuryCases || []}
-                        photoOptOutAthleteNames={photoOptOutAthleteNames}
-                        isSaving={isSavingTeamEvent}
-                        onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
-                        onSubmitAthleteRsvp={onSubmitAthleteRsvp}
-                        onDeleteMeetEvent={onDeleteScheduleEvent}
-                      />
-                    </Suspense>
-                  </WorkspaceErrorBoundary>
-                )}
-              </>
-            )}
-          </section>
-          </div>
+                    }
+                  >
+                    <CoachMeetOnlyCalendarRail
+                      teamId={activeTeam?.brand.teamId}
+                      isDemoMode={isDemoTeam}
+                      todayIso={todayIso}
+                      meets={seasonMeets}
+                      selectedMeetId={selectedMeet?.id || null}
+                      rsvpCountsByEventId={teamEventRsvpCounts}
+                      photoOptOutAthleteNames={photoOptOutAthleteNames}
+                      isSaving={isSavingTeamEvent}
+                      openComposerSignal={openComposerSignal}
+                      onSelectMeet={(meetId) => {
+                        setSelectedMeetId(meetId);
+                        setCalendarDrawerOpen(false);
+                      }}
+                      onSaveMeetEvent={onSaveTeamEvent || (async () => undefined)}
+                    />
+                  </Suspense>
+                </WorkspaceErrorBoundary>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

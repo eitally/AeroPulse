@@ -13,6 +13,7 @@ Short, single-topic specs live here in Git so contributors and agents can read a
 | [Go/No-Go Panel & Novel Desktop Web UI](go-nogo-panel-and-novel-web-ui.md) | `MEE-34` | **Done** | Post-`MEE-33` 4-expert Go/No-Go re-audit (**Unconditional GO** after `6ab25e3`) and 4 novel desktop web UI design paradigms (*The Stadium Table*, *The Olympic Monograph*, *Chrono-Deck*, *Horizon Studio*, plus Option E Hybrid). |
 | [Signature Desktop Architecture (Option E)](signature-desktop-option-e.md) | `MEE-35` | **Shipped** | MeetReady Signature Desktop (`>= 1024px`): Monograph broadsheet hairlines, Horizon Season Bar & Live Dossier Rail, Stadium Oval Staging Canvas + `⌘K` Starter's Box, Boarding Ribbon, and Chrono-Deck Tape-Scrub Replay. |
 | [Universal Meet Companion & Option E 6-Expert Review](universal-meet-and-option-e-panel-review.md) | `MEE-36` | **Review Ready** | 6-expert panel (adding Live Timing/FAT Co & Opposing Away Team Coach/Athletes/Parents) auditing `9f3d07a` (10 P0 fixes before pilot) + phased Universal Meet Companion (`/meet/:slug`) blueprint & FERPA/COPPA/SafeSport architecture. |
+| [Meet Planner Simplification](meet-planner-simplification.md) | `MEE-37` | **Shipped** | 100% full-width 3-step Meet Planner (`Roster & Events` → `Heats & Lanes / Race Sheets` → `Review & Publish`), slide-over Calendar Drawer, per-athlete Eligible Meet Events, XC Varsity Top-7 buckets, open heat-sheet reconciliation, and staff-driven readiness. |
 
 ---
 

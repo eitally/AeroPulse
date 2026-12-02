@@ -112,26 +112,28 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.getByRole('button', { name: /Close Delegated Timing/i }).click();
     await expect(delegateModal).toHaveCount(0);
 
-    // 4. Open Meets -> Meet Planning (Entries & Heats) -> verify Schedule / Now, Entries Search, EXTERNAL_MEET default, Hy-Tek paste & Export Guard
+    // 4. Open Meets -> Step 1 Roster & Events -> Search -> Step 2 External Meet Heat Sheet Import & Open Reconciliation -> Step 3 Exports
     await page.getByTestId('coach-subtab-team_plan').click();
-    const meetModal = page.getByTestId('meet-day-packet-modal');
-    await expect(meetModal).toBeVisible({ timeout: 10000 });
-
-    await expect(page.getByTestId('meet-authority-external')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('meet-tab-schedule').click();
-    await expect(page.getByTestId('meet-schedule-view')).toBeVisible();
-    await page.getByTestId('meet-tab-heats').click();
-    await expect(meetModal).toContainText('TBD (Official Program)');
-    await page.getByTestId('meet-tab-entries').click();
+    const step1 = page.getByTestId('meet-planner-step1');
+    await expect(step1).toBeVisible({ timeout: 10000 });
 
     await expect(page.getByTestId('meet-entries-search-input')).toBeVisible();
     await page.getByTestId('meet-entries-search-input').fill('Maya');
-    await expect(meetModal).toContainText('Maya Chen');
+    await expect(step1).toContainText('Maya Chen');
     await page.getByTestId('meet-entries-search-input').fill('');
 
-    // Paste external Friday-night heat sheet
-    await page.getByTestId('toggle-external-heat-import-btn').click();
-    await page.getByTestId('external-heat-sheet-textarea').fill(
+    // Advance to Step 2 Heats & Lanes (Away/External default, open canonical heat-sheet importer)
+    await page.getByTestId('meet-step-2-btn').click();
+    const step2 = page.getByTestId('meet-planner-step2');
+    await expect(step2).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('meet-authority-external')).toHaveAttribute('aria-pressed', 'true');
+
+    // Paste external Friday-night heat sheet (open by default on Away meets)
+    const pasteArea = page.getByTestId('external-heat-sheet-textarea');
+    if (!(await pasteArea.isVisible())) {
+      await page.getByTestId('toggle-external-heat-import-btn').click();
+    }
+    await pasteArea.fill(
       [
         'Event 14 Boys 1600m Run',
         'Heat 2',
@@ -139,15 +141,15 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
         'Lane 3 Nolan Brooks 4:27.90',
       ].join('\n')
     );
+    await expect(page.getByTestId('heat-sheet-reconciliation-panel')).toBeVisible();
     await expect(page.getByTestId('external-import-matched-count')).toContainText(/[1-9]\d* matched/i);
-    await page.getByTestId('external-import-merge-btn').click();
-    await expect(meetModal).toContainText(/H2\s+(?:Lane|Ln|Box\/Hip)\s+7|Heat 2/i);
+    await page.getByTestId('external-import-apply-btn').click();
+    await expect(step2).toContainText(/Applied [1-9]\d* official assignment/i);
 
-    // Filtering by Boys triggers explicit Full-Team vs Filtered-Only export guard
-    await page.getByTestId('meet-filter-gender-m').click();
-    const exportBanner = page.getByTestId('meet-export-scope-banner');
-    await expect(exportBanner).toBeVisible();
-    await expect(page.getByTestId('meet-export-scope-full')).toHaveAttribute('aria-pressed', 'true');
+    // Advance to Step 3 Review & Publish -> verify Staff Readiness & Export actions
+    await page.getByTestId('meets-subview-logistics').click();
+    await expect(page.getByTestId('meet-planner-step3')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('meet-coach-readiness-strip')).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

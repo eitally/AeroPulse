@@ -87,7 +87,9 @@ describe('MEE-34 Go/No-Go 7 Surgical P0 Fixes', () => {
       'utf8'
     );
 
-    expect(planViewSrc).toMatch(/<MeetDayHeatAndFlightModal[\s\S]*?key=\{selectedMeet\.id\}/);
+    expect(planViewSrc).toMatch(/<MeetPlannerStepOneRoster[\s\S]*?key=\{`\$\{selectedMeet\.id\}-/);
+    expect(planViewSrc).toMatch(/<MeetPlannerStepTwoHeats[\s\S]*?key=\{`\$\{selectedMeet\.id\}-/);
+    expect(planViewSrc).toMatch(/<MeetPlannerStepThreePublish[\s\S]*?key=\{selectedMeet\.id\}/);
     expect(modalSrc).toContain('if (!onEntriesSnapshotChange || hydratedOpenRef.current !== anchoredKey) return;');
     expect(modalSrc).not.toMatch(
       /setEntriesState\(\(prev\)\s*=>\s*\{[\s\S]*?onExternalEntriesChangeRef\.current/

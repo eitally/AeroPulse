@@ -11722,6 +11722,7 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       role: m.role,
       squadGroup: m.squadGroup,
       ...m.eventGroup ? { eventGroup: m.eventGroup } : {},
+      ...Array.isArray(m.eligibleEventCodes) && m.eligibleEventCodes.length > 0 ? { eligibleEventCodes: m.eligibleEventCodes } : {},
       ...isStaffViewer && Array.isArray(m.coachEventGroups) && m.coachEventGroups.length > 0 ? { coachEventGroups: m.coachEventGroups } : {},
       ...(isStaffViewer || isSelf) && m.coachSpecialtyTitle ? { coachSpecialtyTitle: m.coachSpecialtyTitle } : {},
       ...(isStaffViewer || isSelf) && Array.isArray(m.assignedAthleteMembershipIds) && m.assignedAthleteMembershipIds.length > 0 ? { assignedAthleteMembershipIds: m.assignedAthleteMembershipIds } : {},
@@ -13403,6 +13404,14 @@ async function updateTeamMemberEventGroup(params) {
       if (cleanPod) {
         targetMem.squadGroup = cleanPod;
       }
+    }
+    if (params.hasEligibleEventCodesUpdate) {
+      const cleaned = Array.isArray(params.eligibleEventCodes) ? Array.from(
+        new Set(
+          params.eligibleEventCodes.map((c) => String(c || "").trim().slice(0, 24)).filter((c) => /^[A-Za-z0-9_ -]+$/.test(c))
+        )
+      ).slice(0, 16) : [];
+      targetMem.eligibleEventCodes = cleaned.length > 0 ? cleaned : void 0;
     }
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     await saveTeamDocRaw(params.teamId, doc);
@@ -17382,7 +17391,8 @@ async function upsertTeamEvent(params) {
     ...typeof params.input.busMode === "string" && ["NONE", "ROUND_TRIP", "TO_MEET_ONLY", "RETURN_ONLY"].includes(params.input.busMode) ? { busMode: params.input.busMode } : {},
     ...cleanBusDeparture ? { busDepartureTime: cleanBusDeparture } : {},
     ...typeof params.input.busReturnTime === "string" && params.input.busReturnTime.trim() ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) } : {},
-    ...params.input.meetHostingMode === "AWAY" || params.input.meetHostingMode === "HOME" ? { meetHostingMode: params.input.meetHostingMode } : {},
+    ...params.input.meetHostingMode === "AWAY" || params.input.meetHostingMode === "HOME" ? { meetHostingMode: params.input.meetHostingMode } : prevEvent?.meetHostingMode ? { meetHostingMode: prevEvent.meetHostingMode } : {},
+    ...params.input.meetSportMode === "TRACK_FIELD" || params.input.meetSportMode === "CROSS_COUNTRY" ? { meetSportMode: params.input.meetSportMode } : prevEvent?.meetSportMode ? { meetSportMode: prevEvent.meetSportMode } : {},
     ...nextSignOffs !== void 0 ? { coachAreaSignOffs: nextSignOffs } : {},
     ...typeof nextHeadCoachOverride === "boolean" ? { headCoachOverride: nextHeadCoachOverride } : {},
     ...publishedAt ? { publishedAt } : {},
@@ -21169,6 +21179,8 @@ rosterAndLifecycleRouter.patch(
       const hasEventGroupUpdate = req.body && Object.prototype.hasOwnProperty.call(req.body, "eventGroup");
       const eventGroup = hasEventGroupUpdate ? normalizeCoachEventGroup(req.body?.eventGroup) : null;
       const squadGroup = typeof req.body?.squadGroup === "string" ? req.body.squadGroup.trim().slice(0, 64) : void 0;
+      const hasEligibleEventCodesUpdate = req.body && Object.prototype.hasOwnProperty.call(req.body, "eligibleEventCodes");
+      const eligibleEventCodes = Array.isArray(req.body?.eligibleEventCodes) ? req.body.eligibleEventCodes.map((c) => String(c || "")) : null;
       const originUrl = resolveTrustedRequestOrigin(req);
       const updated = await updateTeamMemberEventGroup({
         callerSid: claims.sid,
@@ -21176,7 +21188,8 @@ rosterAndLifecycleRouter.patch(
         membershipId: String(req.params.membershipId || ""),
         originUrl,
         ...hasEventGroupUpdate ? { eventGroup, hasEventGroupUpdate: true } : { hasEventGroupUpdate: false },
-        ...squadGroup ? { squadGroup } : {}
+        ...squadGroup ? { squadGroup } : {},
+        ...hasEligibleEventCodesUpdate ? { eligibleEventCodes, hasEligibleEventCodesUpdate: true } : { hasEligibleEventCodesUpdate: false }
       });
       if (!updated) {
         res.status(403).json({ ok: false, error: "Coach permissions or roster member not found." });
@@ -40509,7 +40522,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-01T04:09:37Z" ? "2026-12-01T04:09:37Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-02T15:37:22Z" ? "2026-12-02T15:37:22Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

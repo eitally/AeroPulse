@@ -58,25 +58,28 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await expect(policyToggle).toContainText('Broadcast Only');
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
 
-    // Open Meets -> Meet Planning (Entries & Heats) and trigger NFHS Rule 4-2 5th-event alert
+    // Open Meets -> Step 1 Roster & Events and trigger NFHS 4-event limit alert via 1-click chips
     await page.getByTestId('coach-subtab-team_plan').click();
-    const meetModal = page.getByTestId('meet-day-packet-modal');
-    await expect(meetModal).toBeVisible();
+    const step1 = page.getByTestId('meet-planner-step1');
+    await expect(step1).toBeVisible({ timeout: 15000 });
 
-    for (const ev of ['200m', '400m', '4x100m', 'LJ']) {
-      await page.getByTestId('meet-add-event-select').selectOption(ev);
-      await page.getByTestId('meet-add-entry-btn').click();
+    // Ethan Patel is first row with 1600m active; toggle 4 more eligible events (5 total) to trigger NFHS limit alert
+    const ethanRow = step1.locator('[data-testid^="step1-athlete-row-"]', { hasText: 'Ethan Patel' }).first();
+    await expect(ethanRow).toBeVisible();
+    for (const label of ['400m', '800m', '4x400m', '4x800m']) {
+      await ethanRow.getByRole('button', { name: new RegExp(`^(?:✓\\s*)?${label}$`) }).click();
     }
     await expect(page.getByTestId('nfhs-over-limit-alert')).toBeVisible();
-    await expect(page.getByTestId('nfhs-over-limit-alert')).toContainText('NFHS Rule 4-2 Violation');
+    await expect(page.getByTestId('nfhs-over-limit-alert')).toContainText('NFHS 4-Event Limit Exceeded');
 
-    await page.getByTestId('meet-tab-heats').click();
-    await expect(meetModal).toContainText('TBD (Official Program)');
+    // Advance to Step 2 Heats & Lanes -> verify Away default, then toggle Home / Dual auto-seeding
+    await page.getByTestId('meet-step-2-btn').click();
+    const step2 = page.getByTestId('meet-planner-step2');
+    await expect(step2).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('meet-authority-external')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('meet-authority-host').click();
-    await expect(meetModal).toContainText(/Heat 1 · Lane \d/);
-
-    await page.getByTestId('meet-tab-flights').click();
-    await expect(meetModal).toContainText(/Flight 1 #1/);
+    await expect(step2).toContainText(/Heat 1/i);
+    await expect(step2).toContainText(/Auto-Seeded/i);
 
     expect(pageErrors).toEqual([]);
   });

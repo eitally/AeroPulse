@@ -6,6 +6,10 @@ import type {
   TeamSummaryWithRole,
 } from '../../types';
 import { COACH_EVENT_GROUP_OPTIONS } from '../../physiology/teamOnboardingEngine';
+import {
+  PROFILE_ELIGIBLE_EVENT_GROUPS,
+  resolveAthleteEligibleEvents,
+} from '../../utils/meetPlannerHelpers';
 import { Check, Copy, ShieldCheck, X } from '../icons/PhosphorIcons';
 
 const DEFAULT_TRAINING_PODS = [
@@ -34,6 +38,7 @@ export interface TeamRosterMemberModalProps {
   onCopyParentConsentLink: (membershipId: string) => void;
   onSaveMember: (payload: {
     eventGroup: CoachEventGroup | null;
+    eligibleEventCodes?: string[];
     squadGroup: string;
     status?: 'ACTIVE' | 'INJURED' | 'OFF_SEASON' | 'ALUMNI' | 'REVOKED';
     role?: Extract<TeamMemberRole, 'ATHLETE' | 'ASSISTANT_COACH' | 'ORG_ADMIN' | 'ATHLETIC_TRAINER'>;
@@ -69,6 +74,9 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
     member.role === 'ORG_ADMIN';
 
   const [eventGroup, setEventGroup] = useState<string>(member.eventGroup || '');
+  const [eligibleEventCodes, setEligibleEventCodes] = useState<string[]>(() =>
+    resolveAthleteEligibleEvents(member)
+  );
   const [podChoice, setPodChoice] = useState<string>(member.squadGroup || '');
   const [customPodInput, setCustomPodInput] = useState<string>('');
   const [status, setStatus] = useState<string>(
@@ -148,6 +156,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
 
     void onSaveMember({
       eventGroup: (eventGroup || null) as CoachEventGroup | null,
+      ...(!isStaffMember ? { eligibleEventCodes } : {}),
       squadGroup: resolvedPod,
       ...(status
         ? { status: status as 'ACTIVE' | 'INJURED' | 'OFF_SEASON' | 'ALUMNI' | 'REVOKED' }
@@ -291,6 +300,73 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
               placeholder="New Training Pod name (e.g. Pod A — Sub-5:00 Mile)"
               className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 text-xs"
             />
+          )}
+
+          {!isStaffMember && (
+            <div
+              data-testid="modal-eligible-events-section"
+              className="rounded-xl ap-card-inset p-3 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
+                    Eligible Meet Events ({eligibleEventCodes.length})
+                  </div>
+                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                    Auto-selected in Meet Planning so you only handle exceptions and injury scratches.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEligibleEventCodes(
+                      resolveAthleteEligibleEvents({
+                        ...member,
+                        eventGroup: (eventGroup || undefined) as CoachEventGroup | undefined,
+                        eligibleEventCodes: undefined,
+                      })
+                    )
+                  }
+                  className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                >
+                  Reset to Group Defaults
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {PROFILE_ELIGIBLE_EVENT_GROUPS.map((grp) => (
+                  <div key={grp.groupLabel} className="flex flex-wrap items-center gap-1">
+                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark w-24 shrink-0">
+                      {grp.groupLabel}
+                    </span>
+                    {grp.codes.map((code) => {
+                      const selected = eligibleEventCodes.includes(code);
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          data-testid={`modal-eligible-event-${code.toLowerCase()}`}
+                          aria-pressed={selected}
+                          onClick={() =>
+                            setEligibleEventCodes((prev) =>
+                              prev.includes(code)
+                                ? prev.filter((c) => c !== code)
+                                : [...prev, code]
+                            )
+                          }
+                          className={`min-h-[30px] px-2 py-0.5 rounded font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                              : 'bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-white/15 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                          }`}
+                        >
+                          {code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {canManageGovernance &&

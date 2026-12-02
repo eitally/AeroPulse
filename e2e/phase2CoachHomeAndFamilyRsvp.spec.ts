@@ -52,10 +52,12 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await expect(page.getByTestId('coach-training-plan-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('meet-day-packet-modal')).toHaveCount(0);
 
-    // 5. Open Meets -> Horizon Studio top bar -> expand Month Grid Rail & Calendar Subscribe Popover
+    // 5. Open Meets -> Full-Width Meet Switcher Header -> Slide-Over Calendar Drawer & Calendar Subscribe Popover
     await page.getByTestId('coach-subtab-team_plan').click();
-    await expect(page.getByTestId('season-horizon-bar')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('horizon-toggle-month-grid').click();
+    await expect(page.getByTestId('season-horizon-bar')).toHaveCount(0);
+    await expect(page.getByTestId('selected-meet-planning-header')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('meet-calendar-drawer-toggle').click();
+    await expect(page.getByTestId('meet-calendar-drawer')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('coach-meet-calendar-rail')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('coach-team-events-bar')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('coach-events-calendar-subscribe-btn').click();
@@ -67,24 +69,24 @@ test.describe('Phase 2: Coach 5-Tab Home/Workouts Split, Calendar Feed & RSVP Op
     await rotateBtn.click();
     const afterRotateHref = await page.getByTestId('ics-apple-webcal-link').getAttribute('href');
     expect(afterRotateHref).not.toBe(beforeCopyHref);
+    await page.getByTestId('meet-calendar-drawer-close').click();
 
-    // 6. Entries & Heats RSVP conflict banner + Scratch Conflicted button
+    // 6. Step 1 Roster & Events: RSVP conflict banner + Scratch Conflicted button
     await page.getByTestId('meets-subview-meetday').click();
     const conflictBanner = page.getByTestId('meet-rsvp-conflict-banner');
     await expect(conflictBanner).toBeVisible({ timeout: 15000 });
     await page.getByTestId('meet-scratch-conflict-btn').click();
     await expect(conflictBanner).toHaveCount(0);
 
-    // 7. Relays RSVP exclusion toggle
+    // 7. Relays RSVP exclusion toggle inside Step 1
     await page.getByTestId('meets-subview-relays').click();
     const relayToggle = page.getByTestId('relay-exclude-rsvp-out-toggle');
     await expect(relayToggle).toBeVisible({ timeout: 15000 });
     await expect(relayToggle).toBeChecked();
 
-    // 8. Verify Coach Readiness Sign-Off checkboxes + Interactive Coach Bus RSVP toggle
-    await expect(page.getByTestId('meet-coach-readiness-strip')).toBeVisible();
-    await page.getByTestId('meet-readiness-area-throws').click();
+    // 8. Step 3 Review, Bus & Publish: Staff Area Readiness Table + Coach Bus RSVP roster
     await page.getByTestId('meets-subview-logistics').click();
+    await expect(page.getByTestId('meet-coach-readiness-strip')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('coach-bus-rsvp-roster')).toBeVisible({ timeout: 10000 });
 
     // 9. Switch to Meet Day Console via top tab (no duplicate Open Meet Day button!) -> verify calendar is gone, bespoke 400m Oval & Finish Tape render, and live timer saves a split

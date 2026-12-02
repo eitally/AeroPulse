@@ -44,7 +44,7 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await cmdInput.fill('Stadium');
     await cmdInput.press('Enter');
 
-    await expect(page.getByTestId('season-horizon-bar')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('selected-meet-planning-header')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('stadium-staging-canvas')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('stadium-staging-svg')).toBeVisible();
 

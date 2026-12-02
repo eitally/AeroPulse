@@ -22,6 +22,7 @@ export interface SaveTeamEventInput {
   busDepartureTime?: string;
   busReturnTime?: string;
   meetHostingMode?: TeamEventRecord['meetHostingMode'];
+  meetSportMode?: TeamEventRecord['meetSportMode'];
   coachAreaSignOffs?: TeamEventRecord['coachAreaSignOffs'];
   headCoachOverride?: boolean;
   publishedAt?: string;

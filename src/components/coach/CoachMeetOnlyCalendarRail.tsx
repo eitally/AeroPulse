@@ -98,6 +98,10 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
   const [startTime, setStartTime] = useState('09:00');
   const [locationName, setLocationName] = useState('');
   const [meetHostingMode, setMeetHostingMode] = useState<'AWAY' | 'HOME'>('AWAY');
+  const [meetSportMode, setMeetSportMode] = useState<'TRACK_FIELD' | 'CROSS_COUNTRY'>(() => {
+    const mo = Number(todayIso.slice(5, 7));
+    return mo >= 8 && mo <= 11 ? 'CROSS_COUNTRY' : 'TRACK_FIELD';
+  });
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [busMode, setBusMode] = useState<TeamBusMode>('NONE');
   const [busDepartureTime, setBusDepartureTime] = useState('');
@@ -162,6 +166,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
         ...(startTime.trim() ? { startTime: startTime.trim() } : {}),
         ...(locationName.trim() ? { locationName: locationName.trim() } : {}),
         meetHostingMode,
+        meetSportMode,
         busMode,
         ...(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY'
           ? busDepartureTime.trim()
@@ -378,6 +383,35 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             placeholder="Venue / Stadium"
             className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
           />
+
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Meet sport type">
+            <button
+              type="button"
+              data-testid="coach-event-sport-track"
+              aria-pressed={meetSportMode === 'TRACK_FIELD'}
+              onClick={() => setMeetSportMode('TRACK_FIELD')}
+              className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                meetSportMode === 'TRACK_FIELD'
+                  ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
+                  : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+              }`}
+            >
+              Track &amp; Field
+            </button>
+            <button
+              type="button"
+              data-testid="coach-event-sport-xc"
+              aria-pressed={meetSportMode === 'CROSS_COUNTRY'}
+              onClick={() => setMeetSportMode('CROSS_COUNTRY')}
+              className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                meetSportMode === 'CROSS_COUNTRY'
+                  ? 'bg-[#1E4D36] text-[#F6F3EC] border-transparent'
+                  : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+              }`}
+            >
+              Cross Country
+            </button>
+          </div>
 
           <select
             aria-label="Meet hosting type"

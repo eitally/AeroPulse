@@ -581,7 +581,15 @@ export async function upsertTeamEvent(params: {
       : {}),
     ...(params.input.meetHostingMode === 'AWAY' || params.input.meetHostingMode === 'HOME'
       ? { meetHostingMode: params.input.meetHostingMode }
-      : {}),
+      : prevEvent?.meetHostingMode
+        ? { meetHostingMode: prevEvent.meetHostingMode }
+        : {}),
+    ...(params.input.meetSportMode === 'TRACK_FIELD' ||
+    params.input.meetSportMode === 'CROSS_COUNTRY'
+      ? { meetSportMode: params.input.meetSportMode }
+      : prevEvent?.meetSportMode
+        ? { meetSportMode: prevEvent.meetSportMode }
+        : {}),
     ...(nextSignOffs !== undefined ? { coachAreaSignOffs: nextSignOffs } : {}),
     ...(typeof nextHeadCoachOverride === 'boolean'
       ? { headCoachOverride: nextHeadCoachOverride }

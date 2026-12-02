@@ -53,7 +53,7 @@ export function buildDemoTeamEventsState(
   const dualMeetDate = shiftIsoDate(todayIso, 12);
   const qualifierMeetDate = shiftIsoDate(todayIso, 19);
   const packet = activeTeam.meetDayPackets?.[0];
-  const meetId = packet ? `pkt_${packet.packetId}` : `demo_meet_${teamId}`;
+  const meetId = `demo_meet_${teamId}`;
   const dualMeetId = `demo_meet_dual_${teamId}`;
   const qualifierMeetId = `demo_meet_qual_${teamId}`;
   const practiceId = `demo_prac_${teamId}_${todayIso}`;

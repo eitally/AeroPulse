@@ -616,6 +616,11 @@ rosterAndLifecycleRouter.patch(
         : null;
       const squadGroup =
         typeof req.body?.squadGroup === 'string' ? req.body.squadGroup.trim().slice(0, 64) : undefined;
+      const hasEligibleEventCodesUpdate =
+        req.body && Object.prototype.hasOwnProperty.call(req.body, 'eligibleEventCodes');
+      const eligibleEventCodes = Array.isArray(req.body?.eligibleEventCodes)
+        ? req.body.eligibleEventCodes.map((c: unknown) => String(c || ''))
+        : null;
       const originUrl = resolveTrustedRequestOrigin(req);
       const updated = await updateTeamMemberEventGroup({
         callerSid: claims.sid,
@@ -624,6 +629,9 @@ rosterAndLifecycleRouter.patch(
         originUrl,
         ...(hasEventGroupUpdate ? { eventGroup, hasEventGroupUpdate: true } : { hasEventGroupUpdate: false }),
         ...(squadGroup ? { squadGroup } : {}),
+        ...(hasEligibleEventCodesUpdate
+          ? { eligibleEventCodes, hasEligibleEventCodesUpdate: true }
+          : { hasEligibleEventCodesUpdate: false }),
       });
       if (!updated) {
         res.status(403).json({ ok: false, error: 'Coach permissions or roster member not found.' });

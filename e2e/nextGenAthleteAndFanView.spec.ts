@@ -98,18 +98,24 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     const modal = page.getByTestId('roster-member-edit-modal');
     await expect(modal).toBeVisible();
     await expect(modal.getByTestId('modal-training-pod-select')).toBeVisible();
+    await expect(modal.getByTestId('modal-eligible-events-section')).toBeVisible();
     await modal.getByTestId('modal-training-pod-select').selectOption('Pod A — Varsity');
     await modal.getByTestId('roster-contacts-save-btn').click();
     await expect(modal).toHaveCount(0);
 
-    // Meet Planning: Clean Entries & Stadium Staging (wide matrix grid removed) + Strict Sign-Off Gate
+    // Meet Planning: Linear 3-Step Flow (1. Roster & Events -> 2. Heats & Visual 400m Oval -> 3. Direct Head Coach Publish)
     await page.getByTestId('coach-subtab-team_plan').click();
-    await expect(page.getByTestId('meet-publish-plan-btn')).toBeDisabled();
-    await page.getByTestId('meet-head-coach-override-btn').click();
-    await expect(page.getByTestId('meet-publish-plan-btn')).toBeEnabled();
+    await expect(page.getByTestId('meet-planner-step1')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('meets-subview-matrix')).toHaveCount(0);
+    await page.getByTestId('step1-view-event').click();
+    await expect(page.getByTestId('step1-by-event-board')).toBeVisible();
+    await page.getByTestId('meet-step-2-btn').click();
+    await expect(page.getByTestId('meet-planner-step2')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('meets-subview-stadium').click();
     await expect(page.getByTestId('stadium-staging-svg')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('stadium-110h-chute')).toBeVisible();
+    await page.getByTestId('step2-next-publish-btn').click();
+    await expect(page.getByTestId('meet-planner-step3')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('meet-publish-plan-btn')).toBeEnabled();
   });
 });

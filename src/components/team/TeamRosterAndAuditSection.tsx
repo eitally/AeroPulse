@@ -1127,6 +1127,14 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         ? {
                             ...mem,
                             eventGroup: payload.eventGroup ?? undefined,
+                            ...(payload.eligibleEventCodes !== undefined
+                              ? {
+                                  eligibleEventCodes:
+                                    payload.eligibleEventCodes.length > 0
+                                      ? payload.eligibleEventCodes
+                                      : undefined,
+                                }
+                              : {}),
                             squadGroup: payload.squadGroup || mem.squadGroup,
                             ...(payload.status ? { status: payload.status } : {}),
                             ...(payload.role ? { role: payload.role } : {}),
@@ -1166,6 +1174,9 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                       headers: buildThreshSessionHeaders(),
                       body: JSON.stringify({
                         eventGroup: payload.eventGroup,
+                        ...(payload.eligibleEventCodes !== undefined
+                          ? { eligibleEventCodes: payload.eligibleEventCodes }
+                          : {}),
                         squadGroup: payload.squadGroup,
                         origin: originUrl,
                       }),

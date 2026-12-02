@@ -233,6 +233,7 @@ export interface TeamMembershipRecord {
   role: TeamMemberRole;
   squadGroup: string;
   eventGroup?: CoachEventGroup;
+  eligibleEventCodes?: string[];
   coachEventGroups?: CoachEventGroup[];
   coachSpecialtyTitle?: string;
   coachPublicEmail?: string;

@@ -68,6 +68,8 @@ export async function updateTeamMemberEventGroup(params: {
   eventGroup?: CoachEventGroup | null;
   hasEventGroupUpdate?: boolean;
   squadGroup?: string | null;
+  eligibleEventCodes?: string[] | null;
+  hasEligibleEventCodesUpdate?: boolean;
 }): Promise<TeamSummaryWithRole | null> {
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
@@ -96,6 +98,18 @@ export async function updateTeamMemberEventGroup(params: {
       if (cleanPod) {
         targetMem.squadGroup = cleanPod;
       }
+    }
+    if (params.hasEligibleEventCodesUpdate) {
+      const cleaned = Array.isArray(params.eligibleEventCodes)
+        ? Array.from(
+            new Set(
+              params.eligibleEventCodes
+                .map((c) => String(c || '').trim().slice(0, 24))
+                .filter((c) => /^[A-Za-z0-9_ -]+$/.test(c))
+            )
+          ).slice(0, 16)
+        : [];
+      targetMem.eligibleEventCodes = cleaned.length > 0 ? cleaned : undefined;
     }
     doc.updatedAt = new Date().toISOString();
     await saveTeamDocRaw(params.teamId, doc);

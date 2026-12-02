@@ -712,6 +712,9 @@ export function projectTeamSummaryForCaller(
       role: m.role,
       squadGroup: m.squadGroup,
       ...(m.eventGroup ? { eventGroup: m.eventGroup } : {}),
+      ...(Array.isArray(m.eligibleEventCodes) && m.eligibleEventCodes.length > 0
+        ? { eligibleEventCodes: m.eligibleEventCodes }
+        : {}),
       ...(isStaffViewer && Array.isArray(m.coachEventGroups) && m.coachEventGroups.length > 0
         ? { coachEventGroups: m.coachEventGroups }
         : {}),
