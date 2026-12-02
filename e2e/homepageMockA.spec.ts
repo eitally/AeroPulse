@@ -45,6 +45,23 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.getByTestId('hero-track-svg')).toBeVisible();
     await expect(page.getByTestId('hero-static-product-preview')).toBeVisible();
 
+    // Seasonal editions switcher toggles hero artwork + unique season-specific feature spotlight cleanly
+    await expect(page.getByTestId('homepage-season-switcher')).toBeVisible();
+    const spotlight = page.getByTestId('homepage-season-spotlight');
+    await expect(spotlight).toBeVisible();
+    await page.getByTestId('season-edition-xc').click();
+    await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'xc');
+    await expect(spotlight).toContainText('Offline Rapid Finish-Chute Queue');
+    await page.getByTestId('season-edition-indoor').click();
+    await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'indoor');
+    await expect(spotlight).toContainText('Flat, Banked 200m & Altitude Conversions');
+    await page.getByTestId('season-edition-championship').click();
+    await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'championship');
+    await expect(spotlight).toContainText('HS State, Nationals & NCAA Benchmarks');
+    await page.getByTestId('season-edition-track').click();
+    await expect(page.getByTestId('hero-track-svg')).toHaveAttribute('data-edition', 'track');
+    await expect(spotlight).toContainText('0.01s Oval Splits & Live Field Pit Sheets');
+
     // Ensure inline fake athlete telemetry preview is permanently gone from splash
     await expect(page.getByTestId('homepage-live-cockpit-preview')).toHaveCount(0);
     await expect(page.getByTestId('specimen-coach-panel')).toHaveCount(0);
@@ -58,8 +75,13 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
     await expect(page.getByTestId('splash-sample-card')).toBeVisible();
     await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Explore Coach Sample');
-    await expect(page.getByTestId('try-school-athlete-sample-btn')).toHaveText('School Athlete Sample');
-    await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Independent Athlete Sample');
+    await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Explore Analytics');
+    await expect(
+      page.locator('section[aria-label="MeetReady Track, Field and Cross Country Overview"] button')
+    ).toHaveCount(2);
+    await expect(
+      page.locator('#for-school-athletes').getByTestId('try-school-athlete-sample-btn')
+    ).toHaveText('School Athlete Sample');
     await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Fan Stopwatch');
 
     // Four equal vertical-rail showcases (Coaches, Individual Athletes, School Athletes, Parents & Fans)

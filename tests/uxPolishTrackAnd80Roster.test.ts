@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveAutoSeasonEdition } from '../src/components/auth/homepageSeasonalThemes';
 import { describe, expect, it } from 'vitest';
 import {
   CHUTE_100M_START_X,
@@ -126,22 +127,41 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       path.join(ROOT, 'src/components/auth/AuthLandingStepOne.tsx'),
       'utf8'
     );
+    const seasonalSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/homepageSeasonalThemes.tsx'),
+      'utf8'
+    );
     const pillarSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/auth/HomepagePillarShowcase.tsx'),
       'utf8'
     );
-    expect(landingSrc).toContain('data-testid="hero-track-svg"');
-    expect(landingSrc).toContain('track-fade-mask');
+    expect(seasonalSrc).toContain('data-testid="hero-track-svg"');
+    expect(seasonalSrc).toContain('track-fade-mask');
+    expect(seasonalSrc).toContain("id: 'xc'");
+    expect(seasonalSrc).toContain("id: 'indoor'");
+    expect(seasonalSrc).toContain("id: 'championship'");
     expect(landingSrc).toContain('data-testid="homepage-m-underlay"');
+    expect(landingSrc).toContain('data-testid="homepage-season-switcher"');
+    expect(landingSrc).toContain('data-testid="homepage-season-spotlight"');
+    expect(resolveAutoSeasonEdition(new Date(2026, 8, 15))).toBe('xc');
+    expect(resolveAutoSeasonEdition(new Date(2026, 10, 10))).toBe('xc');
+    expect(resolveAutoSeasonEdition(new Date(2026, 11, 2))).toBe('indoor');
+    expect(resolveAutoSeasonEdition(new Date(2026, 0, 20))).toBe('indoor');
+    expect(resolveAutoSeasonEdition(new Date(2026, 3, 12))).toBe('track');
+    expect(resolveAutoSeasonEdition(new Date(2026, 4, 22))).toBe('championship');
+    expect(resolveAutoSeasonEdition(new Date(2026, 5, 10))).toBe('championship');
     expect(landingSrc).not.toContain('log jumps');
     expect(landingSrc).not.toContain('coach@school.edu');
     expect(landingSrc).not.toContain('two-adult');
     expect(landingSrc).not.toContain('—');
+    expect(seasonalSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('—');
     expect(pillarSrc).not.toContain('80-athlete');
     expect(landingSrc).toContain('Explore Coach Sample');
-    expect(landingSrc).toContain('School Athlete Sample');
-    expect(landingSrc).toContain('Independent Athlete Sample');
+    expect(landingSrc).toContain('Explore Analytics');
+    expect(landingSrc).not.toContain('try-school-athlete-sample-btn');
+    expect(pillarSrc).toContain('School Athlete Sample');
+    expect(pillarSrc).toContain('try-school-athlete-sample-btn');
     expect(landingSrc).toContain('Always free for individual athletes &amp; parents');
     expect(pillarSrc).toContain('For Coaches');
     expect(pillarSrc).toContain('For Individual Athletes');
