@@ -199,7 +199,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
         </div>
       )}
 
-      {activeTeam && (
+      {activeTeam && activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
         <div
           role="group"
           aria-label="Filter training plan by event group"

@@ -6,6 +6,7 @@ import {
 } from './brandVectors';
 import { generateQrCodeSvgMarkup, generateQrMatrix } from './qrCodeSvg';
 import { computeAccessibleTeamPalette, escapeTextForSafeAttr } from './teamPalette';
+import { getTeamMonogramInitials } from './teamBrandDom';
 import type { TeamBrandConfig, VdotTrainingPod } from '../types';
 
 export {
@@ -50,13 +51,7 @@ export function openPrintableTeamPosterWindow(
   const defaults = getOrgTypeSafeguardingDefaults(brand.orgType);
   // Force high-contrast pure black ink (#080A09) on white with EC-M error correction for reliable locker-room/copier scanning
   const qrSvg = generateQrCodeSvgMarkup(joinUrl, '#080A09', 260);
-  const initials = (brand.shortName || brand.name || 'TM')
-    .split(/[\s-]+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const initials = getTeamMonogramInitials(brand.shortName, brand.name);
 
   const crestMarkup = brand.logoDataUrl
     ? `<img src="${escapeTextForSafeAttr(brand.logoDataUrl)}" alt="Crest" style="width:72px;height:72px;border-radius:16px;object-fit:contain;background:#fff;padding:6px;border:2px solid rgba(255,255,255,0.35);" />`

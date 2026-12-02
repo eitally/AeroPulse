@@ -16,6 +16,7 @@ import {
   generateTeamJoinCode,
   getOrgTypeSafeguardingDefaults,
   inferEventGroupFromSeedMark,
+  normalizeCoachEventGroup,
   normalizeHexColor,
   parseBulkRosterCsvOrText,
   sanitizeTargetEventGroups,
@@ -60,8 +61,17 @@ import type {
   TeamInvitePreviewPayload,
   TeamMembershipRecord,
   TeamOrgType,
+  TeamProgramDiscipline,
   TeamSummaryWithRole,
 } from '../src/types.ts';
+
+function sanitizeProgramDiscipline(raw: unknown): TeamProgramDiscipline | undefined {
+  const s = String(raw || '').trim().toUpperCase();
+  if (s === 'CROSS_COUNTRY' || s === 'TRACK_FIELD' || s === 'XC_AND_TRACK') {
+    return s;
+  }
+  return undefined;
+}
 
 export * from './teamStoreCore.ts';
 export * from './teamEmailAndOtpService.ts';
@@ -260,6 +270,7 @@ export async function createTeamForCoach(params: {
   practiceVenues?: PracticeVenueGeofence[];
   orgType: TeamOrgType;
   primarySport?: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
+  programDiscipline?: TeamProgramDiscipline;
   primaryHex?: string;
   secondaryHex?: string;
   logoDataUrl?: string;
@@ -315,6 +326,8 @@ export async function createTeamForCoach(params: {
   const cleanDistrictName = sanitizeDistrictName(params.districtName);
   const cleanPracticeVenues = sanitizePracticeVenues(params.practiceVenues);
 
+  const cleanProgramDiscipline = sanitizeProgramDiscipline(params.programDiscipline);
+
   const brand: TeamBrandConfig = {
     teamId,
     slug,
@@ -326,6 +339,7 @@ export async function createTeamForCoach(params: {
     ...(cleanPracticeVenues.length > 0 ? { practiceVenues: cleanPracticeVenues } : {}),
     orgType,
     primarySport: params.primarySport || orgDefaults.defaultPrimarySport,
+    ...(cleanProgramDiscipline ? { programDiscipline: cleanProgramDiscipline } : {}),
     logoDataUrl: safeLogo,
     primaryHex: normalizeHexColor(params.primaryHex || '#14532D', '#14532D'),
     secondaryHex: normalizeHexColor(params.secondaryHex || '#D97706', '#D97706'),
@@ -340,7 +354,9 @@ export async function createTeamForCoach(params: {
     createdAt: nowIso,
   };
 
-  const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups);
+  const cleanCoachEventGroups =
+    sanitizeTargetEventGroups(params.coachEventGroups) ||
+    (cleanProgramDiscipline === 'CROSS_COUNTRY' ? (['DISTANCE'] as CoachEventGroup[]) : undefined);
   const coachAttribution = sanitizeCoachAttribution(params.attribution);
 
   const coachMembership: StoredMembershipInternal = {
@@ -349,6 +365,9 @@ export async function createTeamForCoach(params: {
     userSid: params.callerSid,
     role: 'HEAD_COACH',
     squadGroup: orgDefaults.defaultSquads[0] || 'Varsity',
+    ...(cleanProgramDiscipline === 'CROSS_COUNTRY'
+      ? { coachSpecialtyTitle: 'Head Cross Country Coach' }
+      : {}),
     ...(cleanCoachEventGroups && cleanCoachEventGroups.length > 0
       ? { coachEventGroups: cleanCoachEventGroups }
       : {}),
@@ -408,6 +427,7 @@ export async function updateTeamBranding(params: {
       | 'practiceVenues'
       | 'orgType'
       | 'primarySport'
+      | 'programDiscipline'
       | 'logoDataUrl'
       | 'primaryHex'
       | 'secondaryHex'
@@ -451,6 +471,10 @@ export async function updateTeamBranding(params: {
     }
     if (u.orgType && callerMem.role === 'HEAD_COACH') doc.brand.orgType = u.orgType;
     if (u.primarySport) doc.brand.primarySport = u.primarySport;
+    if (u.programDiscipline && (callerMem.role === 'HEAD_COACH' || callerMem.role === 'ORG_ADMIN')) {
+      const cleanDisc = sanitizeProgramDiscipline(u.programDiscipline);
+      if (cleanDisc) doc.brand.programDiscipline = cleanDisc;
+    }
     if (u.primaryHex) doc.brand.primaryHex = normalizeHexColor(u.primaryHex, doc.brand.primaryHex);
     if (u.secondaryHex) {
       doc.brand.secondaryHex = normalizeHexColor(u.secondaryHex, doc.brand.secondaryHex);
@@ -907,6 +931,7 @@ export async function claimTeamJoinInvite(params: {
   athleteEmail?: string;
   stravaAthleteId?: string;
   squadGroup?: string;
+  eventGroup?: CoachEventGroup;
   seedMarkOrFtp?: string;
   distanceUnit?: DistanceUnit;
   sharingTier?: CoachDataSharingTier;
@@ -1116,6 +1141,12 @@ export async function claimTeamJoinInvite(params: {
         ? 'LOAD_ONLY'
         : params.sharingTier || 'SUMMARY_ONLY';
 
+    const resolvedJoinEventGroup: CoachEventGroup | undefined =
+      doc.brand.programDiscipline === 'CROSS_COUNTRY'
+        ? 'DISTANCE'
+        : normalizeCoachEventGroup(params.eventGroup) ||
+          inferEventGroupFromSeedMark(params.seedMarkOrFtp);
+
     if (!mem) {
       mem = {
         membershipId: `mem_${crypto.randomBytes(6).toString('hex')}`,
@@ -1126,9 +1157,7 @@ export async function claimTeamJoinInvite(params: {
         role: 'ATHLETE',
         squadGroup:
           params.squadGroup?.trim() || orgDefaults.defaultSquads[0] || 'Varsity',
-        ...(inferEventGroupFromSeedMark(params.seedMarkOrFtp)
-          ? { eventGroup: inferEventGroupFromSeedMark(params.seedMarkOrFtp) }
-          : {}),
+        ...(resolvedJoinEventGroup ? { eventGroup: resolvedJoinEventGroup } : {}),
         invitedName:
           params.athleteName?.trim().slice(0, 64) || 'Team Athlete',
         invitedEmail: cleanEmail,
@@ -1518,6 +1547,157 @@ export async function updateTeamMemberContacts(params: {
     return {
       ok: true,
       summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+    };
+  });
+}
+
+export async function expandXcTeamToTrackAndField(params: {
+  callerSid: string;
+  teamId: string;
+  originUrl: string;
+  offSeasonMembershipIds?: string[];
+  xcCoachTitle?: string;
+  scopeXcCoachToDistance?: boolean;
+  trackHeadCoachName?: string;
+  trackHeadCoachEmail?: string;
+  trackHeadCoachTitle?: string;
+}): Promise<{
+  ok: boolean;
+  team?: TeamSummaryWithRole | null;
+  rolledOverCount?: number;
+  offSeasonCount?: number;
+  trackCoachInviteUrl?: string;
+  trackCoachEmailStatus?: 'SENT_RESEND' | 'READY_MANUAL_LINK' | 'FAILED';
+  error?: string;
+}> {
+  const cleanTrackName = String(params.trackHeadCoachName || '').trim().slice(0, 64);
+  const cleanTrackEmail = String(params.trackHeadCoachEmail || '').trim().toLowerCase();
+  if (cleanTrackEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTrackEmail)) {
+    return { ok: false, error: 'Please enter a valid Track Head Coach email address.' };
+  }
+  const offSeasonSet = new Set(
+    Array.isArray(params.offSeasonMembershipIds)
+      ? params.offSeasonMembershipIds.map((id) => String(id || '').trim()).filter(Boolean)
+      : []
+  );
+
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTeamDocRaw(params.teamId);
+    if (!doc) return { ok: false, error: 'Team not found.' };
+
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
+    );
+    if (!callerMem || (callerMem.role !== 'HEAD_COACH' && callerMem.role !== 'ORG_ADMIN')) {
+      return { ok: false, error: 'Head Coach or Org Admin permissions required.' };
+    }
+    if (cleanTrackName && callerMem.role !== 'HEAD_COACH') {
+      return {
+        ok: false,
+        error: 'Only an existing Head Coach can invite a Track & Field Co-Head Coach.',
+      };
+    }
+
+    if (cleanTrackName && cleanTrackEmail) {
+      const duplicate = doc.memberships.find(
+        (m) => m.status !== 'REVOKED' && m.invitedEmail?.toLowerCase() === cleanTrackEmail
+      );
+      if (duplicate) {
+        return {
+          ok: false,
+          error: 'A team or coaching staff member with that email already exists on this roster.',
+        };
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    doc.brand.programDiscipline = 'XC_AND_TRACK';
+
+    let rolledOverCount = 0;
+    let offSeasonCount = 0;
+    for (const mem of doc.memberships) {
+      if (mem.role !== 'ATHLETE' || mem.status === 'REVOKED' || mem.status === 'ALUMNI') {
+        continue;
+      }
+      if (offSeasonSet.has(mem.membershipId)) {
+        mem.status = 'OFF_SEASON';
+        offSeasonCount += 1;
+      } else {
+        if (!mem.eventGroup) {
+          mem.eventGroup = 'DISTANCE';
+        }
+        rolledOverCount += 1;
+      }
+    }
+
+    if (params.xcCoachTitle !== undefined) {
+      const cleanXcTitle = String(params.xcCoachTitle || '').trim().slice(0, 60);
+      callerMem.coachSpecialtyTitle = cleanXcTitle || undefined;
+    } else if (cleanTrackName && !callerMem.coachSpecialtyTitle) {
+      callerMem.coachSpecialtyTitle = 'Head XC / Distance Coach';
+    }
+    if (params.scopeXcCoachToDistance) {
+      callerMem.coachEventGroups = ['DISTANCE'];
+    }
+
+    let trackCoachInviteUrl: string | undefined;
+    let trackCoachEmailStatus: 'SENT_RESEND' | 'READY_MANUAL_LINK' | 'FAILED' | undefined;
+
+    if (cleanTrackName) {
+      const rawInviteToken = crypto.randomBytes(16).toString('base64url');
+      const cleanOrigin = (params.originUrl || 'https://meetready.app').replace(/\/+$/, '');
+      trackCoachInviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
+      const trackTitle =
+        String(params.trackHeadCoachTitle || '').trim().slice(0, 60) || 'Head Track & Field Coach';
+
+      trackCoachEmailStatus = 'READY_MANUAL_LINK';
+      if (cleanTrackEmail && isResendConfigured()) {
+        const sendRes = await sendEmailViaResend({
+          to: cleanTrackEmail,
+          subject: `Co-Head Coach invite: ${doc.brand.name} (${trackTitle}) on MeetReady`,
+          html: `<p>Hi <strong>${escapeHtml(cleanTrackName)}</strong>,</p><p><strong>${escapeHtml(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> expanded <strong>${escapeHtml(doc.brand.name)}</strong> from Cross Country into Track &amp; Field and invited you as <strong>${escapeHtml(trackTitle)}</strong> (Co-Head Coach).</p><p><a href="${escapeHtml(trackCoachInviteUrl)}" style="display:inline-block;padding:12px 20px;background:#B83A24;color:#F6F3EC;font-weight:700;text-decoration:none;border-radius:10px;">Accept Track Head Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
+          text: `Hi ${cleanTrackName}, ${callerMem.invitedName || doc.brand.coachDisplayName} expanded ${doc.brand.name} to Track & Field and invited you as ${trackTitle}. Accept here: ${trackCoachInviteUrl} (Team code: ${doc.brand.joinCode})`,
+        });
+        trackCoachEmailStatus = sendRes.status;
+      }
+
+      const trackHeadMem: StoredMembershipInternal = {
+        membershipId: `mem_coach_${crypto.randomBytes(6).toString('hex')}`,
+        teamId: doc.brand.teamId,
+        role: 'HEAD_COACH',
+        squadGroup: 'Coaching Staff',
+        coachSpecialtyTitle: trackTitle,
+        invitedName: cleanTrackName,
+        ...(cleanTrackEmail ? { invitedEmail: cleanTrackEmail } : {}),
+        isMinorU18: false,
+        status: 'INVITED',
+        inviteTokenHash: hashToken(rawInviteToken),
+        invitedAt: nowIso,
+      };
+      doc.memberships.push(trackHeadMem);
+    }
+
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'TEAM_EXPANDED_TO_TRACK',
+      targetId: doc.brand.teamId,
+      metadata: {
+        rolledOverCount,
+        offSeasonCount,
+        invitedCoHeadCoach: Boolean(cleanTrackName),
+      },
+    });
+
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+      rolledOverCount,
+      offSeasonCount,
+      ...(trackCoachInviteUrl ? { trackCoachInviteUrl } : {}),
+      ...(trackCoachEmailStatus ? { trackCoachEmailStatus } : {}),
     };
   });
 }

@@ -157,12 +157,20 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
   onOpenBuildWorkout,
   onOpenRosterModal,
 }) => {
+  const isXcOnlyTeam = activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY';
   const [practiceSurface, setPracticeSurface] = useState<'TRACK' | 'FIELD' | 'ADVANCED_STOPWATCH'>(
     () => {
+      if (isXcOnlyTeam && initialMode === 'FIELD') return 'TRACK';
       if (initialMode) return initialMode;
-      return isFieldEventGroup(defaultEventGroup) ? 'FIELD' : 'TRACK';
+      return !isXcOnlyTeam && isFieldEventGroup(defaultEventGroup) ? 'FIELD' : 'TRACK';
     }
   );
+
+  useEffect(() => {
+    if (isXcOnlyTeam && practiceSurface === 'FIELD') {
+      setPracticeSurface('TRACK');
+    }
+  }, [isXcOnlyTeam, practiceSurface]);
 
   useEffect(() => {
     if (initialMode) setPracticeSurface(initialMode);
@@ -659,26 +667,28 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 }`}
               >
                 <Timer className="w-3.5 h-3.5" />
-                <span>Track Timer</span>
+                <span>{isXcOnlyTeam ? 'Practice Timer' : 'Track Timer'}</span>
               </button>
             </ActionTooltip>
-            <ActionTooltip tip="Record practice jumps, throws, and vault progressions with voice dictation and crossbar tracking.">
-              <button
-                type="button"
-                role="tab"
-                data-testid="practice-mode-field"
-                aria-selected={practiceSurface === 'FIELD'}
-                onClick={() => setPracticeSurface('FIELD')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                  practiceSurface === 'FIELD'
-                    ? 'liquid-capsule-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
-              >
-                <Target className="w-3.5 h-3.5" />
-                <span>Field Marks</span>
-              </button>
-            </ActionTooltip>
+            {!isXcOnlyTeam && (
+              <ActionTooltip tip="Record practice jumps, throws, and vault progressions with voice dictation and crossbar tracking.">
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="practice-mode-field"
+                  aria-selected={practiceSurface === 'FIELD'}
+                  onClick={() => setPracticeSurface('FIELD')}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                    practiceSurface === 'FIELD'
+                      ? 'liquid-capsule-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
+                  }`}
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  <span>Field Marks</span>
+                </button>
+              </ActionTooltip>
+            )}
             <ActionTooltip tip="Switch to multi-pod staggered waves, finish chute queue, and lane/weather physics stopwatch.">
               <button
                 type="button"

@@ -14317,6 +14317,13 @@ async function getTeamGovernanceAuditLog(params) {
 }
 
 // server/teamService.ts
+function sanitizeProgramDiscipline(raw) {
+  const s = String(raw || "").trim().toUpperCase();
+  if (s === "CROSS_COUNTRY" || s === "TRACK_FIELD" || s === "XC_AND_TRACK") {
+    return s;
+  }
+  return void 0;
+}
 var RASTER_LOGO_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
 function sanitizeRasterLogoDataUrl(raw) {
   if (typeof raw !== "string") return void 0;
@@ -14475,6 +14482,7 @@ async function createTeamForCoach(params) {
   const safeLogo = sanitizeRasterLogoDataUrl(params.logoDataUrl);
   const cleanDistrictName = sanitizeDistrictName(params.districtName);
   const cleanPracticeVenues = sanitizePracticeVenues(params.practiceVenues);
+  const cleanProgramDiscipline = sanitizeProgramDiscipline(params.programDiscipline);
   const brand = {
     teamId,
     slug,
@@ -14486,6 +14494,7 @@ async function createTeamForCoach(params) {
     ...cleanPracticeVenues.length > 0 ? { practiceVenues: cleanPracticeVenues } : {},
     orgType,
     primarySport: params.primarySport || orgDefaults.defaultPrimarySport,
+    ...cleanProgramDiscipline ? { programDiscipline: cleanProgramDiscipline } : {},
     logoDataUrl: safeLogo,
     primaryHex: normalizeHexColor(params.primaryHex || "#14532D", "#14532D"),
     secondaryHex: normalizeHexColor(params.secondaryHex || "#D97706", "#D97706"),
@@ -14496,7 +14505,7 @@ async function createTeamForCoach(params) {
     ...params.externalSync ? { externalSync: sanitizeExternalSyncConfig(params.externalSync) } : {},
     createdAt: nowIso
   };
-  const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups);
+  const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups) || (cleanProgramDiscipline === "CROSS_COUNTRY" ? ["DISTANCE"] : void 0);
   const coachAttribution = sanitizeCoachAttribution(params.attribution);
   const coachMembership = {
     membershipId: `mem_${crypto11.randomBytes(6).toString("hex")}`,
@@ -14504,6 +14513,7 @@ async function createTeamForCoach(params) {
     userSid: params.callerSid,
     role: "HEAD_COACH",
     squadGroup: orgDefaults.defaultSquads[0] || "Varsity",
+    ...cleanProgramDiscipline === "CROSS_COUNTRY" ? { coachSpecialtyTitle: "Head Cross Country Coach" } : {},
     ...cleanCoachEventGroups && cleanCoachEventGroups.length > 0 ? { coachEventGroups: cleanCoachEventGroups } : {},
     invitedName: brand.coachDisplayName,
     invitedEmail: params.coachEmail ? params.coachEmail.trim().toLowerCase() : void 0,
@@ -14570,6 +14580,10 @@ async function updateTeamBranding(params) {
     }
     if (u.orgType && callerMem.role === "HEAD_COACH") doc.brand.orgType = u.orgType;
     if (u.primarySport) doc.brand.primarySport = u.primarySport;
+    if (u.programDiscipline && (callerMem.role === "HEAD_COACH" || callerMem.role === "ORG_ADMIN")) {
+      const cleanDisc = sanitizeProgramDiscipline(u.programDiscipline);
+      if (cleanDisc) doc.brand.programDiscipline = cleanDisc;
+    }
     if (u.primaryHex) doc.brand.primaryHex = normalizeHexColor(u.primaryHex, doc.brand.primaryHex);
     if (u.secondaryHex) {
       doc.brand.secondaryHex = normalizeHexColor(u.secondaryHex, doc.brand.secondaryHex);
@@ -15020,6 +15034,7 @@ async function claimTeamJoinInvite(params) {
       isMinor && !effectiveParentEmail && params.deferParentEmail
     );
     const resolvedSharingTier = isStaffInvite ? "FULL_STREAMS" : isDeferredMinorParentEmail ? "LOAD_ONLY" : params.sharingTier || "SUMMARY_ONLY";
+    const resolvedJoinEventGroup = doc.brand.programDiscipline === "CROSS_COUNTRY" ? "DISTANCE" : normalizeCoachEventGroup(params.eventGroup) || inferEventGroupFromSeedMark(params.seedMarkOrFtp);
     if (!mem) {
       mem = {
         membershipId: `mem_${crypto11.randomBytes(6).toString("hex")}`,
@@ -15029,7 +15044,7 @@ async function claimTeamJoinInvite(params) {
         sharingTier: resolvedSharingTier,
         role: "ATHLETE",
         squadGroup: params.squadGroup?.trim() || orgDefaults.defaultSquads[0] || "Varsity",
-        ...inferEventGroupFromSeedMark(params.seedMarkOrFtp) ? { eventGroup: inferEventGroupFromSeedMark(params.seedMarkOrFtp) } : {},
+        ...resolvedJoinEventGroup ? { eventGroup: resolvedJoinEventGroup } : {},
         invitedName: params.athleteName?.trim().slice(0, 64) || "Team Athlete",
         invitedEmail: cleanEmail,
         graduationYear: params.graduationYear,
@@ -15338,6 +15353,123 @@ async function updateTeamMemberContacts(params) {
     return {
       ok: true,
       summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
+    };
+  });
+}
+async function expandXcTeamToTrackAndField(params) {
+  const cleanTrackName = String(params.trackHeadCoachName || "").trim().slice(0, 64);
+  const cleanTrackEmail = String(params.trackHeadCoachEmail || "").trim().toLowerCase();
+  if (cleanTrackEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTrackEmail)) {
+    return { ok: false, error: "Please enter a valid Track Head Coach email address." };
+  }
+  const offSeasonSet = new Set(
+    Array.isArray(params.offSeasonMembershipIds) ? params.offSeasonMembershipIds.map((id) => String(id || "").trim()).filter(Boolean) : []
+  );
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTeamDocRaw(params.teamId);
+    if (!doc) return { ok: false, error: "Team not found." };
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
+    );
+    if (!callerMem || callerMem.role !== "HEAD_COACH" && callerMem.role !== "ORG_ADMIN") {
+      return { ok: false, error: "Head Coach or Org Admin permissions required." };
+    }
+    if (cleanTrackName && callerMem.role !== "HEAD_COACH") {
+      return {
+        ok: false,
+        error: "Only an existing Head Coach can invite a Track & Field Co-Head Coach."
+      };
+    }
+    if (cleanTrackName && cleanTrackEmail) {
+      const duplicate = doc.memberships.find(
+        (m) => m.status !== "REVOKED" && m.invitedEmail?.toLowerCase() === cleanTrackEmail
+      );
+      if (duplicate) {
+        return {
+          ok: false,
+          error: "A team or coaching staff member with that email already exists on this roster."
+        };
+      }
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    doc.brand.programDiscipline = "XC_AND_TRACK";
+    let rolledOverCount = 0;
+    let offSeasonCount = 0;
+    for (const mem of doc.memberships) {
+      if (mem.role !== "ATHLETE" || mem.status === "REVOKED" || mem.status === "ALUMNI") {
+        continue;
+      }
+      if (offSeasonSet.has(mem.membershipId)) {
+        mem.status = "OFF_SEASON";
+        offSeasonCount += 1;
+      } else {
+        if (!mem.eventGroup) {
+          mem.eventGroup = "DISTANCE";
+        }
+        rolledOverCount += 1;
+      }
+    }
+    if (params.xcCoachTitle !== void 0) {
+      const cleanXcTitle = String(params.xcCoachTitle || "").trim().slice(0, 60);
+      callerMem.coachSpecialtyTitle = cleanXcTitle || void 0;
+    } else if (cleanTrackName && !callerMem.coachSpecialtyTitle) {
+      callerMem.coachSpecialtyTitle = "Head XC / Distance Coach";
+    }
+    if (params.scopeXcCoachToDistance) {
+      callerMem.coachEventGroups = ["DISTANCE"];
+    }
+    let trackCoachInviteUrl;
+    let trackCoachEmailStatus;
+    if (cleanTrackName) {
+      const rawInviteToken = crypto11.randomBytes(16).toString("base64url");
+      const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
+      trackCoachInviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
+      const trackTitle = String(params.trackHeadCoachTitle || "").trim().slice(0, 60) || "Head Track & Field Coach";
+      trackCoachEmailStatus = "READY_MANUAL_LINK";
+      if (cleanTrackEmail && isResendConfigured()) {
+        const sendRes = await sendEmailViaResend({
+          to: cleanTrackEmail,
+          subject: `Co-Head Coach invite: ${doc.brand.name} (${trackTitle}) on MeetReady`,
+          html: `<p>Hi <strong>${escapeHtml(cleanTrackName)}</strong>,</p><p><strong>${escapeHtml(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> expanded <strong>${escapeHtml(doc.brand.name)}</strong> from Cross Country into Track &amp; Field and invited you as <strong>${escapeHtml(trackTitle)}</strong> (Co-Head Coach).</p><p><a href="${escapeHtml(trackCoachInviteUrl)}" style="display:inline-block;padding:12px 20px;background:#B83A24;color:#F6F3EC;font-weight:700;text-decoration:none;border-radius:10px;">Accept Track Head Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
+          text: `Hi ${cleanTrackName}, ${callerMem.invitedName || doc.brand.coachDisplayName} expanded ${doc.brand.name} to Track & Field and invited you as ${trackTitle}. Accept here: ${trackCoachInviteUrl} (Team code: ${doc.brand.joinCode})`
+        });
+        trackCoachEmailStatus = sendRes.status;
+      }
+      const trackHeadMem = {
+        membershipId: `mem_coach_${crypto11.randomBytes(6).toString("hex")}`,
+        teamId: doc.brand.teamId,
+        role: "HEAD_COACH",
+        squadGroup: "Coaching Staff",
+        coachSpecialtyTitle: trackTitle,
+        invitedName: cleanTrackName,
+        ...cleanTrackEmail ? { invitedEmail: cleanTrackEmail } : {},
+        isMinorU18: false,
+        status: "INVITED",
+        inviteTokenHash: hashToken(rawInviteToken),
+        invitedAt: nowIso
+      };
+      doc.memberships.push(trackHeadMem);
+    }
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "TEAM_EXPANDED_TO_TRACK",
+      targetId: doc.brand.teamId,
+      metadata: {
+        rolledOverCount,
+        offSeasonCount,
+        invitedCoHeadCoach: Boolean(cleanTrackName)
+      }
+    });
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+      rolledOverCount,
+      offSeasonCount,
+      ...trackCoachInviteUrl ? { trackCoachInviteUrl } : {},
+      ...trackCoachEmailStatus ? { trackCoachEmailStatus } : {}
     };
   });
 }
@@ -17393,6 +17525,7 @@ async function upsertTeamEvent(params) {
     ...typeof params.input.busReturnTime === "string" && params.input.busReturnTime.trim() ? { busReturnTime: params.input.busReturnTime.trim().slice(0, 24) } : {},
     ...params.input.meetHostingMode === "AWAY" || params.input.meetHostingMode === "HOME" ? { meetHostingMode: params.input.meetHostingMode } : prevEvent?.meetHostingMode ? { meetHostingMode: prevEvent.meetHostingMode } : {},
     ...params.input.meetSportMode === "TRACK_FIELD" || params.input.meetSportMode === "CROSS_COUNTRY" ? { meetSportMode: params.input.meetSportMode } : prevEvent?.meetSportMode ? { meetSportMode: prevEvent.meetSportMode } : {},
+    ...typeof params.input.courseDistanceLabel === "string" && params.input.courseDistanceLabel.trim() ? { courseDistanceLabel: params.input.courseDistanceLabel.trim().slice(0, 32) } : params.input.courseDistanceLabel === "" ? {} : prevEvent?.courseDistanceLabel ? { courseDistanceLabel: prevEvent.courseDistanceLabel } : {},
     ...nextSignOffs !== void 0 ? { coachAreaSignOffs: nextSignOffs } : {},
     ...typeof nextHeadCoachOverride === "boolean" ? { headCoachOverride: nextHeadCoachOverride } : {},
     ...publishedAt ? { publishedAt } : {},
@@ -19879,6 +20012,12 @@ async function inviteTeamCoachingStaff(params) {
     if (!callerMem || !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, error: "Head Coach or Org Admin permissions required." };
     }
+    if (role === "HEAD_COACH" && callerMem.role !== "HEAD_COACH") {
+      return {
+        ok: false,
+        error: "Only an existing Head Coach can invite a Co-Head Coach."
+      };
+    }
     if (cleanEmail) {
       const duplicate = doc.memberships.find(
         (m) => m.status !== "REVOKED" && m.invitedEmail?.toLowerCase() === cleanEmail
@@ -20745,6 +20884,7 @@ rosterAndLifecycleRouter.post("/api/teams", async (req, res) => {
       practiceVenues: Array.isArray(req.body?.practiceVenues) ? req.body.practiceVenues : void 0,
       orgType: req.body?.orgType || "HIGH_SCHOOL",
       primarySport: req.body?.primarySport,
+      programDiscipline: req.body?.programDiscipline,
       primaryHex: req.body?.primaryHex,
       secondaryHex: req.body?.secondaryHex,
       logoDataUrl: req.body?.logoDataUrl,
@@ -20845,6 +20985,7 @@ rosterAndLifecycleRouter.post("/api/teams/join-claim", async (req, res) => {
       athleteEmail: verifiedEmail,
       stravaAthleteId: verifiedStravaId,
       squadGroup: req.body?.squadGroup ? String(req.body.squadGroup) : void 0,
+      eventGroup: req.body?.eventGroup ? normalizeCoachEventGroup(req.body.eventGroup) ?? void 0 : void 0,
       seedMarkOrFtp: req.body?.seedMarkOrFtp ? String(req.body.seedMarkOrFtp) : void 0,
       distanceUnit,
       sharingTier,
@@ -21629,6 +21770,54 @@ rosterAndLifecycleRouter.post("/api/teams/:teamId/staff/invite", async (req, res
     });
   }
 });
+rosterAndLifecycleRouter.post(
+  "/api/teams/:teamId/expand-to-track",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = req.body || {};
+      const result = await expandXcTeamToTrackAndField({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        originUrl,
+        offSeasonMembershipIds: Array.isArray(body.offSeasonMembershipIds) ? body.offSeasonMembershipIds.map((id) => String(id)) : void 0,
+        xcCoachTitle: typeof body.xcCoachTitle === "string" ? body.xcCoachTitle : void 0,
+        scopeXcCoachToDistance: Boolean(body.scopeXcCoachToDistance),
+        trackHeadCoachName: typeof body.trackHeadCoachName === "string" ? body.trackHeadCoachName : void 0,
+        trackHeadCoachEmail: typeof body.trackHeadCoachEmail === "string" ? body.trackHeadCoachEmail : void 0,
+        trackHeadCoachTitle: typeof body.trackHeadCoachTitle === "string" ? body.trackHeadCoachTitle : void 0
+      });
+      if (!result.ok || !result.team) {
+        const status = /Head Coach|permissions/i.test(result.error || "") ? 403 : 400;
+        res.status(status).json({
+          ok: false,
+          error: result.error || "Could not expand team to Track & Field."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        team: result.team,
+        teams,
+        rolledOverCount: result.rolledOverCount,
+        offSeasonCount: result.offSeasonCount,
+        ...result.trackCoachInviteUrl ? { trackCoachInviteUrl: result.trackCoachInviteUrl } : {},
+        ...result.trackCoachEmailStatus ? { trackCoachEmailStatus: result.trackCoachEmailStatus } : {}
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed expanding team to Track & Field."
+      });
+    }
+  }
+);
 
 // server/routers/team/governanceAndSafetyRouter.ts
 import express6 from "express";
@@ -22299,7 +22488,7 @@ import express8 from "express";
 
 // server/teamMessagingService.ts
 import crypto18 from "crypto";
-function escapeHtml3(raw) {
+function escapeHtml2(raw) {
   return String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function defaultPolicyForDoc(doc) {
@@ -22473,7 +22662,7 @@ async function postTeamMessage(params) {
         pendingGuardianEmail = {
           to: soloMinor.parentGuardianEmail,
           subject: `[MeetReady SafeSport CC] Team sub-group message (${subgroup.name}) for ${soloMinor.invitedName}`,
-          html: `<p><strong>${escapeHtml3(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml3(callerMem.role)}) posted in sub-group <strong>${escapeHtml3(subgroup.name)}</strong> with ${escapeHtml3(soloMinor.invitedName)}:</p><blockquote>${escapeHtml3(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
+          html: `<p><strong>${escapeHtml2(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml2(callerMem.role)}) posted in sub-group <strong>${escapeHtml2(subgroup.name)}</strong> with ${escapeHtml2(soloMinor.invitedName)}:</p><blockquote>${escapeHtml2(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
           text: `${callerMem.invitedName || doc.brand.coachDisplayName} posted in ${subgroup.name} with ${soloMinor.invitedName}: ${cleanBody}`
         };
       }
@@ -22535,7 +22724,7 @@ async function postTeamMessage(params) {
         pendingGuardianEmail = {
           to: targetMem.parentGuardianEmail,
           subject: `[MeetReady SafeSport CC] Coach message for ${targetMem.invitedName}`,
-          html: `<p><strong>${escapeHtml3(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml3(callerMem.role)}) sent a team message to ${escapeHtml3(targetMem.invitedName)}:</p><blockquote>${escapeHtml3(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
+          html: `<p><strong>${escapeHtml2(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> (${escapeHtml2(callerMem.role)}) sent a team message to ${escapeHtml2(targetMem.invitedName)}:</p><blockquote>${escapeHtml2(cleanBody)}</blockquote><p style="font-size:12px;color:#555;">Copied automatically under MeetReady SafeSport MAAPP two-adult transparency.</p>`,
           text: `${callerMem.invitedName || doc.brand.coachDisplayName} messaged ${targetMem.invitedName}: ${cleanBody}`
         };
       }
@@ -40522,7 +40711,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-02T15:37:22Z" ? "2026-12-02T15:37:22Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-02T23:08:27Z" ? "2026-12-02T23:08:27Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

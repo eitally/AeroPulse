@@ -39,6 +39,8 @@ export type TeamOrgType =
   | 'CYCLING_CLUB'
   | 'COACH_SQUAD';
 
+export type TeamProgramDiscipline = 'CROSS_COUNTRY' | 'TRACK_FIELD' | 'XC_AND_TRACK';
+
 export type TeamMemberRole =
   | 'HEAD_COACH'
   | 'ASSISTANT_COACH'
@@ -160,6 +162,7 @@ export interface TeamBrandConfig {
   practiceVenues?: PracticeVenueGeofence[];
   orgType: TeamOrgType;
   primarySport: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
+  programDiscipline?: TeamProgramDiscipline;
   logoDataUrl?: string; // Optional SVG/PNG/WebP crest data URL
   primaryHex: string; // e.g. '#1E5631'
   secondaryHex: string; // e.g. '#D97706'
@@ -409,6 +412,7 @@ export interface PublicTeamHubPayload {
     mascotOrMotto?: string;
     orgType: TeamOrgType;
     primarySport: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
+    programDiscipline?: TeamProgramDiscipline;
     logoDataUrl?: string;
     primaryHex: string;
     secondaryHex: string;

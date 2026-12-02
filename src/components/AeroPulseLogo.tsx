@@ -1,6 +1,7 @@
 import React from 'react';
 import type { TeamBrandConfig } from '../types';
 import { computeAccessibleTeamPalette } from '../utils/teamPalette';
+import { getTeamMonogramInitials } from '../utils/teamBrandDom';
 import {
   BREAK_LANE_M_ARROW_PATH,
   BREAK_LANE_M_LANES_PATH,
@@ -339,13 +340,7 @@ export const AeroPulseLogo: React.FC<AeroPulseLogoProps> = ({
     : null;
 
   const teamMonogram = teamBrand
-    ? (teamBrand.shortName || teamBrand.name || 'TM')
-        .split(/[\s-]+/)
-        .filter(Boolean)
-        .map((w) => w[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase()
+    ? getTeamMonogramInitials(teamBrand.shortName, teamBrand.name)
     : '';
 
   const teamCssVars = teamPalette

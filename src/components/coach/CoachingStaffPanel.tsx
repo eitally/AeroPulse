@@ -31,6 +31,7 @@ export interface CoachingStaffPanelProps {
   myTeams: TeamSummaryWithRole[];
   isSampleDemoMode?: boolean;
   onTeamsUpdated: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
+  onOpenExpandToTrack?: () => void;
 }
 
 const SEVEN_STAFF_LANES: Array<{
@@ -53,7 +54,9 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   myTeams,
   isSampleDemoMode = false,
   onTeamsUpdated,
+  onOpenExpandToTrack,
 }) => {
+  const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const isDemoTeam = Boolean(
     isSampleDemoMode ||
       activeTeam.brand.teamId.startsWith('demo_team_') ||
@@ -82,12 +85,18 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   );
 
   const [showInviteForm, setShowInviteForm] = useState<boolean>(false);
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('pole_vault');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(() =>
+    isXcOnlyTeam ? 'distance' : 'pole_vault'
+  );
   const [inviteName, setInviteName] = useState<string>('');
   const [inviteEmail, setInviteEmail] = useState<string>('');
   const [inviteRole, setInviteRole] = useState<TeamMemberRole>('ASSISTANT_COACH');
-  const [inviteSpecialty, setInviteSpecialty] = useState<string>('Pole Vault Coach');
-  const [inviteGroups, setInviteGroups] = useState<CoachEventGroup[]>(['POLE_VAULT']);
+  const [inviteSpecialty, setInviteSpecialty] = useState<string>(() =>
+    isXcOnlyTeam ? 'Assistant Cross Country Coach' : 'Pole Vault Coach'
+  );
+  const [inviteGroups, setInviteGroups] = useState<CoachEventGroup[]>(() =>
+    isXcOnlyTeam ? ['DISTANCE'] : ['POLE_VAULT']
+  );
   const [inviteAthleteIds, setInviteAthleteIds] = useState<string[]>([]);
   const [savingInvite, setSavingInvite] = useState<boolean>(false);
   const [latestInviteUrl, setLatestInviteUrl] = useState<string | null>(null);
@@ -293,14 +302,18 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <Users className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
             <h4 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
-              Coaching Staff &amp; Event Group Ownership ({staffMembers.length})
+              {isXcOnlyTeam
+                ? `Cross Country Coaching Staff (${staffMembers.length})`
+                : `Coaching Staff & Event Group Ownership (${staffMembers.length})`}
             </h4>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
-              <ShieldCheck className="w-3 h-3" /> Multi-Coach Scoped
+              <ShieldCheck className="w-3 h-3" /> {isXcOnlyTeam ? 'XC Staff' : 'Multi-Coach Scoped'}
             </span>
           </div>
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-            Assign Head, Distance, Sprints, Hurdles, Jumps, Pole Vault, Throws &amp; Athletic Trainer responsibilities to specific event groups or athlete subsets.
+            {isXcOnlyTeam
+              ? 'Manage your Head XC Coach, Varsity/JV/Frosh-Soph assistants, and Athletic Trainer.'
+              : 'Assign Head, Distance, Sprints, Hurdles, Jumps, Pole Vault, Throws & Athletic Trainer responsibilities to specific event groups or athlete subsets.'}
           </p>
         </div>
 
@@ -312,40 +325,111 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4" />
-            <span>{showInviteForm ? 'Close Staff Invite' : 'Add Specialty Coach'}</span>
+            <span>
+              {showInviteForm
+                ? 'Close Staff Invite'
+                : isXcOnlyTeam
+                  ? 'Add XC Coach / Trainer'
+                  : 'Add Specialty Coach'}
+            </span>
           </button>
         )}
       </div>
 
-      {/* 7-Role Track & Field Coverage Strip */}
-      <div
-        data-testid="staff-coverage-matrix"
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        {SEVEN_STAFF_LANES.map((lane) => {
-          const matched = staffMembers.filter((m) => {
-            if (lane.matchHead) return m.role === 'HEAD_COACH';
-            const groups = m.coachEventGroups || [];
-            return lane.matchGroups?.some((g) => groups.includes(g));
-          });
-          const covered = matched.length > 0;
-          return (
+      {/* XC -> Track Season Transition Callout (only shown in XC-only mode) */}
+      {isXcOnlyTeam && canManageStaff && onOpenExpandToTrack && (
+        <div
+          data-testid="xc-expand-to-track-banner"
+          className="rounded-xl border border-[#1E4D36]/30 bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-3.5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+              Ready for Winter / Indoor or Spring Track &amp; Field?
+            </div>
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              Roll your XC runners into Distance, mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach as Co-Head Coach — without losing any fall data.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="open-expand-to-track-btn"
+            onClick={onOpenExpandToTrack}
+            className="min-h-[40px] px-3.5 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0 hover:opacity-90"
+          >
+            Expand to Track &amp; Field →
+          </button>
+        </div>
+      )}
+
+      {/* Staff Coverage Strip (XC Staff summary vs 7-Role Track & Field Matrix) */}
+      {isXcOnlyTeam ? (
+        <div
+          data-testid="xc-staff-coverage-summary"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {[
+            {
+              label: 'Head XC Coach',
+              names: staffMembers
+                .filter((m) => m.role === 'HEAD_COACH')
+                .map((m) => m.invitedName.split(' ').pop()),
+            },
+            {
+              label: 'XC Assistants',
+              names: staffMembers
+                .filter((m) => m.role === 'ASSISTANT_COACH')
+                .map((m) => m.invitedName.split(' ').pop()),
+            },
+            {
+              label: 'Athletic Trainer',
+              names: staffMembers
+                .filter((m) => m.role === 'ATHLETIC_TRAINER')
+                .map((m) => m.invitedName.split(' ').pop()),
+            },
+          ].map((row) => (
             <span
-              key={lane.id}
+              key={row.label}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold border ${
-                covered
+                row.names.length > 0
                   ? 'ap-status-prime border-emerald-500/30'
                   : 'ap-card-inset border-ap-frame/15 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
-              <span>{lane.label}:</span>
-              <strong>
-                {covered ? matched.map((c) => c.invitedName.split(' ').pop()).join(', ') : 'Open'}
-              </strong>
+              <span>{row.label}:</span>
+              <strong>{row.names.length > 0 ? row.names.join(', ') : 'Optional'}</strong>
             </span>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div
+          data-testid="staff-coverage-matrix"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {SEVEN_STAFF_LANES.map((lane) => {
+            const matched = staffMembers.filter((m) => {
+              if (lane.matchHead) return m.role === 'HEAD_COACH';
+              const groups = m.coachEventGroups || [];
+              return lane.matchGroups?.some((g) => groups.includes(g));
+            });
+            const covered = matched.length > 0;
+            return (
+              <span
+                key={lane.id}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold border ${
+                  covered
+                    ? 'ap-status-prime border-emerald-500/30'
+                    : 'ap-card-inset border-ap-frame/15 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                }`}
+              >
+                <span>{lane.label}:</span>
+                <strong>
+                  {covered ? matched.map((c) => c.invitedName.split(' ').pop()).join(', ') : 'Open'}
+                </strong>
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {staffError && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">
@@ -443,31 +527,33 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             </label>
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-              Assigned Event Groups (Leave empty for Whole Team visibility)
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {COACH_EVENT_GROUP_OPTIONS.map((opt) => {
-                const active = inviteGroups.includes(opt.id);
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setInviteGroups((prev) => toggleGroupInList(prev, opt.id))}
-                    className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      active
-                        ? 'ap-nav-volt-active'
-                        : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
-                    }`}
-                  >
-                    {opt.shortLabel}
-                  </button>
-                );
-              })}
+          {!isXcOnlyTeam && (
+            <div className="space-y-1.5">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                Assigned Event Groups (Leave empty for Whole Team visibility)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {COACH_EVENT_GROUP_OPTIONS.map((opt) => {
+                  const active = inviteGroups.includes(opt.id);
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setInviteGroups((prev) => toggleGroupInList(prev, opt.id))}
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                        active
+                          ? 'ap-nav-volt-active'
+                          : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {athleteMembers.length > 0 && (
             <div className="space-y-1.5">

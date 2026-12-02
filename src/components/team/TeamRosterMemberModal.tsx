@@ -55,6 +55,7 @@ export interface TeamRosterMemberModalProps {
 
 export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
   member,
+  activeTeam,
   existingPods,
   canManageGovernance,
   isSelfRow,
@@ -224,7 +225,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
             Training Group, Pod &amp; Status
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {!isStaffMember && (
+            {!isStaffMember && activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
               <label className="space-y-1">
                 <span className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                   Event Group
@@ -302,7 +303,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
             />
           )}
 
-          {!isStaffMember && (
+          {!isStaffMember && activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
             <div
               data-testid="modal-eligible-events-section"
               className="rounded-xl ap-card-inset p-3 space-y-2"

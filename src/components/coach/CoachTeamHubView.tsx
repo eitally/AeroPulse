@@ -81,6 +81,7 @@ export interface CoachTeamHubViewProps {
   onOpenExternalSync: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
   onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
+  onOpenExpandToTrack?: () => void;
 }
 
 function stripTeamMemPrefix(id: string): string {
@@ -118,6 +119,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   onOpenExternalSync,
   onOpenPublicTeamHub,
   onOpenTeamMessages,
+  onOpenExpandToTrack,
 }) => {
   const [activeTab, setActiveTab] = useState<InternalTeamHubTab>(
     openCreateTeamOnSwitch || openBillingPlanOnRoster ? 'SETTINGS' : subView
@@ -457,6 +459,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   onOpenClipboard={onOpenClipboard}
                   onOpenExternalSync={onOpenExternalSync}
                   onOpenPublicTeamHub={onOpenPublicTeamHub}
+                  onOpenExpandToTrack={onOpenExpandToTrack}
                   onHoverRosterMember={handleHoverRosterMember}
                   onSelectRosterMember={handleSelectRosterMember}
                   activeRosterMemberId={activeRosterMemberId}
@@ -514,6 +517,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                 onOpenClipboard={onOpenClipboard}
                 onOpenExternalSync={onOpenExternalSync}
                 onOpenPublicTeamHub={onOpenPublicTeamHub}
+                onOpenExpandToTrack={onOpenExpandToTrack}
               />
             </Suspense>
           </WorkspaceErrorBoundary>

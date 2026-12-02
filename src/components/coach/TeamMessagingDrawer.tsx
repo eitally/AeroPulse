@@ -74,7 +74,9 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
 }) => {
   const [commsTab, setCommsTab] = useState<'CHAT' | 'ANNOUNCEMENTS' | 'WORKOUT_NOTES'>('CHAT');
   const [activeScope, setActiveScope] = useState<TeamMessageChannelScope>(initialScope);
-  const [selectedGroup, setSelectedGroup] = useState<CoachEventGroup>('SPRINTS');
+  const [selectedGroup, setSelectedGroup] = useState<CoachEventGroup>(() =>
+    activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'DISTANCE' : 'SPRINTS'
+  );
   const [selectedSubgroupId, setSelectedSubgroupId] = useState<string>('');
   const [subgroupComposerOpen, setSubgroupComposerOpen] = useState<boolean>(false);
   const [openReceiptMsgId, setOpenReceiptMsgId] = useState<string | null>(null);

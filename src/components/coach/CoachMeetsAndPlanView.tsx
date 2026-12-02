@@ -193,6 +193,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
 
   const isMeetDayScreen = subView === 'LIVE_MEET_DAY';
   const isReportScreen = subView === 'REPORT';
+  const isXcOnlyTeam = activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY';
 
   const [activeStep, setActiveStep] = useState<PlannerStepNumber>(1);
   const [stepOneSubModeSignal, setStepOneSubModeSignal] = useState<StepOneSubMode>(() =>
@@ -328,12 +329,13 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   >({});
 
   const activeSportMode: MeetSportMode = useMemo(() => {
-    if (!selectedMeet) return 'TRACK_FIELD';
+    if (!selectedMeet) return isXcOnlyTeam ? 'CROSS_COUNTRY' : 'TRACK_FIELD';
+    if (isXcOnlyTeam) return 'CROSS_COUNTRY';
     if (sportModeOverrideByMeet[selectedMeet.id]) {
       return sportModeOverrideByMeet[selectedMeet.id];
     }
     return inferMeetSportMode(selectedMeet, activeTeam);
-  }, [selectedMeet, sportModeOverrideByMeet, activeTeam]);
+  }, [selectedMeet, isXcOnlyTeam, sportModeOverrideByMeet, activeTeam]);
 
   const [entriesSnapshotsByMeet, setEntriesSnapshotsByMeet] = useState<
     Record<
@@ -757,34 +759,36 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 pb-1.5 text-xs">
-          <label
-            htmlFor="meets-event-group-scope"
-            className="font-semibold text-ap-muted dark:text-ap-muted-dark"
-          >
-            Event Group:
-          </label>
-          <select
-            id="meets-event-group-scope"
-            data-testid="meets-event-group-scope-select"
-            value={domainFilter}
-            onChange={(e) =>
-              setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
-            }
-            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-          >
-            {hasAssignedScope && (
-              <option value="MY_SCOPE">
-                My Area ({allowedEventGroups!.join(', ')})
-              </option>
-            )}
-            {DOMAIN_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!isXcOnlyTeam && (
+          <div className="flex items-center gap-2 pb-1.5 text-xs">
+            <label
+              htmlFor="meets-event-group-scope"
+              className="font-semibold text-ap-muted dark:text-ap-muted-dark"
+            >
+              Event Group:
+            </label>
+            <select
+              id="meets-event-group-scope"
+              data-testid="meets-event-group-scope-select"
+              value={domainFilter}
+              onChange={(e) =>
+                setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
+              }
+              className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+            >
+              {hasAssignedScope && (
+                <option value="MY_SCOPE">
+                  My Area ({allowedEventGroups!.join(', ')})
+                </option>
+              )}
+              {DOMAIN_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* SCREEN 3: MEET REPORT */}
@@ -871,36 +875,47 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   </h2>
                 )}
 
-                {selectedMeet && (
-                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15 font-mono text-2xs font-bold">
-                    <button
-                      type="button"
-                      data-testid="meet-sport-mode-track"
-                      aria-pressed={activeSportMode === 'TRACK_FIELD'}
-                      onClick={() => void handleToggleSportMode('TRACK_FIELD')}
-                      className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
-                        activeSportMode === 'TRACK_FIELD'
-                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                {selectedMeet &&
+                  (isXcOnlyTeam ? (
+                    <span
+                      data-testid="meet-xc-only-pill"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold uppercase tracking-wider"
                     >
-                      Track &amp; Field
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="meet-sport-mode-xc"
-                      aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
-                      onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
-                      className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
-                        activeSportMode === 'CROSS_COUNTRY'
-                          ? 'bg-[#1E4D36] text-[#F6F3EC]'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      Cross Country
-                    </button>
-                  </div>
-                )}
+                      <span>Cross Country</span>
+                      {selectedMeet.courseDistanceLabel && (
+                        <span className="opacity-85">· {selectedMeet.courseDistanceLabel}</span>
+                      )}
+                    </span>
+                  ) : (
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15 font-mono text-2xs font-bold">
+                      <button
+                        type="button"
+                        data-testid="meet-sport-mode-track"
+                        aria-pressed={activeSportMode === 'TRACK_FIELD'}
+                        onClick={() => void handleToggleSportMode('TRACK_FIELD')}
+                        className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                          activeSportMode === 'TRACK_FIELD'
+                            ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Track &amp; Field
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="meet-sport-mode-xc"
+                        aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
+                        onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
+                        className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                          activeSportMode === 'CROSS_COUNTRY'
+                            ? 'bg-[#1E4D36] text-[#F6F3EC]'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Cross Country
+                      </button>
+                    </div>
+                  ))}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 max-w-full">
@@ -1302,6 +1317,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     <CoachMeetOnlyCalendarRail
                       teamId={activeTeam?.brand.teamId}
                       isDemoMode={isDemoTeam}
+                      isXcOnlyTeam={isXcOnlyTeam}
                       todayIso={todayIso}
                       meets={seasonMeets}
                       selectedMeetId={selectedMeet?.id || null}

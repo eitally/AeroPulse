@@ -1226,6 +1226,12 @@ export async function inviteTeamCoachingStaff(params: {
     if (!callerMem || !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, error: 'Head Coach or Org Admin permissions required.' };
     }
+    if (role === 'HEAD_COACH' && callerMem.role !== 'HEAD_COACH') {
+      return {
+        ok: false,
+        error: 'Only an existing Head Coach can invite a Co-Head Coach.',
+      };
+    }
 
     if (cleanEmail) {
       const duplicate = doc.memberships.find(

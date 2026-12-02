@@ -83,6 +83,7 @@ export default defineConfig(() => {
             '**/assets/CoachDeskDrawer-*',
             '**/assets/CoachPracticeHome-*',
             '**/assets/CoachTrainingPlanView-*',
+            '**/assets/ExpandToTrackWizardModal-*',
             '**/assets/CoachPracticeLivePanel-*',
             '**/assets/SchoolAthleteWorkspace-*',
             '**/assets/ParentFamilyWorkspace-*',

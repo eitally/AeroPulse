@@ -78,6 +78,7 @@ export interface ScheduledMeetItem {
   busReturnTime?: string;
   meetHostingMode?: 'AWAY' | 'HOME';
   meetSportMode?: 'TRACK_FIELD' | 'CROSS_COUNTRY';
+  courseDistanceLabel?: string;
   coachAreaSignOffs?: Record<string, MeetAreaSignOffRecord>;
   headCoachOverride?: boolean;
   publishedAt?: string;
@@ -184,6 +185,7 @@ export function buildCanonicalSeasonMeets(
         ev.meetHostingMode ||
         (matchedPacket?.seedingAuthority === 'HOST_DUAL_MEET' ? 'HOME' : 'AWAY'),
       ...(ev.meetSportMode ? { meetSportMode: ev.meetSportMode } : {}),
+      ...(ev.courseDistanceLabel ? { courseDistanceLabel: ev.courseDistanceLabel } : {}),
       coachAreaSignOffs: ev.coachAreaSignOffs || {},
       ...(ev.headCoachOverride ? { headCoachOverride: true } : {}),
       ...(ev.publishedAt ? { publishedAt: ev.publishedAt } : {}),

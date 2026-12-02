@@ -14,6 +14,7 @@ Short, single-topic specs live here in Git so contributors and agents can read a
 | [Signature Desktop Architecture (Option E)](signature-desktop-option-e.md) | `MEE-35` | **Shipped** | MeetReady Signature Desktop (`>= 1024px`): Monograph broadsheet hairlines, Horizon Season Bar & Live Dossier Rail, Stadium Oval Staging Canvas + `⌘K` Starter's Box, Boarding Ribbon, and Chrono-Deck Tape-Scrub Replay. |
 | [Universal Meet Companion & Option E 6-Expert Review](universal-meet-and-option-e-panel-review.md) | `MEE-36` | **Review Ready** | 6-expert panel (adding Live Timing/FAT Co & Opposing Away Team Coach/Athletes/Parents) auditing `9f3d07a` (10 P0 fixes before pilot) + phased Universal Meet Companion (`/meet/:slug`) blueprint & FERPA/COPPA/SafeSport architecture. |
 | [Meet Planner Simplification](meet-planner-simplification.md) | `MEE-37` | **Shipped** | 100% full-width 3-step Meet Planner (`Roster & Events` → `Heats & Lanes / Race Sheets` → `Review & Publish`), slide-over Calendar Drawer, per-athlete Eligible Meet Events, XC Varsity Top-7 buckets, open heat-sheet reconciliation, and staff-driven readiness. |
+| [XC-First Program Mode & Fall XC → Track Handoff](xc-first-program-and-track-handoff.md) | `MEE-38` | **Implementing** | Explicit `programDiscipline` (`CROSS_COUNTRY` / `TRACK_FIELD` / `XC_AND_TRACK`), 2-step XC onboarding, zero-clutter XC-only Coach workspace, Co-Head Coach governance, and guided Fall XC → Spring Track handoff wizard with Off-Season rollover. |
 
 ---
 

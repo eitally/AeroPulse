@@ -75,6 +75,7 @@ interface TeamManagementPanelProps {
   onOpenClipboard?: () => void;
   onOpenExternalSync?: () => void;
   onOpenPublicTeamHub?: (slugOrCode: string) => void;
+  onOpenExpandToTrack?: () => void;
   onHoverRosterMember?: (membershipId: string) => void;
   onSelectRosterMember?: (membershipId: string) => void;
   activeRosterMemberId?: string | null;
@@ -110,6 +111,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   onOpenClipboard,
   onOpenExternalSync,
   onOpenPublicTeamHub,
+  onOpenExpandToTrack,
   onHoverRosterMember,
   onSelectRosterMember,
   activeRosterMemberId,
@@ -1208,8 +1210,33 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 myTeams={myTeams}
                 isSampleDemoMode={isSampleDemoMode}
                 onTeamsUpdated={onTeamsUpdated}
+                onOpenExpandToTrack={onOpenExpandToTrack}
               />
             </Suspense>
+          )}
+
+          {isSettingsOnly && activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' && canManageGovernance && onOpenExpandToTrack && (
+            <section
+              data-testid="settings-xc-expand-card"
+              className="rounded-xl border border-[#1E4D36]/30 bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                  Program Mode: Cross Country Only
+                </div>
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                  When XC wraps up, expand to Indoor or Spring Track &amp; Field — carry XC runners into Distance, mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="settings-expand-to-track-btn"
+                onClick={onOpenExpandToTrack}
+                className="min-h-[42px] px-4 rounded-xl bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0"
+              >
+                Expand to Track &amp; Field →
+              </button>
+            </section>
           )}
 
           {isSettingsOnly && (
@@ -1224,7 +1251,9 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Users className="w-4 h-4 ap-text-brand shrink-0" />
                   <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                    Coaching Staff &amp; Event-Group Assignments
+                    {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY'
+                      ? 'Cross Country Coaching Staff'
+                      : 'Coaching Staff & Event-Group Assignments'}
                   </span>
                   <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold tabular-nums">
                     {activeStaffCount} staff
@@ -1244,6 +1273,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                       myTeams={myTeams}
                       isSampleDemoMode={isSampleDemoMode}
                       onTeamsUpdated={onTeamsUpdated}
+                      onOpenExpandToTrack={onOpenExpandToTrack}
                     />
                   </Suspense>
                 </div>

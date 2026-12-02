@@ -80,6 +80,12 @@ export function inferMeetSportMode(
   if (meet?.meetSportMode === 'CROSS_COUNTRY' || meet?.meetSportMode === 'TRACK_FIELD') {
     return meet.meetSportMode;
   }
+  if (team?.brand?.programDiscipline === 'CROSS_COUNTRY') {
+    return 'CROSS_COUNTRY';
+  }
+  if (team?.brand?.programDiscipline === 'TRACK_FIELD') {
+    return 'TRACK_FIELD';
+  }
   const title = (meet?.title || '').toLowerCase();
   if (
     /\b(?:xc|cross\s*country|5k\s*invit|crystal\s*springs|woodward\s*park|mt\.?\s*sac\s*xc|league\s*xc)\b/i.test(

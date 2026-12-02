@@ -590,6 +590,14 @@ export async function upsertTeamEvent(params: {
       : prevEvent?.meetSportMode
         ? { meetSportMode: prevEvent.meetSportMode }
         : {}),
+    ...(typeof params.input.courseDistanceLabel === 'string' &&
+    params.input.courseDistanceLabel.trim()
+      ? { courseDistanceLabel: params.input.courseDistanceLabel.trim().slice(0, 32) }
+      : params.input.courseDistanceLabel === ''
+        ? {}
+        : prevEvent?.courseDistanceLabel
+          ? { courseDistanceLabel: prevEvent.courseDistanceLabel }
+          : {}),
     ...(nextSignOffs !== undefined ? { coachAreaSignOffs: nextSignOffs } : {}),
     ...(typeof nextHeadCoachOverride === 'boolean'
       ? { headCoachOverride: nextHeadCoachOverride }

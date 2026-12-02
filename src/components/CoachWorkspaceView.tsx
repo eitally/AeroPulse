@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AthleteProfile,
   CoachComplexityTier,
@@ -117,6 +117,13 @@ const DistrictAdOverviewModal = lazyWithRetry(
       default: m.DistrictAdOverviewModal,
     })),
   { chunkKey: 'DistrictAdOverviewModal', restoreTab: 'coach' }
+);
+const ExpandToTrackWizardModal = lazyWithRetry(
+  () =>
+    import('./coach/ExpandToTrackWizardModal').then((m) => ({
+      default: m.ExpandToTrackWizardModal,
+    })),
+  { chunkKey: 'ExpandToTrackWizardModal', restoreTab: 'coach' }
 );
 const CoachDelegateTimingModal = lazyWithRetry(
   () =>
@@ -560,6 +567,35 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
   ]);
 
   const [showDistrictAdModal, setShowDistrictAdModal] = useState<boolean>(false);
+  const [showExpandToTrackModal, setShowExpandToTrackModal] = useState<boolean>(false);
+  const appliedDemoProgramParamRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (
+      appliedDemoProgramParamRef.current ||
+      !isDemoTeam ||
+      !activeTeam ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('program')?.toLowerCase() === 'xc') {
+      appliedDemoProgramParamRef.current = true;
+      if (activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY') {
+        const updatedTeam: TeamSummaryWithRole = {
+          ...activeTeam,
+          brand: { ...activeTeam.brand, programDiscipline: 'CROSS_COUNTRY' },
+        };
+        onTeamsUpdated(
+          (myTeams.length > 0 ? myTeams : [activeTeam]).map((t) =>
+            t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+          ),
+          updatedTeam.brand.teamId
+        );
+      }
+    }
+  }, [isDemoTeam, activeTeam, myTeams, onTeamsUpdated]);
   const [delegateModalOpen, setDelegateModalOpen] = useState<boolean>(false);
   const [delegateModalTab, setDelegateModalTab] = useState<'CREATE' | 'REVIEW'>('CREATE');
   const [delegatePreset, setDelegatePreset] = useState<CoachDelegateTimingPreset | null>(null);
@@ -788,7 +824,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
           data-testid="coach-compact-header"
           className="px-1 py-0.5 flex flex-wrap items-center justify-end gap-2 max-w-full"
         >
-          {activeTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
+          {activeTeam && !workspaceScope.isXcOnlyTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
             <select
               data-testid="coach-scope-lens-select"
               aria-label="Coach Scope Lens"
@@ -1203,6 +1239,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onOpenExternalSync={() => setIsExternalSyncOpen(true)}
               onOpenPublicTeamHub={onOpenPublicTeamHub}
               onOpenTeamMessages={onOpenTeamMessages}
+              onOpenExpandToTrack={() => setShowExpandToTrackModal(true)}
             />
           </Suspense>
         </WorkspaceErrorBoundary>
@@ -1221,8 +1258,27 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               activeTeam={activeTeam}
               myTeams={myTeams}
               activeTeamId={activeTeamId}
+              isDemoTeam={isDemoTeam}
               onSelectActiveTeam={onSelectActiveTeam}
               onTeamsUpdated={onTeamsUpdated}
+              onOpenExpandToTrack={() => {
+                setShowDeskDrawer(false);
+                setShowExpandToTrackModal(true);
+              }}
+              onSetDemoProgramDiscipline={(nextDiscipline) => {
+                if (!activeTeam) return;
+                if (nextDiscipline === 'CROSS_COUNTRY') setCoachLensId('ALL_TEAM');
+                const updatedTeam: TeamSummaryWithRole = {
+                  ...activeTeam,
+                  brand: { ...activeTeam.brand, programDiscipline: nextDiscipline },
+                };
+                onTeamsUpdated(
+                  (myTeams.length > 0 ? myTeams : [activeTeam]).map((t) =>
+                    t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+                  ),
+                  updatedTeam.brand.teamId
+                );
+              }}
               complexityTier={complexityTier}
               onSetComplexityTier={setComplexityTier}
               onOpenWizard={() => setShowOnboardingWizard(true)}
@@ -1357,6 +1413,21 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setTeamHubSubView('ROSTER');
                 setSubTab('ROSTER');
               }}
+            />
+          </Suspense>
+        </WorkspaceErrorBoundary>
+      )}
+
+      {showExpandToTrackModal && activeTeam && (
+        <WorkspaceErrorBoundary fallbackTitle="Expand to Track & Field" restoreTab="coach">
+          <Suspense fallback={null}>
+            <ExpandToTrackWizardModal
+              isOpen={showExpandToTrackModal}
+              activeTeam={activeTeam}
+              myTeams={myTeams}
+              isDemoMode={isDemoTeam}
+              onClose={() => setShowExpandToTrackModal(false)}
+              onTeamsUpdated={onTeamsUpdated}
             />
           </Suspense>
         </WorkspaceErrorBoundary>

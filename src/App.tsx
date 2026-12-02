@@ -71,7 +71,7 @@ import { resolveAthleteAgeTier } from './physiology/ageAndComplianceEngine';
 import { useCoachChat } from './hooks/useCoachChat';
 import { useRosterActions } from './hooks/useRosterActions';
 import { useBrandStudioRoute } from './utils/brandRoute';
-import { usePublicTeamHubRoute } from './utils/publicTeamHubRoute';
+import { usePublicTeamHubRoute } from './utils/publicTeamHubNav';
 import { useShareWorkoutRoute } from './utils/shareWorkoutRoute';
 import { useAthleteCloudSync } from './hooks/useAthleteCloudSync';
 import { useWorkspaceOnboarding } from './hooks/useWorkspaceOnboarding';

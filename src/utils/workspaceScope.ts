@@ -4,10 +4,13 @@ export interface WorkspaceSportRoleScope {
   isCollegiateContext: boolean;
   isHighSchoolOrYouthContext: boolean;
   isNonTrackSport: boolean;
+  isXcOnlyTeam: boolean;
   showSpikedMeter: boolean;
   showNcaaCara: boolean;
   showGrowthPlatePhv: boolean;
   showRelayOptimizer: boolean;
+  showFieldEventsSheet: boolean;
+  showTrackEventGroupControls: boolean;
   showTrackEventGroupChips: (clipboardSport: SportCategory) => boolean;
 }
 
@@ -45,21 +48,29 @@ export function resolveWorkspaceSportAndRoleScope(params: {
       (athleteSport && nonTrackSports.has(athleteSport)) ||
       (teamSport && nonTrackSports.has(teamSport))
   );
+  const isXcOnlyTeam = Boolean(
+    !isNonTrackSport && activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
+  );
 
   return {
     isCollegiateContext,
     isHighSchoolOrYouthContext,
     isNonTrackSport,
+    isXcOnlyTeam,
     showSpikedMeter: !isNonTrackSport,
     showNcaaCara: isCollegiateContext && !isCyclingClub,
     showGrowthPlatePhv: isHighSchoolOrYouthContext,
-    showRelayOptimizer: activeTeam
-      ? !isCyclingClub &&
-        teamSport !== 'Cycling' &&
-        teamSport !== 'Swimming' &&
-        teamSport !== 'Triathlon'
-      : !isNonTrackSport,
+    showRelayOptimizer: isXcOnlyTeam
+      ? false
+      : activeTeam
+        ? !isCyclingClub &&
+          teamSport !== 'Cycling' &&
+          teamSport !== 'Swimming' &&
+          teamSport !== 'Triathlon'
+        : !isNonTrackSport,
+    showFieldEventsSheet: !isNonTrackSport && !isXcOnlyTeam,
+    showTrackEventGroupControls: !isNonTrackSport && !isXcOnlyTeam,
     showTrackEventGroupChips: (clipboardSport: SportCategory) =>
-      clipboardSport === 'Running' && !isCyclingClub,
+      clipboardSport === 'Running' && !isCyclingClub && !isXcOnlyTeam,
   };
 }

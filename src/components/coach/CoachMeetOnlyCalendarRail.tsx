@@ -34,6 +34,7 @@ const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 export interface CoachMeetOnlyCalendarRailProps {
   teamId?: string | null;
   isDemoMode?: boolean;
+  isXcOnlyTeam?: boolean;
   todayIso: string;
   meets: ScheduledMeetItem[];
   selectedMeetId: string | null;
@@ -50,6 +51,7 @@ export interface CoachMeetOnlyCalendarRailProps {
 export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps> = ({
   teamId,
   isDemoMode = false,
+  isXcOnlyTeam = false,
   todayIso,
   meets,
   selectedMeetId,
@@ -99,9 +101,17 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
   const [locationName, setLocationName] = useState('');
   const [meetHostingMode, setMeetHostingMode] = useState<'AWAY' | 'HOME'>('AWAY');
   const [meetSportMode, setMeetSportMode] = useState<'TRACK_FIELD' | 'CROSS_COUNTRY'>(() => {
+    if (isXcOnlyTeam) return 'CROSS_COUNTRY';
     const mo = Number(todayIso.slice(5, 7));
     return mo >= 8 && mo <= 11 ? 'CROSS_COUNTRY' : 'TRACK_FIELD';
   });
+  const [courseDistanceLabel, setCourseDistanceLabel] = useState('5K');
+
+  useEffect(() => {
+    if (isXcOnlyTeam) {
+      setMeetSportMode('CROSS_COUNTRY');
+    }
+  }, [isXcOnlyTeam]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [busMode, setBusMode] = useState<TeamBusMode>('NONE');
   const [busDepartureTime, setBusDepartureTime] = useState('');
@@ -166,7 +176,10 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
         ...(startTime.trim() ? { startTime: startTime.trim() } : {}),
         ...(locationName.trim() ? { locationName: locationName.trim() } : {}),
         meetHostingMode,
-        meetSportMode,
+        meetSportMode: isXcOnlyTeam ? 'CROSS_COUNTRY' : meetSportMode,
+        ...((isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY') && courseDistanceLabel.trim()
+          ? { courseDistanceLabel: courseDistanceLabel.trim() }
+          : {}),
         busMode,
         ...(busMode === 'ROUND_TRIP' || busMode === 'TO_MEET_ONLY'
           ? busDepartureTime.trim()
@@ -380,38 +393,78 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             type="text"
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
-            placeholder="Venue / Stadium"
+            placeholder={
+              isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY'
+                ? 'Course / Park (e.g. Crystal Springs)'
+                : 'Venue / Stadium'
+            }
             className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
           />
 
-          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Meet sport type">
-            <button
-              type="button"
-              data-testid="coach-event-sport-track"
-              aria-pressed={meetSportMode === 'TRACK_FIELD'}
-              onClick={() => setMeetSportMode('TRACK_FIELD')}
-              className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                meetSportMode === 'TRACK_FIELD'
-                  ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                  : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
-              }`}
-            >
-              Track &amp; Field
-            </button>
-            <button
-              type="button"
-              data-testid="coach-event-sport-xc"
-              aria-pressed={meetSportMode === 'CROSS_COUNTRY'}
-              onClick={() => setMeetSportMode('CROSS_COUNTRY')}
-              className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                meetSportMode === 'CROSS_COUNTRY'
-                  ? 'bg-[#1E4D36] text-[#F6F3EC] border-transparent'
-                  : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
-              }`}
-            >
-              Cross Country
-            </button>
-          </div>
+          {!isXcOnlyTeam && (
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Meet sport type">
+              <button
+                type="button"
+                data-testid="coach-event-sport-track"
+                aria-pressed={meetSportMode === 'TRACK_FIELD'}
+                onClick={() => setMeetSportMode('TRACK_FIELD')}
+                className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                  meetSportMode === 'TRACK_FIELD'
+                    ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
+                    : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                }`}
+              >
+                Track &amp; Field
+              </button>
+              <button
+                type="button"
+                data-testid="coach-event-sport-xc"
+                aria-pressed={meetSportMode === 'CROSS_COUNTRY'}
+                onClick={() => setMeetSportMode('CROSS_COUNTRY')}
+                className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                  meetSportMode === 'CROSS_COUNTRY'
+                    ? 'bg-[#1E4D36] text-[#F6F3EC] border-transparent'
+                    : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                }`}
+              >
+                Cross Country
+              </button>
+            </div>
+          )}
+
+          {(isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY') && (
+            <div className="space-y-1">
+              <span className="block text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+                Course Distance (Varies by Course)
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {['5K', '3 Mile', '2.95 mi', '2 Mile'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCourseDistanceLabel(preset)}
+                    className={`min-h-[30px] px-2 rounded-md font-mono text-2xs font-bold cursor-pointer ${
+                      courseDistanceLabel === preset
+                        ? 'bg-[#1E4D36] text-[#F6F3EC]'
+                        : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+                <input
+                  type="text"
+                  data-testid="coach-event-course-distance-input"
+                  aria-label="Custom XC course distance"
+                  maxLength={32}
+                  value={courseDistanceLabel}
+                  onChange={(e) => setCourseDistanceLabel(e.target.value)}
+                  placeholder="Custom (e.g. 2.93 mi)"
+                  className="flex-1 min-w-[96px] min-h-[30px] rounded-md border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono text-2xs"
+                />
+              </div>
+            </div>
+          )}
 
           <select
             aria-label="Meet hosting type"
@@ -419,8 +472,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             onChange={(e) => setMeetHostingMode(e.target.value as 'AWAY' | 'HOME')}
             className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 text-xs font-semibold"
           >
-            <option value="AWAY">Away / Invite (Host Seeds Lanes)</option>
-            <option value="HOME">Home / Dual (Auto-Seed Lanes in MeetReady)</option>
+            <option value="AWAY">
+              {isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY'
+                ? 'Away / Invite (Host Seeds Boxes)'
+                : 'Away / Invite (Host Seeds Lanes)'}
+            </option>
+            <option value="HOME">
+              {isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY'
+                ? 'Home / Dual XC Meet'
+                : 'Home / Dual (Auto-Seed Lanes in MeetReady)'}
+            </option>
           </select>
 
           <button

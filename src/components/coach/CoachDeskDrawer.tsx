@@ -23,7 +23,11 @@ import {
 } from '../../utils/teamThemeEngine';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
 import { ActionTooltip } from '../ui/ActionTooltip';
-import type { CoachComplexityTier, TeamSummaryWithRole } from '../../types';
+import type {
+  CoachComplexityTier,
+  TeamProgramDiscipline,
+  TeamSummaryWithRole,
+} from '../../types';
 
 const SCHOOL_ACCENT_STORAGE_KEY = 'meetready_school_accent_v1';
 
@@ -65,8 +69,11 @@ export interface CoachDeskDrawerProps {
   activeTeam: TeamSummaryWithRole | null;
   myTeams: TeamSummaryWithRole[];
   activeTeamId: string | null;
+  isDemoTeam?: boolean;
   onSelectActiveTeam: (teamId: string | null) => void;
   onTeamsUpdated?: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string | null) => void;
+  onOpenExpandToTrack?: () => void;
+  onSetDemoProgramDiscipline?: (next: TeamProgramDiscipline) => void;
   complexityTier: CoachComplexityTier;
   onSetComplexityTier: (tier: CoachComplexityTier) => void;
   onOpenWizard: () => void;
@@ -85,8 +92,11 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
   activeTeam,
   myTeams,
   activeTeamId,
+  isDemoTeam = false,
   onSelectActiveTeam,
   onTeamsUpdated,
+  onOpenExpandToTrack,
+  onSetDemoProgramDiscipline,
   complexityTier,
   onSetComplexityTier,
   onOpenWizard,
@@ -243,6 +253,73 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               </select>
             </div>
           )}
+
+          {activeTeam &&
+            (isDemoTeam ||
+              (activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
+                (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN'))) && (
+              <div
+                data-testid="desk-program-discipline-card"
+                className="rounded-xl ap-card-inset p-3 space-y-2.5 border border-ap-frame/15 dark:border-ap-edge-dark"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold block">
+                      Season &amp; Program Scope
+                    </span>
+                    <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                      {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY'
+                        ? 'Cross Country Program'
+                        : activeTeam.brand.programDiscipline === 'TRACK_FIELD'
+                          ? 'Track & Field Program'
+                          : 'Cross Country + Track & Field Program'}
+                    </span>
+                  </div>
+                  {isDemoTeam &&
+                    onSetDemoProgramDiscipline &&
+                    activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
+                      <button
+                        type="button"
+                        data-testid="demo-program-mode-xc"
+                        onClick={() => onSetDemoProgramDiscipline('CROSS_COUNTRY')}
+                        className="min-h-9 px-3 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer shrink-0"
+                      >
+                        Preview XC-Only Workspace
+                      </button>
+                    )}
+                </div>
+
+                {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
+                  onOpenExpandToTrack &&
+                  (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN') && (
+                    <div className="pt-2 border-t border-ap-frame/15 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-44">
+                        Ready for winter or spring Track? Roll XC runners into Distance, batch-mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          data-testid="desk-expand-to-track-btn"
+                          onClick={onOpenExpandToTrack}
+                          className="min-h-10 px-3.5 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer"
+                        >
+                          Expand to Track &amp; Field →
+                        </button>
+                        {isDemoTeam && onSetDemoProgramDiscipline && (
+                          <button
+                            type="button"
+                            data-testid="demo-program-mode-combined"
+                            onClick={() => onSetDemoProgramDiscipline('XC_AND_TRACK')}
+                            className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
+                          >
+                            Reset Demo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
 
           <div className="rounded-xl ap-card-inset p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">

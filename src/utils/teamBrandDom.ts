@@ -10,13 +10,25 @@ import type { TeamBrandConfig } from '../types';
 
 const LEGACY_STYLE_ELEMENT_ID = 'thresh-team-brand-vars';
 
+const SCHOOL_SUFFIX_CUTOFF_RE =
+  /\b(?:high\s+school|senior\s+high|high|hs|middle\s+school|ms|prep|preparatory|academy|college|university|school|xc|cross\s+country|track(?:\s*&\s*field)?|t&f|running\s+club|club|varsity)\b.*$/i;
+
+function initialsFromText(text: string): string {
+  const words = text.replace(/[^a-zA-Z0-9\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+  if (words.length >= 2) return words.map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+  return words[0] ? words[0].slice(0, 2).toUpperCase() : '';
+}
+
 export function getTeamMonogramInitials(shortName?: string, fullName?: string): string {
-  const source = (shortName || fullName || 'TM').trim();
-  const words = source.split(/[\s-]+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  }
-  return source.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'TM';
+  const full = String(fullName || '').trim();
+  const fromFull = full ? initialsFromText(full.replace(SCHOOL_SUFFIX_CUTOFF_RE, '').trim()) : '';
+  if (fromFull) return fromFull;
+
+  const short = String(shortName || full || 'TM')
+    .replace(/\b(?:xc|tf|t&f|track|cross\s+country)\b/gi, '')
+    .trim();
+  const base = short.replace(/hs\b/i, '').trim() || short || 'TM';
+  return initialsFromText(base) || 'TM';
 }
 
 export function buildTeamFaviconDataUri(

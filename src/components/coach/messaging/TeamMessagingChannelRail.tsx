@@ -81,7 +81,12 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       {(
         [
           { id: 'ALL_TEAM', label: 'Whole Team', testId: 'msg-channel-all', show: true },
-          { id: 'EVENT_GROUP', label: 'Event Group', testId: 'msg-channel-group', show: true },
+          {
+            id: 'EVENT_GROUP',
+            label: 'Event Group',
+            testId: 'msg-channel-group',
+            show: activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY',
+          },
           {
             id: 'PARENTS_ONLY',
             label: 'Parents Only',

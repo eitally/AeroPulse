@@ -35,6 +35,7 @@ import {
   bulkCreateAndSendInvites,
   claimTeamJoinInvite,
   createTeamForCoach,
+  expandXcTeamToTrackAndField,
   isResendConfigured,
   listTeamsForUser,
   previewTeamJoinInvite,
@@ -117,6 +118,7 @@ rosterAndLifecycleRouter.post('/api/teams', async (req: Request, res: Response) 
       practiceVenues: Array.isArray(req.body?.practiceVenues) ? req.body.practiceVenues : undefined,
       orgType: req.body?.orgType || 'HIGH_SCHOOL',
       primarySport: req.body?.primarySport,
+      programDiscipline: req.body?.programDiscipline,
       primaryHex: req.body?.primaryHex,
       secondaryHex: req.body?.secondaryHex,
       logoDataUrl: req.body?.logoDataUrl,
@@ -236,6 +238,9 @@ rosterAndLifecycleRouter.post('/api/teams/join-claim', async (req: Request, res:
       athleteEmail: verifiedEmail,
       stravaAthleteId: verifiedStravaId,
       squadGroup: req.body?.squadGroup ? String(req.body.squadGroup) : undefined,
+      eventGroup: req.body?.eventGroup
+        ? (normalizeCoachEventGroup(req.body.eventGroup) ?? undefined)
+        : undefined,
       seedMarkOrFtp: req.body?.seedMarkOrFtp ? String(req.body.seedMarkOrFtp) : undefined,
       distanceUnit,
       sharingTier,
@@ -1126,3 +1131,66 @@ rosterAndLifecycleRouter.post('/api/teams/:teamId/staff/invite', async (req: Req
     });
   }
 });
+
+rosterAndLifecycleRouter.post(
+  '/api/teams/:teamId/expand-to-track',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = (req.body || {}) as {
+        offSeasonMembershipIds?: unknown;
+        xcCoachTitle?: unknown;
+        scopeXcCoachToDistance?: unknown;
+        trackHeadCoachName?: unknown;
+        trackHeadCoachEmail?: unknown;
+        trackHeadCoachTitle?: unknown;
+      };
+      const result = await expandXcTeamToTrackAndField({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        originUrl,
+        offSeasonMembershipIds: Array.isArray(body.offSeasonMembershipIds)
+          ? body.offSeasonMembershipIds.map((id) => String(id))
+          : undefined,
+        xcCoachTitle: typeof body.xcCoachTitle === 'string' ? body.xcCoachTitle : undefined,
+        scopeXcCoachToDistance: Boolean(body.scopeXcCoachToDistance),
+        trackHeadCoachName:
+          typeof body.trackHeadCoachName === 'string' ? body.trackHeadCoachName : undefined,
+        trackHeadCoachEmail:
+          typeof body.trackHeadCoachEmail === 'string' ? body.trackHeadCoachEmail : undefined,
+        trackHeadCoachTitle:
+          typeof body.trackHeadCoachTitle === 'string' ? body.trackHeadCoachTitle : undefined,
+      });
+      if (!result.ok || !result.team) {
+        const status = /Head Coach|permissions/i.test(result.error || '') ? 403 : 400;
+        res.status(status).json({
+          ok: false,
+          error: result.error || 'Could not expand team to Track & Field.',
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        team: result.team,
+        teams,
+        rolledOverCount: result.rolledOverCount,
+        offSeasonCount: result.offSeasonCount,
+        ...(result.trackCoachInviteUrl ? { trackCoachInviteUrl: result.trackCoachInviteUrl } : {}),
+        ...(result.trackCoachEmailStatus
+          ? { trackCoachEmailStatus: result.trackCoachEmailStatus }
+          : {}),
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed expanding team to Track & Field.',
+      });
+    }
+  }
+);
