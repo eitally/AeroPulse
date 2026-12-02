@@ -6,7 +6,7 @@ const SAMPLE_CYCLING_WORKOUT_TOKEN = (() => {
     version: 1,
     title: 'Sweet Spot & Threshold Progression',
     sport: 'Cycling',
-    date: '2026-11-22',
+    date: new Date().toISOString().slice(0, 10),
     workoutSyntax:
       '- 10m 60% FTP Warmup\n- 4x5m 100% FTP Threshold\n- 10m 55% FTP Cooldown',
     description: 'Shared PLG-01 test session',
