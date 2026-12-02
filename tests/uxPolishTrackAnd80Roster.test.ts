@@ -148,6 +148,23 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     expect(pillarSrc).toContain('For School &amp; Team Athletes');
     expect(pillarSrc).toContain('For Parents &amp; Fans');
     expect(pillarSrc).toContain('Run full team practices');
+    expect(landingSrc).not.toContain('header-team-code-btn');
+    expect(landingSrc).not.toContain('homepage-drawer-teamcode');
+
+    const stepTwoSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/AuthOnboardingStepTwo.tsx'),
+      'utf8'
+    );
+    expect(stepTwoSrc).toContain('data-testid="step2-automatch-team-card"');
+    expect(stepTwoSrc).toContain('data-testid="step2-team-choice-card"');
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+    expect(appSrc).toContain('data-workspace-surface=');
+    expect(appSrc).toContain('ap-surface-individual');
+    expect(appSrc).toContain('ap-surface-team');
+    expect(cssSrc).toContain('.ap-surface-team');
+    expect(cssSrc).toContain('.ap-surface-individual');
   });
 
   it('removes Quick Launch Panels, wide Meet Plan matrix, redundant school banner, and keeps persistent header date + Quick Jump ⌘K', () => {

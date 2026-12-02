@@ -1380,6 +1380,9 @@ export default function App() {
         (isSampleDemoMode && sampleDemoPersona === 'SCHOOL_ATHLETE'))
   );
 
+  const isIndividualAthleteWorkspace =
+    activeTab !== 'coach' && !isParentMode && !isSchoolAthleteMode;
+
   const sessionAuthValue = useMemo(
     () => ({
       currentUser,
@@ -1840,7 +1843,10 @@ export default function App() {
       <SessionAuthProvider value={sessionAuthValue}>
         <TelemetryWorkspaceProvider value={telemetryWorkspaceValue}>
           <TeamCoachProvider value={teamCoachValue}>
-            <div className="ap-shell text-slate-900 dark:text-slate-100">
+            <div
+              data-workspace-surface={isIndividualAthleteWorkspace ? 'individual' : 'team'}
+              className={`ap-shell ${isIndividualAthleteWorkspace ? 'ap-surface-individual' : 'ap-surface-team'} text-slate-900 dark:text-slate-100`}
+            >
         <a href="#main-content" className="ap-skip-link">
           Skip to main content
         </a>

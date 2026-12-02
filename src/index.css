@@ -531,6 +531,74 @@ html.dark.ap-midnight-slate .ap-track-tab-idle:hover {
   box-shadow: none;
 }
 
+/* Logged-In Workspace Identity: Team (Mondo Clay) vs. Individual Athlete (Track Asphalt + Starter Volt) */
+.ap-surface-team .liquid-glass-header,
+.ap-surface-team .ap-header-bar {
+  background: #faf6f3;
+  border-top: 3px solid var(--ap-school-accent);
+}
+
+.dark .ap-surface-team .liquid-glass-header,
+.dark .ap-surface-team .ap-header-bar {
+  background: #191615;
+  border-top: 3px solid var(--ap-school-accent);
+}
+
+.ap-surface-individual {
+  --ap-school-accent: #121413;
+  --ap-school-accent-hover: #262a28;
+  --ap-school-accent-ink: #f6f3ec;
+  --ap-school-accent-tint: rgba(18, 20, 19, 0.08);
+  --ap-school-accent-text: #121413;
+  --ap-school-accent-text-light: #121413;
+  --ap-brand-volt: #121413;
+  --ap-brand-primary: #121413;
+  --ap-action-cobalt: #121413;
+  --ap-thresh-vermilion: #121413;
+}
+
+.ap-surface-individual .liquid-glass-header,
+.ap-surface-individual .ap-header-bar {
+  background: #f2f2ef;
+  border-top: 3px solid #121413;
+}
+
+.ap-surface-individual a:focus-visible,
+.ap-surface-individual button:focus-visible,
+.ap-surface-individual input:focus-visible,
+.ap-surface-individual select:focus-visible,
+.ap-surface-individual textarea:focus-visible {
+  outline-color: #121413;
+}
+
+.dark .ap-surface-individual {
+  --ap-school-accent: #d8ff2a;
+  --ap-school-accent-hover: #c5eb1f;
+  --ap-school-accent-ink: #121413;
+  --ap-school-accent-tint: rgba(216, 255, 42, 0.14);
+  --ap-school-accent-text: #d8ff2a;
+  --ap-school-accent-text-dark: #d8ff2a;
+  --ap-school-accent-dark: #d8ff2a;
+  --ap-brand-volt: #d8ff2a;
+  --ap-brand-primary: #d8ff2a;
+  --ap-action-cobalt: #d8ff2a;
+  --ap-thresh-vermilion: #d8ff2a;
+}
+
+.dark .ap-surface-individual .liquid-glass-header,
+.dark .ap-surface-individual .ap-header-bar {
+  background: #121413;
+  border-top: 3px solid #d8ff2a;
+}
+
+.dark .ap-surface-individual a:focus-visible,
+.dark .ap-surface-individual button:focus-visible,
+.dark .ap-surface-individual input:focus-visible,
+.dark .ap-surface-individual select:focus-visible,
+.dark .ap-surface-individual textarea:focus-visible {
+  outline-color: #d8ff2a;
+}
+
 /* Nested Inset Wells — Tonal Luminance Step Without Nested Boxitis */
 .liquid-glass-subtle,
 .ap-card-inset,

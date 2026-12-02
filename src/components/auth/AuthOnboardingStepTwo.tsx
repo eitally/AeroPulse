@@ -14,6 +14,7 @@ import type {
   DistanceUnit,
   StravaSyncWindow,
   TeamInvitePreviewPayload,
+  TeamSummaryWithRole,
   ThreshUser,
 } from '../../types';
 import type { calibrateThresholdsFromSeedMark } from '../../physiology/teamOnboardingEngine';
@@ -26,6 +27,8 @@ export interface AuthOnboardingStepTwoProps {
   status: ConnectionStatus;
   localUser: ThreshUser | null;
   activeBrand?: NonNullable<TeamInvitePreviewPayload['brand']> | null;
+  autoMatchedTeams?: TeamSummaryWithRole[];
+  onEnterAutoMatchedTeam?: (team: TeamSummaryWithRole) => Promise<void>;
   onboardingRole: 'ATHLETE' | 'COACH';
   selectOnboardingRole: (nextRole: 'ATHLETE' | 'COACH') => void;
   setStep: React.Dispatch<React.SetStateAction<1 | 2 | 3>>;
@@ -97,6 +100,8 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   status,
   localUser,
   activeBrand,
+  autoMatchedTeams = [],
+  onEnterAutoMatchedTeam,
   onboardingRole,
   selectOnboardingRole,
   setStep,
@@ -504,7 +509,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     </div>
                     <div className="text-2xs opacity-90">
                       {isSchoolTeamJoin
-                        ? `Joining ${activeBrand?.name} — confirm your name & age below (no GPS watch required).`
+                        ? `Joining ${activeBrand?.name}. Confirm your name and age below (no GPS watch required).`
                         : status.stravaConnected
                           ? 'Identity verified. Choose what Strava data you want to sync to MeetReady.'
                           : 'MeetReady account active. Configure your telemetry sync and sport calibration below.'}
@@ -519,6 +524,96 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   Switch account
                 </button>
               </div>
+
+              {/* Zero-Code Auto-Matched Team Card (Roster or Guardian Email Match) */}
+              {!activeBrand && autoMatchedTeams.length > 0 && (
+                <div
+                  data-testid="step2-automatch-team-card"
+                  className="rounded-2xl border-2 border-[#B83A24] dark:border-[#E05238] bg-[#B83A24]/8 dark:bg-[#B83A24]/15 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+                        We found your spot on {autoMatchedTeams[0].brand.name}
+                      </h2>
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                        Matched automatically from your verified email. No team code needed.
+                      </p>
+                    </div>
+                    {onEnterAutoMatchedTeam && (
+                      <button
+                        type="button"
+                        data-testid="step2-enter-automatched-team-btn"
+                        disabled={busy}
+                        onClick={() => void onEnterAutoMatchedTeam(autoMatchedTeams[0])}
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] text-[#F6F3EC] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <span>
+                          Enter {autoMatchedTeams[0].brand.shortName || autoMatchedTeams[0].brand.name}
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Optional Walk-On Team Code Card (Only on Step 2 when no QR link or email auto-match) */}
+              {!activeBrand && autoMatchedTeams.length === 0 && onboardingRole !== 'COACH' && !isMinorAthlete && (
+                <div
+                  data-testid="step2-team-choice-card"
+                  className="liquid-glass rounded-2xl p-4 space-y-2.5 border border-ap-frame/15 dark:border-white/15"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        Joining a school or club team?
+                      </h2>
+                      <p className="text-2xs text-slate-600 dark:text-slate-300">
+                        Invited athletes and parents match automatically by email or coach QR link. Have a walk-on team code? Enter it here, or continue solo below.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="step2-toggle-team-code-btn"
+                      onClick={() => setShowTeamCodeDrawer((prev) => !prev)}
+                      aria-expanded={showTeamCodeDrawer}
+                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>{showTeamCodeDrawer ? 'Hide team code' : 'Enter team code'}</span>
+                    </button>
+                  </div>
+
+                  {showTeamCodeDrawer && (
+                    <div
+                      data-testid="step2-inline-teamcode-box"
+                      className="flex flex-col sm:flex-row gap-2 pt-1"
+                    >
+                      <input
+                        type="text"
+                        value={joinCodeInput}
+                        aria-label="Enter 6-character Team Join Code"
+                        onChange={(e) => {
+                          setJoinCodeInput(e.target.value.toUpperCase());
+                          setJoinSlug(undefined);
+                          setInviteToken('');
+                        }}
+                        placeholder="e.g. WGXC-26"
+                        className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={isLoadingPreview || !joinCodeInput.trim()}
+                        onClick={() => void lookupTeamPreview(joinCodeInput, inviteToken)}
+                        className="ap-btn-primary !min-h-[44px] px-4 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+                      >
+                        {isLoadingPreview ? 'Checking…' : 'Apply Code'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {onboardingRole === 'COACH' && !activeBrand && (
                 <div

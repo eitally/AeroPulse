@@ -248,6 +248,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   const [joinSlug, setJoinSlug] = useState<string | undefined>(initialJoin.slug);
   const [inviteToken, setInviteToken] = useState(initialJoin.token);
   const [invitePreview, setInvitePreview] = useState<TeamInvitePreviewPayload | null>(null);
+  const [autoMatchedTeams, setAutoMatchedTeams] = useState<TeamSummaryWithRole[]>([]);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
@@ -677,6 +678,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
       .then((resp) => (resp.ok ? resp.json() : null))
       .then((data: { teams?: TeamSummaryWithRole[] } | null) => {
         if (cancelled || !Array.isArray(data?.teams) || data.teams.length === 0) return;
+        setAutoMatchedTeams(data.teams);
         const staffRoles = new Set([
           'HEAD_COACH',
           'ASSISTANT_COACH',
@@ -1207,6 +1209,22 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
               status={status}
               localUser={localUser}
               activeBrand={activeBrand}
+              autoMatchedTeams={autoMatchedTeams}
+              onEnterAutoMatchedTeam={(team) =>
+                submitCalibrationEntry(
+                  team.myRole === 'HEAD_COACH' ||
+                    team.myRole === 'ASSISTANT_COACH' ||
+                    team.myRole === 'ATHLETIC_TRAINER' ||
+                    team.myRole === 'ORG_ADMIN'
+                    ? 'COACH_MODE'
+                    : 'WORKSPACE',
+                  confirmedPolicy,
+                  {
+                    teams: autoMatchedTeams,
+                    activeTeamId: team.brand.teamId,
+                  }
+                )
+              }
               onboardingRole={onboardingRole}
               selectOnboardingRole={selectOnboardingRole}
               setStep={setStep}

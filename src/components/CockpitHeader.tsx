@@ -368,6 +368,17 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               )}
             </a>
 
+            {isIndependentAthleteView && (
+              <span
+                data-testid="workspace-surface-badge"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#121413] text-[#F6F3EC] dark:bg-[#1E221F] dark:text-[#D8FF2A] border border-[#121413] dark:border-[#D8FF2A]/45 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0"
+                title="Individual Athlete Analytics Workspace"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A]" aria-hidden="true" />
+                <span>Individual</span>
+              </span>
+            )}
+
             {showCoachSwitchInHeader && ((!isSchoolAthleteMode && !isParentMode) || hasStaffTeam) && (
               <button
                 type="button"

@@ -122,16 +122,20 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     );
     expect(overflowLight).toBe(false);
 
-    // Toggle Coach <-> Athlete <-> Parent role helper (Parent hides Strava cleanly)
+    // Toggle Coach <-> Athlete <-> Parent role helper (Parent hides Strava cleanly; zero team code clutter on homepage)
     await expect(page.getByTestId('homepage-role-helper')).toContainText('Team Setup');
     await page.getByTestId('onboarding-role-athlete').click();
     await expect(page.getByRole('heading', { name: /Sign In or Get Started/i })).toBeVisible();
-    await expect(page.getByTestId('homepage-role-helper')).toContainText('join your team');
+    await expect(page.getByTestId('homepage-role-helper')).toContainText('auto-join');
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toBeVisible();
     await page.getByTestId('onboarding-role-parent').click();
     await expect(page.getByTestId('homepage-role-helper')).toContainText('Family Hub');
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toHaveCount(0);
     await page.getByTestId('onboarding-role-coach').click();
+
+    // Zero-code homepage: team code prompt lives in Step 2 (or QR /join/:code link), never cluttering Step 1
+    await expect(page.getByTestId('header-team-code-btn')).toHaveCount(0);
+    await expect(page.getByTestId('homepage-drawer-teamcode')).toHaveCount(0);
 
     // Clickable COPPA 13+ explainer modal
     await page.getByTestId('coppa-explainer-trigger').click();
@@ -143,11 +147,6 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(coppaModal).toContainText('No Advertising. Ever.');
     await page.getByTestId('coppa-explainer-close').click();
     await expect(coppaModal).toHaveCount(0);
-
-    // Header Team Code drawer opens and focuses input
-    await page.getByTestId('header-team-code-btn').click();
-    await expect(page.getByTestId('homepage-drawer-teamcode')).toBeVisible();
-    await expect(page.getByLabel('Enter 6-character Team Join Code')).toBeFocused();
 
     // Dark mode toggle + zero horizontal overflow
     await page.getByRole('button', { name: /Toggle color theme/i }).click();
@@ -162,6 +161,20 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(page.locator('a[href="/procurement"]').first()).toBeVisible();
     await expect(page.locator('footer')).toContainText('Track, Field & Cross Country');
     await expect(page.locator('footer a[href="/for-athletic-directors"]')).toHaveCount(0);
+
+    // Verify logged-in Clay (Team) vs. Asphalt (Individual Athlete) workspace surface differentiation
+    await page.getByTestId('explore-coach-sample-btn').click();
+    await expect(page.locator('[data-workspace-surface="team"]')).toBeVisible({ timeout: 15000 });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.getByTestId('try-athlete-sample-btn').click();
+    await expect(page.locator('[data-workspace-surface="individual"]')).toBeVisible({
+      timeout: 15000,
+    });
+    if (!isMobile) {
+      await expect(page.getByTestId('workspace-surface-badge')).toContainText('Individual');
+    }
 
     expect(pageErrors).toEqual([]);
   });

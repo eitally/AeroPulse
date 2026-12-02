@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Moon,
@@ -92,8 +92,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   onboardingRole,
   selectOnboardingRole,
   currentJoinContext,
-  showTeamCodeDrawer,
-  setShowTeamCodeDrawer,
+  showTeamCodeDrawer: _showTeamCodeDrawer,
+  setShowTeamCodeDrawer: _setShowTeamCodeDrawer,
   joinCodeInput,
   setJoinCodeInput,
   joinSlug,
@@ -101,8 +101,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   inviteToken,
   setInviteToken,
   setInvitePreview,
-  isLoadingPreview,
-  lookupTeamPreview,
+  isLoadingPreview: _isLoadingPreview,
+  lookupTeamPreview: _lookupTeamPreview,
   errorMessage,
   joinError,
   setJoinError,
@@ -133,7 +133,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   onSaveStravaDirectToken,
 }) => {
   const isEmbeddedWebView = useMemo(() => detectEmbeddedWebView(), []);
-  const teamCodeInputRef = useRef<HTMLInputElement | null>(null);
   const [magicLinkEmail, setMagicLinkEmail] = useState(initialEmail);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [magicLinkDevUrl, setMagicLinkDevUrl] = useState<string | null>(null);
@@ -152,20 +151,10 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
     selectOnboardingRole(tab === 'COACH' ? 'COACH' : 'ATHLETE');
   };
 
-  const isTeamCodeDrawerOpen = Boolean(showTeamCodeDrawer || activeBrand);
   const step1Busy = busy || isSendingMagicLink || isGoogleRedirecting;
   const isSlateVariant =
     typeof document !== 'undefined' &&
     document.documentElement.classList.contains('ap-midnight-slate');
-
-  const handleOpenTeamCodeDrawer = (alwaysOpen = false, shouldFocus = false) => {
-    setShowTeamCodeDrawer((prev) => (alwaysOpen ? true : !prev));
-    if (shouldFocus && typeof window !== 'undefined') {
-      window.setTimeout(() => {
-        teamCodeInputRef.current?.focus();
-      }, 30);
-    }
-  };
 
   const handleGoogleSignIn = async () => {
     selectOnboardingRole(onboardingRole);
@@ -636,8 +625,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     {effectiveAuthTab === 'COACH'
                       ? 'Sign in below to create your account and start Team Setup.'
                       : effectiveAuthTab === 'PARENT'
-                        ? 'Sign in with email or Google for Family Hub, bus RSVPs, and schedule alerts.'
-                        : 'Sign in below to sync workouts or join your team.'}
+                        ? 'Sign in with the email on your team roster for Family Hub, bus RSVPs, and alerts.'
+                        : 'Invited by your coach? Sign in with your school email to auto-join, or train solo.'}
                   </p>
                 </div>
               )}
@@ -691,46 +680,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     </div>
                   );
                 })()}
-
-              {isTeamCodeDrawerOpen && (
-                <div
-                  data-testid="homepage-drawer-teamcode"
-                  className="rounded-xl ap-card-inset p-3 space-y-1.5"
-                >
-                  <div className="flex gap-2">
-                    <input
-                      ref={teamCodeInputRef}
-                      type="text"
-                      value={joinCodeInput}
-                      aria-label="Enter 6-character Team Join Code"
-                      onChange={(e) => {
-                        setJoinCodeInput(e.target.value.toUpperCase());
-                        setJoinSlug(undefined);
-                        setInviteToken('');
-                      }}
-                      placeholder="e.g. WGXC-26"
-                      className="flex-1 min-w-0 min-h-[44px] rounded-lg bg-white dark:bg-ap-obsidian border border-ap-frame dark:border-white/25 px-3 text-sm font-mono font-bold uppercase placeholder:normal-case tracking-wider text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/70 dark:placeholder:text-ap-muted-dark/70 focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
-                    />
-                    <button
-                      type="button"
-                      disabled={isLoadingPreview}
-                      onClick={() => {
-                        if (!joinCodeInput.trim()) {
-                          setJoinError(
-                            'Enter a 6-character Team Join Code from your coach (e.g. WGXC-26).'
-                          );
-                          teamCodeInputRef.current?.focus();
-                          return;
-                        }
-                        void lookupTeamPreview(joinCodeInput, inviteToken);
-                      }}
-                      className="min-h-[44px] px-3.5 rounded-lg bg-ap-volt hover:brightness-95 text-ap-volt-ink font-extrabold text-xs shrink-0 cursor-pointer transition-all"
-                    >
-                      {isLoadingPreview ? 'Checking…' : 'Join Squad'}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {/* Unified Email Entry */}
               <form onSubmit={handleSendMagicLink} className="space-y-2">
@@ -837,23 +786,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   </button>
                 )}
               </div>
-
-              {/* Quiet One-Time School Team Code Trigger (Only for first-time team joiners) */}
-              {!activeBrand && (
-                <div className="text-center">
-                  <button
-                    type="button"
-                    data-testid="header-team-code-btn"
-                    onClick={() => handleOpenTeamCodeDrawer(false, true)}
-                    aria-expanded={isTeamCodeDrawerOpen}
-                    className="min-h-[44px] sm:min-h-[28px] px-2 inline-flex items-center justify-center text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-ap-volt underline underline-offset-2 cursor-pointer transition-colors"
-                  >
-                    {isTeamCodeDrawerOpen
-                      ? 'Hide team code field'
-                      : 'Joining a school team? Enter a team code'}
-                  </button>
-                </div>
-              )}
 
               {/* Self-Hosted BYO Strava Keys */}
               {showByoStravaSection && (
