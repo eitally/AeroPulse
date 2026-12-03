@@ -15,6 +15,7 @@ import {
   Zap,
 } from '../icons/PhosphorIcons';
 import { formatMeetShortDate, type ScheduledMeetItem } from '../../utils/meetDayScheduleHelpers';
+import { buildMeetBusRollCallIceHtml } from '../../utils/emergencyIceBinderHelper';
 import { resolveLiveTimingProvider } from '../../utils/liveTimingUrl';
 import {
   buildFieldOfficialPassUrl,
@@ -85,15 +86,6 @@ function maskTimerToken(token: string): string {
   const clean = token.trim();
   if (clean.length <= 10) return '••••••••';
   return `${clean.slice(0, 6)}••••••${clean.slice(-4)}`;
-}
-
-function escapeEmergencySheetHtml(raw: string): string {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export interface CoachMeetLogisticsPanelProps {
@@ -745,110 +737,17 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
 
   const handlePrintBusIceSheet = () => {
     if (typeof window === 'undefined') return;
-    const injuryByMemberId = new Map<string, TeamInjuryCaseRecord[]>();
-    for (const c of injuryCases) {
-      if (c.rtpStage === 'CLEARED') continue;
-      const list = injuryByMemberId.get(c.membershipId) || [];
-      list.push(c);
-      injuryByMemberId.set(c.membershipId, list);
-    }
-
-    const rosterForSheet = activeAthletes.filter((ath) => {
-      const rsvp = rsvpByMem.get(ath.membershipId);
-      return !rsvp || (rsvp.status !== 'OUT' && rsvp.status !== 'MEET_CONFLICT');
+    const html = buildMeetBusRollCallIceHtml({
+      meetTitle: title,
+      meetDateLabel: formatMeetShortDate(date),
+      locationName,
+      busMode,
+      busDepartureTime,
+      busReturnTime,
+      memberships,
+      rsvps,
+      injuryCases,
     });
-
-    const rowsHtml = rosterForSheet
-      .map((ath, idx) => {
-        const rsvp = rsvpByMem.get(ath.membershipId);
-        const travel =
-          rsvp?.travelMode === 'TEAM_BUS'
-            ? 'Team Bus'
-            : rsvp?.travelMode === 'PARENT_PICKUP'
-              ? 'Parent Drive'
-              : rsvp?.travelMode === 'SELF_TRAVEL'
-                ? 'Self / Carpool'
-                : busMode !== 'NONE'
-                  ? 'Team Bus (TBD)'
-                  : 'Unconfirmed';
-        const statusLabel = rsvp?.status || 'UNDECIDED';
-        const guardianParts = (ath.guardians || [])
-          .map((g) => [g.name, g.phone, g.email].filter(Boolean).join(' · '))
-          .filter(Boolean);
-        if (guardianParts.length === 0 && ath.parentGuardianEmail) {
-          guardianParts.push(ath.parentGuardianEmail);
-        }
-        const iceText = ath.emergencyContact
-          ? `${ath.emergencyContact.name}${ath.emergencyContact.relationship ? ` (${ath.emergencyContact.relationship})` : ''}: ${ath.emergencyContact.phone}`
-          : '—';
-        const activeCases = injuryByMemberId.get(ath.membershipId) || [];
-        const restrictionParts = [
-          ...(ath.status === 'INJURED' ? ['Roster Status: INJURED'] : []),
-          ...activeCases.map(
-            (c) =>
-              `${c.bodyRegion} (${c.rtpStage})${c.restrictions ? ` — ${c.restrictions}` : ''}`
-          ),
-        ];
-
-        return `<tr>
-          <td>${idx + 1}</td>
-          <td><strong>${escapeEmergencySheetHtml(ath.invitedName)}</strong>${ath.invitedPhone ? `<div class="sub">${escapeEmergencySheetHtml(ath.invitedPhone)}</div>` : ''}</td>
-          <td>${escapeEmergencySheetHtml(statusLabel)} · ${escapeEmergencySheetHtml(travel)}</td>
-          <td>${guardianParts.length > 0 ? guardianParts.map((p) => `<div>${escapeEmergencySheetHtml(p)}</div>`).join('') : '—'}</td>
-          <td>${escapeEmergencySheetHtml(iceText)}</td>
-          <td class="${restrictionParts.length > 0 ? 'warn' : ''}">${restrictionParts.length > 0 ? escapeEmergencySheetHtml(restrictionParts.join('; ')) : 'Cleared'}</td>
-        </tr>`;
-      })
-      .join('');
-
-    const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>MeetReady Bus &amp; ICE Emergency Sheet — ${escapeEmergencySheetHtml(title)}</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #121413; margin: 24px; font-size: 12px; }
-    h1 { font-size: 18px; margin: 0 0 4px; }
-    .meta { font-family: ui-monospace, monospace; font-size: 11px; color: #444; margin-bottom: 14px; }
-    .banner { border: 1.5px solid #B83A24; background: #FFF5F3; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #d4d4d0; padding: 6px 8px; text-align: left; vertical-align: top; }
-    th { background: #F6F3EC; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .sub { font-family: ui-monospace, monospace; font-size: 10px; color: #555; }
-    .warn { color: #9F1239; font-weight: 700; }
-    @media print { .no-print { display: none; } body { margin: 10px; } }
-  </style>
-</head>
-<body>
-  <div class="no-print" style="margin-bottom:12px;">
-    <button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">Print / Save PDF</button>
-  </div>
-  <h1>MeetReady · Bus Manifest &amp; ICE Emergency Sheet</h1>
-  <div class="meta">
-    Meet: ${escapeEmergencySheetHtml(title)} · Date: ${escapeEmergencySheetHtml(formatMeetShortDate(date))}
-    ${locationName ? ` · Venue: ${escapeEmergencySheetHtml(locationName)}` : ''}
-    ${busMode !== 'NONE' ? ` · Bus Mode: ${escapeEmergencySheetHtml(busMode.replace(/_/g, ' '))}` : ''}
-    ${busDepartureTime ? ` · Departs: ${escapeEmergencySheetHtml(busDepartureTime)}` : ''}
-    ${busReturnTime ? ` · Returns: ${escapeEmergencySheetHtml(busReturnTime)}` : ''}
-  </div>
-  <div class="banner">COACH CONFIDENTIAL — Contains minor parent/guardian phone numbers, ICE contacts, and medical RTP restrictions. Do not post publicly.</div>
-  <table>
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>Athlete</th>
-        <th>RSVP &amp; Transport</th>
-        <th>Parent / Guardian Contacts</th>
-        <th>ICE Emergency Contact</th>
-        <th>Injury / RTP Restrictions</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml || '<tr><td colspan="6">No attending athletes listed yet.</td></tr>'}
-    </tbody>
-  </table>
-</body>
-</html>`;
 
     const win = window.open('', '_blank', 'width=960,height=720');
     if (win) {

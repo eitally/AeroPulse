@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildEmergencyIceBinderHtml,
+  buildMeetBusRollCallIceHtml,
   memberHasEmergencyIce,
 } from '../src/utils/emergencyIceBinderHelper';
 import { formatRaceTimingBadgeLabel } from '../src/utils/raceTimingBadge';
@@ -309,5 +310,113 @@ describe('Overnight Wave 2: AD Governance/ICE/FERPA, Coach Meets/Roster De-Clutt
     expect(unlinkedJoin.ok).toBe(true);
     expect(unlinkedJoin.summary?.broadcastWorkouts).toEqual([]);
     expect(unlinkedJoin.summary?.brand.practiceVenues).toBeUndefined();
+  });
+
+  it('delivers final 10/10 polish: grouped Meet Bus Roll Call + ICE Sheet, fail-closed HS FERPA default, cached logoUrl crest projection, XC-authentic events, and season label cleanup', async () => {
+    // 1. Grouped Meet Bus Roll Call + ICE Sheet with Outbound/Return checkboxes, guardian ICE fallback & FERPA badges
+    const squad = buildSampleDemoCoachSquad('2026-04-12');
+    const athletes = squad.memberships.filter((m) => m.role === 'ATHLETE');
+    const [a1, a2, a3] = athletes;
+    const busSheetHtml = buildMeetBusRollCallIceHtml({
+      meetTitle: 'Crystal Springs Invitational',
+      meetDateLabel: 'Sat, Oct 18',
+      locationName: 'Crystal Springs XC Course',
+      busMode: 'ROUND_TRIP',
+      busDepartureTime: '07:15 AM',
+      busReturnTime: '02:30 PM',
+      memberships: [
+        { ...a1, photoReleaseOptOut: true, emergencyContact: undefined, guardians: [{ name: 'Wei Chen', phone: '408-555-7711', email: 'wei@example.com' }] },
+        { ...a2 },
+        { ...a3 },
+      ],
+      rsvps: [
+        { eventId: 'ev1', membershipId: a1.membershipId, status: 'GOING', travelMode: 'TEAM_BUS', updatedByRole: 'ATHLETE', updatedAt: '2026-10-15T12:00:00Z' },
+        { eventId: 'ev1', membershipId: a2.membershipId, status: 'GOING', travelMode: 'PARENT_PICKUP', updatedByRole: 'PARENT_FOLLOWER', updatedAt: '2026-10-15T12:00:00Z' },
+        { eventId: 'ev1', membershipId: a3.membershipId, status: 'OUT', updatedByRole: 'ATHLETE', updatedAt: '2026-10-15T12:00:00Z' },
+      ],
+    });
+    expect(busSheetHtml).toContain('Team Bus Manifest (1)');
+    expect(busSheetHtml).toContain('Parent Pickup / Signed Out (1)');
+    expect(busSheetHtml).toContain('Not Attending / Meet Conflict (1)');
+    expect(busSheetHtml).toContain('&#9744;</span> Out');
+    expect(busSheetHtml).toContain('&#9744;</span> Ret');
+    expect(busSheetHtml).toContain('Parent/Guardian ICE');
+    expect(busSheetHtml).toContain('408-555-7711');
+    expect(busSheetHtml).toContain('NO PHOTO RELEASE');
+
+    // 2. Fail-closed HS FERPA default + cached logoUrl projection (stripping base64 logoDataUrl for non-staff)
+    const suffix = Date.now();
+    const coachSid = `coach_pol_${suffix}`;
+    const athSid = `ath_pol_${suffix}`;
+    const tinyPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const hsTeam = await createTeamForCoach({
+      callerSid: coachSid,
+      originUrl: 'https://meetready.app',
+      name: 'Silver Creek HS XC',
+      orgType: 'HIGH_SCHOOL',
+      primarySport: 'Running',
+      coachDisplayName: 'Coach Lee',
+      logoDataUrl: tinyPng,
+    });
+    expect(hsTeam.brand.requirePhotoOptOutAlbumAttestation).toBe(true);
+    expect(hsTeam.brand.logoUrl).toMatch(/\/api\/teams\/tm_[a-f0-9]+\/logo\?v=/);
+    expect(hsTeam.brand.logoDataUrl).toBe(tinyPng);
+
+    const clubTeam = await createTeamForCoach({
+      callerSid: `coach_club_${suffix}`,
+      originUrl: 'https://meetready.app',
+      name: 'Bay Area Track Club',
+      orgType: 'RUNNING_CLUB',
+      primarySport: 'Running',
+      coachDisplayName: 'Coach Kim',
+    });
+    expect(clubTeam.brand.requirePhotoOptOutAlbumAttestation).toBe(false);
+
+    const athJoin = await claimTeamJoinInvite({
+      callerSid: athSid,
+      originUrl: 'https://meetready.app',
+      codeOrSlug: hsTeam.brand.joinCode,
+      joinRole: 'ATHLETE',
+      athleteName: 'Jordan Park',
+      athleteEmail: `jordan_${suffix}@example.com`,
+      birthYear: 2005,
+    });
+    expect(athJoin.ok).toBe(true);
+    expect(athJoin.summary?.brand.logoUrl).toMatch(/\/api\/teams\/tm_[a-f0-9]+\/logo\?v=/);
+    expect(athJoin.summary?.brand.logoDataUrl).toBeUndefined();
+
+    // 3. XC-authentic demo events
+    const xcTeam = {
+      ...squad,
+      brand: { ...squad.brand, programDiscipline: 'CROSS_COUNTRY' as const },
+    };
+    const xcEvents = buildDemoTeamEventsState(xcTeam, '2026-10-15');
+    expect(xcEvents.events[0]?.title).toContain('Cross Country Practice');
+    expect(xcEvents.events[0]?.locationName).toBe('Willow Glen Trailhead');
+    expect(xcEvents.events[1]?.title).toBe('BVAL Center Meet #2');
+    expect(xcEvents.events[1]?.locationName).toBe('Crystal Springs XC Course');
+
+    // 4. Homepage season bar removes month ranges; State Finals tiles use Volt scarcity; multi-sibling & compliance snapshot wired
+    const landingSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/AuthLandingStepOne.tsx'),
+      'utf8'
+    );
+    expect(landingSrc).not.toContain('activeEdition.seasonWindow');
+    const showcaseSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/HomepagePillarShowcase.tsx'),
+      'utf8'
+    );
+    expect(showcaseSrc).toContain('border-l-[#D8FF2A]');
+    const familyHubSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/today/FamilyMeetHubCard.tsx'),
+      'utf8'
+    );
+    expect(familyHubSrc).toContain('data-testid="parent-siblings-meet-glance"');
+    const teamHubSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/coach/CoachTeamHubView.tsx'),
+      'utf8'
+    );
+    expect(teamHubSrc).toContain('data-testid="team-compliance-snapshot"');
   });
 });

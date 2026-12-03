@@ -449,6 +449,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               todayIso={todayIso}
               isSampleDemoMode={isSampleDemoMode}
               selectedChildId={activeChild?.membershipId}
+              onSelectChildId={setSelectedChildId}
               hideUnlinkedNotice={true}
               hideStopwatchButton={true}
               hideHeader={true}

@@ -169,10 +169,21 @@ export function useSampleDemoWorkspace({
                 }
               : m
           );
+        const xcVenues = Array.isArray(team.brand.practiceVenues)
+          ? team.brand.practiceVenues.map((v, idx) =>
+              idx === 0 && /track/i.test(v.name)
+                ? { ...v, name: 'Willow Glen Trailhead', category: 'XC_COURSE' as const }
+                : v
+            )
+          : team.brand.practiceVenues;
         return {
           ...team,
           teamMessages: xcMsgs,
-          brand: { ...team.brand, programDiscipline: 'CROSS_COUNTRY' },
+          brand: {
+            ...team.brand,
+            programDiscipline: 'CROSS_COUNTRY',
+            ...(xcVenues ? { practiceVenues: xcVenues } : {}),
+          },
         };
       };
       if (targetPersona === 'SCHOOL_ATHLETE' && baseTeams.length > 0) {

@@ -425,9 +425,9 @@ export const AeroPulseLogo: React.FC<AeroPulseLogoProps> = ({
       <div className={`inline-flex items-center gap-2 ${teamTextColorClass} min-w-0`}>
         {teamBrand && teamPalette ? (
           <>
-            {teamBrand.logoDataUrl ? (
+            {teamBrand.logoUrl || teamBrand.logoDataUrl ? (
               <img
-                src={teamBrand.logoDataUrl}
+                src={teamBrand.logoUrl || teamBrand.logoDataUrl}
                 alt={`${teamBrand.shortName || teamBrand.name} crest`}
                 className={`${crestBoxClass} object-contain bg-white dark:bg-[#1A1D1B] p-0.5 border border-black/15 dark:border-white/15 shrink-0`}
               />

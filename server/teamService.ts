@@ -280,6 +280,7 @@ export async function createTeamForCoach(params: {
   logoDataUrl?: string;
   defaultSafeSportShield?: boolean;
   enableParentGuardianCc?: boolean;
+  requirePhotoOptOutAlbumAttestation?: boolean;
   coachDisplayName?: string;
   coachEmail?: string;
   externalSync?: TeamExternalSyncConfig;
@@ -324,6 +325,11 @@ export async function createTeamForCoach(params: {
     typeof params.enableParentGuardianCc === 'boolean'
       ? params.enableParentGuardianCc
       : orgDefaults.enableParentGuardianCc;
+  // AD safeguarding default: High Schools fail CLOSED on FERPA public photo album opt-out attestation
+  const requirePhotoOptOutAlbumAttestation =
+    typeof params.requirePhotoOptOutAlbumAttestation === 'boolean'
+      ? params.requirePhotoOptOutAlbumAttestation
+      : orgType === 'HIGH_SCHOOL';
 
   const safeLogo = sanitizeRasterLogoDataUrl(params.logoDataUrl);
 
@@ -349,6 +355,7 @@ export async function createTeamForCoach(params: {
     secondaryHex: normalizeHexColor(params.secondaryHex || '#D97706', '#D97706'),
     defaultSafeSportShield,
     enableParentGuardianCc,
+    requirePhotoOptOutAlbumAttestation,
     coachDisplayName:
       String(params.coachDisplayName || '').trim().slice(0, 48) || 'Head Coach',
     planTier: 'SANDBOX',

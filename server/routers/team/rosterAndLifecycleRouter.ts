@@ -123,6 +123,7 @@ rosterAndLifecycleRouter.post('/api/teams', async (req: Request, res: Response) 
       logoDataUrl: req.body?.logoDataUrl,
       defaultSafeSportShield: req.body?.defaultSafeSportShield,
       enableParentGuardianCc: req.body?.enableParentGuardianCc,
+      requirePhotoOptOutAlbumAttestation: req.body?.requirePhotoOptOutAlbumAttestation,
       coachDisplayName: req.body?.coachDisplayName,
       coachEmail: req.body?.coachEmail,
       externalSync: req.body?.externalSync,

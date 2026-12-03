@@ -2810,6 +2810,7 @@ export function buildPresetExternalTeamSummary(
         : COLLEGIATE_TFRRS_PRESET.secondaryHex,
       defaultSafeSportShield: true,
       enableParentGuardianCc: isWg,
+      requirePhotoOptOutAlbumAttestation: isWg,
       coachDisplayName,
       planTier: 'FOUNDING_TEAM',
       externalSync: isWg

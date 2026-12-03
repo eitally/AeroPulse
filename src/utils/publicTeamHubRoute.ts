@@ -144,6 +144,7 @@ export function buildCleanRoomPublicHubFromTeamSummary(
       ...(team.brand.mascotOrMotto ? { mascotOrMotto: team.brand.mascotOrMotto } : {}),
       orgType: team.brand.orgType,
       primarySport: team.brand.primarySport,
+      ...(team.brand.logoUrl ? { logoUrl: team.brand.logoUrl } : {}),
       ...(team.brand.logoDataUrl ? { logoDataUrl: team.brand.logoDataUrl } : {}),
       primaryHex: team.brand.primaryHex,
       secondaryHex: team.brand.secondaryHex,

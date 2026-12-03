@@ -41,6 +41,7 @@ export interface FamilyMeetHubCardProps {
   todayIso: string;
   isSampleDemoMode?: boolean;
   selectedChildId?: string;
+  onSelectChildId?: (membershipId: string) => void;
   hideUnlinkedNotice?: boolean;
   hideStopwatchButton?: boolean;
   hideHeader?: boolean;
@@ -63,6 +64,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
   todayIso,
   isSampleDemoMode = false,
   selectedChildId: controlledSelectedChildId,
+  onSelectChildId,
   hideUnlinkedNotice = false,
   hideStopwatchButton = false,
   hideHeader = false,
@@ -275,6 +277,116 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           </Suspense>
         </div>
       )}
+
+      {!isAthleteView && linkedChildren.length > 1 && (() => {
+        const nextMeet =
+          upcomingEvents.find((ev) => ev.eventType === 'MEET') || upcomingEvents[0] || null;
+        const allUpcomingSchedule = (activeTeam.myMeetDaySchedule || []).filter(
+          (item) => !item.meetDate || item.meetDate.slice(0, 10) >= todayIso
+        );
+        const selectSibling = (membershipId: string) => {
+          setInternalSelectedChildId(membershipId);
+          onSelectChildId?.(membershipId);
+        };
+        return (
+          <div
+            data-testid="parent-siblings-meet-glance"
+            className="rounded-xl ap-card-inset p-3 space-y-2 border border-ap-frame/15 dark:border-white/10"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                All Kids at This Meet
+                {nextMeet ? (
+                  <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
+                    {' '}· {nextMeet.title}
+                  </span>
+                ) : null}
+              </div>
+              {nextMeet?.date ? (
+                <span className="font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  {formatFamilyEventDate(nextMeet.date)}
+                </span>
+              ) : null}
+            </div>
+            <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+              {linkedChildren.map((child) => {
+                const isSelected = activeSubject?.membershipId === child.membershipId;
+                const childRsvp = nextMeet
+                  ? rsvpByEventAndMember.get(`${nextMeet.eventId}::${child.membershipId}`)
+                  : undefined;
+                const childEvents = allUpcomingSchedule.filter(
+                  (item) => item.membershipId === child.membershipId && !item.scratched
+                );
+                const assignmentSummary =
+                  childEvents.length > 0
+                    ? childEvents
+                        .slice(0, 2)
+                        .map((item) =>
+                          [
+                            item.eventCode,
+                            item.officialLaneOrHip || (item.officialHeat ? `H${item.officialHeat}` : ''),
+                            item.eventStartTime || item.checkInCallTime || '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        )
+                        .join(' | ')
+                    : child.seedMarkOrFtp || child.squadGroup || 'Rostered';
+
+                const rsvpBadge =
+                  childRsvp?.status === 'GOING'
+                    ? childRsvp.travelMode === 'PARENT_PICKUP'
+                      ? { label: 'Parent Pickup', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' }
+                      : childRsvp.travelMode === 'SELF_TRAVEL'
+                        ? { label: 'Self Travel', cls: 'bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200' }
+                        : { label: 'Team Bus', cls: 'ap-status-prime' }
+                    : childRsvp?.status === 'LATE'
+                      ? { label: 'Arriving Late', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' }
+                      : childRsvp?.status === 'OUT' || childRsvp?.status === 'MEET_CONFLICT'
+                        ? { label: 'Not Going', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200' }
+                        : { label: 'Needs RSVP', cls: 'bg-stone-200/80 text-stone-700 dark:bg-white/10 dark:text-stone-200' };
+
+                return (
+                  <button
+                    key={child.membershipId}
+                    type="button"
+                    data-testid={`sibling-meet-glance-row-${child.membershipId}`}
+                    onClick={() => selectSibling(child.membershipId)}
+                    className={`w-full text-left py-2 px-2 first:pt-1.5 last:pb-1.5 rounded-lg flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#B83A24]/8 dark:bg-[#D8FF2A]/10'
+                        : 'hover:bg-white/60 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          isSelected
+                            ? 'bg-[#B83A24] dark:bg-[#D8FF2A]'
+                            : 'bg-stone-300 dark:bg-stone-600'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                          {child.invitedName}
+                        </div>
+                        <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                          {assignmentSummary}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold shrink-0 ${rsvpBadge.cls}`}
+                    >
+                      {rsvpBadge.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {!isAthleteView && !controlledSelectedChildId && linkedChildren.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">

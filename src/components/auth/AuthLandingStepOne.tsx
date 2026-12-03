@@ -787,8 +787,8 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 {activeBrand
                   ? '0.01s OFFLINE TIMING'
                   : activeEdition.id === autoSeasonId
-                    ? `IN SEASON · ${activeEdition.label.toUpperCase()} (${activeEdition.seasonWindow.toUpperCase()})`
-                    : `${activeEdition.label.toUpperCase()} EDITION (${activeEdition.seasonWindow.toUpperCase()})`}
+                    ? `IN SEASON · ${activeEdition.label.toUpperCase()}`
+                    : activeEdition.label.toUpperCase()}
               </span>
               <span aria-hidden="true" className="opacity-40">/</span>
               <span className="whitespace-nowrap">HY-TEK · ATHLETIC.NET · FINISHLYNX</span>

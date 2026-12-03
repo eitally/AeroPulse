@@ -65,16 +65,23 @@ export function buildDemoTeamEventsState(
   const qualifierMeetId = `demo_meet_qual_${teamId}`;
   const practiceId = `demo_prac_${teamId}_${todayIso}`;
 
+  const isXcOnly = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const events: TeamEventRecord[] = [
     {
       eventId: practiceId,
       teamId,
       eventType: 'PRACTICE',
-      title: '3:15 PM Track & Conditioning Practice',
+      title: isXcOnly ? '3:15 PM Cross Country Practice' : '3:15 PM Track & Conditioning Practice',
       date: todayIso,
       startTime: '15:15',
       endTime: '17:00',
-      locationName: activeTeam.brand.practiceVenues?.[0]?.name || 'School Track Oval',
+      locationName: isXcOnly
+        ? activeTeam.brand.practiceVenues?.find((v) => v.category === 'XC_COURSE')?.name ||
+          (activeTeam.brand.practiceVenues?.[0]?.name &&
+          !/\btrack\b/i.test(activeTeam.brand.practiceVenues[0].name)
+            ? activeTeam.brand.practiceVenues[0].name
+            : 'Willow Glen Trailhead')
+        : activeTeam.brand.practiceVenues?.[0]?.name || 'School Track Oval',
       visibilityScope: 'TEAM_AND_FAMILIES_ONLY',
       createdAt: `${todayIso}T08:00:00Z`,
       updatedAt: `${todayIso}T08:00:00Z`,
@@ -83,18 +90,25 @@ export function buildDemoTeamEventsState(
       eventId: meetId,
       teamId,
       eventType: 'MEET',
-      title: packet?.meetTitle || 'Saturday Valley Classic Invitational',
+      title: isXcOnly
+        ? 'BVAL Center Meet #2'
+        : packet?.meetTitle || 'Saturday Valley Classic Invitational',
       date: packet?.meetDate || meetDate,
       startTime: '09:00',
       endTime: '14:30',
-      locationName: 'Westmont Track Stadium',
+      locationName: isXcOnly ? 'Crystal Springs XC Course' : 'Westmont Track Stadium',
+      ...(isXcOnly
+        ? { meetSportMode: 'CROSS_COUNTRY' as const, courseDistanceLabel: '2.95 mi' }
+        : {}),
       busMode: 'TO_MEET_ONLY',
       busDepartureTime: '07:15 AM',
       meetHostingMode: 'AWAY',
-      coachAreaSignOffs: {
-        DISTANCE: { coachName: 'Coach Morales', signedOffAt: `${todayIso}T08:00:00Z` },
-        SPRINTS: { coachName: 'Coach Morales', signedOffAt: `${todayIso}T08:00:00Z` },
-      },
+      coachAreaSignOffs: isXcOnly
+        ? { DISTANCE: { coachName: 'Coach Morales', signedOffAt: `${todayIso}T08:00:00Z` } }
+        : {
+            DISTANCE: { coachName: 'Coach Morales', signedOffAt: `${todayIso}T08:00:00Z` },
+            SPRINTS: { coachName: 'Coach Morales', signedOffAt: `${todayIso}T08:00:00Z` },
+          },
       meetDelayMinutes: packet?.meetDelayMinutes || 0,
       liveResultsUrl: packet?.athleticLiveUrl || 'https://live.athletic.net/meets/demo-invite',
       liveResultsLabel: 'AthleticLIVE Timing',
@@ -107,11 +121,14 @@ export function buildDemoTeamEventsState(
       eventId: dualMeetId,
       teamId,
       eventType: 'MEET',
-      title: 'Central League Dual @ Lincoln',
+      title: isXcOnly ? 'Central League XC Dual @ Alum Rock' : 'Central League Dual @ Lincoln',
       date: dualMeetDate,
       startTime: '15:30',
       endTime: '18:30',
-      locationName: 'Lincoln High Track',
+      locationName: isXcOnly ? 'Alum Rock Park Course' : 'Lincoln High Track',
+      ...(isXcOnly
+        ? { meetSportMode: 'CROSS_COUNTRY' as const, courseDistanceLabel: '2.95 mi' }
+        : {}),
       busMode: 'NONE',
       meetHostingMode: 'HOME',
       meetDelayMinutes: 0,

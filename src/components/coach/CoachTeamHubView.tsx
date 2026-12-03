@@ -16,6 +16,10 @@ import {
   type NcaaCaraCsvRow,
 } from '../../physiology/scholasticEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import {
+  memberHasEmergencyIce,
+  openEmergencyIceBinderPrintWindow,
+} from '../../utils/emergencyIceBinderHelper';
 import { approveParentChildLinkApi } from '../../utils/teamLifecycleApi';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import { CoachExecutionDigestPanel } from '../CoachExecutionDigestPanel';
@@ -766,6 +770,112 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
 
       {activeTab === 'SETTINGS' && (
         <div className="space-y-4">
+          {activeTeam && (() => {
+            const activeRoster = (activeTeam.memberships || []).filter(
+              (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+            );
+            const totalAthletes = activeRoster.length;
+            const iceCovered = activeRoster.filter((m) => memberHasEmergencyIce(m)).length;
+            const icePct =
+              totalAthletes > 0 ? Math.round((iceCovered / totalAthletes) * 100) : 100;
+            const minorAthletes = activeRoster.filter((m) => m.isMinorU18);
+            const consentedMinors = minorAthletes.filter(
+              (m) => m.parentConsentStatus === 'ACKNOWLEDGED'
+            ).length;
+            const consentPct =
+              minorAthletes.length > 0
+                ? Math.round((consentedMinors / minorAthletes.length) * 100)
+                : 100;
+            const photoOptOutCount = activeRoster.filter((m) => Boolean(m.photoReleaseOptOut)).length;
+            const ferpaAttestOn = Boolean(activeTeam.brand.requirePhotoOptOutAlbumAttestation);
+            const safeSportOn = Boolean(activeTeam.brand.defaultSafeSportShield);
+            const guardianCcOn = Boolean(activeTeam.brand.enableParentGuardianCc);
+
+            return (
+              <section
+                data-testid="team-compliance-snapshot"
+                className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
+                    <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                      Program Safeguarding &amp; Compliance Snapshot
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="compliance-snapshot-print-ice-btn"
+                    onClick={() => openEmergencyIceBinderPrintWindow(activeTeam)}
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 ap-text-brand" />
+                    <span>Print ICE Binder</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
+                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      ICE Coverage
+                    </div>
+                    <div className="mt-0.5 font-mono font-extrabold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
+                      {icePct}%
+                      <span className="ml-1.5 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                        ({iceCovered}/{totalAthletes})
+                      </span>
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
+                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      U18 Parent Consent
+                    </div>
+                    <div className="mt-0.5 font-mono font-extrabold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
+                      {minorAthletes.length > 0 ? `${consentPct}%` : 'N/A'}
+                      {minorAthletes.length > 0 && (
+                        <span className="ml-1.5 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                          ({consentedMinors}/{minorAthletes.length})
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
+                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      FERPA Photo Attestation
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md font-mono text-2xs font-bold ${
+                          ferpaAttestOn ? 'ap-status-prime' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'
+                        }`}
+                      >
+                        {ferpaAttestOn ? 'ON (Fail-Closed)' : 'OFF'}
+                      </span>
+                      {photoOptOutCount > 0 && (
+                        <span className="font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                          {photoOptOutCount} opt-out
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
+                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      SafeSport &amp; Guardian CC
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs font-bold">
+                      <span className={`px-1.5 py-0.5 rounded-md ${safeSportOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                        Shield {safeSportOn ? 'ON' : 'OFF'}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded-md ${guardianCcOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                        CC {guardianCcOn ? 'ON' : 'OFF'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
           <WorkspaceErrorBoundary fallbackTitle="Team Settings & Staff" restoreTab="coach">
             <Suspense
               fallback={

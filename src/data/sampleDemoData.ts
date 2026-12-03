@@ -1467,6 +1467,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       secondaryHex: '#D8FF2A',
       defaultSafeSportShield: true,
       enableParentGuardianCc: true,
+      requirePhotoOptOutAlbumAttestation: true,
       coachDisplayName: 'Coach Morales',
       planTier: 'FOUNDING_TEAM',
       externalSync: {
@@ -1727,6 +1728,7 @@ export function buildSampleDemoLincolnSchool(baseDateIso?: string): TeamSummaryW
       secondaryHex: '#FBBF24',
       defaultSafeSportShield: true,
       enableParentGuardianCc: true,
+      requirePhotoOptOutAlbumAttestation: true,
       coachDisplayName: 'Coach Rivera',
       planTier: 'FOUNDING_TEAM',
       createdAt: `${shiftDateIso(todayIso, -40)}T08:00:00Z`,

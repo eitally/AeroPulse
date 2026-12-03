@@ -163,7 +163,8 @@ export interface TeamBrandConfig {
   orgType: TeamOrgType;
   primarySport: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
   programDiscipline?: TeamProgramDiscipline;
-  logoDataUrl?: string; // Optional SVG/PNG/WebP crest data URL
+  logoDataUrl?: string; // Optional PNG/JPG/WebP crest data URL (coach editing)
+  logoUrl?: string; // Cacheable HTTP URL (`/api/teams/:teamId/logo?v=...`) for lightweight rendering
   primaryHex: string; // e.g. '#1E5631'
   secondaryHex: string; // e.g. '#D97706'
   defaultSafeSportShield: boolean; // Auto-defaults to true for HIGH_SCHOOL
@@ -417,6 +418,7 @@ export interface PublicTeamHubPayload {
     primarySport: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
     programDiscipline?: TeamProgramDiscipline;
     logoDataUrl?: string;
+    logoUrl?: string;
     primaryHex: string;
     secondaryHex: string;
     defaultSafeSportShield: boolean;

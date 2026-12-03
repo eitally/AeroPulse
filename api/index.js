@@ -12000,9 +12000,17 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     packets: doc.meetDayPackets,
     targetMembershipIds: linkedChildMembershipIds || /* @__PURE__ */ new Set()
   }) : void 0;
+  const hasRasterLogo = Boolean(
+    doc.brand.logoDataUrl && /^data:image\/(?:png|jpeg|jpg|webp);base64,/i.test(doc.brand.logoDataUrl.trim())
+  );
+  const cachedLogoUrl = hasRasterLogo ? `${cleanOrigin}/api/teams/${encodeURIComponent(doc.brand.teamId)}/logo?v=${encodeURIComponent(
+    String(doc.updatedAt || doc.brand.createdAt || "1").slice(0, 19)
+  )}` : void 0;
   return {
     brand: {
       ...doc.brand,
+      ...cachedLogoUrl ? { logoUrl: cachedLogoUrl } : {},
+      ...!isStaffViewer && cachedLogoUrl ? { logoDataUrl: void 0 } : {},
       ...isParentFollower ? { joinCode: "" } : {},
       ...isParentFollower && !isLinkedParent ? { practiceVenues: void 0 } : {},
       ...doc.brand.externalSync ? projectedExternalSync ? { externalSync: projectedExternalSync } : { externalSync: void 0 } : {},
@@ -14540,6 +14548,7 @@ async function createTeamForCoach(params) {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const defaultSafeSportShield = typeof params.defaultSafeSportShield === "boolean" ? params.defaultSafeSportShield : orgDefaults.defaultSafeSportShield;
   const enableParentGuardianCc = typeof params.enableParentGuardianCc === "boolean" ? params.enableParentGuardianCc : orgDefaults.enableParentGuardianCc;
+  const requirePhotoOptOutAlbumAttestation = typeof params.requirePhotoOptOutAlbumAttestation === "boolean" ? params.requirePhotoOptOutAlbumAttestation : orgType === "HIGH_SCHOOL";
   const safeLogo = sanitizeRasterLogoDataUrl(params.logoDataUrl);
   const cleanDistrictName = sanitizeDistrictName(params.districtName);
   const cleanPracticeVenues = sanitizePracticeVenues(params.practiceVenues);
@@ -14561,6 +14570,7 @@ async function createTeamForCoach(params) {
     secondaryHex: normalizeHexColor(params.secondaryHex || "#D97706", "#D97706"),
     defaultSafeSportShield,
     enableParentGuardianCc,
+    requirePhotoOptOutAlbumAttestation,
     coachDisplayName: String(params.coachDisplayName || "").trim().slice(0, 48) || "Head Coach",
     planTier: "SANDBOX",
     ...params.externalSync ? { externalSync: sanitizeExternalSyncConfig(params.externalSync) } : {},
@@ -19156,6 +19166,12 @@ async function getPublicTeamHubBySlugOrCode(slugOrCode) {
     };
   });
   const safePublicExternalSync = projectSafePublicExternalSync(doc.brand.externalSync);
+  const hasRasterLogo = Boolean(
+    doc.brand.logoDataUrl && /^data:image\/(?:png|jpeg|jpg|webp);base64,/i.test(doc.brand.logoDataUrl.trim())
+  );
+  const cachedLogoUrl = hasRasterLogo ? `/api/teams/${encodeURIComponent(doc.brand.teamId)}/logo?v=${encodeURIComponent(
+    String(doc.updatedAt || doc.brand.createdAt || "1").slice(0, 19)
+  )}` : void 0;
   return {
     found: true,
     brand: {
@@ -19166,7 +19182,7 @@ async function getPublicTeamHubBySlugOrCode(slugOrCode) {
       ...doc.brand.mascotOrMotto ? { mascotOrMotto: doc.brand.mascotOrMotto } : {},
       orgType: doc.brand.orgType,
       primarySport: doc.brand.primarySport,
-      ...doc.brand.logoDataUrl ? { logoDataUrl: doc.brand.logoDataUrl } : {},
+      ...cachedLogoUrl ? { logoUrl: cachedLogoUrl } : {},
       primaryHex: doc.brand.primaryHex,
       secondaryHex: doc.brand.secondaryHex,
       defaultSafeSportShield: doc.brand.defaultSafeSportShield,
@@ -21358,6 +21374,7 @@ rosterAndLifecycleRouter.post("/api/teams", async (req, res) => {
       logoDataUrl: req.body?.logoDataUrl,
       defaultSafeSportShield: req.body?.defaultSafeSportShield,
       enableParentGuardianCc: req.body?.enableParentGuardianCc,
+      requirePhotoOptOutAlbumAttestation: req.body?.requirePhotoOptOutAlbumAttestation,
       coachDisplayName: req.body?.coachDisplayName,
       coachEmail: req.body?.coachEmail,
       externalSync: req.body?.externalSync,
@@ -41378,7 +41395,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T07:37:47Z" ? "2026-12-03T07:37:47Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T14:52:05Z" ? "2026-12-03T14:52:05Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

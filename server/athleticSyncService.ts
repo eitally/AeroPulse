@@ -926,6 +926,16 @@ export async function getPublicTeamHubBySlugOrCode(
 
   const safePublicExternalSync = projectSafePublicExternalSync(doc.brand.externalSync);
 
+  const hasRasterLogo = Boolean(
+    doc.brand.logoDataUrl &&
+      /^data:image\/(?:png|jpeg|jpg|webp);base64,/i.test(doc.brand.logoDataUrl.trim())
+  );
+  const cachedLogoUrl = hasRasterLogo
+    ? `/api/teams/${encodeURIComponent(doc.brand.teamId)}/logo?v=${encodeURIComponent(
+        String(doc.updatedAt || doc.brand.createdAt || '1').slice(0, 19)
+      )}`
+    : undefined;
+
   return {
     found: true,
     brand: {
@@ -936,7 +946,7 @@ export async function getPublicTeamHubBySlugOrCode(
       ...(doc.brand.mascotOrMotto ? { mascotOrMotto: doc.brand.mascotOrMotto } : {}),
       orgType: doc.brand.orgType,
       primarySport: doc.brand.primarySport,
-      ...(doc.brand.logoDataUrl ? { logoDataUrl: doc.brand.logoDataUrl } : {}),
+      ...(cachedLogoUrl ? { logoUrl: cachedLogoUrl } : {}),
       primaryHex: doc.brand.primaryHex,
       secondaryHex: doc.brand.secondaryHex,
       defaultSafeSportShield: doc.brand.defaultSafeSportShield,

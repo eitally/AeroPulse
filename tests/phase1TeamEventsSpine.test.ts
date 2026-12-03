@@ -185,7 +185,30 @@ describe('Phase 1A: Unified TeamEvent Spine, Synthetic Backfill & Atomic Delta R
     expect(badAlbum.ok).toBe(false);
     expect(badAlbum.status).toBe(400);
 
-    // 4. Valid HTTPS URLs + FERPA photoReleaseOptOutNames warning for PUBLIC_HUB album
+    // 4. Valid HTTPS URLs + FERPA photoReleaseOptOutNames fail-closed check & attested save for PUBLIC_HUB album
+    const blockedUnattestedMeet = await upsertTeamEvent({
+      callerSid: coachSid,
+      teamId,
+      input: {
+        eventId: 'ev-ccs-trials',
+        title: 'CCS Section Trials',
+        date: '2026-05-16',
+        eventType: 'MEET',
+        startTime: '09:00',
+        liveResultsUrl: 'https://live.athletic.net/meets/55555',
+        curatedAlbumLinks: [
+          {
+            label: 'Parents Google Photos',
+            url: 'https://photos.app.goo.gl/exampleAlbum123',
+            provider: 'GOOGLE_PHOTOS',
+            visibility: 'PUBLIC_HUB',
+          },
+        ],
+      },
+    });
+    expect(blockedUnattestedMeet.ok).toBe(false);
+    expect(blockedUnattestedMeet.status).toBe(400);
+
     const createdMeet = await upsertTeamEvent({
       callerSid: coachSid,
       teamId,
@@ -196,6 +219,7 @@ describe('Phase 1A: Unified TeamEvent Spine, Synthetic Backfill & Atomic Delta R
         eventType: 'MEET',
         startTime: '09:00',
         liveResultsUrl: 'https://live.athletic.net/meets/55555',
+        photoOptOutAttested: true,
         curatedAlbumLinks: [
           {
             label: 'Parents Google Photos',

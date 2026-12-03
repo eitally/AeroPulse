@@ -407,7 +407,7 @@ header nav .ap-track-tab-idle:hover {
 /* Flat Orthogonal Tabs & Lane Badges */
 .ap-track-tab {
   transform: none;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-control, 0.5rem);
 }
 
 .ap-track-tab-inner {

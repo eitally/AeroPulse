@@ -53,8 +53,9 @@ export function openPrintableTeamPosterWindow(
   const qrSvg = generateQrCodeSvgMarkup(joinUrl, '#080A09', 260);
   const initials = getTeamMonogramInitials(brand.shortName, brand.name);
 
-  const crestMarkup = brand.logoDataUrl
-    ? `<img src="${escapeTextForSafeAttr(brand.logoDataUrl)}" alt="Crest" style="width:72px;height:72px;border-radius:16px;object-fit:contain;background:#fff;padding:6px;border:2px solid rgba(255,255,255,0.35);" />`
+  const crestSrc = brand.logoDataUrl || brand.logoUrl;
+  const crestMarkup = crestSrc
+    ? `<img src="${escapeTextForSafeAttr(crestSrc)}" alt="Crest" style="width:72px;height:72px;border-radius:16px;object-fit:contain;background:#fff;padding:6px;border:2px solid rgba(255,255,255,0.35);" />`
     : `<div style="width:72px;height:72px;border-radius:16px;background:rgba(255,255,255,0.16);border:2px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#fff;letter-spacing:-0.03em;">${escapeTextForSafeAttr(initials)}</div>`;
 
   const safeSportNote = brand.defaultSafeSportShield

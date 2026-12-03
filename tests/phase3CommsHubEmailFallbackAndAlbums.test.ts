@@ -538,7 +538,30 @@ describe('Phase 3: Unified Comms Hub, Push→Email Fallback, Durable Chat Outbox
     const parentJson = (await parentPatch.json()) as { ok: boolean };
     expect(parentJson.ok).toBe(true);
 
-    // Coach saves meet with PUBLIC_HUB photo album -> receives FERPA warning names
+    // High School teams fail CLOSED on PUBLIC_HUB albums when FERPA photo opt-outs exist without explicit attestation
+    const blockedUnattestedSave = await upsertTeamEvent({
+      callerSid: coachSid,
+      teamId,
+      input: {
+        title: 'Bayshore Classic Invitational',
+        eventType: 'MEET',
+        date: '2026-11-28',
+        visibilityScope: 'PUBLIC_HUB',
+        curatedAlbumLinks: [
+          {
+            id: 'alb_classic',
+            label: 'Classic Photos',
+            url: 'https://photos.app.goo.gl/bayshoreClassic',
+            visibility: 'PUBLIC_HUB',
+            addedAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    expect(blockedUnattestedSave.ok).toBe(false);
+    expect(blockedUnattestedSave.error || '').toMatch(/FERPA/i);
+
+    // Coach saves meet with explicit photoOptOutAttested: true -> succeeds and returns FERPA warning names
     const eventSave = await upsertTeamEvent({
       callerSid: coachSid,
       teamId,
@@ -547,6 +570,7 @@ describe('Phase 3: Unified Comms Hub, Push→Email Fallback, Durable Chat Outbox
         eventType: 'MEET',
         date: '2026-11-28',
         visibilityScope: 'PUBLIC_HUB',
+        photoOptOutAttested: true,
         curatedAlbumLinks: [
           {
             id: 'alb_classic',

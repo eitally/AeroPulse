@@ -153,7 +153,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   const [defaultSafeSportShield, setDefaultSafeSportShield] = useState<boolean>(true);
   const [enableParentGuardianCc, setEnableParentGuardianCc] = useState<boolean>(true);
   const [requirePhotoOptOutAlbumAttestation, setRequirePhotoOptOutAlbumAttestation] =
-    useState<boolean>(false);
+    useState<boolean>(true);
   const [coachDisplayName, setCoachDisplayName] = useState(
     selfName && selfName !== 'Athlete' ? selfName : ''
   );

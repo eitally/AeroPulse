@@ -905,7 +905,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       onClick={() => setSchoolPane(item.id)}
                       className={`min-h-[52px] text-left px-3.5 py-2.5 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#222725] dark:text-[#F6F3EC] border-l-[3px] border-l-[#B83A24] dark:border-l-[#D8FF2A]'
                           : 'bg-white dark:bg-[#1A1D1B] hover:bg-ap-chalk dark:hover:bg-[#222624] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
@@ -913,7 +913,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       <div
                         className={`text-2xs mt-0.5 leading-snug ${
                           active
-                            ? 'text-[#D4CFC5] dark:text-[#121413]/80'
+                            ? 'text-[#D4CFC5] dark:text-[#C5C2BA]'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -1202,7 +1202,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       onClick={() => setParentPane(item.id)}
                       className={`min-h-[52px] text-left px-3 py-2.5 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#222725] dark:text-[#F6F3EC] border-l-[3px] border-l-[#B83A24] dark:border-l-[#D8FF2A]'
                           : 'bg-white dark:bg-[#1A1D1B] hover:bg-ap-chalk dark:hover:bg-[#222624] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
@@ -1210,7 +1210,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       <div
                         className={`text-2xs mt-0.5 leading-snug ${
                           active
-                            ? 'text-[#D4CFC5] dark:text-[#121413]/80'
+                            ? 'text-[#D4CFC5] dark:text-[#C5C2BA]'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
