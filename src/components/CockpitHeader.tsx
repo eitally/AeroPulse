@@ -379,7 +379,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </span>
             )}
 
-            {showCoachSwitchInHeader && ((!isSchoolAthleteMode && !isParentMode) || hasStaffTeam) && (
+            {showCoachSwitchInHeader && (activeTab === 'coach' || (!isSchoolAthleteMode && !isParentMode)) && (
               <button
                 type="button"
                 data-testid="toggle-coach-workspace"
@@ -423,7 +423,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {myTeams.length > 0 && activeTab !== 'coach' && (
+            {myTeams.length > 0 &&
+              activeTab !== 'coach' &&
+              (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode)) && (
               <div className="hidden xl:inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2 py-1 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -573,7 +575,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               (
                 [
                   { id: 'fitness', label: 'Home', icon: HeartPulse, href: '#today', match: ['fitness'] },
-                  { id: 'school_workouts', label: 'Workouts', icon: Target, href: '#workouts', match: ['school_workouts', 'activities'] },
+                  { id: 'school_workouts', label: 'Training', icon: Target, href: '#workouts', match: ['school_workouts', 'activities'] },
                   { id: 'school_meets', label: 'Meets', icon: Trophy, href: '#meets', match: ['school_meets'] },
                   { id: 'calendar', label: 'Calendar', icon: Calendar, href: '#calendar', match: ['calendar'] },
                 ] as const
@@ -759,6 +761,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               <button
                 ref={accountTriggerRef}
                 type="button"
+                data-testid="header-account-menu-trigger"
                 onClick={() => setIsAccountMenuOpen((prev) => !prev)}
                 aria-label={`Account and preferences menu (${primaryAthleteDisplayName})`}
                 className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 pl-2 sm:pl-1.5 pr-2 sm:pr-2.5 py-1 rounded-lg ap-card-inset hover:border-ap-frame/35 dark:hover:border-white/30 text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-all cursor-pointer"
@@ -860,6 +863,44 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             ? 'Team Athlete Account'
                             : 'Athlete & Connections'}
                     </div>
+                    {isSchoolAthleteView && (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="account-menu-school-profile"
+                          onClick={() => {
+                            onOpenProfileModal();
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 font-medium">
+                            <Users className="w-4 h-4 ap-text-brand" />
+                            <span>My Profile &amp; Parents</span>
+                          </span>
+                          <span className="font-mono text-2xs font-bold ap-text-brand">Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="account-menu-school-watch"
+                          onClick={() => {
+                            onOpenDataSources();
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 font-medium">
+                            <Database className="w-4 h-4 text-[#1E4D36] dark:text-[#86efac]" />
+                            <span>Connect Watch (Strava / Garmin)</span>
+                          </span>
+                          <span className="font-mono text-2xs text-[#1E4D36] dark:text-[#86efac]">
+                            {anySourceConnected ? 'Active ●' : 'Optional'}
+                          </span>
+                        </button>
+                      </>
+                    )}
                     {isIndependentAthleteView && (
                       <button
                         type="button"
@@ -959,6 +1000,40 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             : 'Open'}
                         </span>
                       </button>
+                    )}
+
+                    {myTeams.length > 0 && activeTab !== 'coach' && (
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl ap-card-inset">
+                        <span className="font-medium text-ap-ink dark:text-ap-chalk shrink-0">
+                          Workspace
+                        </span>
+                        <select
+                          value={activeTeamId || ''}
+                          onChange={(e) => {
+                            onSelectActiveTeam(e.target.value ? e.target.value : null);
+                            setIsAccountMenuOpen(false);
+                          }}
+                          aria-label="Switch Active Team Workspace (Account Menu)"
+                          data-testid="account-menu-workspace-select"
+                          className="bg-transparent text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[140px] truncate rounded"
+                        >
+                          {myTeams.map((t) => (
+                            <option
+                              key={t.brand.teamId}
+                              value={t.brand.teamId}
+                              className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                            >
+                              {t.brand.shortName || t.brand.name}
+                            </option>
+                          ))}
+                          <option
+                            value=""
+                            className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                          >
+                            Personal Mode
+                          </option>
+                        </select>
+                      </div>
                     )}
 
                     <button
@@ -1244,12 +1319,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile (< md) Context Strip: strictly hidden on >= md/lg, during live timing, and when Coach Mode has nothing active to show */}
+        {/* Mobile (< md) Context Strip: hidden on >= md/lg, during live timing, and when School Athlete / Parent has only 1 team */}
         {activeTab !== 'stopwatch' &&
           !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') &&
           (hasActiveStopwatchPill ||
             (activeTab !== 'coach' &&
-              (myTeams.length > 0 || activeViewedAthleteId !== 'SELF'))) && (
+              ((myTeams.length > 0 &&
+                (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode))) ||
+                (showMobileAthleteSwitcher && !isSchoolAthleteMode && !isParentMode) ||
+                activeViewedAthleteId !== 'SELF'))) && (
           <div className="md:hidden mt-2 pt-2 border-t border-ap-frame/15 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {hasActiveStopwatchPill && (
               <div className="inline-flex shrink-0">
@@ -1265,7 +1343,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 />
               </div>
             )}
-            {myTeams.length > 0 && activeTab !== 'coach' && (
+            {myTeams.length > 0 &&
+              activeTab !== 'coach' &&
+              (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode)) && (
               <div className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl liquid-capsule-track px-2.5 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -1301,7 +1381,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </div>
             )}
 
-            {showMobileAthleteSwitcher && (
+            {showMobileAthleteSwitcher && !isSchoolAthleteMode && !isParentMode && (
               <div className="min-h-[44px] inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2.5 shrink-0">
                 <Users className="w-3.5 h-3.5 ap-text-brand shrink-0" weight="duotone" />
                 <select

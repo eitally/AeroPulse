@@ -142,6 +142,9 @@ export function useSampleDemoWorkspace({
       setSampleDemoPersona(targetPersona);
 
       const baseTeams = fresh.demoTeams || [];
+      const isXcProgramQuery =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('program')?.toLowerCase() === 'xc';
       if (targetPersona === 'SCHOOL_ATHLETE' && baseTeams.length > 0) {
         const primaryTeam = baseTeams[0];
         const firstAthlete =
@@ -149,10 +152,24 @@ export function useSampleDemoWorkspace({
           primaryTeam.memberships[0];
         const schoolTeamForAthlete: TeamSummaryWithRole = {
           ...primaryTeam,
+          brand: isXcProgramQuery
+            ? { ...primaryTeam.brand, programDiscipline: 'CROSS_COUNTRY' }
+            : primaryTeam.brand,
           myRole: 'ATHLETE',
           myMembershipId: firstAthlete?.membershipId || 'demo-mem-ath-01',
-          myMeetDaySchedule:
-            primaryTeam.myMeetDaySchedule && primaryTeam.myMeetDaySchedule.length > 0
+          myMeetDaySchedule: isXcProgramQuery
+            ? [
+                {
+                  packetId: 'demo-packet-school-xc',
+                  eventCode: '5K XC',
+                  seedMarkRaw: '18:12.4',
+                  division: 'Varsity Girls',
+                  officialLaneOrHip: 'Box 14',
+                  meetTitle: 'BVAL Center Meet #2',
+                  meetDate: fresh.plannedEvents[0]?.date || new Date().toISOString().slice(0, 10),
+                },
+              ]
+            : primaryTeam.myMeetDaySchedule && primaryTeam.myMeetDaySchedule.length > 0
               ? primaryTeam.myMeetDaySchedule
               : [
                   {
@@ -190,7 +207,7 @@ export function useSampleDemoWorkspace({
         setSampleDemoGearItems(fresh.gearItems);
         setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
         setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
-        setSampleDemoTeams([schoolTeamForAthlete, ...baseTeams.slice(1)]);
+        setSampleDemoTeams([schoolTeamForAthlete]);
         setSampleDemoActiveTeamId(schoolTeamForAthlete.brand.teamId);
         setSampleDemoExplicitPersonal(false);
       } else if (targetPersona === 'INDEPENDENT_ATHLETE') {

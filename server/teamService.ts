@@ -33,6 +33,7 @@ import {
   loadDirectory,
   loadTeamDocRaw,
   projectTeamSummaryForCaller,
+  resolveLinkedChildMembershipIds,
   sanitizeDistrictName,
   sanitizeExternalSyncConfig,
   sanitizePracticeVenues,
@@ -927,6 +928,8 @@ export async function claimTeamJoinInvite(params: {
   originUrl: string;
   codeOrSlug: string;
   inviteToken?: string;
+  joinRole?: 'ATHLETE' | 'PARENT_FOLLOWER';
+  studentName?: string;
   athleteName?: string;
   athleteEmail?: string;
   stravaAthleteId?: string;
@@ -972,6 +975,93 @@ export async function claimTeamJoinInvite(params: {
       ? normalizeAthleteMatchKey(params.athleteName)
       : '';
     const cleanStravaId = params.stravaAthleteId?.trim();
+
+    // FERPA-Safe Parent / Guardian QR Join Flow:
+    // Enrolls parent as PARENT_FOLLOWER (never ATHLETE), auto-links immediately if verified email
+    // already matches a student's guardian email, otherwise queues pendingChildName for Coach approval.
+    if (params.joinRole === 'PARENT_FOLLOWER') {
+      const existingBySid = doc.memberships.find(
+        (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
+      );
+      if (existingBySid && existingBySid.role !== 'PARENT_FOLLOWER' && existingBySid.role !== 'ATHLETE') {
+        // Never downgrade coaching/admin staff who test the parent join flow
+        return {
+          ok: true,
+          summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl) || undefined,
+          safeSportShieldEnforced: Boolean(doc.brand.defaultSafeSportShield),
+        };
+      }
+
+      let parentMem =
+        doc.memberships.find(
+          (m) =>
+            m.role === 'PARENT_FOLLOWER' &&
+            m.status !== 'REVOKED' &&
+            (m.userSid === params.callerSid ||
+              (cleanEmail && m.invitedEmail?.toLowerCase() === cleanEmail && !m.userSid))
+        ) || undefined;
+
+      const cleanParentName =
+        params.athleteName?.trim().slice(0, 64) ||
+        parentMem?.invitedName ||
+        'Team Parent';
+      const cleanStudentName = params.studentName?.trim().slice(0, 80) || '';
+
+      if (!parentMem) {
+        parentMem = {
+          membershipId: `mem_parent_${crypto.randomBytes(6).toString('hex')}`,
+          teamId: doc.brand.teamId,
+          userSid: params.callerSid,
+          role: 'PARENT_FOLLOWER',
+          squadGroup: 'Parents & Families',
+          invitedName: cleanParentName,
+          ...(cleanEmail ? { invitedEmail: cleanEmail } : {}),
+          isMinorU18: false,
+          parentConsentStatus: 'NOT_REQUIRED',
+          status: 'ACTIVE',
+          invitedAt: nowIso,
+          openedAt: nowIso,
+          joinedAt: nowIso,
+        };
+        doc.memberships.push(parentMem);
+      } else {
+        parentMem.userSid = params.callerSid;
+        parentMem.invitedName = cleanParentName;
+        if (cleanEmail && !parentMem.invitedEmail) {
+          parentMem.invitedEmail = cleanEmail;
+        }
+        parentMem.status = 'ACTIVE';
+        if (!parentMem.openedAt) parentMem.openedAt = nowIso;
+        if (!parentMem.joinedAt) parentMem.joinedAt = nowIso;
+      }
+
+      const autoLinkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+      if (autoLinkedIds && autoLinkedIds.size > 0) {
+        parentMem.pendingChildName = undefined;
+      } else if (cleanStudentName) {
+        parentMem.pendingChildName = cleanStudentName;
+      }
+
+      doc.updatedAt = nowIso;
+      await saveTeamDocRaw(doc.brand.teamId, doc);
+      await addTeamToUserIndex(params.callerSid, doc.brand.teamId);
+      await appendAuditLogAsync({
+        teamId: doc.brand.teamId,
+        actorSid: params.callerSid,
+        action: 'PARENT_JOINED_VIA_CODE',
+        targetId: parentMem.membershipId,
+        metadata: {
+          autoLinkedCount: autoLinkedIds?.size || 0,
+          hasPendingChildRequest: Boolean(parentMem.pendingChildName),
+        },
+      });
+      return {
+        ok: true,
+        summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl) || undefined,
+        safeSportShieldEnforced: true,
+      };
+    }
+
     let mem: StoredMembershipInternal | undefined;
 
     if (params.inviteToken) {
@@ -1698,6 +1788,116 @@ export async function expandXcTeamToTrackAndField(params: {
       offSeasonCount,
       ...(trackCoachInviteUrl ? { trackCoachInviteUrl } : {}),
       ...(trackCoachEmailStatus ? { trackCoachEmailStatus } : {}),
+    };
+  });
+}
+
+/**
+ * FERPA-Safe Coach Approval for Parent-Child Linking:
+ * Allows HEAD_COACH, ASSISTANT_COACH, or ORG_ADMIN to link a pending PARENT_FOLLOWER
+ * account's verified email onto a specific student-athlete's guardians[] record,
+ * automatically unlocking personalized meet sheets, bus RSVPs, and SafeSport Parent-CC.
+ */
+export async function approveParentChildLink(params: {
+  callerSid: string;
+  teamId: string;
+  parentMembershipId: string;
+  athleteMembershipId: string;
+  originUrl: string;
+}): Promise<{
+  ok: boolean;
+  statusCode?: number;
+  team?: TeamSummaryWithRole | null;
+  error?: string;
+}> {
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: 'Team not found.' };
+    }
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
+    );
+    if (
+      !callerMem ||
+      (callerMem.role !== 'HEAD_COACH' &&
+        callerMem.role !== 'ASSISTANT_COACH' &&
+        callerMem.role !== 'ORG_ADMIN')
+    ) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Only coaches or team admins can approve parent-student links.',
+      };
+    }
+
+    const parentMem = doc.memberships.find(
+      (m) =>
+        m.membershipId === params.parentMembershipId &&
+        m.role === 'PARENT_FOLLOWER' &&
+        m.status !== 'REVOKED'
+    );
+    if (!parentMem) {
+      return { ok: false, statusCode: 404, error: 'Parent account not found on this team.' };
+    }
+    const parentEmail = parentMem.invitedEmail?.trim().toLowerCase();
+    if (!parentEmail) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'Parent account must have a verified email address before linking.',
+      };
+    }
+
+    const athleteMem = doc.memberships.find(
+      (m) =>
+        m.membershipId === params.athleteMembershipId &&
+        m.role === 'ATHLETE' &&
+        m.status !== 'REVOKED'
+    );
+    if (!athleteMem) {
+      return { ok: false, statusCode: 404, error: 'Target student-athlete not found on roster.' };
+    }
+
+    const existingGuardians = Array.isArray(athleteMem.guardians) ? [...athleteMem.guardians] : [];
+    const alreadyPresent = existingGuardians.some(
+      (g) => g.email?.trim().toLowerCase() === parentEmail
+    );
+    if (!alreadyPresent) {
+      existingGuardians.push({
+        name: parentMem.invitedName || 'Parent / Guardian',
+        email: parentEmail,
+        relationship: 'Parent / Guardian',
+      });
+    }
+    athleteMem.guardians = existingGuardians;
+    if (!athleteMem.parentGuardianEmail) {
+      athleteMem.parentGuardianEmail = parentEmail;
+    }
+    if (athleteMem.isMinorU18 && athleteMem.parentConsentStatus === 'PENDING') {
+      athleteMem.parentConsentStatus = 'ACKNOWLEDGED';
+      athleteMem.parentConsentAt = new Date().toISOString();
+    }
+    parentMem.pendingChildName = undefined;
+
+    doc.updatedAt = new Date().toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'PARENT_CHILD_LINK_APPROVED',
+      targetId: athleteMem.membershipId,
+      metadata: {
+        parentMembershipId: parentMem.membershipId,
+      },
+    });
+
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
     };
   });
 }

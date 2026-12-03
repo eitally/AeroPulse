@@ -174,7 +174,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
       data-testid="boarding-ribbon"
       role="group"
       aria-label="Meet attendance and transport boarding ribbon"
-      className={`${gridClass} items-stretch gap-px bg-ap-frame/20 dark:bg-ap-edge-dark border border-ap-frame/20 dark:border-ap-edge-dark rounded-[2px] overflow-hidden`}
+      className={`${gridClass} items-stretch gap-1.5 p-1 bg-ap-inset/70 dark:bg-[#121413] border border-ap-frame/15 dark:border-white/10 rounded-xl`}
     >
       {stations.map((st, idx) => (
         <button
@@ -184,7 +184,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
           data-testid={st.testId}
           aria-pressed={st.active}
           onClick={() => onSelect(st.status, st.travelMode)}
-          className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 text-left sm:text-center font-mono text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
+          className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-lg text-center text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
             variant === 'family-hub' && idx === stations.length - 1 && stations.length % 2 === 1
               ? 'col-span-2 sm:col-span-1'
               : ''
@@ -195,7 +195,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                 : st.tone === 'late'
                   ? 'bg-amber-500 text-ap-obsidian'
                   : 'bg-[#1E4D36] text-white'
-              : 'bg-ap-inset dark:bg-ap-turf text-ap-ink dark:text-ap-chalk hover:bg-ap-chalk dark:hover:bg-ap-carbon'
+              : 'bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 text-ap-ink dark:text-ap-chalk hover:border-ap-frame/30'
           }`}
         >
           <span className="block whitespace-normal leading-tight sm:truncate">{st.label}</span>

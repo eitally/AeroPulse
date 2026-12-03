@@ -558,7 +558,7 @@ export function projectTeamSummaryForCaller(
   const athleteMembers = doc.memberships.filter(
     (m) =>
       m.status !== 'REVOKED' &&
-      (!isParentFollower || m.role === 'ATHLETE')
+      (!isParentFollower || m.role === 'ATHLETE' || m.userSid === callerSid)
   );
   const totalInvited = athleteMembers.length;
   const individualOpened = athleteMembers.filter(
@@ -771,6 +771,9 @@ export function projectTeamSummaryForCaller(
       if (Array.isArray(m.guardians) && m.guardians.length > 0) {
         base.guardians = m.guardians;
       }
+      if (m.pendingChildName) {
+        base.pendingChildName = m.pendingChildName;
+      }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
       }
@@ -789,6 +792,9 @@ export function projectTeamSummaryForCaller(
     } else if (isLinkedChild) {
       if (Array.isArray(m.guardians) && m.guardians.length > 0) {
         base.guardians = m.guardians;
+      }
+      if (m.pendingChildName) {
+        base.pendingChildName = m.pendingChildName;
       }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;

@@ -58,11 +58,13 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     // Injury status update lives in Daily Check-In on Home
     await expect(page.getByTestId('checkin-injury-update-toggle')).toBeVisible();
 
-    // Multi-guardian editor supports >1 parent/guardian
-    await page.getByTestId('school-home-edit-guardian-btn').click();
+    // Multi-guardian editor lives inside Athlete Profile modal (top-right account menu -> My Profile & Parents)
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('account-menu-school-profile').click();
+    await expect(page.getByTestId('student-athlete-profile-card')).toBeVisible();
     await page.getByTestId('school-home-add-guardian-btn').click();
     await expect(page.getByTestId('school-home-guardian-row-1')).toBeVisible();
-    await page.getByTestId('school-home-edit-guardian-btn').click();
+    await page.getByRole('button', { name: 'Close Athlete Profile modal' }).click();
 
     // Log Sleep Quality (<6h option available) + click "I Did Today's Workout" to reveal RPE right on Home
     await expect(page.getByTestId('checkin-sleep-hours-lt6')).toBeVisible();

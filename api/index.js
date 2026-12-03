@@ -1,9 +1,9 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express26 from "express";
+import express27 from "express";
 
 // server/apiRouter.ts
-import express24 from "express";
+import express25 from "express";
 
 // server/securityUtils.ts
 import crypto from "crypto";
@@ -9143,7 +9143,7 @@ webhooksAndExportRouter.post("/api/physiology/race-passport", (req, res) => {
 });
 
 // server/routers/teamRouter.ts
-import express9 from "express";
+import express10 from "express";
 
 // server/routers/team/emailOtpRouter.ts
 import express3 from "express";
@@ -11609,7 +11609,7 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
   const isParentFollower = myMembership.role === "PARENT_FOLLOWER";
   const linkedChildMembershipIds = resolveLinkedChildMembershipIds(doc.memberships, myMembership);
   const athleteMembers = doc.memberships.filter(
-    (m) => m.status !== "REVOKED" && (!isParentFollower || m.role === "ATHLETE")
+    (m) => m.status !== "REVOKED" && (!isParentFollower || m.role === "ATHLETE" || m.userSid === callerSid)
   );
   const totalInvited = athleteMembers.length;
   const individualOpened = athleteMembers.filter(
@@ -11758,6 +11758,9 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       if (Array.isArray(m.guardians) && m.guardians.length > 0) {
         base.guardians = m.guardians;
       }
+      if (m.pendingChildName) {
+        base.pendingChildName = m.pendingChildName;
+      }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
       }
@@ -11776,6 +11779,9 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     } else if (isLinkedChild) {
       if (Array.isArray(m.guardians) && m.guardians.length > 0) {
         base.guardians = m.guardians;
+      }
+      if (m.pendingChildName) {
+        base.pendingChildName = m.pendingChildName;
       }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
@@ -14931,6 +14937,74 @@ async function claimTeamJoinInvite(params) {
     const cleanNameLower = params.athleteName?.trim().toLowerCase().replace(/\s+/g, " ");
     const normClaimNameKey = params.athleteName ? normalizeAthleteMatchKey(params.athleteName) : "";
     const cleanStravaId = params.stravaAthleteId?.trim();
+    if (params.joinRole === "PARENT_FOLLOWER") {
+      const existingBySid = doc.memberships.find(
+        (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
+      );
+      if (existingBySid && existingBySid.role !== "PARENT_FOLLOWER" && existingBySid.role !== "ATHLETE") {
+        return {
+          ok: true,
+          summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl) || void 0,
+          safeSportShieldEnforced: Boolean(doc.brand.defaultSafeSportShield)
+        };
+      }
+      let parentMem = doc.memberships.find(
+        (m) => m.role === "PARENT_FOLLOWER" && m.status !== "REVOKED" && (m.userSid === params.callerSid || cleanEmail && m.invitedEmail?.toLowerCase() === cleanEmail && !m.userSid)
+      ) || void 0;
+      const cleanParentName = params.athleteName?.trim().slice(0, 64) || parentMem?.invitedName || "Team Parent";
+      const cleanStudentName = params.studentName?.trim().slice(0, 80) || "";
+      if (!parentMem) {
+        parentMem = {
+          membershipId: `mem_parent_${crypto11.randomBytes(6).toString("hex")}`,
+          teamId: doc.brand.teamId,
+          userSid: params.callerSid,
+          role: "PARENT_FOLLOWER",
+          squadGroup: "Parents & Families",
+          invitedName: cleanParentName,
+          ...cleanEmail ? { invitedEmail: cleanEmail } : {},
+          isMinorU18: false,
+          parentConsentStatus: "NOT_REQUIRED",
+          status: "ACTIVE",
+          invitedAt: nowIso,
+          openedAt: nowIso,
+          joinedAt: nowIso
+        };
+        doc.memberships.push(parentMem);
+      } else {
+        parentMem.userSid = params.callerSid;
+        parentMem.invitedName = cleanParentName;
+        if (cleanEmail && !parentMem.invitedEmail) {
+          parentMem.invitedEmail = cleanEmail;
+        }
+        parentMem.status = "ACTIVE";
+        if (!parentMem.openedAt) parentMem.openedAt = nowIso;
+        if (!parentMem.joinedAt) parentMem.joinedAt = nowIso;
+      }
+      const autoLinkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+      if (autoLinkedIds && autoLinkedIds.size > 0) {
+        parentMem.pendingChildName = void 0;
+      } else if (cleanStudentName) {
+        parentMem.pendingChildName = cleanStudentName;
+      }
+      doc.updatedAt = nowIso;
+      await saveTeamDocRaw(doc.brand.teamId, doc);
+      await addTeamToUserIndex(params.callerSid, doc.brand.teamId);
+      await appendAuditLogAsync({
+        teamId: doc.brand.teamId,
+        actorSid: params.callerSid,
+        action: "PARENT_JOINED_VIA_CODE",
+        targetId: parentMem.membershipId,
+        metadata: {
+          autoLinkedCount: autoLinkedIds?.size || 0,
+          hasPendingChildRequest: Boolean(parentMem.pendingChildName)
+        }
+      });
+      return {
+        ok: true,
+        summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl) || void 0,
+        safeSportShieldEnforced: true
+      };
+    }
     let mem;
     if (params.inviteToken) {
       const targetHash = hashToken(params.inviteToken);
@@ -15470,6 +15544,82 @@ async function expandXcTeamToTrackAndField(params) {
       offSeasonCount,
       ...trackCoachInviteUrl ? { trackCoachInviteUrl } : {},
       ...trackCoachEmailStatus ? { trackCoachEmailStatus } : {}
+    };
+  });
+}
+async function approveParentChildLink(params) {
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: "Team not found." };
+    }
+    const callerMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status !== "REVOKED"
+    );
+    if (!callerMem || callerMem.role !== "HEAD_COACH" && callerMem.role !== "ASSISTANT_COACH" && callerMem.role !== "ORG_ADMIN") {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: "Only coaches or team admins can approve parent-student links."
+      };
+    }
+    const parentMem = doc.memberships.find(
+      (m) => m.membershipId === params.parentMembershipId && m.role === "PARENT_FOLLOWER" && m.status !== "REVOKED"
+    );
+    if (!parentMem) {
+      return { ok: false, statusCode: 404, error: "Parent account not found on this team." };
+    }
+    const parentEmail = parentMem.invitedEmail?.trim().toLowerCase();
+    if (!parentEmail) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: "Parent account must have a verified email address before linking."
+      };
+    }
+    const athleteMem = doc.memberships.find(
+      (m) => m.membershipId === params.athleteMembershipId && m.role === "ATHLETE" && m.status !== "REVOKED"
+    );
+    if (!athleteMem) {
+      return { ok: false, statusCode: 404, error: "Target student-athlete not found on roster." };
+    }
+    const existingGuardians = Array.isArray(athleteMem.guardians) ? [...athleteMem.guardians] : [];
+    const alreadyPresent = existingGuardians.some(
+      (g) => g.email?.trim().toLowerCase() === parentEmail
+    );
+    if (!alreadyPresent) {
+      existingGuardians.push({
+        name: parentMem.invitedName || "Parent / Guardian",
+        email: parentEmail,
+        relationship: "Parent / Guardian"
+      });
+    }
+    athleteMem.guardians = existingGuardians;
+    if (!athleteMem.parentGuardianEmail) {
+      athleteMem.parentGuardianEmail = parentEmail;
+    }
+    if (athleteMem.isMinorU18 && athleteMem.parentConsentStatus === "PENDING") {
+      athleteMem.parentConsentStatus = "ACKNOWLEDGED";
+      athleteMem.parentConsentAt = (/* @__PURE__ */ new Date()).toISOString();
+    }
+    parentMem.pendingChildName = void 0;
+    doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "PARENT_CHILD_LINK_APPROVED",
+      targetId: athleteMem.membershipId,
+      metadata: {
+        parentMembershipId: parentMem.membershipId
+      }
+    });
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
     };
   });
 }
@@ -20976,11 +21126,15 @@ rosterAndLifecycleRouter.post("/api/teams/join-claim", async (req, res) => {
     const store = getScopedRuntimeStore(req);
     const stravaFromUser = user?.authProviders?.find((p) => p.provider === "strava")?.providerId || user?.connectedServices?.find((s) => s.service === "strava")?.athleteId;
     const verifiedStravaId = (store?.stravaAthleteId ? String(store.stravaAthleteId).trim() : "") || (stravaFromUser ? String(stravaFromUser).trim() : "") || (!claims.sub?.startsWith("usr_") && /^\d+$/.test(claims.sub || "") ? claims.sub : "") || void 0;
+    const rawJoinRole = String(req.body?.joinRole || "").trim().toUpperCase();
+    const joinRole = rawJoinRole === "PARENT_FOLLOWER" ? "PARENT_FOLLOWER" : rawJoinRole === "ATHLETE" ? "ATHLETE" : void 0;
     const claimed = await claimTeamJoinInvite({
       callerSid: claims.sid,
       originUrl,
       codeOrSlug: String(req.body?.codeOrSlug || "").trim(),
       inviteToken: req.body?.inviteToken ? String(req.body.inviteToken).trim() : void 0,
+      joinRole,
+      studentName: req.body?.studentName ? String(req.body.studentName).trim() : void 0,
       athleteName: athleteName || user?.name || void 0,
       athleteEmail: verifiedEmail,
       stravaAthleteId: verifiedStravaId,
@@ -21770,7 +21924,11 @@ rosterAndLifecycleRouter.post("/api/teams/:teamId/staff/invite", async (req, res
     });
   }
 });
-rosterAndLifecycleRouter.post(
+
+// server/routers/team/programAndFamilyRouter.ts
+import express6 from "express";
+var programAndFamilyRouter = express6.Router();
+programAndFamilyRouter.post(
   "/api/teams/:teamId/expand-to-track",
   async (req, res) => {
     try {
@@ -21818,10 +21976,53 @@ rosterAndLifecycleRouter.post(
     }
   }
 );
+programAndFamilyRouter.post(
+  "/api/teams/:teamId/members/:membershipId/approve-parent-link",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const athleteMembershipId = String(req.body?.athleteMembershipId || "").trim();
+      if (!athleteMembershipId) {
+        res.status(400).json({ ok: false, error: "Select a student-athlete to link." });
+        return;
+      }
+      const result = await approveParentChildLink({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        parentMembershipId: String(req.params.membershipId || ""),
+        athleteMembershipId,
+        originUrl
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || "Could not approve parent-student link."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        team: result.team,
+        teams
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to approve parent-student link."
+      });
+    }
+  }
+);
 
 // server/routers/team/governanceAndSafetyRouter.ts
-import express6 from "express";
-var governanceAndSafetyRouter = express6.Router();
+import express7 from "express";
+var governanceAndSafetyRouter = express7.Router();
 governanceAndSafetyRouter.get("/api/teams/:teamId/audit-log", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -21937,8 +22138,8 @@ governanceAndSafetyRouter.post("/api/teams/:teamId/safety-alerts", async (req, r
 });
 
 // server/routers/team/workoutsAndOpsRouter.ts
-import express7 from "express";
-var workoutsAndOpsRouter = express7.Router();
+import express8 from "express";
+var workoutsAndOpsRouter = express8.Router();
 workoutsAndOpsRouter.post("/api/teams/:teamId/workouts/broadcast", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -22484,7 +22685,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
 });
 
 // server/routers/team/messagingAndPushRouter.ts
-import express8 from "express";
+import express9 from "express";
 
 // server/teamMessagingService.ts
 import crypto18 from "crypto";
@@ -23055,7 +23256,7 @@ async function deleteTeamCustomSubgroup(params) {
 }
 
 // server/routers/team/messagingAndPushRouter.ts
-var messagingAndPushRouter = express8.Router();
+var messagingAndPushRouter = express9.Router();
 messagingAndPushRouter.post("/api/teams/:teamId/announcements", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -23488,17 +23689,18 @@ messagingAndPushRouter.post("/api/push/test", async (req, res) => {
 });
 
 // server/routers/teamRouter.ts
-var teamRouter = express9.Router();
+var teamRouter = express10.Router();
 teamRouter.use(emailOtpRouter);
 teamRouter.use(timingRouter);
 teamRouter.use(rosterAndLifecycleRouter);
+teamRouter.use(programAndFamilyRouter);
 teamRouter.use(governanceAndSafetyRouter);
 teamRouter.use(workoutsAndOpsRouter);
 teamRouter.use(messagingAndPushRouter);
 
 // server/routers/teamEventsRouter.ts
-import express10 from "express";
-var teamEventsRouter = express10.Router();
+import express11 from "express";
+var teamEventsRouter = express11.Router();
 teamEventsRouter.get("/api/teams/:teamId/events", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -23759,7 +23961,7 @@ teamEventsRouter.get(
 );
 
 // server/routers/teamMeetDayRouter.ts
-import express11 from "express";
+import express12 from "express";
 
 // server/teamMeetDayOpsService.ts
 import crypto19 from "crypto";
@@ -23977,7 +24179,7 @@ async function deleteMeetDayPacket(params) {
 }
 
 // server/routers/teamMeetDayRouter.ts
-var teamMeetDayRouter = express11.Router();
+var teamMeetDayRouter = express12.Router();
 teamMeetDayRouter.get(
   "/api/teams/:teamId/meet-day-packets",
   async (req, res) => {
@@ -24098,7 +24300,7 @@ teamMeetDayRouter.delete(
 );
 
 // server/routers/teamInjuryRouter.ts
-import express12 from "express";
+import express13 from "express";
 
 // server/teamInjuryService.ts
 import crypto20 from "crypto";
@@ -24395,7 +24597,7 @@ async function deleteTeamInjuryCase(params) {
 }
 
 // server/routers/teamInjuryRouter.ts
-var teamInjuryRouter = express12.Router();
+var teamInjuryRouter = express13.Router();
 teamInjuryRouter.get("/api/teams/:teamId/injuries", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -24511,7 +24713,7 @@ teamInjuryRouter.delete(
 );
 
 // server/routers/teamBillingRouter.ts
-import express13 from "express";
+import express14 from "express";
 
 // server/teamBillingService.ts
 import crypto21 from "crypto";
@@ -25404,7 +25606,7 @@ async function getDistrictAdOverview(params) {
 }
 
 // server/routers/teamBillingRouter.ts
-var teamBillingRouter = express13.Router();
+var teamBillingRouter = express14.Router();
 teamBillingRouter.get("/api/teams/district-overview", async (req, res) => {
   try {
     const claims = getVerifiedSessionClaims(req);
@@ -25569,8 +25771,8 @@ teamBillingRouter.post("/api/billing/stripe/webhook", async (req, res) => {
 
 // server/routers/teamSyncRouter.ts
 import crypto22 from "crypto";
-import express14 from "express";
-var teamSyncRouter = express14.Router();
+import express15 from "express";
+var teamSyncRouter = express15.Router();
 function resolveSyncOrigin(req) {
   return resolveTrustedRequestOrigin(req);
 }
@@ -26007,7 +26209,7 @@ teamSyncRouter.post(
 );
 
 // server/routers/authRouter.ts
-import express15 from "express";
+import express16 from "express";
 import crypto24 from "crypto";
 
 // server/webauthnVerify.ts
@@ -26984,7 +27186,7 @@ async function deleteThreshAccountPermanently(req, res) {
 }
 
 // server/routers/authRouter.ts
-var authRouter = express15.Router();
+var authRouter = express16.Router();
 var PENDING_DOB_TTL_MS = 15 * 60 * 1e3;
 async function savePendingSignupDob(key, birthMonthYear) {
   if (!birthMonthYear) return;
@@ -28501,10 +28703,10 @@ function resolveCorosCallbackUrl(req) {
 var resolveCallbackUrl = resolveStravaCallbackUrl;
 
 // server/routers/intervalsRouter.ts
-import express20 from "express";
+import express21 from "express";
 
 // server/routers/intervals/intervalsAuthAndConfig.ts
-import express16 from "express";
+import express17 from "express";
 function getEffectiveIntervalsConfig(req) {
   const activeReq = req ?? requestContext.getStore();
   if (activeReq && !isAuthenticatedRequest(activeReq)) {
@@ -28769,7 +28971,7 @@ var intervalsCallbackHandler = async (req, res) => {
     );
   }
 };
-var intervalsAuthRouter = express16.Router();
+var intervalsAuthRouter = express17.Router();
 intervalsAuthRouter.get(["/api/intervals/auth/url", "/api/auth/intervals/url"], (req, res) => {
   const { clientId, clientSecret } = getEffectiveIntervalsClientConfig(req);
   if (!clientId || !clientSecret) {
@@ -29488,7 +29690,7 @@ async function syncIntervalsAllHistory(configOrKey, maybeAthleteId = "0", oldest
 }
 
 // server/routers/intervals/intervalsProfileAndPushRouter.ts
-import express18 from "express";
+import express19 from "express";
 
 // server/routers/activitiesRouter.ts
 import { Router as Router2 } from "express";
@@ -29830,7 +30032,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 });
 
 // server/routers/stravaRouter.ts
-import express17 from "express";
+import express18 from "express";
 import crypto26 from "crypto";
 import fs6 from "fs";
 
@@ -31153,7 +31355,7 @@ var stravaCallbackHandler = async (req, res) => {
     );
   }
 };
-var stravaRouter = express17.Router();
+var stravaRouter = express18.Router();
 stravaRouter.post("/api/strava/credentials", async (req, res) => {
   const clientId = (req.body?.clientId || "").trim();
   const clientSecret = (req.body?.clientSecret || "").trim();
@@ -31940,7 +32142,7 @@ stravaRouter.post("/api/activities/:id/kudos", (req, res) => {
 });
 
 // server/routers/intervals/intervalsProfileAndPushRouter.ts
-var intervalsProfileAndPushRouter = express18.Router();
+var intervalsProfileAndPushRouter = express19.Router();
 intervalsProfileAndPushRouter.post("/api/intervals/profile/sync", async (req, res) => {
   try {
     const config = getEffectiveIntervalsConfig(req);
@@ -32362,8 +32564,8 @@ intervalsProfileAndPushRouter.get("/api/intervals/activities/:id/streams", async
 });
 
 // server/routers/intervals/intervalsCalendarRouter.ts
-import express19 from "express";
-var intervalsCalendarRouter = express19.Router();
+import express20 from "express";
+var intervalsCalendarRouter = express20.Router();
 intervalsCalendarRouter.get("/api/calendar/events", async (req, res) => {
   const scopedFile = getScopedPlannedEventsFile(req);
   const cloud = await loadAthleteCloudState(req);
@@ -32572,7 +32774,7 @@ intervalsCalendarRouter.delete("/api/calendar/events/:id", async (req, res) => {
 });
 
 // server/routers/intervalsRouter.ts
-var intervalsRouter = express20.Router();
+var intervalsRouter = express21.Router();
 intervalsRouter.use(intervalsAuthRouter);
 intervalsRouter.use(intervalsProfileAndPushRouter);
 intervalsRouter.use(intervalsCalendarRouter);
@@ -35271,7 +35473,7 @@ configRouter.post("/api/auth/logout", async (req, res) => {
 });
 
 // server/routers/webhookRouter.ts
-import express21 from "express";
+import express22 from "express";
 import fs8 from "fs";
 import path2 from "path";
 async function executeHourlyBackgroundPoll() {
@@ -35305,7 +35507,7 @@ async function executeHourlyBackgroundPoll() {
   await saveSessionCacheAsync();
   return results;
 }
-var webhookRouter = express21.Router();
+var webhookRouter = express22.Router();
 webhookRouter.all("/api/cron/hourly-sync", async (req, res) => {
   if (!hasValidCronAuthorization(req)) {
     res.status(401).json({ ok: false, error: "Unauthorized cron invocation." });
@@ -35475,7 +35677,7 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
 });
 
 // server/routers/analyticsRouter.ts
-import express22 from "express";
+import express23 from "express";
 
 // server/funnelAnalyticsService.ts
 var FUNNEL_EVENT_NAMES = [
@@ -35742,7 +35944,7 @@ async function getFunnelSummaryAsync(opts) {
 }
 
 // server/routers/analyticsRouter.ts
-var analyticsRouter = express22.Router();
+var analyticsRouter = express23.Router();
 analyticsRouter.post("/api/analytics/event", async (req, res) => {
   try {
     const rateLimit = await checkDistributedRateLimitAsync(
@@ -35801,7 +36003,7 @@ analyticsRouter.get("/api/analytics/summary", async (req, res) => {
 });
 
 // server/routers/publicMeetRouter.ts
-import express23 from "express";
+import express24 from "express";
 
 // src/utils/publicMeetRoute.ts
 function sanitizePublicMeetSlug(raw) {
@@ -40040,7 +40242,7 @@ function isPayloadTooLarge(req, limitBytes = MAX_PUBLISH_PAYLOAD_BYTES) {
   const serializedBytes = rawBodyBytes > 0 ? rawBodyBytes : Buffer.byteLength(JSON.stringify(req.body || {}), "utf8");
   return Number.isFinite(declaredContentLength) && declaredContentLength > limitBytes || serializedBytes > limitBytes;
 }
-var publicMeetRouter = express23.Router();
+var publicMeetRouter = express24.Router();
 publicMeetRouter.get(
   "/api/meets/public/field-pass/:passCode",
   async (req, res) => {
@@ -40634,7 +40836,7 @@ publicMeetRouter.post(
 
 // server/apiRouter.ts
 var SERVER_BOOT_ISO = (/* @__PURE__ */ new Date()).toISOString();
-var apiRouter = express24.Router();
+var apiRouter = express25.Router();
 var SAFE_CSRF_METHODS = /* @__PURE__ */ new Set(["GET", "HEAD", "OPTIONS"]);
 function isOriginAllowedForCsrf(req, rawOrigin) {
   const safeOrigin = resolveSafeOrigin(rawOrigin);
@@ -40690,7 +40892,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
 }
 apiRouter.use(securityHeadersMiddleware);
 apiRouter.use(csrfOriginCheckMiddleware);
-apiRouter.use(express24.urlencoded({ extended: false }));
+apiRouter.use(express25.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
@@ -40711,7 +40913,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-02T23:08:27Z" ? "2026-12-02T23:08:27Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T02:53:59Z" ? "2026-12-03T02:53:59Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -40786,7 +40988,7 @@ apiRouter.use(publicMeetRouter);
 import fs9 from "node:fs";
 import path3 from "node:path";
 import { fileURLToPath } from "node:url";
-import express25 from "express";
+import express26 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -41136,7 +41338,7 @@ function buildFieldPassOgMetadata(passCode, pass) {
   };
 }
 function createOgPreviewRouter(options = {}) {
-  const router = express25.Router();
+  const router = express26.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -41254,10 +41456,10 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express26();
+var app = express27();
 app.disable("x-powered-by");
 app.use(
-  express26.json({
+  express27.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {

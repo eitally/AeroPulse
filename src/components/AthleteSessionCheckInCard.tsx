@@ -108,12 +108,12 @@ const RPE_PRESETS: Array<{ rpe: number; label: string; hint: string }> = [
   { rpe: 9, label: 'All-Out', hint: 'RPE 9' },
 ];
 
-const SLEEP_QUALITY_OPTIONS: Array<{ value: 1 | 2 | 3 | 4 | 5; label: string }> = [
-  { value: 1, label: '1 · Poor' },
-  { value: 2, label: '2 · Fair' },
-  { value: 3, label: '3 · Okay' },
-  { value: 4, label: '4 · Good' },
-  { value: 5, label: '5 · Great' },
+const SLEEP_QUALITY_OPTIONS: Array<{ value: 1 | 2 | 3 | 4 | 5; face: string; label: string }> = [
+  { value: 1, face: '😫', label: 'Poor' },
+  { value: 2, face: '😕', label: 'Fair' },
+  { value: 3, face: '😐', label: 'Okay' },
+  { value: 4, face: '🙂', label: 'Good' },
+  { value: 5, face: '😄', label: 'Great' },
 ];
 
 export const SLEEP_HOURS_CHOICES: ReadonlyArray<{ value: number; label: string; testId: string }> = [
@@ -352,78 +352,80 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   return (
     <section
       data-testid="athlete-session-checkin-card"
-      className="rounded-2xl liquid-glass p-4 space-y-3"
+      className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Daily Check-In (Sleep, Workout &amp; Health)
+          <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            Daily Check-In
           </h2>
           {streakDays > 0 && (
-            <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+            <span className="px-2 py-0.5 rounded-lg font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
               <Flame className="w-3 h-3" />
               <span>{streakDays}d streak</span>
             </span>
           )}
-          {todayPlanned && (
-            <span className="hidden sm:inline text-2xs font-mono text-slate-600 dark:text-slate-400">
-              · {todayPlanned.name}
-            </span>
-          )}
         </div>
-        <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
-          Updates coach execution digest &amp; impact guardrails
-        </span>
       </div>
 
-      {/* Sleep Quality & Hours Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select last night sleep quality">
-          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark mr-1">
+      {/* Garmin-Style 1-Line Sleep Smiley Faces + Hours */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+        <div className="space-y-1">
+          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark block">
             Sleep Quality
           </span>
-          {SLEEP_QUALITY_OPTIONS.map((opt) => {
-            const active = sleepQuality === opt.value;
-            return (
+          <div
+            className="grid grid-cols-5 gap-1"
+            role="group"
+            aria-label="Select last night sleep quality"
+          >
+            {SLEEP_QUALITY_OPTIONS.map((opt) => {
+              const active = sleepQuality === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  data-testid={`checkin-sleep-quality-${opt.value}`}
+                  aria-label={`Sleep quality ${opt.value} out of 5 (${opt.label})`}
+                  aria-pressed={active}
+                  title={`${opt.value}/5 · ${opt.label}`}
+                  onClick={() => setSleepQuality(opt.value)}
+                  className={`min-h-[44px] sm:min-h-9 rounded-xl flex items-center justify-center text-lg cursor-pointer transition-all border ${
+                    active
+                      ? 'bg-[#B83A24]/12 dark:bg-[#D8FF2A]/15 border-[#B83A24] dark:border-[#D8FF2A]'
+                      : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <span aria-hidden="true">{opt.face}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark block">
+            Hours Slept
+          </span>
+          <div className="grid grid-cols-5 gap-1" role="group" aria-label="Select sleep hours">
+            {SLEEP_HOURS_CHOICES.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
-                data-testid={`checkin-sleep-quality-${opt.value}`}
-                aria-pressed={active}
-                onClick={() => setSleepQuality(opt.value)}
-                className={`min-h-[44px] sm:!min-h-[36px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer transition-colors ${
-                  active
-                    ? 'ap-nav-volt-active'
-                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                data-testid={opt.testId}
+                aria-pressed={sleepHours === opt.value}
+                onClick={() => setSleepHours(opt.value)}
+                className={`min-h-[44px] sm:min-h-9 rounded-xl font-mono text-2xs font-bold cursor-pointer border transition-colors ${
+                  sleepHours === opt.value
+                    ? 'ap-nav-volt-active border-transparent'
+                    : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark'
                 }`}
               >
                 {opt.label}
               </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1" role="group" aria-label="Select sleep hours">
-          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mr-0.5">
-            Hours:
-          </span>
-          {SLEEP_HOURS_CHOICES.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              data-testid={opt.testId}
-              aria-pressed={sleepHours === opt.value}
-              onClick={() => setSleepHours(opt.value)}
-              className={`min-h-[44px] sm:!min-h-[36px] px-2 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
-                sleepHours === opt.value
-                  ? 'ap-nav-volt-active'
-                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

@@ -45,6 +45,9 @@ export interface AthleteTeamStatusAndNotesCardProps {
   todayIso: string;
   isSampleDemoMode?: boolean;
   activities?: UnifiedActivity[];
+  hideUpcomingRsvp?: boolean;
+  hideMeetDayCard?: boolean;
+  hideLatestSplits?: boolean;
   onTeamsUpdated?: (teams: TeamSummaryWithRole[], nextActiveTeamId?: string) => void;
   onLaunchDelegatedTiming?: (assignment: DelegatedTimingSessionRecord) => void;
 }
@@ -124,9 +127,13 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
   todayIso,
   isSampleDemoMode = false,
   activities = [],
+  hideUpcomingRsvp = false,
+  hideMeetDayCard = false,
+  hideLatestSplits = false,
   onTeamsUpdated,
   onLaunchDelegatedTiming,
 }) => {
+  const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const [replyText, setReplyText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -227,9 +234,9 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
     !openRtpCase &&
     visibleComments.length === 0 &&
     activeDelegatedAssignments.length === 0 &&
-    upcomingMeetSchedule.length === 0 &&
-    upcomingEvents.length === 0 &&
-    latestTimedSplits.length === 0
+    (hideMeetDayCard || upcomingMeetSchedule.length === 0) &&
+    (hideUpcomingRsvp || upcomingEvents.length === 0) &&
+    (hideLatestSplits || latestTimedSplits.length === 0)
   ) {
     return null;
   }
@@ -444,7 +451,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
         </section>
       )}
 
-      {upcomingMeetSchedule.length > 0 && (
+      {!hideMeetDayCard && upcomingMeetSchedule.length > 0 && (
         <section
           data-testid="athlete-meet-day-card"
           className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
@@ -457,7 +464,9 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               </span>
             </div>
             <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-              Official heats, call times &amp; lane assignments
+              {isXcOnlyTeam
+                ? 'Official race assignments, call times & starting boxes'
+                : 'Official heats, call times & lane assignments'}
             </span>
           </div>
 
@@ -525,7 +534,11 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                     )}
                     {item.officialLaneOrHip && (
                       <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark font-bold">
-                        Lane / Hip {item.officialLaneOrHip}
+                        {/^box\b/i.test(item.officialLaneOrHip)
+                          ? item.officialLaneOrHip
+                          : isXcOnlyTeam
+                            ? `Box ${item.officialLaneOrHip}`
+                            : `Lane / Hip ${item.officialLaneOrHip}`}
                       </span>
                     )}
                     {typeof item.officialFlight === 'number' && (
@@ -587,7 +600,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
         </section>
       )}
 
-      {upcomingEvents.length > 0 && (
+      {!hideUpcomingRsvp && upcomingEvents.length > 0 && (
         <section
           data-testid="athlete-upcoming-rsvp-section"
           className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
@@ -736,7 +749,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
         </section>
       )}
 
-      {latestTimedSplits.length > 0 && (
+      {!hideLatestSplits && latestTimedSplits.length > 0 && (
         <section
           data-testid="athlete-latest-splits-card"
           className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2"
@@ -795,12 +808,10 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
               <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-              <span>
-                {activeTeam.brand.shortName || activeTeam.brand.name} · Coach Notes &amp; Feedback
-              </span>
+              <span>Coach Notes</span>
             </div>
             {activeTeam.brand.enableParentGuardianCc && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>SafeSport Guardian-CC Active</span>
               </span>
@@ -812,7 +823,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               <div
                 key={comment.id}
                 data-testid={`athlete-coach-note-${comment.id}`}
-                className="rounded-xl ap-card-inset px-3 py-2 space-y-1 text-xs"
+                className="rounded-xl bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 space-y-1 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                   <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -821,14 +832,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                       ? ` → ${comment.targetAthleteName}`
                       : ''}
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    {comment.guardianCcApplied && (
-                      <span className="px-1.5 py-0.5 rounded ap-status-info text-2xs font-bold">
-                        Guardian-CC
-                      </span>
-                    )}
-                    <span>{comment.workoutDate || String(comment.createdAt).slice(0, 10)}</span>
-                  </div>
+                  <span>{comment.workoutDate || String(comment.createdAt).slice(0, 10)}</span>
                 </div>
                 <p className="text-xs leading-snug text-ap-ink dark:text-ap-chalk">
                   {comment.body}

@@ -225,7 +225,11 @@ export const WorkspaceRouter: React.FC = () => {
               className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl liquid-glass-subtle hover:border-ap-frame text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Time on Track</span>
+              <span>
+                {activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
+                  ? 'Practice Timer'
+                  : 'Time on Track'}
+              </span>
             </button>
           </div>
         </div>
@@ -267,6 +271,7 @@ export const WorkspaceRouter: React.FC = () => {
             activeTeam={activeTeam}
             isSampleDemoMode={isSampleDemoMode}
             selfName={primaryAthleteDisplayName}
+            onOpenTeamMessages={onOpenTeamMessages}
           />
         )}
 

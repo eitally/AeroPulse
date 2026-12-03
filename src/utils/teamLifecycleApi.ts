@@ -129,6 +129,17 @@ export function updateMemberContactsApi(
   );
 }
 
+export function approveParentChildLinkApi(
+  teamId: string,
+  parentMembershipId: string,
+  athleteMembershipId: string
+) {
+  return requestLifecycleJson<{ team?: TeamSummaryWithRole; teams?: TeamSummaryWithRole[] }>(
+    `/api/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(parentMembershipId)}/approve-parent-link`,
+    { method: 'POST', body: JSON.stringify({ athleteMembershipId }) }
+  );
+}
+
 export function fetchTeamAuditLogApi(teamId: string, limit = 100) {
   return requestLifecycleJson<{ entries: TeamAuditLogEntry[] }>(
     `/api/teams/${encodeURIComponent(teamId)}/audit-log?limit=${encodeURIComponent(String(limit))}`,

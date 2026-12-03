@@ -251,6 +251,10 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   const [autoMatchedTeams, setAutoMatchedTeams] = useState<TeamSummaryWithRole[]>([]);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [teamJoinRole, setTeamJoinRole] = useState<'ATHLETE' | 'PARENT_FOLLOWER'>('ATHLETE');
+  const [parentStudentName, setParentStudentName] = useState<string>('');
+  const [joinGradYear, setJoinGradYear] = useState<string>('');
+  const [joinEventGroup, setJoinEventGroup] = useState<string>('');
 
   const currentYear = useMemo(() => new Date().getFullYear(), []);
   const parsedBirthYear = parseInt(birthYear, 10);
@@ -746,8 +750,10 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
       saveStravaSyncPolicyToStorage(savedPolicy);
       setConfirmedPolicy(savedPolicy);
 
-      // Youth Protection Gate (COPPA < 13 block + Scholastic Safe-Sport)
-      if (isUnder13) {
+      const isParentTeamJoin = Boolean(activeBrand && teamJoinRole === 'PARENT_FOLLOWER');
+
+      // Youth Protection Gate (COPPA < 13 block + Scholastic Safe-Sport) — Athletes only
+      if (!isParentTeamJoin && isUnder13) {
         setJoinError(
           'MeetReady self-serve accounts require athletes to be 13 or older (COPPA). Coaches can still time under-13 athletes watchlessly using Trackside Stopwatch without an athlete login.'
         );
@@ -764,6 +770,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
       }
 
       if (
+        !isParentTeamJoin &&
         isMinorAthlete &&
         !parentGuardianEmail.trim() &&
         !invitePreview?.membership?.parentGuardianEmail &&
@@ -775,9 +782,10 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
         return;
       }
 
-      // If athlete is joining a team, claim their roster spot now with their verified Strava/Google identity!
+      // If athlete or parent is joining a team, claim their roster/family spot now
       let claimedResult: typeof claimedTeamsState = null;
       if (activeBrand && joinCodeInput.trim()) {
+        const parsedGradYear = parseInt(joinGradYear, 10);
         const claimResp = await fetch('/api/teams/join-claim', {
           method: 'POST',
           credentials: 'include',
@@ -786,17 +794,31 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
             origin: typeof window !== 'undefined' ? window.location.origin : undefined,
             codeOrSlug: joinSlug || joinCodeInput.trim(),
             inviteToken: inviteToken || undefined,
+            joinRole: teamJoinRole,
+            ...(isParentTeamJoin && parentStudentName.trim()
+              ? { studentName: parentStudentName.trim() }
+              : {}),
             athleteName:
-              athleteName.trim() || status.stravaAthleteName || 'Team Athlete',
+              athleteName.trim() ||
+              status.stravaAthleteName ||
+              (isParentTeamJoin ? 'Team Parent' : 'Team Athlete'),
             athleteEmail: athleteEmail.trim() || undefined,
-            seedMarkOrFtp: composedSeedMark || undefined,
-            distanceUnit,
-            sharingTier,
-            stravaAthleteId: status.stravaAthleteId || undefined,
-            birthYear: validBirthYear ?? undefined,
-            birthMonthYear: composedBirthMonthYear,
-            parentGuardianEmail: parentGuardianEmail.trim() || undefined,
-            deferParentEmail,
+            ...(isParentTeamJoin
+              ? {}
+              : {
+                  seedMarkOrFtp: composedSeedMark || undefined,
+                  distanceUnit,
+                  sharingTier,
+                  stravaAthleteId: status.stravaAthleteId || undefined,
+                  birthYear: validBirthYear ?? undefined,
+                  birthMonthYear: composedBirthMonthYear,
+                  ...(Number.isFinite(parsedGradYear) && parsedGradYear >= 2024
+                    ? { graduationYear: parsedGradYear }
+                    : {}),
+                  ...(joinEventGroup ? { eventGroup: joinEventGroup } : {}),
+                  parentGuardianEmail: parentGuardianEmail.trim() || undefined,
+                  deferParentEmail,
+                }),
           }),
         });
         const claimData = await claimResp.json().catch(() => ({}));
@@ -1234,6 +1256,14 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
               setImportProfileAndGear={setImportProfileAndGear}
               athleteName={athleteName}
               setAthleteName={setAthleteName}
+              teamJoinRole={teamJoinRole}
+              setTeamJoinRole={setTeamJoinRole}
+              parentStudentName={parentStudentName}
+              setParentStudentName={setParentStudentName}
+              joinGradYear={joinGradYear}
+              setJoinGradYear={setJoinGradYear}
+              joinEventGroup={joinEventGroup}
+              setJoinEventGroup={setJoinEventGroup}
               birthYear={birthYear}
               setBirthYear={setBirthYear}
               birthMonth={birthMonth}

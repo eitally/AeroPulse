@@ -139,18 +139,25 @@ test.describe('Athlete Team Lifecycle, Age Compliance & Account Deletion (Deskto
     // Watchless team-invite flow auto-skips Step 3 straight into the athlete workspace
     await expect(page.getByTestId('toggle-coach-workspace')).toHaveCount(0);
 
-    // 3. Switch to Personal Mode cleanly via Header Team Switcher
-    const teamSelect = page.locator('select[aria-label^="Switch Active Team Workspace"]:visible').first();
-    await expect(teamSelect).toBeVisible({ timeout: 10000 });
-    const joinedTeamValue = await teamSelect.inputValue();
+    // 3. Single-team student header stays uncluttered; switch to Personal Mode via Account Menu
+    await expect(
+      page.locator('select[aria-label="Switch Active Team Workspace"]:visible')
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    const accountTeamSelect = page.getByTestId('account-menu-workspace-select');
+    await expect(accountTeamSelect).toBeVisible({ timeout: 10000 });
+    const joinedTeamValue = await accountTeamSelect.inputValue();
     expect(joinedTeamValue).not.toBe('');
 
-    await teamSelect.selectOption('');
-    await expect(teamSelect).toHaveValue('');
+    await accountTeamSelect.selectOption('');
+    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await expect(page.getByTestId('account-menu-workspace-select')).toHaveValue('');
 
     // Return to joined team athlete view
-    await teamSelect.selectOption(joinedTeamValue);
-    await expect(teamSelect).toHaveValue(joinedTeamValue);
+    await page.getByTestId('account-menu-workspace-select').selectOption(joinedTeamValue);
+    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await expect(page.getByTestId('account-menu-workspace-select')).toHaveValue(joinedTeamValue);
+    await page.keyboard.press('Escape');
 
     // 4. Open Account Menu -> Connections & Privacy -> Privacy Shield
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();

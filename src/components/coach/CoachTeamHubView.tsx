@@ -16,6 +16,7 @@ import {
   type NcaaCaraCsvRow,
 } from '../../physiology/scholasticEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { approveParentChildLinkApi } from '../../utils/teamLifecycleApi';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import { CoachExecutionDigestPanel } from '../CoachExecutionDigestPanel';
 import {
@@ -25,6 +26,7 @@ import {
   Download,
   HeartPulse,
   Settings,
+  ShieldCheck,
   Users,
 } from '../icons/PhosphorIcons';
 
@@ -256,6 +258,123 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     [activeTeam, scopedConnectedAthletes.length]
   );
 
+  const [approvingParentId, setApprovingParentId] = useState<string | null>(null);
+  const [selectedAthleteByParent, setSelectedAthleteByParent] = useState<Record<string, string>>({});
+  const [parentLinkError, setParentLinkError] = useState<string | null>(null);
+
+  const canApproveParentLinks = Boolean(
+    activeTeam &&
+      (activeTeam.myRole === 'HEAD_COACH' ||
+        activeTeam.myRole === 'ASSISTANT_COACH' ||
+        activeTeam.myRole === 'ORG_ADMIN')
+  );
+
+  const rosterAthleteMembers = useMemo(
+    () =>
+      (activeTeam?.memberships || []).filter(
+        (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED'
+      ),
+    [activeTeam?.memberships]
+  );
+
+  const pendingParentLinks = useMemo(
+    () =>
+      canApproveParentLinks
+        ? (activeTeam?.memberships || []).filter(
+            (m) =>
+              m.role === 'PARENT_FOLLOWER' &&
+              m.status !== 'REVOKED' &&
+              Boolean(m.pendingChildName)
+          )
+        : [],
+    [canApproveParentLinks, activeTeam?.memberships]
+  );
+
+  const resolveSuggestedAthleteId = useCallback(
+    (parentMembershipId: string, pendingName?: string): string => {
+      if (selectedAthleteByParent[parentMembershipId]) {
+        return selectedAthleteByParent[parentMembershipId];
+      }
+      const clean = String(pendingName || '').trim().toLowerCase();
+      if (clean) {
+        const exact = rosterAthleteMembers.find(
+          (a) => a.invitedName.trim().toLowerCase() === clean
+        );
+        if (exact) return exact.membershipId;
+        const partial = rosterAthleteMembers.find((a) =>
+          a.invitedName.trim().toLowerCase().includes(clean)
+        );
+        if (partial) return partial.membershipId;
+      }
+      return rosterAthleteMembers[0]?.membershipId || '';
+    },
+    [selectedAthleteByParent, rosterAthleteMembers]
+  );
+
+  const handleApproveParentLink = async (parentMembershipId: string, athleteMembershipId: string) => {
+    if (!activeTeam || !athleteMembershipId) return;
+    setApprovingParentId(parentMembershipId);
+    setParentLinkError(null);
+    try {
+      if (isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_')) {
+        const parentMem = activeTeam.memberships.find((m) => m.membershipId === parentMembershipId);
+        const updatedTeam: TeamSummaryWithRole = {
+          ...activeTeam,
+          memberships: activeTeam.memberships.map((m) => {
+            if (m.membershipId === parentMembershipId) {
+              return { ...m, pendingChildName: undefined };
+            }
+            if (m.membershipId === athleteMembershipId && parentMem?.invitedEmail) {
+              const prevGuardians = Array.isArray(m.guardians) ? m.guardians : [];
+              const exists = prevGuardians.some(
+                (g) => g.email?.toLowerCase() === parentMem.invitedEmail?.toLowerCase()
+              );
+              return {
+                ...m,
+                parentGuardianEmail: m.parentGuardianEmail || parentMem.invitedEmail,
+                guardians: exists
+                  ? prevGuardians
+                  : [
+                      ...prevGuardians,
+                      {
+                        name: parentMem.invitedName,
+                        email: parentMem.invitedEmail,
+                        relationship: 'Parent / Guardian',
+                      },
+                    ],
+              };
+            }
+            return m;
+          }),
+        };
+        onTeamsUpdated(
+          myTeams.map((t) => (t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t)),
+          updatedTeam.brand.teamId
+        );
+      } else {
+        const res = await approveParentChildLinkApi(
+          activeTeam.brand.teamId,
+          parentMembershipId,
+          athleteMembershipId
+        );
+        if (res.teams && res.teams.length > 0) {
+          onTeamsUpdated(res.teams, activeTeam.brand.teamId);
+        } else if (res.team) {
+          onTeamsUpdated(
+            myTeams.map((t) => (t.brand.teamId === res.team!.brand.teamId ? res.team! : t)),
+            res.team.brand.teamId
+          );
+        }
+      }
+    } catch (err) {
+      setParentLinkError(
+        err instanceof Error ? err.message : 'Unable to approve parent-student link.'
+      );
+    } finally {
+      setApprovingParentId(null);
+    }
+  };
+
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 px-3 py-2 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -394,6 +513,86 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       {activeTab === 'ROSTER' && (
         <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
           <div className="lg:col-span-8 space-y-3 min-w-0">
+            {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
+              <section
+                data-testid="coach-pending-parent-links-card"
+                className="rounded-xl liquid-glass p-3.5 space-y-2.5 border border-ap-frame/15 dark:border-white/10"
+              >
+                <div className="flex items-center gap-2 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                  <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span>
+                    Pending Parent-Student Link Requests ({pendingParentLinks.length})
+                  </span>
+                </div>
+                {parentLinkError && (
+                  <p role="alert" className="text-2xs font-semibold text-rose-600 dark:text-rose-400">
+                    {parentLinkError}
+                  </p>
+                )}
+                <div className="space-y-2">
+                  {pendingParentLinks.map((parent) => {
+                    const targetAthId = resolveSuggestedAthleteId(
+                      parent.membershipId,
+                      parent.pendingChildName
+                    );
+                    return (
+                      <div
+                        key={parent.membershipId}
+                        data-testid={`pending-parent-row-${parent.membershipId}`}
+                        className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                            {parent.invitedName}{' '}
+                            {parent.invitedEmail ? (
+                              <span className="font-mono text-2xs font-normal text-ap-muted dark:text-ap-muted-dark">
+                                ({parent.invitedEmail})
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                            Requested link to student: <strong>{parent.pendingChildName}</strong>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <select
+                            aria-label={`Select student for ${parent.invitedName}`}
+                            value={targetAthId}
+                            onChange={(e) =>
+                              setSelectedAthleteByParent((prev) => ({
+                                ...prev,
+                                [parent.membershipId]: e.target.value,
+                              }))
+                            }
+                            className="min-h-9 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-ap-turf px-2 text-xs font-semibold"
+                          >
+                            {rosterAthleteMembers.map((ath) => (
+                              <option key={ath.membershipId} value={ath.membershipId}>
+                                {ath.invitedName}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            data-testid={`approve-parent-link-${parent.membershipId}`}
+                            disabled={!targetAthId || approvingParentId === parent.membershipId}
+                            onClick={() =>
+                              void handleApproveParentLink(parent.membershipId, targetAthId)
+                            }
+                            className="min-h-9 px-3 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {approvingParentId === parent.membershipId
+                              ? 'Linking…'
+                              : 'Approve Link'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {quickDossierPreview.length > 0 && (
               <div
                 data-testid="roster-dossier-chips"

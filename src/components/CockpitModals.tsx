@@ -239,6 +239,11 @@ export const CockpitModals: React.FC<CockpitModalsProps> = ({
             isSyncingProfile={isSyncingProfile}
             onSyncProfileFromRemote={onSyncProfileFromRemote}
             onSaveProfileOverride={onSaveProfileOverride}
+            activeTeam={activeModalTeam}
+            myTeams={myTeams}
+            userEmail={currentUser?.email}
+            onTeamsUpdated={onTeamsUpdated}
+            onOpenDataSources={onOpenDataSourcesFromGuide}
             onOpenOfficialRaceModal={() => {
               onCloseProfileModal();
               onOpenOfficialRaceModalFromGuide();

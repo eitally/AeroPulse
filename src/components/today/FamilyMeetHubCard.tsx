@@ -40,6 +40,9 @@ export interface FamilyMeetHubCardProps {
   activeTeam: TeamSummaryWithRole;
   todayIso: string;
   isSampleDemoMode?: boolean;
+  hideUnlinkedNotice?: boolean;
+  hideStopwatchButton?: boolean;
+  hideHeader?: boolean;
 }
 
 const TRAVEL_MODES: ReadonlyArray<{ mode: TeamEventTravelMode; label: string }> = [
@@ -52,7 +55,11 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
   activeTeam,
   todayIso,
   isSampleDemoMode = false,
+  hideUnlinkedNotice = false,
+  hideStopwatchButton = false,
+  hideHeader = false,
 }) => {
+  const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const isDemoTeam =
     isSampleDemoMode ||
     activeTeam.brand.teamId.startsWith('demo_team_') ||
@@ -197,44 +204,67 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       data-testid="family-meet-hub-card"
       className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-4 border border-ap-cobalt/20 dark:border-ap-volt/25"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-ap-cobalt dark:text-ap-volt">
-            <Users className="w-4 h-4 shrink-0" />
-            <span>
-              {activeTeam.brand.shortName || activeTeam.brand.name} ·{' '}
-              {isAthleteView ? 'Athlete Meet Hub' : 'Family Hub'}
-            </span>
+      {!hideHeader ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-ap-cobalt dark:text-ap-volt">
+              <Users className="w-4 h-4 shrink-0" />
+              <span>
+                {activeTeam.brand.shortName || activeTeam.brand.name} ·{' '}
+                {isAthleteView ? 'Athlete Meet Hub' : 'Family Hub'}
+              </span>
+            </div>
+            <p className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark mt-0.5">
+              {isAthleteView
+                ? 'Athlete Meet Hub · Meet schedule, 1-tap attendance RSVPs & latest timed splits'
+                : 'Guardian view · Meet schedule, 1-tap attendance RSVPs & latest timed splits'}
+            </p>
           </div>
-          <p className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark mt-0.5">
-            {isAthleteView
-              ? 'Athlete Meet Hub · Meet schedule, 1-tap attendance RSVPs & latest timed splits'
-              : 'Guardian view · Meet schedule, 1-tap attendance RSVPs & latest timed splits'}
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!hideStopwatchButton && (
+              <a
+                href={fanStopwatchHref}
+                data-testid="family-hub-fan-stopwatch-link"
+                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                <span>Open Live Fan Stopwatch →</span>
+              </a>
+            )}
+
+            <Suspense fallback={null}>
+              <TeamCalendarSubscribeButton
+                teamId={activeTeam.brand.teamId}
+                isDemoMode={isDemoTeam}
+                canRotate={false}
+                compact
+                label="Subscribe Calendar"
+                testId="family-calendar-subscribe-btn"
+              />
+            </Suspense>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={fanStopwatchHref}
-            data-testid="family-hub-fan-stopwatch-link"
-            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
-          >
-            <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-            <span>Open Live Fan Stopwatch →</span>
-          </a>
-
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 ap-text-brand shrink-0" />
+            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+              {isXcOnlyTeam ? 'Upcoming Races & Bus RSVP' : 'Upcoming Meets & Bus RSVP'}
+            </h2>
+          </div>
           <Suspense fallback={null}>
             <TeamCalendarSubscribeButton
               teamId={activeTeam.brand.teamId}
               isDemoMode={isDemoTeam}
               canRotate={false}
               compact
-              label="Subscribe Calendar"
+              label="Subscribe .ics"
               testId="family-calendar-subscribe-btn"
             />
           </Suspense>
         </div>
-      </div>
+      )}
 
       {!isAthleteView && linkedChildren.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -279,7 +309,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         </div>
       )}
 
-      {!canSubmitRsvp && (
+      {!canSubmitRsvp && !hideUnlinkedNotice && (
         <div
           role="status"
           data-testid="family-unlinked-rsvp-notice"
@@ -334,7 +364,11 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       </span>
                     </div>
                     <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                      {isField ? 'Field pit / sector · Check in 20m prior' : 'Check in at clerk tent 15m prior'}
+                      {isXcOnlyTeam
+                        ? 'Starting box · Check in 15m prior'
+                        : isField
+                          ? 'Field pit / sector · Check in 20m prior'
+                          : 'Check in at clerk tent 15m prior'}
                     </span>
                   </div>
                 );
@@ -383,10 +417,12 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
 
       {/* Upcoming Team Events & 1-Tap RSVP */}
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
-          <Calendar className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
-          <span>Upcoming Events &amp; Availability RSVP</span>
-        </div>
+        {!hideHeader && (
+          <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
+            <Calendar className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
+            <span>Upcoming Events &amp; Availability RSVP</span>
+          </div>
+        )}
 
         {upcomingEvents.length === 0 ? (
           <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
@@ -411,6 +447,11 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     <div className="min-w-0">
                       <div className="font-bold text-ap-ink dark:text-ap-chalk flex flex-wrap items-center gap-1.5">
                         <span>{ev.title}</span>
+                        {ev.courseDistanceLabel && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold">
+                            {ev.courseDistanceLabel}
+                          </span>
+                        )}
                         {typeof ev.meetDelayMinutes === 'number' && ev.meetDelayMinutes > 0 && (
                           <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono text-2xs font-bold">
                             +{ev.meetDelayMinutes}m Delay

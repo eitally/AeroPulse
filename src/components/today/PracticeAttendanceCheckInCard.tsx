@@ -12,6 +12,7 @@ export interface PracticeAttendanceCheckInCardProps {
   myTeams?: TeamSummaryWithRole[];
   todayIso: string;
   isSampleDemoMode?: boolean;
+  compact?: boolean;
   onTeamsUpdated?: (teams: TeamSummaryWithRole[], activeId?: string) => void;
 }
 
@@ -53,6 +54,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
   myTeams = [],
   todayIso,
   isSampleDemoMode = false,
+  compact = false,
   onTeamsUpdated,
 }) => {
   const enabledVenues = useMemo<PracticeVenueGeofence[]>(
@@ -186,6 +188,55 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
       setCheckingIn(false);
     }
   };
+
+  if (compact) {
+    return (
+      <div
+        data-testid="practice-attendance-checkin-card"
+        className="pt-2.5 border-t border-ap-frame/15 dark:border-white/10 space-y-1.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark min-w-0">
+            <MapPin className="w-3.5 h-3.5 ap-text-brand shrink-0" weight="duotone" />
+            <span className="truncate font-medium">{targetVenue.name}</span>
+          </span>
+          {isVerifiedToday && todayRecord ? (
+            <span
+              data-testid="gps-practice-checkin-receipt"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ap-status-prime text-2xs font-mono font-bold"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" weight="fill" />
+              <span>
+                {todayRecord.status === 'INJURED_MODIFIED'
+                  ? 'Modified Attendance ✓'
+                  : `Checked In · ${todayRecord.distanceMeters ?? 0}m`}
+              </span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              data-testid="gps-practice-checkin-btn"
+              disabled={checkingIn}
+              onClick={() => void handleCheckIn()}
+              className="ap-btn-secondary min-h-9 px-3 rounded-lg text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <MapPin className="w-3.5 h-3.5 ap-text-brand" weight="bold" />
+              <span>{checkingIn ? 'Checking…' : 'On-Site Check-In'}</span>
+            </button>
+          )}
+        </div>
+        {errorMsg && (
+          <div
+            role="alert"
+            data-testid="gps-practice-checkin-error"
+            className="rounded-lg ap-status-strained px-2.5 py-1.5 text-2xs font-semibold"
+          >
+            {errorMsg}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section

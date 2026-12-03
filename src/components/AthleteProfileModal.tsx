@@ -19,9 +19,11 @@ import {
   AthleteProfile,
   DistanceUnit,
   ScholasticDivision,
+  TeamSummaryWithRole,
   ThresholdHistoryEntry,
   UnifiedWellnessDay,
 } from '../types';
+import { StudentAthleteProfileCard } from './athlete/StudentAthleteProfileCard';
 import { useModalDialog } from '../hooks/useModalDialog';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
 import { resolveAthleteAgeTier } from '../physiology/ageAndComplianceEngine';
@@ -49,6 +51,11 @@ interface AthleteProfileModalProps {
   onSyncProfileFromRemote: () => Promise<void>;
   onSaveProfileOverride: (updated: AthleteProfile) => Promise<void>;
   onOpenOfficialRaceModal?: () => void;
+  activeTeam?: TeamSummaryWithRole | null;
+  myTeams?: TeamSummaryWithRole[];
+  userEmail?: string;
+  onTeamsUpdated?: (teams: TeamSummaryWithRole[], activeId?: string | null) => void;
+  onOpenDataSources?: () => void;
 }
 
 export function parsePaceInputToSecsPerKm(
@@ -99,7 +106,13 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
   onSyncProfileFromRemote,
   onSaveProfileOverride,
   onOpenOfficialRaceModal,
+  activeTeam = null,
+  myTeams = [],
+  userEmail,
+  onTeamsUpdated,
+  onOpenDataSources,
 }) => {
+  const [showAdvancedZonesForStudent, setShowAdvancedZonesForStudent] = useState(false);
   const [hrTab, setHrTab] = useState<'CYCLING' | 'RUNNING' | 'SWIMMING'>('CYCLING');
   const [sportFieldsFilter, setSportFieldsFilter] = useState<
     'ALL' | 'RUNNING' | 'CYCLING' | 'SWIMMING'
@@ -325,6 +338,35 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
     );
     await onSaveProfileOverride(updated);
   };
+
+  if (activeTeam?.myRole === 'ATHLETE' && !showAdvancedZonesForStudent) {
+    return (
+      <div
+        className="fixed inset-0 z-50 bg-[#070F0B]/82 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+        onClick={onClose}
+      >
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="My Athlete Profile"
+          className="w-full max-w-xl rounded-2xl liquid-glass border border-ap-frame/15 dark:border-white/15 p-5 space-y-4 shadow-2xl my-auto max-h-[90vh] overflow-y-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <StudentAthleteProfileCard
+            athleteProfile={athleteProfile}
+            userEmail={userEmail}
+            activeTeam={activeTeam}
+            myTeams={myTeams}
+            onTeamsUpdated={onTeamsUpdated}
+            onOpenDataSources={onOpenDataSources}
+            onSwitchToAdvancedZones={() => setShowAdvancedZonesForStudent(true)}
+            onClose={onClose}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

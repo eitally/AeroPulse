@@ -12,7 +12,6 @@ import type { SafetySwapEventInput } from '../../physiology/sessionCheckInAndDig
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { useTeamEvents } from '../../hooks/useTeamEvents';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
-import { updateMemberContactsApi } from '../../utils/teamLifecycleApi';
 import {
   AthleteSessionCheckInCard,
   type WatchlessCompletionInput,
@@ -21,17 +20,12 @@ import { AthleteTeamStatusAndNotesCard } from '../today/AthleteTeamStatusAndNote
 import { PracticeAttendanceCheckInCard } from '../today/PracticeAttendanceCheckInCard';
 import {
   AlertTriangle,
-  Calendar,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   MapPin,
-  Plus,
   Target,
-  Trash,
-  TrendingUp,
+  Timer,
   Trophy,
-  Users,
 } from '../icons/PhosphorIcons';
 
 const FamilyMeetHubCard = lazyWithRetry(
@@ -64,13 +58,25 @@ export interface SchoolAthleteWorkspaceProps {
   onSwitchToAnalyticsView: () => void;
 }
 
+function formatDurationShort(secs?: number): string {
+  if (!secs || !Number.isFinite(secs) || secs <= 0) return '';
+  const total = Math.round(secs);
+  const mins = Math.floor(total / 60);
+  const rem = total % 60;
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+  return `${mins}:${String(rem).padStart(2, '0')}`;
+}
+
 export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   activeTab,
   setActiveTab,
   activeTeam,
   myTeams,
   isSampleDemoMode = false,
-  selfName,
   plannedEvents,
   activities,
   sessionCheckIns,
@@ -78,9 +84,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   onRecordSessionCheckIn,
   onLogWatchlessCompletion,
   onLaunchDelegatedTiming,
-  onSwitchToAnalyticsView,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
+  const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
   const isDemoTeam = Boolean(
     isSampleDemoMode ||
       activeTeam.brand.teamId.startsWith('demo_team_') ||
@@ -97,27 +103,6 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     [activeTeam.memberships, activeTeam.myMembershipId]
   );
 
-  // Parent / Guardian Multi-Contact Editor State (supports >1 parent/guardian)
-  const initialGuardians = useMemo(() => {
-    const existing = (myMembership?.guardians || []).map((g) => ({
-      name: g.name || '',
-      email: g.email || '',
-      phone: g.phone || '',
-    }));
-    if (existing.length > 0) return existing;
-    if (myMembership?.parentGuardianEmail) {
-      return [{ name: '', email: myMembership.parentGuardianEmail, phone: '' }];
-    }
-    return [{ name: '', email: '', phone: '' }];
-  }, [myMembership]);
-
-  const [editingGuardian, setEditingGuardian] = useState(false);
-  const [guardianRows, setGuardianRows] = useState<Array<{ name: string; email: string; phone: string }>>(
-    initialGuardians
-  );
-  const [guardianSavedMsg, setGuardianSavedMsg] = useState<string | null>(null);
-  const [guardianErrorMsg, setGuardianErrorMsg] = useState<string | null>(null);
-  const [savingGuardian, setSavingGuardian] = useState(false);
   const [rsvpErrorActive, setRsvpErrorActive] = useState(false);
   const [isTodayWorkoutExpanded, setIsTodayWorkoutExpanded] = useState(true);
 
@@ -189,84 +174,47 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
     teamEventsState.myRsvps,
   ]);
 
-  const handleSaveGuardianContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!myMembership) return;
-    setSavingGuardian(true);
-    setGuardianSavedMsg(null);
-    setGuardianErrorMsg(null);
-    const guardians = guardianRows
-      .map((row) => ({
-        name: row.name.trim() || undefined,
-        email: row.email.trim() || undefined,
-        phone: row.phone.trim() || undefined,
-      }))
-      .filter((g) => Boolean(g.name || g.email || g.phone));
-    const primaryEmail = guardians.find((g) => g.email)?.email;
+  const upcomingAssignments = useMemo(
+    () =>
+      (activeTeam.myMeetDaySchedule || [])
+        .filter((item) => !item.scratched && (!item.meetDate || item.meetDate.slice(0, 10) >= todayIso))
+        .slice(0, 3),
+    [activeTeam.myMeetDaySchedule, todayIso]
+  );
 
-    try {
-      if (isDemoTeam) {
-        const updated: TeamSummaryWithRole = {
-          ...activeTeam,
-          memberships: activeTeam.memberships.map((m) =>
-            m.membershipId === myMembership.membershipId
-              ? {
-                  ...m,
-                  parentGuardianEmail: primaryEmail,
-                  guardians: guardians.length > 0 ? guardians : undefined,
-                }
-              : m
-          ),
-        };
-        onTeamsUpdated(
-          myTeams.map((t) => (t.brand.teamId === updated.brand.teamId ? updated : t)),
-          updated.brand.teamId
-        );
-      } else {
-        const res = await updateMemberContactsApi(
-          activeTeam.brand.teamId,
-          myMembership.membershipId,
-          {
-            parentGuardianEmail: primaryEmail || null,
-            guardians,
-          }
-        );
-        if (res.team) {
-          onTeamsUpdated(
-            myTeams.map((t) => (t.brand.teamId === res.team!.brand.teamId ? res.team! : t)),
-            res.team.brand.teamId
-          );
-        }
-      }
-      setGuardianSavedMsg(
-        `Saved ${guardians.length} parent / guardian contact${guardians.length === 1 ? '' : 's'}.`
+  const recentTimedSplitsAndLogs = useMemo(() => {
+    const coachRecorded = myMembership?.coachRecordedActivities || [];
+    const merged = [...coachRecorded, ...activities]
+      .filter((a) => Boolean(a?.name || a?.officialRaceData?.eventLabel))
+      .sort((a, b) =>
+        String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || ''))
       );
-      setEditingGuardian(false);
-    } catch (err) {
-      setGuardianErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save parent / guardian contacts. Please try again.'
-      );
-    } finally {
-      setSavingGuardian(false);
+    const seen = new Set<string>();
+    const deduped: UnifiedActivity[] = [];
+    for (const item of merged) {
+      const key = item.id || `${item.startDateLocal}-${item.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(item);
+      if (deduped.length >= 6) break;
     }
-  };
+    return deduped;
+  }, [myMembership?.coachRecordedActivities, activities]);
 
-  // ==================== VIEW 2: SIMPLE SCHOOL ATHLETE WORKOUTS PAGE ====================
+  // ==================== VIEW 2: TRAINING TAB (WEEKLY PLAN + TIMED SPLITS & PRS) ====================
   if (activeTab === 'school_workouts') {
     return (
       <div
         data-testid="school-athlete-workouts-page"
-        className="space-y-4 max-w-[980px] mx-auto w-full"
+        className="space-y-3 max-w-[1100px] mx-auto w-full"
       >
-        <div className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-3">
+        <section className="rounded-2xl liquid-glass p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
-                Today&apos;s Coach-Prescribed Workout · {todayIso}
+                {isXcOnlyTeam ? "Today's Cross Country Session" : "Today's Workout"} · {todayIso}
               </span>
-              <h1 className="text-xl font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+              <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
                 {todayWorkout?.name || 'No team workout scheduled today'}
               </h1>
             </div>
@@ -274,15 +222,10 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               {todayWorkout?.locationName && (
                 <span
                   data-testid="school-workout-location-badge"
-                  className="px-2.5 py-1 rounded-full ap-status-info font-mono text-xs font-bold inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg ap-status-info font-mono text-2xs font-bold inline-flex items-center gap-1"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>{todayWorkout.locationName}</span>
-                </span>
-              )}
-              {myMembership?.squadGroup && (
-                <span className="px-2.5 py-1 rounded-full ap-card-inset font-mono text-xs font-bold text-ap-ink dark:text-ap-chalk">
-                  Pod: {myMembership.squadGroup}
                 </span>
               )}
               <button
@@ -290,7 +233,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 data-testid="school-workout-expand-toggle"
                 aria-expanded={isTodayWorkoutExpanded}
                 onClick={() => setIsTodayWorkoutExpanded((v) => !v)}
-                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary min-h-9 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>{isTodayWorkoutExpanded ? 'Compact' : 'Expand Details'}</span>
                 {isTodayWorkoutExpanded ? (
@@ -307,13 +250,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               {todayWorkout ? (
                 <>
                   {todayWorkout.description && (
-                    <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+                    <p className="text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                       {todayWorkout.description}
                     </p>
                   )}
-
                   {todayWorkout.workoutSyntax && (
-                    <pre className="rounded-xl ap-card-inset p-3.5 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
+                    <pre className="rounded-xl ap-card-inset p-3 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
                       {todayWorkout.workoutSyntax}
                     </pre>
                   )}
@@ -321,17 +263,131 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               ) : (
                 <div className="rounded-xl ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark space-y-1">
                   <p>
-                    Your coach hasn&apos;t scheduled a team workout for today ({todayIso}). You can still log a self-directed run or sleep check-in below.
+                    No team workout scheduled for today ({todayIso}).
                   </p>
                   {nextScheduledWorkout && (
                     <p className="font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
-                      Next scheduled: {nextScheduledWorkout.date.slice(0, 10)} · {nextScheduledWorkout.name}
+                      Next: {nextScheduledWorkout.date.slice(0, 10)} · {nextScheduledWorkout.name}
                     </p>
                   )}
                 </div>
               )}
             </>
           )}
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <section className="lg:col-span-7 rounded-2xl liquid-glass p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Target className="w-4 h-4 ap-text-brand shrink-0" />
+                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                  This Week&apos;s Team Plan
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('calendar')}
+                className="min-h-9 px-2 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
+              >
+                Full Calendar →
+              </button>
+            </div>
+            {upcomingScheduleEvents.length === 0 ? (
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                No upcoming team workouts scheduled yet.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {upcomingScheduleEvents.slice(0, 7).map((ev) => {
+                  const isToday = (ev.date || '').slice(0, 10) === todayIso;
+                  return (
+                    <div
+                      key={ev.id}
+                      className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              isToday ? 'bg-[#B83A24]' : 'bg-stone-400'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                            {ev.name}
+                          </span>
+                        </div>
+                        {ev.description && (
+                          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate pl-4 mt-0.5">
+                            {ev.description}
+                          </div>
+                        )}
+                      </div>
+                      <span className="font-mono tabular-nums text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
+                        {isToday ? 'Today' : ev.date.slice(0, 10)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section
+            data-testid="school-training-splits-card"
+            className="lg:col-span-5 rounded-2xl liquid-glass p-4 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Timer className="w-4 h-4 ap-text-brand shrink-0" />
+                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                  Timed Splits &amp; PRs
+                </h2>
+              </div>
+              {myMembership?.seedMarkOrFtp && (
+                <span className="px-2 py-0.5 rounded-lg ap-card-inset font-mono text-2xs font-bold text-ap-ink dark:text-ap-chalk">
+                  PB: {myMembership.seedMarkOrFtp}
+                </span>
+              )}
+            </div>
+
+            {recentTimedSplitsAndLogs.length === 0 ? (
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                No timed splits or logged sessions yet.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {recentTimedSplitsAndLogs.map((act) => {
+                  const markDisplay =
+                    act.officialRaceData?.displayFatTime ||
+                    formatDurationShort(act.movingTimeSecs);
+                  return (
+                    <div
+                      key={act.id || `${act.startDateLocal}-${act.name}`}
+                      className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          {act.officialRaceData?.eventLabel
+                            ? `${act.officialRaceData.eventLabel} · ${act.name}`
+                            : act.name}
+                        </div>
+                        <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                          {String(act.startDateLocal || '').slice(0, 10)}
+                        </div>
+                      </div>
+                      {markDisplay && (
+                        <span className="font-mono tabular-nums font-extrabold ap-text-brand shrink-0">
+                          {markDisplay}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
         <AthleteSessionCheckInCard
@@ -342,66 +398,26 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           onRecordCheckIn={onRecordSessionCheckIn}
           onLogWatchlessCompletion={onLogWatchlessCompletion}
         />
-
-        <section className="rounded-2xl liquid-glass p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-              Upcoming Team Schedule
-            </h2>
-            <button
-              type="button"
-              onClick={() => setActiveTab('calendar')}
-              className="min-h-[44px] sm:!min-h-[36px] px-2 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
-            >
-              Open Full Calendar →
-            </button>
-          </div>
-          {upcomingScheduleEvents.length === 0 ? (
-            <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-1">
-              No upcoming team workouts scheduled yet.
-            </p>
-          ) : (
-            <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
-              {upcomingScheduleEvents.slice(0, 6).map((ev) => (
-                <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">{ev.name}</div>
-                    {ev.description && (
-                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-                        {ev.description}
-                      </div>
-                    )}
-                  </div>
-                  <span className="font-mono tabular-nums text-2xs text-ap-muted dark:text-ap-muted-dark shrink-0">
-                    {ev.date.slice(0, 10)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
     );
   }
 
-  // ==================== VIEW 3: SIMPLE SCHOOL ATHLETE MEETS PAGE ====================
+  // ==================== VIEW 3: MEETS TAB (XC-AWARE) ====================
   if (activeTab === 'school_meets') {
     return (
       <div
         data-testid="school-athlete-meets-page"
-        className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
+        className="space-y-3 max-w-[1200px] mx-auto w-full"
       >
-        <div className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
-              {activeTeam.brand.name}
-            </span>
-            <h1 className="text-xl font-extrabold text-ap-ink dark:text-ap-chalk">
-              Meets, Assignments &amp; Bus RSVPs
-            </h1>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk">
+            {isXcOnlyTeam
+              ? 'Cross Country Races & Bus RSVPs'
+              : 'Meets, Assignments & Bus RSVPs'}
+          </h1>
           <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
-            {upcomingMeets.length} upcoming meet{upcomingMeets.length === 1 ? '' : 's'}
+            {upcomingMeets.length} upcoming {isXcOnlyTeam ? 'race' : 'meet'}
+            {upcomingMeets.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -416,396 +432,244 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             activeTeam={activeTeam}
             todayIso={todayIso}
             isSampleDemoMode={isSampleDemoMode}
+            hideHeader={true}
           />
         </Suspense>
       </div>
     );
   }
 
-  // ==================== VIEW 1: SIMPLE SCHOOL ATHLETE HOME PAGE ====================
+  // ==================== VIEW 1: ULTRA-CLEAN 3-CARD SCHOOL ATHLETE HOME ====================
+  const hasEnabledVenue = (activeTeam.brand.practiceVenues || []).some((v) => v.enabled);
+
   return (
     <div
       data-testid="school-athlete-home"
-      className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
+      className="max-w-[1200px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start"
     >
-      {/* Clean School Welcome Header (No watch required!) */}
-      <section className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
-              {activeTeam.brand.shortName || activeTeam.brand.name}
-            </span>
-            {myMembership?.squadGroup && (
-              <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
-                {myMembership.squadGroup}
-              </span>
-            )}
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight">
-            Hi {selfName.split(' ')[0]} — Ready for Practice
-          </h1>
-          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-            No GPS watch needed. Check in, view today&apos;s workout, RSVP for meets &amp; buses, and keep parent info up to date.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          data-testid="school-athlete-switch-analytics-btn"
-          onClick={onSwitchToAnalyticsView}
-          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+      {/* LEFT COLUMN (7 cols): #1 Today's Workout (+ compact 1-line Practice Check-In) & Streamlined Garmin-Smiley Check-In */}
+      <div className="lg:col-span-7 space-y-3.5 min-w-0">
+        <section
+          data-testid="school-home-today-workout"
+          className="rounded-2xl liquid-glass p-4 space-y-2.5"
         >
-          <TrendingUp className="w-3.5 h-3.5 ap-text-brand" />
-          <span>Have a watch? Performance View</span>
-        </button>
-      </section>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand block">
+                {isXcOnlyTeam ? "Today's Cross Country Workout" : "Today's Workout"} · {todayIso}
+              </span>
+              <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk leading-tight">
+                {todayWorkout?.name || 'Rest / Recovery Day'}
+              </h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {todayWorkout?.locationName && (
+                <span className="px-2 py-0.5 rounded-lg ap-status-info font-mono text-2xs font-bold inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>{todayWorkout.locationName}</span>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab('school_workouts')}
+                className="min-h-8 px-1.5 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
+              >
+                Week &amp; Splits →
+              </button>
+            </div>
+          </div>
 
-      {/* Front-and-Center Daily Check-In (Sleep, Workout RPE & Injury Status Update) */}
-      <AthleteSessionCheckInCard
-        todayIso={todayIso}
-        activities={activities}
-        plannedEvents={plannedEvents}
-        sessionCheckIns={sessionCheckIns}
-        activeTeam={activeTeam}
-        myTeams={myTeams}
-        isDemoTeam={isDemoTeam}
-        onTeamsUpdated={onTeamsUpdated}
-        onRecordCheckIn={onRecordSessionCheckIn}
-        onLogWatchlessCompletion={onLogWatchlessCompletion}
-      />
+          {todayWorkout ? (
+            <div className="space-y-2">
+              {todayWorkout.description && (
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                  {todayWorkout.description}
+                </p>
+              )}
+              {todayWorkout.workoutSyntax && (
+                <pre className="rounded-xl ap-card-inset p-3 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
+                  {todayWorkout.workoutSyntax}
+                </pre>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-xl ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark">
+              No team workout posted today
+              {nextScheduledWorkout
+                ? ` · Next (${nextScheduledWorkout.date.slice(0, 10)}): ${nextScheduledWorkout.name}`
+                : '.'}
+            </div>
+          )}
 
-      {/* 1-Tap On-Site Practice Attendance Check-In (when team enables practice venues) */}
-      {(activeTeam.brand.practiceVenues || []).some((v) => v.enabled) && (
-        <PracticeAttendanceCheckInCard
+          {hasEnabledVenue && (
+            <PracticeAttendanceCheckInCard
+              activeTeam={activeTeam}
+              myTeams={myTeams}
+              todayIso={todayIso}
+              isSampleDemoMode={isSampleDemoMode}
+              compact={true}
+              onTeamsUpdated={onTeamsUpdated}
+            />
+          )}
+        </section>
+
+        {/* Streamlined Garmin-Smiley Check-In & 1-Tap Watchless Completion */}
+        <AthleteSessionCheckInCard
+          todayIso={todayIso}
+          activities={activities}
+          plannedEvents={plannedEvents}
+          sessionCheckIns={sessionCheckIns}
           activeTeam={activeTeam}
           myTeams={myTeams}
-          todayIso={todayIso}
-          isSampleDemoMode={isSampleDemoMode}
+          isDemoTeam={isDemoTeam}
           onTeamsUpdated={onTeamsUpdated}
+          onRecordCheckIn={onRecordSessionCheckIn}
+          onLogWatchlessCompletion={onLogWatchlessCompletion}
         />
-      )}
+      </div>
 
-      {/* Logistics Card: Quick Next Meet Attendance RSVP + Bus Signup + Parent/Guardian Contact */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* RIGHT COLUMN (5 cols): #2 ONE Merged Next Race / Meet + Assignment + Rounded RSVP + #3 Coach Notes */}
+      <div className="lg:col-span-5 space-y-3.5 min-w-0">
         <section
           data-testid="school-home-logistics-card"
-          className="rounded-2xl liquid-glass mr-section-rule p-4 space-y-3"
+          className="rounded-2xl liquid-glass p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-              Next Meet RSVP &amp; Bus Signup
-            </h2>
+            <div className="flex items-center gap-2 min-w-0">
+              <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
+              <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                {isXcOnlyTeam ? 'Next Race & Bus RSVP' : 'Next Meet & Bus RSVP'}
+              </h2>
+            </div>
             <button
               type="button"
               onClick={() => setActiveTab('school_meets')}
-              className="min-h-[44px] sm:!min-h-[36px] px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
+              className="min-h-8 px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
             >
-              All Meets →
+              All {isXcOnlyTeam ? 'Races' : 'Meets'} →
             </button>
           </div>
 
           {nextMeet ? (
-            <div className="space-y-3 text-xs">
-              <div>
-                <div className="font-bold text-ap-ink dark:text-ap-chalk">{nextMeet.title}</div>
+            <div className="space-y-2.5 text-xs">
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-ap-ink dark:text-ap-chalk">{nextMeet.title}</span>
+                  {nextMeet.courseDistanceLabel && (
+                    <span className="px-2 py-0.5 rounded-lg bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold">
+                      {nextMeet.courseDistanceLabel}
+                    </span>
+                  )}
+                </div>
                 <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
                   {nextMeet.date}
                   {nextMeet.locationName ? ` · ${nextMeet.locationName}` : ''}
+                  {nextMeet.busDepartureTime ? ` · Bus ${nextMeet.busDepartureTime}` : ''}
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                  Boarding &amp; Attendance Ribbon
+              {/* Merged Official Race / Heat Assignment Strip (Zero Separate Meet Card!) */}
+              {upcomingAssignments.length > 0 && (
+                <div className="space-y-1.5">
+                  {upcomingAssignments.map((item) => (
+                    <div
+                      key={`${item.packetId}-${item.eventCode}`}
+                      className="rounded-xl bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                          {item.eventCode}
+                        </span>
+                        {item.division && (
+                          <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                            {' '}· {item.division}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs">
+                        {item.officialHeat && (
+                          <span className="px-2 py-0.5 rounded-lg ap-card-inset font-bold">
+                            Heat {item.officialHeat}
+                          </span>
+                        )}
+                        {item.officialLaneOrHip && (
+                          <span className="px-2 py-0.5 rounded-lg ap-card-inset font-bold">
+                            {/^box\b/i.test(item.officialLaneOrHip)
+                              ? item.officialLaneOrHip
+                              : isXcOnlyTeam
+                                ? `Box ${item.officialLaneOrHip}`
+                                : item.officialLaneOrHip}
+                          </span>
+                        )}
+                        {item.seedMarkRaw && (
+                          <span className="text-ap-muted dark:text-ap-muted-dark">
+                            Seed {item.seedMarkRaw}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <Suspense fallback={null}>
-                  <BoardingRibbon
-                    variant="athlete-home"
-                    eventId={nextMeet.eventId}
-                    status={nextMeetRsvp?.status}
-                    travelMode={nextMeetRsvp?.travelMode}
-                    hasBus={nextMeet.busMode !== 'NONE'}
-                    disabled={teamEventsState.loading}
-                    onSelect={(status, travelMode) => {
-                      setRsvpErrorActive(false);
-                      void (async () => {
-                        const ok = await teamEventsState.submitRsvp({
-                          eventId: nextMeet.eventId,
-                          membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
-                          status,
-                          travelMode: travelMode ?? nextMeetRsvp?.travelMode,
-                        });
-                        if (!ok) {
-                          setRsvpErrorActive(true);
-                        }
-                      })();
-                    }}
-                  />
-                </Suspense>
-                {rsvpErrorActive && (
-                  <div
-                    role="alert"
-                    data-testid="school-home-rsvp-error"
-                    className="rounded-xl ap-status-strained px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {teamEventsState.error || 'Unable to save RSVP. Please try again.'}
-                    </span>
-                  </div>
-                )}
-              </div>
+              )}
+
+              <Suspense fallback={null}>
+                <BoardingRibbon
+                  variant="athlete-home"
+                  eventId={nextMeet.eventId}
+                  status={nextMeetRsvp?.status}
+                  travelMode={nextMeetRsvp?.travelMode}
+                  hasBus={nextMeet.busMode !== 'NONE'}
+                  disabled={teamEventsState.loading}
+                  onSelect={(status, travelMode) => {
+                    setRsvpErrorActive(false);
+                    void (async () => {
+                      const ok = await teamEventsState.submitRsvp({
+                        eventId: nextMeet.eventId,
+                        membershipId: myMembership?.membershipId || activeTeam.myMembershipId,
+                        status,
+                        travelMode: travelMode ?? nextMeetRsvp?.travelMode,
+                      });
+                      if (!ok) {
+                        setRsvpErrorActive(true);
+                      }
+                    })();
+                  }}
+                />
+              </Suspense>
+              {rsvpErrorActive && (
+                <div
+                  role="alert"
+                  data-testid="school-home-rsvp-error"
+                  className="rounded-xl ap-status-strained px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {teamEventsState.error || 'Unable to save RSVP. Please try again.'}
+                  </span>
+                </div>
+              )}
             </div>
           ) : (
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              No upcoming meets scheduled yet. Check the Team Calendar for practice dates.
+              No upcoming {isXcOnlyTeam ? 'races' : 'meets'} scheduled yet.
             </p>
           )}
         </section>
 
-        {/* Parent / Guardian Multi-Contact Card (Supports >1 Parent/Guardian) */}
-        <section
-          data-testid="school-home-guardian-card"
-          className="rounded-2xl liquid-glass mr-section-rule p-4 space-y-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
-              <Users className="w-4 h-4 ap-text-brand" />
-              <span>Parents / Guardians</span>
-            </h2>
-            <button
-              type="button"
-              data-testid="school-home-edit-guardian-btn"
-              onClick={() => {
-                if (!editingGuardian) {
-                  setGuardianRows(initialGuardians);
-                  setGuardianErrorMsg(null);
-                }
-                setEditingGuardian((v) => !v);
-              }}
-              className="min-h-[44px] sm:!min-h-[36px] px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
-            >
-              {editingGuardian ? 'Cancel' : 'Edit / Add Parent'}
-            </button>
-          </div>
-
-          {guardianSavedMsg && (
-            <div
-              role="status"
-              className="text-2xs font-semibold ap-text-brand inline-flex items-center gap-1"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{guardianSavedMsg}</span>
-            </div>
-          )}
-
-          {guardianErrorMsg && (
-            <div
-              role="alert"
-              data-testid="school-home-guardian-error"
-              className="rounded-xl ap-status-strained px-3 py-2 text-2xs font-semibold flex items-center gap-1.5"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{guardianErrorMsg}</span>
-            </div>
-          )}
-
-          {editingGuardian ? (
-            <form onSubmit={(e) => void handleSaveGuardianContact(e)} className="space-y-3 text-xs">
-              {guardianRows.map((row, idx) => (
-                <div
-                  key={idx}
-                  data-testid={`school-home-guardian-row-${idx}`}
-                  className="rounded-xl ap-card-inset p-2.5 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                      Parent / Guardian #{idx + 1}
-                    </span>
-                    {guardianRows.length > 1 && (
-                      <button
-                        type="button"
-                        data-testid={`school-home-remove-guardian-${idx}`}
-                        onClick={() =>
-                          setGuardianRows((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="min-h-[44px] sm:!min-h-[36px] px-1.5 inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
-                      >
-                        <Trash className="w-3 h-3" />
-                        <span>Remove</span>
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    value={row.name}
-                    onChange={(e) =>
-                      setGuardianRows((prev) =>
-                        prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
-                      )
-                    }
-                    placeholder="Parent / Guardian Full Name"
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="email"
-                      value={row.email}
-                      onChange={(e) =>
-                        setGuardianRows((prev) =>
-                          prev.map((r, i) => (i === idx ? { ...r, email: e.target.value } : r))
-                        )
-                      }
-                      placeholder="Parent Email (gets meet & coach CC)"
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-                    />
-                    <input
-                      type="tel"
-                      value={row.phone}
-                      onChange={(e) =>
-                        setGuardianRows((prev) =>
-                          prev.map((r, i) => (i === idx ? { ...r, phone: e.target.value } : r))
-                        )
-                      }
-                      placeholder="Parent Mobile Phone"
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
-                    />
-                  </div>
-                </div>
-              ))}
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  data-testid="school-home-add-guardian-btn"
-                  onClick={() =>
-                    setGuardianRows((prev) => [...prev, { name: '', email: '', phone: '' }])
-                  }
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Another Parent / Guardian</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingGuardian}
-                  data-testid="school-home-save-guardian-btn"
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold cursor-pointer"
-                >
-                  {savingGuardian ? 'Saving…' : 'Save Contacts'}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <div className="space-y-2">
-              {myMembership?.guardians && myMembership.guardians.length > 0 ? (
-                myMembership.guardians.map((g, idx) => (
-                  <div
-                    key={`${g.email || g.name || idx}-${idx}`}
-                    data-testid={`school-home-guardian-display-${idx}`}
-                    className="rounded-xl ap-card-inset p-3 text-xs space-y-0.5"
-                  >
-                    <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                      {g.name || `Parent / Guardian #${idx + 1}`}
-                    </div>
-                    {g.email && (
-                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                        {g.email}
-                      </div>
-                    )}
-                    {g.phone && (
-                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                        {g.phone}
-                      </div>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="rounded-xl ap-card-inset p-3 text-xs space-y-1">
-                  <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                    Parent / Guardian on File
-                  </div>
-                  <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                    {myMembership?.parentGuardianEmail ||
-                      'No parent/guardian added yet — tap Edit / Add Parent to link your family'}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
+        {/* Coach Notes Only (AT Return-to-Play Elevated When Active; Splits on Training Tab; Zero Duplicate Meet/RSVP Cards) */}
+        <AthleteTeamStatusAndNotesCard
+          activeTeam={activeTeam}
+          myTeams={myTeams}
+          todayIso={todayIso}
+          isSampleDemoMode={isSampleDemoMode}
+          activities={activities}
+          hideUpcomingRsvp={true}
+          hideMeetDayCard={true}
+          hideLatestSplits={true}
+          onTeamsUpdated={onTeamsUpdated}
+          onLaunchDelegatedTiming={onLaunchDelegatedTiming}
+        />
       </div>
-
-      {/* Simple 3-Destination Quick Links */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button
-          type="button"
-          data-testid="school-home-goto-workouts"
-          onClick={() => setActiveTab('school_workouts')}
-          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Target className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Today&apos;s Workout
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            {todayWorkout?.name ||
-              (nextScheduledWorkout
-                ? `Next (${nextScheduledWorkout.date.slice(0, 10)}): ${nextScheduledWorkout.name}`
-                : 'No team workout scheduled today')}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          data-testid="school-home-goto-meets"
-          onClick={() => setActiveTab('school_meets')}
-          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Trophy className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Meets &amp; Assignments
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            {nextMeet ? `${nextMeet.title} · ${nextMeet.date}` : 'Heats, lanes, bus & results'}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          data-testid="school-home-goto-calendar"
-          onClick={() => setActiveTab('calendar')}
-          className="min-h-[44px] rounded-2xl liquid-glass p-4 text-left hover:border-[var(--ap-school-accent)] transition-colors cursor-pointer space-y-1"
-        >
-          <div className="flex items-center justify-between">
-            <Calendar className="w-5 h-5 ap-text-brand" />
-            <span className="text-2xs font-mono font-bold ap-text-brand">Open →</span>
-          </div>
-          <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-            Training Calendar
-          </div>
-          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-            Full season practices &amp; meet dates
-          </div>
-        </button>
-      </div>
-
-      {/* Coach Comments + SafeSport Guardian-CC Replies, AT Return-to-Play Banners & Delegated Timing */}
-      <AthleteTeamStatusAndNotesCard
-        activeTeam={activeTeam}
-        myTeams={myTeams}
-        todayIso={todayIso}
-        isSampleDemoMode={isSampleDemoMode}
-        activities={activities}
-        onTeamsUpdated={onTeamsUpdated}
-        onLaunchDelegatedTiming={onLaunchDelegatedTiming}
-      />
     </div>
   );
 };

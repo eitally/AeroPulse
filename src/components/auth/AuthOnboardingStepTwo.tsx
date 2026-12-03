@@ -38,6 +38,14 @@ export interface AuthOnboardingStepTwoProps {
   setImportProfileAndGear: React.Dispatch<React.SetStateAction<boolean>>;
   athleteName: string;
   setAthleteName: React.Dispatch<React.SetStateAction<string>>;
+  teamJoinRole?: 'ATHLETE' | 'PARENT_FOLLOWER';
+  setTeamJoinRole?: React.Dispatch<React.SetStateAction<'ATHLETE' | 'PARENT_FOLLOWER'>>;
+  parentStudentName?: string;
+  setParentStudentName?: React.Dispatch<React.SetStateAction<string>>;
+  joinGradYear?: string;
+  setJoinGradYear?: React.Dispatch<React.SetStateAction<string>>;
+  joinEventGroup?: string;
+  setJoinEventGroup?: React.Dispatch<React.SetStateAction<string>>;
   birthYear: string;
   setBirthYear: React.Dispatch<React.SetStateAction<string>>;
   birthMonth: string;
@@ -111,6 +119,14 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   setImportProfileAndGear,
   athleteName,
   setAthleteName,
+  teamJoinRole = 'ATHLETE',
+  setTeamJoinRole,
+  parentStudentName = '',
+  setParentStudentName,
+  joinGradYear = '',
+  setJoinGradYear,
+  joinEventGroup = '',
+  setJoinEventGroup,
   birthYear,
   setBirthYear,
   birthMonth,
@@ -159,6 +175,8 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
     activeBrand &&
       ['HIGH_SCHOOL', 'COLLEGIATE', 'MIDDLE_SCHOOL'].includes(activeBrand.orgType)
   );
+  const isParentTeamJoin = Boolean(activeBrand && teamJoinRole === 'PARENT_FOLLOWER');
+  const isXcOnlyBrand = activeBrand?.programDiscipline === 'CROSS_COUNTRY';
 
   const stravaSyncSection = !status.stravaConnected ? (
     <div className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-orange-500/25">
@@ -508,11 +526,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         : `Signed in as ${localUser?.name || localUser?.email || 'Athlete'}${localUser?.email && localUser?.name ? ` (${localUser.email})` : ''}`}
                     </div>
                     <div className="text-2xs opacity-90">
-                      {isSchoolTeamJoin
-                        ? `Joining ${activeBrand?.name}. Confirm your name and age below (no GPS watch required).`
-                        : status.stravaConnected
-                          ? 'Identity verified. Choose what Strava data you want to sync to MeetReady.'
-                          : 'MeetReady account active. Configure your telemetry sync and sport calibration below.'}
+                      {isParentTeamJoin
+                        ? `Joining ${activeBrand?.name} as a Parent / Guardian. Enter your name and student's name below.`
+                        : isSchoolTeamJoin
+                          ? `Joining ${activeBrand?.name}. Confirm your name and age below (no GPS watch required).`
+                          : status.stravaConnected
+                            ? 'Identity verified. Choose what Strava data you want to sync to MeetReady.'
+                            : 'MeetReady account active. Configure your telemetry sync and sport calibration below.'}
                     </div>
                   </div>
                 </div>
@@ -660,6 +680,113 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
               {(onboardingRole !== 'COACH' || Boolean(activeBrand)) && (
                 <>
+                  {activeBrand && setTeamJoinRole && (
+                    <div
+                      data-testid="step2-team-join-role-switcher"
+                      className="rounded-2xl liquid-glass p-3.5 space-y-2 border border-ap-frame/15 dark:border-white/15"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+                          Joining {activeBrand.name} as:
+                        </span>
+                        <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                          {activeBrand.joinCode}
+                        </span>
+                      </div>
+                      <div
+                        role="group"
+                        aria-label="Team join role"
+                        className="grid grid-cols-2 gap-1.5 p-1 rounded-xl liquid-capsule-track text-xs font-bold"
+                      >
+                        <button
+                          type="button"
+                          data-testid="step2-join-role-athlete"
+                          aria-pressed={teamJoinRole === 'ATHLETE'}
+                          onClick={() => setTeamJoinRole('ATHLETE')}
+                          className={`min-h-[44px] sm:min-h-9 px-3 rounded-lg cursor-pointer transition-colors ${
+                            teamJoinRole === 'ATHLETE'
+                              ? 'liquid-capsule-active text-ap-ink dark:text-white'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          I&apos;m a Student-Athlete
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="step2-join-role-parent"
+                          aria-pressed={teamJoinRole === 'PARENT_FOLLOWER'}
+                          onClick={() => setTeamJoinRole('PARENT_FOLLOWER')}
+                          className={`min-h-[44px] sm:min-h-9 px-3 rounded-lg cursor-pointer transition-colors ${
+                            teamJoinRole === 'PARENT_FOLLOWER'
+                              ? 'liquid-capsule-active text-ap-ink dark:text-white'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          I&apos;m a Parent / Guardian
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isParentTeamJoin ? (
+                    <div
+                      data-testid="step2-parent-join-card"
+                      className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-ap-frame/15 dark:border-white/15"
+                    >
+                      <div className="space-y-0.5">
+                        <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                          Parent &amp; Family Hub Setup
+                        </h2>
+                        <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                          Get meet schedules, bus times, weather alerts, and Live Fan Stopwatch access immediately — no student DOB or watch required.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor={`${formId}-parent-display-name`}
+                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                          >
+                            Your Name (Parent / Guardian)
+                          </label>
+                          <input
+                            id={`${formId}-parent-display-name`}
+                            type="text"
+                            value={athleteName}
+                            onChange={(e) => setAthleteName(e.target.value)}
+                            placeholder="e.g. Sarah Chen"
+                            className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`${formId}-parent-student-name`}
+                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                          >
+                            Your Student-Athlete&apos;s Name
+                          </label>
+                          <input
+                            id={`${formId}-parent-student-name`}
+                            data-testid="step2-parent-student-name"
+                            type="text"
+                            value={parentStudentName}
+                            onChange={(e) => setParentStudentName?.(e.target.value)}
+                            placeholder="e.g. Maya Chen"
+                            className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl ap-card-inset p-3 flex items-start gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
+                        <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
+                        <span>
+                          <strong>FERPA Family Privacy:</strong> If your sign-in email already matches the Parent/Guardian email on your student&apos;s profile, you&apos;ll link automatically. Otherwise, your coach can confirm the link in 1 click to unlock personalized {isXcOnlyBrand ? 'race sheets' : 'heat sheets'} and SafeSport CC notes.
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                  <>
                   {!isSchoolTeamJoin && stravaSyncSection}
 
               {/* Athlete Profile & Youth Protection */}
@@ -740,6 +867,63 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     )}
                   </div>
                 </div>
+
+                {isSchoolTeamJoin && setJoinGradYear && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label
+                        htmlFor={`${formId}-grad-year`}
+                        className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      >
+                        Class Year <span className="font-normal opacity-75">(optional)</span>
+                      </label>
+                      <select
+                        id={`${formId}-grad-year`}
+                        data-testid="step2-athlete-grad-year"
+                        value={joinGradYear}
+                        onChange={(e) => setJoinGradYear(e.target.value)}
+                        className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">Select grad year…</option>
+                        {[0, 1, 2, 3, 4].map((offset) => {
+                          const yr = currentYear + offset;
+                          return (
+                            <option key={yr} value={String(yr)}>
+                              Class of {yr}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                    {!isXcOnlyBrand && setJoinEventGroup && (
+                      <div>
+                        <label
+                          htmlFor={`${formId}-event-group`}
+                          className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                        >
+                          Primary Event Group <span className="font-normal opacity-75">(optional)</span>
+                        </label>
+                        <select
+                          id={`${formId}-event-group`}
+                          data-testid="step2-athlete-event-group"
+                          value={joinEventGroup}
+                          onChange={(e) => setJoinEventGroup(e.target.value)}
+                          className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                        >
+                          <option value="">Not sure yet</option>
+                          <option value="SPRINTS">Sprints</option>
+                          <option value="HURDLES">Hurdles</option>
+                          <option value="MID_DISTANCE">Mid-Distance (400/800)</option>
+                          <option value="DISTANCE">Distance / XC</option>
+                          <option value="JUMPS">Jumps</option>
+                          <option value="POLE_VAULT">Pole Vault</option>
+                          <option value="THROWS">Throws</option>
+                          <option value="MULTI">Multi-Events</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Under-13 COPPA Hard Block */}
                 {isUnder13 && (
@@ -920,6 +1104,8 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   </div>
                 </details>
               )}
+                  </>
+                  )}
 
               <div className="text-center text-2xs text-slate-500 dark:text-slate-400 pt-1 flex flex-wrap items-center justify-center gap-3">
                 <a
@@ -952,14 +1138,16 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
                 <button
                   type="button"
+                  data-testid="step2-confirm-join-btn"
                   onClick={() => void handleConfirmStep2()}
                   disabled={
                     busy ||
-                    isUnder13 ||
-                    (Boolean(activeBrand) &&
-                      isMinorAthlete &&
-                      !deferParentEmail &&
-                      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentGuardianEmail.trim()))
+                    (!isParentTeamJoin &&
+                      (isUnder13 ||
+                        (Boolean(activeBrand) &&
+                          isMinorAthlete &&
+                          !deferParentEmail &&
+                          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentGuardianEmail.trim()))))
                   }
                   className="ap-btn-primary text-sm px-6 cursor-pointer disabled:opacity-50"
                 >
@@ -970,7 +1158,9 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   )}
                   <span>
                     {activeBrand
-                      ? `Join ${activeBrand.shortName} & Continue`
+                      ? isParentTeamJoin
+                        ? `Join ${activeBrand.shortName} as Parent`
+                        : `Join ${activeBrand.shortName} & Continue`
                       : status.stravaConnected
                         ? 'Confirm Strava Sync & Continue'
                         : 'Confirm & Continue'}

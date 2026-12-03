@@ -1,13 +1,18 @@
-import React, { Suspense, useMemo } from 'react';
-import type { ActiveTab, TeamMembershipRecord, TeamSummaryWithRole } from '../../types';
+import React, { Suspense, useMemo, useState } from 'react';
+import type {
+  ActiveTab,
+  TeamMembershipRecord,
+  TeamMessageChannelScope,
+  TeamSummaryWithRole,
+} from '../../types';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import {
-  Bell,
-  Calendar,
+  AlertTriangle,
+  MessageSquare,
   ShieldCheck,
   Timer,
-  Users,
+  Trophy,
 } from '../icons/PhosphorIcons';
 
 const FamilyMeetHubCard = lazyWithRetry(
@@ -21,15 +26,99 @@ export interface ParentFamilyWorkspaceProps {
   activeTeam: TeamSummaryWithRole;
   isSampleDemoMode?: boolean;
   selfName: string;
+  onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
+}
+
+interface SbPbRow {
+  eventLabel: string;
+  sbDisplay: string;
+  pbDisplay: string;
+  meetDate?: string;
+}
+
+function buildChildSbPbRows(child: TeamMembershipRecord | null, currentYear: string): SbPbRow[] {
+  if (!child) return [];
+  const byEvent = new Map<
+    string,
+    {
+      pbSecs: number;
+      pbDisplay: string;
+      sbSecs: number;
+      sbDisplay: string;
+      latestDate?: string;
+    }
+  >();
+
+  for (const act of child.coachRecordedActivities || []) {
+    const meta = act.officialRaceData;
+    if (!meta?.eventLabel || !meta.displayFatTime) continue;
+    const secs =
+      typeof meta.fatTimeSecs === 'number' && meta.fatTimeSecs > 0
+        ? meta.fatTimeSecs
+        : act.movingTimeSecs > 0
+          ? act.movingTimeSecs
+          : Number.POSITIVE_INFINITY;
+    const actDate = String(act.startDateLocal || '').slice(0, 10);
+    const isCurrentYear = actDate.startsWith(currentYear);
+    const prev = byEvent.get(meta.eventLabel);
+    if (!prev) {
+      byEvent.set(meta.eventLabel, {
+        pbSecs: secs,
+        pbDisplay: meta.displayFatTime,
+        sbSecs: isCurrentYear ? secs : Number.POSITIVE_INFINITY,
+        sbDisplay: isCurrentYear ? meta.displayFatTime : '—',
+        latestDate: actDate || undefined,
+      });
+    } else {
+      if (secs < prev.pbSecs) {
+        prev.pbSecs = secs;
+        prev.pbDisplay = meta.displayFatTime;
+      }
+      if (isCurrentYear && secs < prev.sbSecs) {
+        prev.sbSecs = secs;
+        prev.sbDisplay = meta.displayFatTime;
+      }
+      if (actDate && (!prev.latestDate || actDate > prev.latestDate)) {
+        prev.latestDate = actDate;
+      }
+    }
+  }
+
+  const rows: SbPbRow[] = Array.from(byEvent.entries()).map(([eventLabel, v]) => ({
+    eventLabel,
+    sbDisplay: v.sbDisplay === '—' ? v.pbDisplay : v.sbDisplay,
+    pbDisplay: v.pbDisplay,
+    meetDate: v.latestDate,
+  }));
+
+  if (rows.length === 0 && child.seedMarkOrFtp) {
+    const parts = child.seedMarkOrFtp.trim().split(/\s+/);
+    const eventLabel = parts.length >= 2 ? parts[0] : 'Primary Event';
+    const mark = parts.length >= 2 ? parts.slice(1).join(' ') : child.seedMarkOrFtp.trim();
+    rows.push({
+      eventLabel,
+      sbDisplay: mark,
+      pbDisplay: mark,
+    });
+  }
+
+  return rows.slice(0, 6);
 }
 
 export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
-  setActiveTab,
   activeTeam,
   isSampleDemoMode = false,
   selfName,
+  onOpenTeamMessages,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
+  const currentYear = todayIso.slice(0, 4);
+  const isXcOnlyTeam = activeTeam.brand.programDiscipline === 'CROSS_COUNTRY';
+  const isDemoTeam = Boolean(
+    isSampleDemoMode ||
+      activeTeam.brand.teamId.startsWith('demo_') ||
+      activeTeam.brand.teamId.startsWith('demo-')
+  );
 
   // Strictly resolve the signed-in parent's own membership — NEVER fall back to an arbitrary roster athlete.
   const myMembership = useMemo<TeamMembershipRecord | null>(
@@ -49,14 +138,36 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
     );
   }, [activeTeam.memberships, activeTeam.myLinkedChildMembershipIds]);
 
+  const [selectedChildId, setSelectedChildId] = useState<string>(
+    () => linkedChildren[0]?.membershipId || ''
+  );
+  const activeChild = useMemo(
+    () =>
+      linkedChildren.find((c) => c.membershipId === selectedChildId) ||
+      linkedChildren[0] ||
+      null,
+    [linkedChildren, selectedChildId]
+  );
+
+  const sbPbRows = useMemo(
+    () => buildChildSbPbRows(activeChild, currentYear),
+    [activeChild, currentYear]
+  );
+
   const fanStopwatchHref = useMemo(() => {
     const teamParam = activeTeam.brand.slug || activeTeam.brand.joinCode || '';
     return teamParam ? `/fan?team=${encodeURIComponent(teamParam)}` : '/fan';
   }, [activeTeam.brand.slug, activeTeam.brand.joinCode]);
 
   const recentAnnouncements = useMemo(
-    () => (activeTeam.announcements || []).slice(0, 3),
-    [activeTeam.announcements]
+    () =>
+      (activeTeam.announcements || [])
+        .filter((ann) => {
+          if (!isXcOnlyTeam || !isDemoTeam) return true;
+          return !/\b(?:jumps|vault\s+pit|pole\s+vault|shot\s+put|discus)\b/i.test(ann.title);
+        })
+        .slice(0, 3),
+    [activeTeam.announcements, isXcOnlyTeam, isDemoTeam]
   );
 
   const greetingName = (myMembership?.invitedName || selfName || 'Family').split(' ')[0];
@@ -64,119 +175,98 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
   return (
     <div
       data-testid="parent-family-workspace"
-      className="space-y-4 max-w-[1280px] mx-auto w-full mr-broadsheet-canvas"
+      className="space-y-3.5 max-w-[1200px] mx-auto w-full"
     >
-      {/* Clean Parent & Guardian Header */}
-      <section className="rounded-2xl liquid-glass mr-masthead p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
-              {activeTeam.brand.shortName || activeTeam.brand.name}
-            </span>
-            <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1">
-              <Users className="w-3 h-3 ap-text-brand" />
-              <span>Parent &amp; Family View</span>
-            </span>
-          </div>
+      {/* Clean Borderless Top Strip (No Redundant Team/Role Pills or Duplicate Calendar Button) */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h1 className="text-xl sm:text-2xl font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight">
-            Hi {greetingName} — {activeTeam.brand.shortName || activeTeam.brand.name} Family Hub
+            Hi {greetingName}
           </h1>
-          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-            Track upcoming meets, confirm bus &amp; pickup RSVPs, view linked athlete heat sheets, and time races live from the stands.
-          </p>
-          {linkedChildren.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
-                Linked:
-              </span>
+          {linkedChildren.length === 1 && (
+            <span
+              data-testid={`parent-linked-child-${linkedChildren[0].membershipId}`}
+              className="px-2.5 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold"
+            >
+              {linkedChildren[0].invitedName}
+              {linkedChildren[0].squadGroup ? ` · ${linkedChildren[0].squadGroup}` : ''}
+            </span>
+          )}
+          {linkedChildren.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1">
               {linkedChildren.map((child) => (
-                <span
+                <button
                   key={child.membershipId}
+                  type="button"
                   data-testid={`parent-linked-child-${child.membershipId}`}
-                  className="px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold"
+                  onClick={() => setSelectedChildId(child.membershipId)}
+                  className={`min-h-8 px-2.5 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
+                    activeChild?.membershipId === child.membershipId
+                      ? 'ap-status-prime'
+                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                  }`}
                 >
                   {child.invitedName}
-                  {child.squadGroup ? ` · ${child.squadGroup}` : ''}
-                </span>
+                </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <a
             href={fanStopwatchHref}
             data-testid="parent-workspace-fan-stopwatch-link"
-            className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
+            className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
           >
             <Timer className="w-3.5 h-3.5 shrink-0" />
-            <span>Open Live Fan Stopwatch →</span>
+            <span>Live Fan Stopwatch →</span>
           </a>
-          <button
-            type="button"
-            data-testid="parent-workspace-calendar-btn"
-            onClick={() => setActiveTab('calendar')}
-            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Calendar className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-            <span>Team Calendar</span>
-          </button>
+          {onOpenTeamMessages && (
+            <button
+              type="button"
+              data-testid="parent-workspace-message-coach-btn"
+              onClick={() =>
+                onOpenTeamMessages(
+                  activeChild ? 'DIRECT_TRANSPARENT' : 'PARENTS_ONLY',
+                  activeChild?.membershipId
+                )
+              }
+              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+              <span>Message Coach</span>
+            </button>
+          )}
         </div>
-      </section>
+      </div>
 
-      <div className={recentAnnouncements.length > 0 ? 'lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-4 lg:space-y-0' : 'space-y-4'}>
-        {recentAnnouncements.length > 0 && (
-          <section
-            data-testid="parent-family-announcements"
-            className="lg:col-span-4 rounded-2xl liquid-glass mr-section-rule border border-amber-500/35 p-4 space-y-2"
-          >
-            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider font-mono text-ap-ink dark:text-ap-chalk">
-              <Bell className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>Team Alerts &amp; Meet Logistics</span>
-            </div>
-            <div className="space-y-2">
-              {recentAnnouncements.map((ann) => (
-                <div
-                  key={ann.id}
-                  className="rounded-xl ap-card-inset px-3 py-2 text-xs space-y-0.5"
-                >
-                  <div className="flex items-center justify-between gap-2 font-mono text-2xs">
-                    <span className="font-bold ap-text-brand truncate">{ann.title}</span>
-                    <span className="text-ap-muted dark:text-ap-muted-dark shrink-0">
-                      {ann.createdAt.slice(0, 10)}
-                    </span>
-                  </div>
-                  <p className="text-ap-ink dark:text-ap-chalk leading-snug">{ann.body}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <div className={recentAnnouncements.length > 0 ? 'lg:col-span-8 space-y-4 min-w-0' : 'space-y-4'}>
-          {/* Helpful notice when parent account is not yet linked to a student-athlete */}
+      {/* Clean 2-Column Editorial Layout: Left = Races/Meets & Bus RSVP; Right = SB/PB + Team Alerts */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-7 space-y-3.5 min-w-0">
           {linkedChildren.length === 0 && !isSampleDemoMode && (
             <section
               data-testid="parent-unlinked-athlete-notice"
-              className="rounded-2xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/20 dark:border-white/15"
+              className="rounded-2xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
             >
               <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                  No student-athlete linked to this parent account yet
+                  {myMembership?.pendingChildName
+                    ? `Student link pending coach confirmation (${myMembership.pendingChildName})`
+                    : 'Student-athlete link pending'}
                 </div>
                 <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                  You can view the public team meet schedule, bus times, and coaching staff directory below. Ask your coach or student-athlete to add your email under <strong>Parents / Guardians</strong> to unlock personalized heat sheets, bus RSVPs, and timed splits.
+                  Team schedule, bus times, and Live Fan Stopwatch are ready below. Personalized {isXcOnlyTeam ? 'race assignments, SBs/PBs,' : 'heat sheets, SBs/PBs,'} and bus RSVPs unlock once your coach approves the link or your student adds your email in their Profile.
                 </p>
               </div>
             </section>
           )}
 
-          {/* FamilyMeetHubCard Front-and-Center */}
           <Suspense
             fallback={
               <div className="h-44 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
-                Loading Family Meet Hub…
+                Loading Meet Schedule…
               </div>
             }
           >
@@ -184,12 +274,113 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               activeTeam={activeTeam}
               todayIso={todayIso}
               isSampleDemoMode={isSampleDemoMode}
+              hideUnlinkedNotice={true}
+              hideStopwatchButton={true}
+              hideHeader={true}
             />
           </Suspense>
+        </div>
+
+        <div className="lg:col-span-5 space-y-3.5 min-w-0">
+          {/* Season Bests & Personal Bests (SB / PB) */}
+          {activeChild && (
+            <section
+              data-testid="parent-sb-pb-card"
+              className="rounded-2xl liquid-glass p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
+                  <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                    Season &amp; Personal Bests
+                  </h2>
+                </div>
+                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                  {activeChild.invitedName.split(' ')[0]}
+                </span>
+              </div>
+
+              {sbPbRows.length === 0 ? (
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                  Official Season Bests (SB) and Personal Bests (PB) will appear here after the first timed race.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-12 px-2.5 text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+                    <span className="col-span-6">Event</span>
+                    <span className="col-span-3 text-right">SB</span>
+                    <span className="col-span-3 text-right">PB</span>
+                  </div>
+                  {sbPbRows.map((row) => (
+                    <div
+                      key={row.eventLabel}
+                      className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 grid grid-cols-12 items-center gap-2 text-xs"
+                    >
+                      <div className="col-span-6 min-w-0">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          {row.eventLabel}
+                        </div>
+                        {row.meetDate && (
+                          <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                            {row.meetDate}
+                          </div>
+                        )}
+                      </div>
+                      <span className="col-span-3 text-right font-mono tabular-nums font-bold text-ap-ink dark:text-ap-chalk">
+                        {row.sbDisplay}
+                      </span>
+                      <span className="col-span-3 text-right font-mono tabular-nums font-extrabold ap-text-brand">
+                        {row.pbDisplay}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Unified Team Alerts & Logistics */}
+          {recentAnnouncements.length > 0 && (
+            <section
+              data-testid="parent-family-announcements"
+              className="rounded-2xl liquid-glass p-4 space-y-2.5"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 ap-text-brand shrink-0" />
+                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                  Team Alerts &amp; Logistics
+                </h2>
+              </div>
+              <div className="space-y-1.5">
+                {recentAnnouncements.map((ann) => (
+                  <div
+                    key={ann.id}
+                    className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span
+                        className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          {ann.title}
+                        </div>
+                        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                          {ann.body}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
+                      {ann.createdAt.slice(5, 10)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
   );
 };
-
-export default ParentFamilyWorkspace;

@@ -131,7 +131,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
   const tabs = isSchoolAthleteMode
     ? ([
         { id: 'fitness' as const, label: 'Home', icon: HeartPulse, match: ['fitness'] },
-        { id: 'school_workouts' as const, label: 'Workouts', icon: Target, match: ['school_workouts', 'activities'] },
+        { id: 'school_workouts' as const, label: 'Training', icon: Target, match: ['school_workouts', 'activities'] },
         { id: 'school_meets' as const, label: 'Meets', icon: Trophy, match: ['school_meets'] },
         { id: 'calendar' as const, label: 'Calendar', icon: Calendar, match: ['calendar'] },
       ] as const)

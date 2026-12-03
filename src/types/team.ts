@@ -247,6 +247,7 @@ export interface TeamMembershipRecord {
   invitedPhone?: string;
   parentGuardianEmail?: string;
   guardians?: GuardianContactRecord[];
+  pendingChildName?: string;
   emergencyContact?: EmergencyContactRecord;
   graduationYear?: number;
   birthYear?: number;
