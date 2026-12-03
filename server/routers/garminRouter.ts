@@ -80,6 +80,7 @@ const { callbackHandler: garminCallbackHandler } = registerOAuthConnectorRoutes(
         Accept: 'application/json',
       },
       body: bodyParams.toString(),
+      signal: AbortSignal.timeout(12_000),
     });
 
     if (!tokenResp.ok) {
@@ -108,6 +109,7 @@ const { callbackHandler: garminCallbackHandler } = registerOAuthConnectorRoutes(
           Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',
         },
+        signal: AbortSignal.timeout(12_000),
       });
       if (userIdResp.ok) {
         const userJson = (await userIdResp.json()) as { userId?: string | number };

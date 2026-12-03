@@ -7258,6 +7258,7 @@ athleteStateRouter.put("/api/athlete-state", async (req, res) => {
 });
 
 // server/routers/webhooksAndExportRouter.ts
+import crypto7 from "crypto";
 import { Router } from "express";
 
 // server/corosConnectService.ts
@@ -8744,6 +8745,72 @@ var SUPPORTED_WEBHOOK_PROVIDERS = /* @__PURE__ */ new Set([
   "oura",
   "apple-healthkit"
 ]);
+var PROVIDER_WEBHOOK_SECRET_ENV = {
+  wahoo: "WAHOO_WEBHOOK_TOKEN",
+  polar: "POLAR_WEBHOOK_SECRET",
+  garmin: "GARMIN_WEBHOOK_SECRET",
+  coros: "COROS_WEBHOOK_SECRET",
+  whoop: "WHOOP_WEBHOOK_SECRET",
+  oura: "OURA_WEBHOOK_SECRET",
+  "apple-healthkit": "APPLE_HEALTHKIT_WEBHOOK_SECRET"
+};
+function readSingleHeader(req, name) {
+  const val = req.headers[name.toLowerCase()];
+  if (Array.isArray(val)) return String(val[0] || "").trim();
+  return typeof val === "string" ? val.trim() : "";
+}
+function verifyHardwareWebhookAuth(provider, req, payload) {
+  const envKey = PROVIDER_WEBHOOK_SECRET_ENV[provider] || "";
+  const secret = envKey ? String(process.env[envKey] || "").trim() : "";
+  if (!secret) {
+    if (isProductionDeployment() && !hasValidCronAuthorization(req)) {
+      return {
+        ok: false,
+        status: 503,
+        error: `${provider.toUpperCase()} webhook authentication is not configured.`
+      };
+    }
+    return { ok: true, verifiedSignature: false };
+  }
+  if (provider === "wahoo") {
+    const supplied2 = String(
+      payload.webhook_token || readSingleHeader(req, "x-wahoo-webhook-token") || readSingleHeader(req, "x-webhook-secret") || ""
+    ).trim();
+    if (!supplied2 || !timingSafeStringEqual(supplied2, secret)) {
+      return {
+        ok: false,
+        status: 401,
+        error: "Unauthorized WAHOO webhook signature or token."
+      };
+    }
+    return { ok: true, verifiedSignature: true };
+  }
+  if (provider === "polar") {
+    const rawSig = readSingleHeader(req, "polar-webhook-signature");
+    const cleanSig = rawSig.replace(/^sha256=/i, "").trim().toLowerCase();
+    const rawBodyBuf = req.rawBody ?? Buffer.from(JSON.stringify(payload), "utf8");
+    const expectedSig = crypto7.createHmac("sha256", secret).update(rawBodyBuf).digest("hex").toLowerCase();
+    if (!cleanSig || !timingSafeStringEqual(cleanSig, expectedSig)) {
+      return {
+        ok: false,
+        status: 401,
+        error: "Unauthorized POLAR webhook signature or token."
+      };
+    }
+    return { ok: true, verifiedSignature: true };
+  }
+  const authHeader = readSingleHeader(req, "authorization");
+  const bearerToken = /^bearer\s+/i.test(authHeader) ? authHeader.replace(/^bearer\s+/i, "").trim() : "";
+  const supplied = readSingleHeader(req, `x-${provider}-webhook-secret`) || readSingleHeader(req, "x-webhook-secret") || bearerToken;
+  if (!supplied || !timingSafeStringEqual(supplied, secret)) {
+    return {
+      ok: false,
+      status: 401,
+      error: `Unauthorized ${provider.toUpperCase()} webhook signature or token.`
+    };
+  }
+  return { ok: true, verifiedSignature: true };
+}
 webhooksAndExportRouter.get("/api/webhooks/:provider", (req, res, next) => {
   const provider = String(req.params.provider || "").trim().toLowerCase();
   if (provider === "strava" || provider === "intervals") {
@@ -8756,7 +8823,8 @@ webhooksAndExportRouter.get("/api/webhooks/:provider", (req, res, next) => {
   }
   const challenge = req.query["hub.challenge"] || req.query.challenge || req.query["webhook_challenge"];
   if (challenge) {
-    res.status(200).type("text/plain").send(String(challenge));
+    const sanitizedChallenge = String(challenge).replace(/[\r\n]/g, "").slice(0, 256);
+    res.status(200).type("text/plain").send(sanitizedChallenge);
     return;
   }
   res.status(200).json({ ok: true, provider: provider.toUpperCase(), verified: true });
@@ -8777,24 +8845,31 @@ webhooksAndExportRouter.post("/api/webhooks/:provider", (req, res, next) => {
     return;
   }
   const payload = req.body && typeof req.body === "object" ? req.body : {};
+  const authResult = verifyHardwareWebhookAuth(provider, req, payload);
+  if (authResult.ok === false) {
+    res.status(authResult.status).json({ ok: false, error: authResult.error });
+    return;
+  }
   const records = Array.isArray(payload.activities || payload.workouts || payload.records) ? payload.activities || payload.workouts || payload.records : payload.workout ? [payload.workout] : [payload];
   let wahooWorkoutId;
   let wahooFileUrl;
-  if (provider === "wahoo" && payload.workout) {
-    wahooWorkoutId = payload.workout.id;
-    wahooFileUrl = payload.workout.file?.url;
+  if (provider === "wahoo" && payload.workout && typeof payload.workout === "object") {
+    const w = payload.workout;
+    wahooWorkoutId = w.id;
+    wahooFileUrl = w.file?.url;
   }
   let polarEvent;
   let polarEntityId;
   if (provider === "polar") {
-    polarEvent = payload.event;
-    polarEntityId = payload.entity_id;
+    polarEvent = typeof payload.event === "string" ? payload.event : void 0;
+    polarEntityId = payload.entity_id != null ? String(payload.entity_id) : void 0;
   }
   res.status(200).json({
     ok: true,
     provider: provider.toUpperCase(),
     ingestionSource: `${provider.toUpperCase()}_WEBHOOK_FIRST_PARTY`,
     cleanRoomEligibleForAiAndCoaching: true,
+    verifiedSignature: authResult.verifiedSignature,
     receivedCount: records.length,
     workoutId: wahooWorkoutId,
     fileUrl: wahooFileUrl,
@@ -9189,7 +9264,7 @@ import express10 from "express";
 import express3 from "express";
 
 // server/teamService.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 
 // src/utils/officialRaceSynthesizer.ts
 var OFFICIAL_RACE_EVENTS = [
@@ -11192,7 +11267,7 @@ function isDuplicateExternalFieldLog(existing, candidate) {
 }
 
 // server/teamStoreCore.ts
-import crypto7 from "crypto";
+import crypto8 from "crypto";
 
 // server/cleanRoomFirewall.ts
 var FIRST_PARTY_HARDWARE_TOKENS = [
@@ -11374,11 +11449,11 @@ function userTeamsVaultKey(sid) {
   return `user_teams_${sid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32)}`;
 }
 function hashToken(rawToken) {
-  return crypto7.createHash("sha256").update(rawToken.trim()).digest("hex");
+  return crypto8.createHash("sha256").update(rawToken.trim()).digest("hex");
 }
 function mintScopedParentConsentToken(teamId) {
   const safeTeamId = teamId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
-  return `${safeTeamId}__${crypto7.randomBytes(16).toString("base64url")}`;
+  return `${safeTeamId}__${crypto8.randomBytes(16).toString("base64url")}`;
 }
 function extractTeamIdFromConsentToken(rawToken) {
   const clean = String(rawToken || "").trim();
@@ -11445,7 +11520,7 @@ function sanitizePracticeVenues(raw) {
     const category = VALID_PRACTICE_VENUE_CATEGORIES.has(rawCat) ? rawCat : "TRACK";
     let id = typeof item.id === "string" ? item.id.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) : "";
     if (!id || seenIds.has(id)) {
-      id = `venue_${crypto7.randomBytes(4).toString("hex")}`;
+      id = `venue_${crypto8.randomBytes(4).toString("hex")}`;
     }
     seenIds.add(id);
     out.push({
@@ -12205,7 +12280,7 @@ async function autoLinkPendingTeamInvitesByEmail(params) {
           const matchedGuardianContact = matchedChildren.flatMap((c) => c.guardians || []).find((g) => g.email?.trim().toLowerCase() === cleanEmail);
           const parentName = params.athleteName?.trim().slice(0, 64) || matchedGuardianContact?.name?.trim().slice(0, 64) || `${matchedChildren[0].invitedName} Family`;
           doc.memberships.push({
-            membershipId: `mem_${crypto7.randomBytes(6).toString("hex")}`,
+            membershipId: `mem_${crypto8.randomBytes(6).toString("hex")}`,
             teamId: doc.brand.teamId,
             userSid: params.userSid,
             role: "PARENT_FOLLOWER",
@@ -12247,7 +12322,7 @@ async function autoLinkPendingTeamInvitesByEmail(params) {
 }
 
 // server/teamEmailAndOtpService.ts
-import crypto8 from "crypto";
+import crypto9 from "crypto";
 async function withBoundedTimeout(promise, timeoutMs = 8e3, label = "notification") {
   let timer;
   try {
@@ -12266,7 +12341,7 @@ async function withBoundedTimeout(promise, timeoutMs = 8e3, label = "notificatio
   }
 }
 function emailOtpVaultKey(email) {
-  const hash = crypto8.createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
+  const hash = crypto9.createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
   return `email_otp_${hash}`;
 }
 function isResendConfigured() {
@@ -12507,7 +12582,7 @@ async function requestEmailOtpCode(rawEmail, options) {
       error: ageCheck.error
     };
   }
-  const code = String(crypto8.randomInt(1e5, 999999));
+  const code = String(crypto9.randomInt(1e5, 999999));
   const record = {
     email,
     codeHash: hashToken(`${email}:${code}`),
@@ -12585,7 +12660,7 @@ async function verifyEmailOtpCode(rawEmail, rawCode, preferredSid, options) {
     const candidateHash = hashToken(`${email}:${code}`);
     const a = Buffer.from(candidateHash);
     const b = Buffer.from(stored.codeHash);
-    if (a.length !== b.length || !crypto8.timingSafeEqual(a, b)) {
+    if (a.length !== b.length || !crypto9.timingSafeEqual(a, b)) {
       stored.attempts += 1;
       await saveTenantVaultAsync(key, stored);
       return { ok: false, statusCode: 400, error: "Incorrect 6-digit code." };
@@ -12653,7 +12728,7 @@ async function verifyEmailOtpCode(rawEmail, rawCode, preferredSid, options) {
 }
 
 // server/teamWorkoutAndGovernanceService.ts
-import crypto10 from "crypto";
+import crypto11 from "crypto";
 
 // server/athleteArchiveHelper.ts
 async function archiveCoachActivitiesForMember(member, activities) {
@@ -13001,7 +13076,7 @@ function stripClinicalNotesForRole(cases, role) {
 }
 
 // server/pushNotificationService.ts
-import crypto9 from "crypto";
+import crypto10 from "crypto";
 import dns2 from "dns";
 import net2 from "net";
 import { generateVAPIDKeys, sendNotification } from "web-push";
@@ -13098,7 +13173,7 @@ async function saveUserPushSubscription(params) {
     const existing = await loadTenantVaultAsync(key, []);
     const prior = existing.find((s) => s.endpoint === cleanEndpoint);
     const entry = {
-      id: prior?.id || `psub_${crypto9.randomBytes(6).toString("hex")}`,
+      id: prior?.id || `psub_${crypto10.randomBytes(6).toString("hex")}`,
       userSid: params.userSid,
       endpoint: cleanEndpoint,
       keys: { p256dh, auth },
@@ -13571,7 +13646,7 @@ async function broadcastWorkoutToTeamSquad(params) {
     const locationCategory = sanitizePracticeVenueCategory(params.locationCategory);
     const meetingNotes = params.meetingNotes ? String(params.meetingNotes).trim().slice(0, 240) : void 0;
     const workout = {
-      broadcastId: `bw_${crypto10.randomBytes(6).toString("hex")}`,
+      broadcastId: `bw_${crypto11.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup,
       ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -13642,7 +13717,7 @@ async function broadcastWorkoutBatchToTeamSquad(params) {
       const locationCategory = sanitizePracticeVenueCategory(w.locationCategory);
       const meetingNotes = w.meetingNotes ? String(w.meetingNotes).trim().slice(0, 240) : void 0;
       return {
-        broadcastId: `bw_${crypto10.randomBytes(6).toString("hex")}`,
+        broadcastId: `bw_${crypto11.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         targetSquadGroup,
         ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -14071,7 +14146,7 @@ Team: ${doc.brand.name}`
             deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
           }
           const alertRecord = {
-            id: `gsa_${crypto10.randomBytes(6).toString("hex")}`,
+            id: `gsa_${crypto11.randomBytes(6).toString("hex")}`,
             teamId: doc.brand.teamId,
             targetMembershipId: mem.membershipId,
             athleteName: mem.invitedName,
@@ -14140,7 +14215,7 @@ Team: ${doc.brand.name}`
       deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
     }
     const alertRecord = {
-      id: `gsa_${crypto10.randomBytes(6).toString("hex")}`,
+      id: `gsa_${crypto11.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetMembershipId: target.membershipId,
       athleteName: target.invitedName,
@@ -14202,9 +14277,9 @@ async function saveTeamWorkoutLibraryTemplate(params) {
     }
     const validCat = params.template.category === "TRACK" || params.template.category === "XC_TEMPO" || params.template.category === "ROAD" || params.template.category === "CYCLING" || params.template.category === "SWIMMING" || params.template.category === "TRIATHLON" || params.template.category === "RECOVERY" ? params.template.category : "TRACK";
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto10.randomBytes(6).toString("hex")}`;
+    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto11.randomBytes(6).toString("hex")}`;
     const record = {
-      id: id || `wlib_${crypto10.randomBytes(6).toString("hex")}`,
+      id: id || `wlib_${crypto11.randomBytes(6).toString("hex")}`,
       name: cleanName,
       category: validCat,
       sportCategory: params.template.sportCategory || "Running",
@@ -14320,7 +14395,7 @@ async function postTeamWorkoutComment(params) {
       targetIsProtectedMinor || doc.brand.enableParentGuardianCc && targetMem.parentGuardianEmail
     );
     const comment = {
-      id: `cmt_${crypto10.randomBytes(6).toString("hex")}`,
+      id: `cmt_${crypto11.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetMembershipId: targetMem.membershipId,
       targetAthleteName: targetMem.invitedName,
@@ -14549,13 +14624,13 @@ async function createTeamForCoach(params) {
   const cleanShort = String(params.shortName || "").trim().slice(0, 22) || cleanName.split(/\s+/).slice(0, 2).join(" ").toUpperCase().slice(0, 14);
   let slug = slugifyTeamName(cleanName);
   if (dir.bySlug[slug]) {
-    slug = `${slug}-${crypto11.randomInt(10, 99)}`;
+    slug = `${slug}-${crypto12.randomInt(10, 99)}`;
   }
   let joinCode = generateTeamJoinCode(cleanShort);
   if (dir.byJoinCode[joinCode]) {
-    joinCode = generateTeamJoinCode(cleanShort, crypto11.randomInt(10, 99));
+    joinCode = generateTeamJoinCode(cleanShort, crypto12.randomInt(10, 99));
   }
-  const teamId = `tm_${crypto11.randomBytes(8).toString("hex")}`;
+  const teamId = `tm_${crypto12.randomBytes(8).toString("hex")}`;
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const defaultSafeSportShield = typeof params.defaultSafeSportShield === "boolean" ? params.defaultSafeSportShield : orgDefaults.defaultSafeSportShield;
   const enableParentGuardianCc = typeof params.enableParentGuardianCc === "boolean" ? params.enableParentGuardianCc : orgDefaults.enableParentGuardianCc;
@@ -14590,7 +14665,7 @@ async function createTeamForCoach(params) {
   const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups) || (cleanProgramDiscipline === "CROSS_COUNTRY" ? ["DISTANCE"] : void 0);
   const coachAttribution = sanitizeCoachAttribution(params.attribution);
   const coachMembership = {
-    membershipId: `mem_${crypto11.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto12.randomBytes(6).toString("hex")}`,
     teamId,
     userSid: params.callerSid,
     role: "HEAD_COACH",
@@ -14752,8 +14827,8 @@ async function bulkCreateAndSendInvites(params) {
       )) {
         continue;
       }
-      const rawToken = crypto11.randomBytes(12).toString("base64url");
-      const membershipId = `mem_${crypto11.randomBytes(6).toString("hex")}`;
+      const rawToken = crypto12.randomBytes(12).toString("base64url");
+      const membershipId = `mem_${crypto12.randomBytes(6).toString("hex")}`;
       const emailParam = cleanEmail ? `&email=${encodeURIComponent(cleanEmail)}` : "";
       const magicJoinUrl = `${cleanOrigin}/join/${latestDoc.brand.slug}?t=${rawToken}${emailParam}`;
       const parentCc = latestDoc.brand.enableParentGuardianCc && row.parentGuardianEmail ? row.parentGuardianEmail.trim().toLowerCase() : void 0;
@@ -14878,7 +14953,7 @@ async function resendPendingTeamInvites(params) {
         continue;
       }
       if (!m.rawInviteToken) {
-        m.rawInviteToken = crypto11.randomBytes(12).toString("base64url");
+        m.rawInviteToken = crypto12.randomBytes(12).toString("base64url");
         m.inviteTokenHash = hashToken(m.rawInviteToken);
         tokensUpdated = true;
       }
@@ -15075,7 +15150,7 @@ async function claimTeamJoinInvite(params) {
       const requestedNames = normalizePendingChildNames(params.studentName, params.studentNames);
       if (!parentMem) {
         parentMem = {
-          membershipId: `mem_parent_${crypto11.randomBytes(6).toString("hex")}`,
+          membershipId: `mem_parent_${crypto12.randomBytes(6).toString("hex")}`,
           teamId: doc.brand.teamId,
           userSid: params.callerSid,
           role: "PARENT_FOLLOWER",
@@ -15249,7 +15324,7 @@ async function claimTeamJoinInvite(params) {
     const resolvedJoinEventGroup = doc.brand.programDiscipline === "CROSS_COUNTRY" ? "DISTANCE" : normalizeCoachEventGroup(params.eventGroup) || inferEventGroupFromSeedMark(params.seedMarkOrFtp);
     if (!mem) {
       mem = {
-        membershipId: `mem_${crypto11.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto12.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         stravaAthleteId: cleanStravaId,
@@ -15652,7 +15727,7 @@ async function expandXcTeamToTrackAndField(params) {
     let trackCoachInviteUrl;
     let trackCoachEmailStatus;
     if (cleanTrackName) {
-      const rawInviteToken = crypto11.randomBytes(16).toString("base64url");
+      const rawInviteToken = crypto12.randomBytes(16).toString("base64url");
       const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
       trackCoachInviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
       const trackTitle = String(params.trackHeadCoachTitle || "").trim().slice(0, 60) || "Head Track & Field Coach";
@@ -15666,7 +15741,7 @@ async function expandXcTeamToTrackAndField(params) {
         };
       }
       const trackHeadMem = {
-        membershipId: `mem_coach_${crypto11.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_coach_${crypto12.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         role: "HEAD_COACH",
         squadGroup: "Coaching Staff",
@@ -15990,7 +16065,7 @@ emailOtpRouter.post("/api/auth/email/verify-otp", async (req, res) => {
 import express4 from "express";
 
 // server/teamTimingDelegationService.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 var TIMING_PASS_INDEX_KEY = "timing_pass_index_v1";
 var PASS_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var VALID_STATIONS = /* @__PURE__ */ new Set([
@@ -16025,7 +16100,7 @@ function abbreviatePublicRunnerName(fullName) {
   return parts[0] || "Runner";
 }
 function generatePassCode() {
-  const bytes = crypto12.randomBytes(8);
+  const bytes = crypto13.randomBytes(8);
   let out = "";
   for (let i = 0; i < 8; i++) {
     out += PASS_CODE_ALPHABET[bytes[i] % PASS_CODE_ALPHABET.length];
@@ -16040,7 +16115,7 @@ function verifyTimingPassPin(sessionId, pinHash, candidatePin) {
   const a = Buffer.from(pinHash, "utf8");
   const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length) return false;
-  return crypto12.timingSafeEqual(a, b);
+  return crypto13.timingSafeEqual(a, b);
 }
 function resolveEventDefaults(eventCode) {
   const clean = sanitizeText(eventCode, 32) || "1600m";
@@ -16235,7 +16310,7 @@ async function createDelegatedTimingSession(params) {
         ...isWalkOn ? { isWalkOn: true } : {}
       });
     }
-    const sessionId = `dts_${crypto12.randomBytes(6).toString("hex")}`;
+    const sessionId = `dts_${crypto13.randomBytes(6).toString("hex")}`;
     const existingCodes = new Set(
       (doc.delegatedTimingSessions || []).map((s) => s.passCode.toUpperCase())
     );
@@ -16513,7 +16588,7 @@ async function submitDelegatedSplits(params) {
         };
       }
     }
-    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto12.randomBytes(8).toString("hex")}`;
+    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto13.randomBytes(8).toString("hex")}`;
     const existingList = Array.isArray(doc.pendingTimingSubmissions) ? doc.pendingTimingSubmissions : [];
     const existingDuplicate = existingList.find(
       (sub) => sub.sessionId === session.sessionId && sub.clientSubmissionId === cleanClientSubmissionId
@@ -16540,7 +16615,7 @@ async function submitDelegatedSplits(params) {
     const gunStartEpochMs = Number.isFinite(rawGunMs) && rawGunMs > 0 ? Math.round(rawGunMs) : void 0;
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const submission = {
-      submissionId: `dsub_${crypto12.randomBytes(6).toString("hex")}`,
+      submissionId: `dsub_${crypto13.randomBytes(6).toString("hex")}`,
       sessionId: session.sessionId,
       teamId,
       clientSubmissionId: cleanClientSubmissionId,
@@ -17308,10 +17383,10 @@ timingRouter.post(
 import express5 from "express";
 
 // server/teamFieldAndDailyOpsService.ts
-import crypto16 from "crypto";
+import crypto17 from "crypto";
 
 // server/athleticSyncService.ts
-import crypto15 from "crypto";
+import crypto16 from "crypto";
 
 // server/teamCalendarIcs.ts
 function normalizeIcsTimezone(tz) {
@@ -17543,7 +17618,7 @@ function buildTimedTeamCalendarIcs(params) {
 }
 
 // server/teamEventsService.ts
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 var VALID_EVENT_TYPES = /* @__PURE__ */ new Set([
   "PRACTICE",
   "MEET",
@@ -17643,7 +17718,7 @@ function sanitizeCuratedAlbumLinks(raw, authorName, nowIso) {
     const rawProvider = String(item.provider || "").trim().toUpperCase();
     const visibility = item.visibility === "PUBLIC_HUB" ? "PUBLIC_HUB" : "TEAM_AND_FAMILIES_ONLY";
     links.push({
-      id: String(item.id || `alb_${crypto13.randomBytes(4).toString("hex")}`).trim(),
+      id: String(item.id || `alb_${crypto14.randomBytes(4).toString("hex")}`).trim(),
       label,
       url: rawUrl,
       ...VALID_ALBUM_PROVIDERS.has(rawProvider) ? { provider: rawProvider } : {},
@@ -17841,7 +17916,7 @@ async function upsertTeamEvent(params) {
   const targetEventGroups = Array.isArray(params.input.targetEventGroups) ? sanitizeTargetEventGroups(
     params.input.targetEventGroups.map((g) => String(g))
   ) || [] : [];
-  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto13.randomBytes(6).toString("hex")}`;
+  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto14.randomBytes(6).toString("hex")}`;
   const safeDelay = typeof params.input.meetDelayMinutes === "number" && Number.isFinite(params.input.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(params.input.meetDelayMinutes))) : void 0;
   const existingStoredEvents = await loadStoredEvents(params.teamId);
   const prevEvent = existingStoredEvents.find((e) => e.eventId === eventId);
@@ -18012,7 +18087,7 @@ async function upsertTeamEvent(params) {
       if (cleanBusDeparture) details.push(`Bus ${cleanBusDeparture}`);
       const overrideSuffix = !allAreasSignedOff && nextHeadCoachOverride ? " (Published with Head Coach Override.)" : "";
       publishedAnnouncement = {
-        id: `ann_${crypto13.randomBytes(6).toString("hex")}`,
+        id: `ann_${crypto14.randomBytes(6).toString("hex")}`,
         teamId: freshDoc.brand.teamId,
         title: `Meet Plan Published: ${cleanTitle}`.slice(0, 120),
         body: `The meet lineup and schedule for ${cleanTitle} (${details.join(" \xB7 ")}) is now published.${overrideSuffix}`.slice(
@@ -18371,7 +18446,7 @@ async function getOrMintPrivateCalendarMeta(params) {
     }
     let rawToken = doc.calendarFeedTokenPlain;
     if (!rawToken || !doc.calendarFeedTokenHash) {
-      rawToken = crypto13.randomBytes(24).toString("hex");
+      rawToken = crypto14.randomBytes(24).toString("hex");
       doc.calendarFeedTokenPlain = rawToken;
       doc.calendarFeedTokenHash = hashToken(rawToken);
       doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -18399,7 +18474,7 @@ async function rotatePrivateCalendarToken(params) {
     if (!callerMem || !canProgramWorkoutsRole(callerMem.role) && !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, status: 403, error: "Coach or team admin permissions required." };
     }
-    const rawToken = crypto13.randomBytes(24).toString("hex");
+    const rawToken = crypto14.randomBytes(24).toString("hex");
     doc.calendarFeedTokenPlain = rawToken;
     doc.calendarFeedTokenHash = hashToken(rawToken);
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -18493,7 +18568,7 @@ async function getPrivateTeamCalendarIcsByToken(params) {
 }
 
 // server/athleticFieldSyncHelper.ts
-import crypto14 from "node:crypto";
+import crypto15 from "node:crypto";
 function applyParsedExternalFieldMarksToDoc(params) {
   const baseLogs = Array.isArray(params.existingLogs) ? [...params.existingLogs] : Array.isArray(params.doc.fieldMarkLogs) ? [...params.doc.fieldMarkLogs] : [];
   const mergedLogs = [...baseLogs];
@@ -18515,7 +18590,7 @@ function applyParsedExternalFieldMarksToDoc(params) {
       membershipId,
       athleteName,
       nowIso,
-      idSuffix: crypto14.randomBytes(4).toString("hex")
+      idSuffix: crypto15.randomBytes(4).toString("hex")
     });
     const isDup = mergedLogs.some(
       (existing) => isDuplicateExternalFieldLog(existing, candidate)
@@ -18565,7 +18640,7 @@ function upsertMeetEventsOnDoc(doc, meets, sourceLabel) {
     const estDist = meet.distanceMeters || 5e3;
     const estLoad = computeOfficialRaceTrainingLoad(estDist, estDist >= 4e3 ? 1100 : 300, true);
     additions.push({
-      broadcastId: `meet_${crypto15.randomBytes(6).toString("hex")}`,
+      broadcastId: `meet_${crypto16.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup: "ALL",
       date: cleanDate,
@@ -18788,10 +18863,10 @@ function findOrCreateExternalMembership(doc, candidate) {
     candidate.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL"
   );
   const orgDefaults = getOrgTypeSafeguardingDefaults(doc.brand.orgType);
-  const rawToken = crypto15.randomBytes(12).toString("base64url");
+  const rawToken = crypto16.randomBytes(12).toString("base64url");
   const resolvedCreatedGroup = candidate.eventGroup || inferEventGroupFromSeedMark(candidate.seedMarkOrFtp);
   const createdMem = {
-    membershipId: `mem_${crypto15.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto16.randomBytes(6).toString("hex")}`,
     teamId: doc.brand.teamId,
     role: "ATHLETE",
     squadGroup: candidate.squadGroup || orgDefaults.defaultSquads[0] || "Varsity",
@@ -18808,7 +18883,7 @@ function findOrCreateExternalMembership(doc, candidate) {
     status: "INVITED",
     emailDeliveryStatus: "READY_MANUAL_LINK",
     rawInviteToken: rawToken,
-    inviteTokenHash: crypto15.createHash("sha256").update(rawToken).digest("hex"),
+    inviteTokenHash: crypto16.createHash("sha256").update(rawToken).digest("hex"),
     invitedAt: nowIso,
     liveSnapshot: {
       updatedAt: nowIso,
@@ -18877,7 +18952,7 @@ async function applyExternalTeamSyncBatch(params) {
       }
       const existingActs = Array.isArray(mem.coachRecordedActivities) ? mem.coachRecordedActivities : [];
       const activity = synthesizeOfficialRaceActivity({
-        id: `ext-meet-${crypto15.randomBytes(5).toString("hex")}`,
+        id: `ext-meet-${crypto16.randomBytes(5).toString("hex")}`,
         date: row.date,
         meetName: row.meetName,
         eventLabel: row.eventLabel,
@@ -19240,7 +19315,7 @@ async function followTeamAsParentOrFan(params) {
     if (!mem) {
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       mem = {
-        membershipId: `mem_${crypto15.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto16.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         role: "PARENT_FOLLOWER",
@@ -19321,8 +19396,8 @@ async function subscribeParentEmailToPublicHub(params) {
       error: "Team Hub not found or public parent updates are disabled."
     };
   }
-  const rawConfirmToken = crypto15.randomBytes(24).toString("base64url");
-  const rawUnsubToken = crypto15.randomBytes(24).toString("base64url");
+  const rawConfirmToken = crypto16.randomBytes(24).toString("base64url");
+  const rawUnsubToken = crypto16.randomBytes(24).toString("base64url");
   const confirmHash = hashToken(rawConfirmToken);
   const unsubHash = hashToken(rawUnsubToken);
   const vaultKey = parentEmailSubsVaultKey(doc.brand.teamId);
@@ -19337,7 +19412,7 @@ async function subscribeParentEmailToPublicHub(params) {
       return { alreadyConfirmed: true };
     }
     const updatedRecord = {
-      id: existing?.id || `psub_${crypto15.randomBytes(6).toString("hex")}`,
+      id: existing?.id || `psub_${crypto16.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       email: cleanEmail,
       status: "PENDING",
@@ -19544,7 +19619,7 @@ async function dispatchParentHubAnnouncementEmails(params) {
     const confirmed = records.filter((r) => r.status === "CONFIRMED").slice(0, 500);
     if (confirmed.length === 0) return;
     for (const rec of confirmed) {
-      const rawUnsubToken = crypto15.randomBytes(24).toString("base64url");
+      const rawUnsubToken = crypto16.randomBytes(24).toString("base64url");
       rec.unsubscribeTokenHashes = [
         hashToken(rawUnsubToken),
         ...rec.unsubscribeTokenHashes || []
@@ -20044,7 +20119,7 @@ async function postTeamAnnouncement(params) {
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const targetGroups = sanitizeTargetEventGroups(params.targetEventGroups);
     const announcement = {
-      id: `ann_${crypto16.randomBytes(6).toString("hex")}`,
+      id: `ann_${crypto17.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       title: cleanTitle,
       body: cleanBody,
@@ -20296,7 +20371,7 @@ async function recordTeamFieldMarks(params) {
       const flightName = typeof rawEntry.flightName === "string" && rawEntry.flightName.trim() ? rawEntry.flightName.trim().slice(0, 48) : void 0;
       const placeRank = typeof rawEntry.placeRank === "number" && Number.isFinite(rawEntry.placeRank) && rawEntry.placeRank >= 1 ? Math.round(rawEntry.placeRank) : void 0;
       const advancedToFinals = typeof rawEntry.advancedToFinals === "boolean" ? rawEntry.advancedToFinals : void 0;
-      const recordId = `fld_${crypto16.randomBytes(6).toString("hex")}`;
+      const recordId = `fld_${crypto17.randomBytes(6).toString("hex")}`;
       const record = {
         id: recordId,
         teamId: doc.brand.teamId,
@@ -20491,7 +20566,7 @@ async function inviteTeamCoachingStaff(params) {
       doc.memberships,
       params.assignedAthleteMembershipIds
     );
-    const rawInviteToken = crypto16.randomBytes(16).toString("base64url");
+    const rawInviteToken = crypto17.randomBytes(16).toString("base64url");
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
     const inviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
@@ -20503,7 +20578,7 @@ async function inviteTeamCoachingStaff(params) {
       text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, " ")}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`
     } : null;
     const newMem = {
-      membershipId: `mem_coach_${crypto16.randomBytes(6).toString("hex")}`,
+      membershipId: `mem_coach_${crypto17.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       role,
       squadGroup: "Coaching Staff",
@@ -23168,7 +23243,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
 import express9 from "express";
 
 // server/teamMessagingService.ts
-import crypto17 from "crypto";
+import crypto18 from "crypto";
 function escapeHtml2(raw) {
   return String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -23429,7 +23504,7 @@ async function postTeamMessage(params) {
       policy.quietHoursEndHour
     );
     const record = {
-      id: `msg_${crypto17.randomBytes(6).toString("hex")}`,
+      id: `msg_${crypto18.randomBytes(6).toString("hex")}`,
       ...cleanClientMessageId ? { clientMessageId: cleanClientMessageId } : {},
       teamId: doc.brand.teamId,
       channelId,
@@ -23678,7 +23753,7 @@ async function upsertTeamCustomSubgroup(params) {
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
     ));
     const saved = {
-      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto17.randomBytes(5).toString("hex")}`,
+      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto18.randomBytes(5).toString("hex")}`,
       name: cleanName,
       ...cleanDesc ? { description: cleanDesc } : {},
       memberIds: validMemberIds,
@@ -24457,7 +24532,7 @@ teamEventsRouter.get(
 import express12 from "express";
 
 // server/teamMeetDayOpsService.ts
-import crypto18 from "crypto";
+import crypto19 from "crypto";
 var ALLOWED_ASSIGNMENT_SOURCES = /* @__PURE__ */ new Set([
   "UNASSIGNED",
   "IMPORTED_HYTEK",
@@ -24504,7 +24579,7 @@ function sanitizeMeetDayPacketEntry(raw, idx) {
   const bibNumber = sanitizeOptionalText(obj.bibNumber, 20);
   const rawAssignSource = sanitizeOptionalText(obj.assignmentSource, 32);
   const assignmentSource = rawAssignSource && ALLOWED_ASSIGNMENT_SOURCES.has(rawAssignSource) ? rawAssignSource : void 0;
-  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto18.randomBytes(4).toString("hex")}`;
+  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto19.randomBytes(4).toString("hex")}`;
   return {
     id,
     athleteName,
@@ -24570,7 +24645,7 @@ async function saveMeetDayPacket(params) {
     if (clean) entries.push(clean);
   }
   const requestedPacketId = typeof params.packet?.packetId === "string" ? params.packet.packetId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "";
-  const packetId = requestedPacketId || `mdp_${crypto18.randomBytes(6).toString("hex")}`;
+  const packetId = requestedPacketId || `mdp_${crypto19.randomBytes(6).toString("hex")}`;
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) {
@@ -24796,7 +24871,7 @@ teamMeetDayRouter.delete(
 import express13 from "express";
 
 // server/teamInjuryService.ts
-import crypto19 from "crypto";
+import crypto20 from "crypto";
 var VALID_RTP_STAGES = /* @__PURE__ */ new Set([
   "OUT",
   "MODIFIED",
@@ -24953,7 +25028,7 @@ async function upsertTeamInjuryCase(params) {
     } else {
       const effectiveStage = isBlockedNonStaffClearance ? existingCase?.rtpStage && existingCase.rtpStage !== "CLEARED" ? existingCase.rtpStage : "LIMITED" : rawStage;
       savedCase = {
-        id: existingCase?.id || requestedId || `inj_${crypto19.randomBytes(6).toString("hex")}`,
+        id: existingCase?.id || requestedId || `inj_${crypto20.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         membershipId: targetMem.membershipId,
         athleteName: targetMem.invitedName,
@@ -25209,7 +25284,7 @@ teamInjuryRouter.delete(
 import express14 from "express";
 
 // server/teamBillingService.ts
-import crypto20 from "crypto";
+import crypto21 from "crypto";
 var TEAM_BILLING_PLANS = {
   FREE_FOUNDING: {
     planCode: "FREE_FOUNDING",
@@ -25321,7 +25396,7 @@ async function issueSchoolPoInvoice(params) {
     const now = /* @__PURE__ */ new Date();
     const nowIso = now.toISOString();
     const year = now.getUTCFullYear();
-    const suffix = crypto20.randomInt(1e3, 1e4);
+    const suffix = crypto21.randomInt(1e3, 1e4);
     const invoiceNumber = `MR-PO-${year}-${suffix}`;
     const dueDate = new Date(now.getTime() + 30 * 864e5).toISOString().slice(0, 10);
     const invoice = {
@@ -25555,12 +25630,12 @@ function verifyStripeWebhookSignature(params) {
     Buffer.from(`${timestamp}.`, "utf8"),
     rawBuffer
   ]);
-  const expectedHex = crypto20.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
+  const expectedHex = crypto21.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
   const expectedBuf = Buffer.from(expectedHex, "utf8");
   const matched = v1Signatures.some((sig) => {
     const sigBuf = Buffer.from(sig, "utf8");
     if (sigBuf.length !== expectedBuf.length) return false;
-    return crypto20.timingSafeEqual(sigBuf, expectedBuf);
+    return crypto21.timingSafeEqual(sigBuf, expectedBuf);
   });
   if (!matched) {
     return { valid: false, timestamp, reason: "Stripe webhook signature mismatch." };
@@ -26263,7 +26338,7 @@ teamBillingRouter.post("/api/billing/stripe/webhook", async (req, res) => {
 });
 
 // server/routers/teamSyncRouter.ts
-import crypto21 from "crypto";
+import crypto22 from "crypto";
 import express15 from "express";
 var teamSyncRouter = express15.Router();
 function resolveSyncOrigin(req) {
@@ -26450,7 +26525,7 @@ teamSyncRouter.post("/api/teams/follow", async (req, res) => {
     let sid = existing?.sid;
     let sessionToken;
     if (!sid) {
-      const anonSid = crypto21.randomBytes(16).toString("hex");
+      const anonSid = crypto22.randomBytes(16).toString("hex");
       sessionToken = setSessionCookie(
         req,
         res,
@@ -26703,10 +26778,10 @@ teamSyncRouter.post(
 
 // server/routers/authRouter.ts
 import express16 from "express";
-import crypto23 from "crypto";
+import crypto24 from "crypto";
 
 // server/webauthnVerify.ts
-import crypto22 from "crypto";
+import crypto23 from "crypto";
 function readCborLength(buf, addtl, offset) {
   if (addtl < 24) {
     return { length: addtl, nextOffset: offset };
@@ -26817,7 +26892,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 1 || !Buffer.isBuffer(xBuf) || !Buffer.isBuffer(yBuf)) {
       throw new Error("Invalid COSE EC2 P-256 public key parameters.");
     }
-    const pubKey = crypto22.createPublicKey({
+    const pubKey = crypto23.createPublicKey({
       key: {
         kty: "EC",
         crv: "P-256",
@@ -26838,7 +26913,7 @@ function coseKeyMapToSpki(coseMap) {
     if (!Buffer.isBuffer(nBuf) || !Buffer.isBuffer(eBuf)) {
       throw new Error("Invalid COSE RSA public key parameters.");
     }
-    const pubKey = crypto22.createPublicKey({
+    const pubKey = crypto23.createPublicKey({
       key: {
         kty: "RSA",
         n: nBuf.toString("base64url"),
@@ -26858,7 +26933,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 6 || !Buffer.isBuffer(xBuf)) {
       throw new Error("Invalid COSE Ed25519 public key parameters.");
     }
-    const pubKey = crypto22.createPublicKey({
+    const pubKey = crypto23.createPublicKey({
       key: {
         kty: "OKP",
         crv: "Ed25519",
@@ -26905,9 +26980,9 @@ function assertRpIdHashAndFlags(authData, expectedRpId, requireAtFlag) {
   if (!Buffer.isBuffer(authData) || authData.length < minLen) {
     throw new Error("Truncated WebAuthn authenticatorData.");
   }
-  const expectedRpHash = crypto22.createHash("sha256").update(expectedRpId).digest();
+  const expectedRpHash = crypto23.createHash("sha256").update(expectedRpId).digest();
   const actualRpHash = authData.subarray(0, 32);
-  if (!crypto22.timingSafeEqual(actualRpHash, expectedRpHash)) {
+  if (!crypto23.timingSafeEqual(actualRpHash, expectedRpHash)) {
     throw new Error("WebAuthn RP ID hash mismatch.");
   }
   const flags = authData.readUInt8(32);
@@ -27010,15 +27085,15 @@ function verifyWebAuthnAssertion(params) {
         error: "Passkey record lacks stored public key."
       };
     }
-    const pubKey = crypto22.createPublicKey({
+    const pubKey = crypto23.createPublicKey({
       key: Buffer.from(params.publicKeySpkiBase64, "base64"),
       format: "der",
       type: "spki"
     });
-    const clientDataHash = crypto22.createHash("sha256").update(clientDataBytes).digest();
+    const clientDataHash = crypto23.createHash("sha256").update(clientDataBytes).digest();
     const signedData = Buffer.concat([authData, clientDataHash]);
     const algDigest = params.coseAlg === -8 ? null : "sha256";
-    const isValidSig = crypto22.verify(algDigest, signedData, pubKey, sigBuf);
+    const isValidSig = crypto23.verify(algDigest, signedData, pubKey, sigBuf);
     if (!isValidSig) {
       return {
         verified: false,
@@ -28186,8 +28261,8 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   const rpId = getRpId(req);
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || email.split("@")[0] || "Athlete").trim();
-  const challenge = crypto23.randomBytes(32).toString("base64url");
-  const userId = crypto23.randomBytes(16).toString("base64url");
+  const challenge = crypto24.randomBytes(32).toString("base64url");
+  const userId = crypto24.randomBytes(16).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "register",
@@ -28314,7 +28389,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
 });
 authRouter.post("/api/auth/passkey/auth-options", (req, res) => {
   const rpId = getRpId(req);
-  const challenge = crypto23.randomBytes(32).toString("base64url");
+  const challenge = crypto24.randomBytes(32).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "auth"
@@ -28586,7 +28661,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
-import crypto26 from "crypto";
+import crypto27 from "crypto";
 import fs7 from "fs";
 
 // server/secretManager.ts
@@ -28607,7 +28682,19 @@ var SERVER_OWNED_SECRET_ENV_KEYS = [
   "INTERVALS_CLIENT_SECRET",
   "GARMIN_PERSONAL_API_KEY",
   "GARMIN_CLIENT_SECRET",
+  "WAHOO_CLIENT_SECRET",
+  "POLAR_CLIENT_SECRET",
   "COROS_CLIENT_SECRET",
+  "GOOGLE_CLIENT_SECRET",
+  "OAUTH_ENCRYPTION_KEY",
+  "RESEND_API_KEY",
+  "VAPID_PRIVATE_KEY",
+  "STRAVA_WEBHOOK_VERIFY_TOKEN",
+  "INTERVALS_WEBHOOK_SECRET",
+  "WAHOO_WEBHOOK_TOKEN",
+  "POLAR_WEBHOOK_SECRET",
+  "GARMIN_WEBHOOK_SECRET",
+  "COROS_WEBHOOK_SECRET",
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "UPSTASH_REDIS_REST_TOKEN",
@@ -28970,7 +29057,7 @@ function parseWorkoutSyntaxToSteps(syntax, fallbackDurationSecs = 3600) {
 }
 
 // server/oauthHelpers.ts
-import crypto24 from "crypto";
+import crypto25 from "crypto";
 function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
   const verified = getVerifiedSessionClaims(req);
   if (verified?.sid) {
@@ -28983,7 +29070,7 @@ function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
     );
     return { sid: verified.sid, sessionToken: sessionToken2 };
   }
-  const sid = crypto24.randomBytes(16).toString("hex");
+  const sid = crypto25.randomBytes(16).toString("hex");
   const sessionToken = setSessionCookie(req, res, fallbackSubject, sid);
   bindRequestScopeKey(req, sid);
   return { sid, sessionToken };
@@ -28992,8 +29079,8 @@ function ensureRequestSessionSid(req, res, fallbackSubject = "thresh-athlete") {
   return ensureRequestSession(req, res, fallbackSubject).sid;
 }
 function renderThreshOAuthHtml(opts) {
-  const accent = opts.accentColor || "#C8FF00";
-  const ctaHtml = opts.ctaLabel && opts.ctaHref ? `<a href="${escapeHtml(opts.ctaHref)}"${opts.ctaOnClick ? ` onclick="${opts.ctaOnClick}"` : ""} style="display:inline-block;background:#C8FF00;color:#0B0F0D;text-decoration:none;border-radius:10px;padding:11px 22px;font-weight:800;font-size:13px;letter-spacing:0.02em;">${escapeHtml(
+  const accent = opts.accentColor || "#D8FF2A";
+  const ctaHtml = opts.ctaLabel && opts.ctaHref ? `<a href="${escapeHtml(opts.ctaHref)}"${opts.ctaOnClick ? ` onclick="${opts.ctaOnClick}"` : ""} style="display:inline-block;background:#D8FF2A;color:#121413;text-decoration:none;border-radius:8px;padding:11px 22px;font-weight:800;font-size:13px;letter-spacing:0.02em;">${escapeHtml(
     opts.ctaLabel
   )}</a>` : "";
   return `<!doctype html>
@@ -29003,11 +29090,11 @@ function renderThreshOAuthHtml(opts) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(opts.title)}</title>
   </head>
-  <body style="font-family:system-ui,-apple-system,sans-serif;background:#0C1D14;color:#F8FAFC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;box-sizing:border-box;">
-    <div style="background:#111915;border:2px solid #25573A;border-radius:18px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.45);">
-      <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#163022;border:1px solid #25573A;color:#C8FF00;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px;">MeetReady \xB7 Telemetry Connector</div>
+  <body style="font-family:system-ui,-apple-system,sans-serif;background:#121413;color:#F6F3EC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;box-sizing:border-box;">
+    <div style="background:#1A1D1B;border:1px solid #2A2E2B;border-radius:12px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.45);">
+      <div style="display:inline-block;padding:4px 10px;border-radius:6px;background:#121413;border:1px solid #2A2E2B;color:#D8FF2A;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px;">MeetReady \xB7 Telemetry Connector</div>
       <h2 style="margin:0 0 10px;color:${accent};font-size:18px;line-height:1.3;">${opts.heading}</h2>
-      <p style="margin:0 0 ${ctaHtml ? "20px" : "0"};color:#CBD5E1;font-size:13px;line-height:1.55;">${opts.body}</p>
+      <p style="margin:0 0 ${ctaHtml ? "20px" : "0"};color:#D6D3CD;font-size:13px;line-height:1.55;">${opts.body}</p>
       ${ctaHtml}
     </div>
     ${opts.scriptBody ? `<script>${opts.scriptBody}</script>` : ""}
@@ -29350,7 +29437,8 @@ var intervalsCallbackHandler = async (req, res) => {
         client_id: clientId,
         client_secret: clientSecret,
         code
-      }).toString()
+      }).toString(),
+      signal: AbortSignal.timeout(12e3)
     });
     if (!tokenResp.ok) {
       const errBody = await tokenResp.text();
@@ -29541,7 +29629,8 @@ intervalsAuthRouter.post("/api/intervals/connect", async (req, res) => {
     const profileResp = await fetch(
       `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}`,
       {
-        headers: { Authorization: authHeader, Accept: "application/json" }
+        headers: { Authorization: authHeader, Accept: "application/json" },
+        signal: AbortSignal.timeout(12e3)
       }
     );
     if (!profileResp.ok) {
@@ -30526,7 +30615,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 
 // server/routers/stravaRouter.ts
 import express18 from "express";
-import crypto25 from "crypto";
+import crypto26 from "crypto";
 import fs6 from "fs";
 
 // server/stravaIdUtils.ts
@@ -31332,7 +31421,7 @@ async function activateStravaCanonicalScope(req, res, opts) {
     canonicalSid = (prevClaims?.sub === canonicalUserId ? prevClaims.sid : void 0) || (opts.expectedUserId === canonicalUserId ? opts.expectedSid : void 0) || deriveUserSessionSid(canonicalUserId);
     sessionSubject = canonicalUserId;
   } else {
-    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto25.randomBytes(16).toString("hex");
+    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto26.randomBytes(16).toString("hex");
     sessionSubject = !isGenericName(opts.athleteName) ? opts.athleteName : "Strava Athlete";
   }
   const prevIsAnonymous = Boolean(prevClaims?.sid && !isCanonicalAuthenticatedClaims(prevClaims));
@@ -34083,7 +34172,8 @@ var { callbackHandler: polarCallbackHandler } = registerOAuthConnectorRoutes(pol
         grant_type: "authorization_code",
         code,
         redirect_uri: redirectUri
-      }).toString()
+      }).toString(),
+      signal: AbortSignal.timeout(12e3)
     });
     if (!tokenResp.ok) {
       const errBody = await tokenResp.text();
@@ -34105,7 +34195,8 @@ var { callbackHandler: polarCallbackHandler } = registerOAuthConnectorRoutes(pol
           "Content-Type": "application/json",
           Accept: "application/json"
         },
-        body: JSON.stringify({ "member-id": `thresh_${athleteId}` })
+        body: JSON.stringify({ "member-id": `thresh_${athleteId}` }),
+        signal: AbortSignal.timeout(12e3)
       });
     } catch {
     }
@@ -34249,7 +34340,8 @@ var { callbackHandler: garminCallbackHandler } = registerOAuthConnectorRoutes(ga
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "application/json"
       },
-      body: bodyParams.toString()
+      body: bodyParams.toString(),
+      signal: AbortSignal.timeout(12e3)
     });
     if (!tokenResp.ok) {
       const errText = await tokenResp.text().catch(() => "");
@@ -34268,7 +34360,8 @@ var { callbackHandler: garminCallbackHandler } = registerOAuthConnectorRoutes(ga
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/json"
-        }
+        },
+        signal: AbortSignal.timeout(12e3)
       });
       if (userIdResp.ok) {
         const userJson = await userIdResp.json();
@@ -34657,7 +34750,8 @@ var { callbackHandler: corosCallbackHandler } = registerOAuthConnectorRoutes(cor
         code,
         grant_type: "authorization_code",
         redirect_uri: redirectUri
-      }).toString()
+      }).toString(),
+      signal: AbortSignal.timeout(12e3)
     });
     if (!tokenResp.ok) {
       const errBody = await tokenResp.text().catch(() => "");
@@ -34679,7 +34773,8 @@ var { callbackHandler: corosCallbackHandler } = registerOAuthConnectorRoutes(cor
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/json"
-        }
+        },
+        signal: AbortSignal.timeout(12e3)
       });
       if (profileResp.ok) {
         const rawUser = await profileResp.json();
@@ -35529,7 +35624,7 @@ configRouter.post("/api/auth/session", (req, res) => {
     res.json({ ok: true, authLevel: "verified" });
     return;
   }
-  const anonSub = `anon_${crypto26.randomBytes(8).toString("hex")}`;
+  const anonSub = `anon_${crypto27.randomBytes(8).toString("hex")}`;
   setSessionCookie(req, res, anonSub, void 0, "anon");
   res.json({ ok: true, authLevel: "anon" });
 });
@@ -36509,7 +36604,7 @@ function sanitizeFieldPassCode(raw) {
 }
 
 // server/publicMeetService.ts
-import crypto27 from "node:crypto";
+import crypto28 from "node:crypto";
 
 // src/physiology/lynxAndMeetScoringEngine.ts
 var LYNX_EVENT_SPECS = [
@@ -39550,7 +39645,7 @@ function enforceFerpaSafeNamingOnEntry(params) {
   return entry;
 }
 function mintTimerPulseToken() {
-  return `mr_tp_${crypto27.randomBytes(24).toString("hex")}`;
+  return `mr_tp_${crypto28.randomBytes(24).toString("hex")}`;
 }
 async function authorizeMeetOperator(params) {
   const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
@@ -39616,7 +39711,7 @@ async function publishPublicMeetCompanion(params) {
   const requestedSlug = sanitizePublicMeetSlug(
     String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
   );
-  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto27.randomBytes(4).toString("hex")}`;
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto28.randomBytes(4).toString("hex")}`;
   if (slug === SAMPLE_MEET_SLUG) {
     return {
       ok: false,
@@ -40341,7 +40436,7 @@ async function createPublicFieldOfficialPass(params) {
     const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
     const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4) || "FLD";
     const passCode = sanitizeFieldPassCode(
-      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto27.randomBytes(2).toString("hex").toUpperCase()}`
+      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto28.randomBytes(2).toString("hex").toUpperCase()}`
     );
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const athletes = targetHeat.participants.map((p, idx) => ({
@@ -41356,7 +41451,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
     next();
     return;
   }
-  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath === "/api/billing/webhook") {
+  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook") {
     next();
     return;
   }
@@ -41408,7 +41503,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T17:52:33Z" ? "2026-12-03T17:52:33Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T23:22:24Z" ? "2026-12-03T23:22:24Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

@@ -37,6 +37,26 @@ describe('SEC-04 · Centralized Secret Manager & AI Gate', () => {
 
     expect(userOwnedSecretOnly('platform-strava-secret-999')).toBe('');
     expect(userOwnedSecretOnly('user-custom-intervals-key')).toBe('user-custom-intervals-key');
+
+    for (const requiredKey of [
+      'WAHOO_CLIENT_SECRET',
+      'POLAR_CLIENT_SECRET',
+      'GOOGLE_CLIENT_SECRET',
+      'OAUTH_ENCRYPTION_KEY',
+      'RESEND_API_KEY',
+      'VAPID_PRIVATE_KEY',
+      'STRAVA_WEBHOOK_VERIFY_TOKEN',
+      'INTERVALS_WEBHOOK_SECRET',
+      'WAHOO_WEBHOOK_TOKEN',
+      'POLAR_WEBHOOK_SECRET',
+      'GARMIN_WEBHOOK_SECRET',
+      'COROS_WEBHOOK_SECRET',
+    ] as const) {
+      expect(SERVER_OWNED_SECRET_ENV_KEYS).toContain(requiredKey);
+      process.env[requiredKey] = `secret-val-${requiredKey}`;
+      expect(isServerOwnedSecret(`secret-val-${requiredKey}`)).toBe(true);
+      expect(userOwnedSecretOnly(`secret-val-${requiredKey}`)).toBe('');
+    }
   });
 
   it('recognizes client BYO Gemini keys from header and request body', () => {

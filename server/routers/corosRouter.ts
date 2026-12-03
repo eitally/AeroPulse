@@ -45,6 +45,7 @@ const { callbackHandler: corosCallbackHandler } = registerOAuthConnectorRoutes(c
         grant_type: 'authorization_code',
         redirect_uri: redirectUri,
       }).toString(),
+      signal: AbortSignal.timeout(12_000),
     });
 
     if (!tokenResp.ok) {
@@ -86,6 +87,7 @@ const { callbackHandler: corosCallbackHandler } = registerOAuthConnectorRoutes(c
           Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',
         },
+        signal: AbortSignal.timeout(12_000),
       });
       if (profileResp.ok) {
         const rawUser = (await profileResp.json()) as {

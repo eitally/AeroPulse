@@ -222,6 +222,7 @@ const { callbackHandler: polarCallbackHandler } = registerOAuthConnectorRoutes(p
         code,
         redirect_uri: redirectUri,
       }).toString(),
+      signal: AbortSignal.timeout(12_000),
     });
 
     if (!tokenResp.ok) {
@@ -254,6 +255,7 @@ const { callbackHandler: polarCallbackHandler } = registerOAuthConnectorRoutes(p
           Accept: 'application/json',
         },
         body: JSON.stringify({ 'member-id': `thresh_${athleteId}` }),
+        signal: AbortSignal.timeout(12_000),
       });
     } catch {
       // non-fatal

@@ -386,6 +386,7 @@ export const intervalsCallbackHandler = async (req: Request, res: Response): Pro
         client_secret: clientSecret,
         code,
       }).toString(),
+      signal: AbortSignal.timeout(12_000),
     });
 
     if (!tokenResp.ok) {
@@ -615,6 +616,7 @@ intervalsAuthRouter.post('/api/intervals/connect', async (req: Request, res: Res
       `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}`,
       {
         headers: { Authorization: authHeader, Accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
       }
     );
 

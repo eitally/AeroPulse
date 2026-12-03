@@ -50,12 +50,12 @@ export function renderThreshOAuthHtml(opts: {
   ctaOnClick?: string;
   scriptBody?: string;
 }): string {
-  const accent = opts.accentColor || '#C8FF00';
+  const accent = opts.accentColor || '#D8FF2A';
   const ctaHtml =
     opts.ctaLabel && opts.ctaHref
       ? `<a href="${escapeHtml(opts.ctaHref)}"${
           opts.ctaOnClick ? ` onclick="${opts.ctaOnClick}"` : ''
-        } style="display:inline-block;background:#C8FF00;color:#0B0F0D;text-decoration:none;border-radius:10px;padding:11px 22px;font-weight:800;font-size:13px;letter-spacing:0.02em;">${escapeHtml(
+        } style="display:inline-block;background:#D8FF2A;color:#121413;text-decoration:none;border-radius:8px;padding:11px 22px;font-weight:800;font-size:13px;letter-spacing:0.02em;">${escapeHtml(
           opts.ctaLabel
         )}</a>`
       : '';
@@ -66,11 +66,11 @@ export function renderThreshOAuthHtml(opts: {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(opts.title)}</title>
   </head>
-  <body style="font-family:system-ui,-apple-system,sans-serif;background:#0C1D14;color:#F8FAFC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;box-sizing:border-box;">
-    <div style="background:#111915;border:2px solid #25573A;border-radius:18px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.45);">
-      <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#163022;border:1px solid #25573A;color:#C8FF00;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px;">MeetReady · Telemetry Connector</div>
+  <body style="font-family:system-ui,-apple-system,sans-serif;background:#121413;color:#F6F3EC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;box-sizing:border-box;">
+    <div style="background:#1A1D1B;border:1px solid #2A2E2B;border-radius:12px;padding:28px 26px;max-width:420px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.45);">
+      <div style="display:inline-block;padding:4px 10px;border-radius:6px;background:#121413;border:1px solid #2A2E2B;color:#D8FF2A;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px;">MeetReady · Telemetry Connector</div>
       <h2 style="margin:0 0 10px;color:${accent};font-size:18px;line-height:1.3;">${opts.heading}</h2>
-      <p style="margin:0 0 ${ctaHtml ? '20px' : '0'};color:#CBD5E1;font-size:13px;line-height:1.55;">${opts.body}</p>
+      <p style="margin:0 0 ${ctaHtml ? '20px' : '0'};color:#D6D3CD;font-size:13px;line-height:1.55;">${opts.body}</p>
       ${ctaHtml}
     </div>
     ${opts.scriptBody ? `<script>${opts.scriptBody}</script>` : ''}

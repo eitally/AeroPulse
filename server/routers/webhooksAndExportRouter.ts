@@ -1,7 +1,13 @@
+import crypto from 'crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { buildCorosWorkoutPayload } from '../corosConnectService.ts';
 import { buildWahooPlanJson } from '../wahooConnectService.ts';
 import { checkMemoryRateLimitSync, getClientRateLimitIp } from '../rateLimiter.ts';
+import {
+  hasValidCronAuthorization,
+  isProductionDeployment,
+  timingSafeStringEqual,
+} from '../securityUtils.ts';
 import { computeFatigueSlicedDurability } from '../../src/physiology/durabilityEngine.ts';
 import { simulateCoursePacingAndFueling } from '../../src/physiology/raceSimulator.ts';
 import { generateVerifiedRacePassport } from '../../src/physiology/raceRubberBander.ts';
@@ -27,6 +33,98 @@ const SUPPORTED_WEBHOOK_PROVIDERS = new Set([
   'apple-healthkit',
 ]);
 
+const PROVIDER_WEBHOOK_SECRET_ENV: Record<string, string> = {
+  wahoo: 'WAHOO_WEBHOOK_TOKEN',
+  polar: 'POLAR_WEBHOOK_SECRET',
+  garmin: 'GARMIN_WEBHOOK_SECRET',
+  coros: 'COROS_WEBHOOK_SECRET',
+  whoop: 'WHOOP_WEBHOOK_SECRET',
+  oura: 'OURA_WEBHOOK_SECRET',
+  'apple-healthkit': 'APPLE_HEALTHKIT_WEBHOOK_SECRET',
+};
+
+function readSingleHeader(req: Request, name: string): string {
+  const val = req.headers[name.toLowerCase()];
+  if (Array.isArray(val)) return String(val[0] || '').trim();
+  return typeof val === 'string' ? val.trim() : '';
+}
+
+function verifyHardwareWebhookAuth(
+  provider: string,
+  req: Request,
+  payload: Record<string, unknown>
+):
+  | { ok: true; verifiedSignature: boolean }
+  | { ok: false; status: 401 | 503; error: string } {
+  const envKey = PROVIDER_WEBHOOK_SECRET_ENV[provider] || '';
+  const secret = envKey ? String(process.env[envKey] || '').trim() : '';
+
+  if (!secret) {
+    if (isProductionDeployment() && !hasValidCronAuthorization(req)) {
+      return {
+        ok: false,
+        status: 503,
+        error: `${provider.toUpperCase()} webhook authentication is not configured.`,
+      };
+    }
+    return { ok: true, verifiedSignature: false };
+  }
+
+  if (provider === 'wahoo') {
+    const supplied = String(
+      payload.webhook_token ||
+        readSingleHeader(req, 'x-wahoo-webhook-token') ||
+        readSingleHeader(req, 'x-webhook-secret') ||
+        ''
+    ).trim();
+    if (!supplied || !timingSafeStringEqual(supplied, secret)) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'Unauthorized WAHOO webhook signature or token.',
+      };
+    }
+    return { ok: true, verifiedSignature: true };
+  }
+
+  if (provider === 'polar') {
+    const rawSig = readSingleHeader(req, 'polar-webhook-signature');
+    const cleanSig = rawSig.replace(/^sha256=/i, '').trim().toLowerCase();
+    const rawBodyBuf =
+      (req as { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(payload), 'utf8');
+    const expectedSig = crypto
+      .createHmac('sha256', secret)
+      .update(rawBodyBuf)
+      .digest('hex')
+      .toLowerCase();
+    if (!cleanSig || !timingSafeStringEqual(cleanSig, expectedSig)) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'Unauthorized POLAR webhook signature or token.',
+      };
+    }
+    return { ok: true, verifiedSignature: true };
+  }
+
+  const authHeader = readSingleHeader(req, 'authorization');
+  const bearerToken = /^bearer\s+/i.test(authHeader)
+    ? authHeader.replace(/^bearer\s+/i, '').trim()
+    : '';
+  const supplied =
+    readSingleHeader(req, `x-${provider}-webhook-secret`) ||
+    readSingleHeader(req, 'x-webhook-secret') ||
+    bearerToken;
+  if (!supplied || !timingSafeStringEqual(supplied, secret)) {
+    return {
+      ok: false,
+      status: 401,
+      error: `Unauthorized ${provider.toUpperCase()} webhook signature or token.`,
+    };
+  }
+  return { ok: true, verifiedSignature: true };
+}
+
 /**
  * Webhook Verification Handler (GET /api/webhooks/:provider)
  * Answers webhook subscription handshake/challenges from Wahoo, Garmin, Polar, etc.
@@ -43,7 +141,8 @@ webhooksAndExportRouter.get('/api/webhooks/:provider', (req: Request, res: Respo
   }
   const challenge = req.query['hub.challenge'] || req.query.challenge || req.query['webhook_challenge'];
   if (challenge) {
-    res.status(200).type('text/plain').send(String(challenge));
+    const sanitizedChallenge = String(challenge).replace(/[\r\n]/g, '').slice(0, 256);
+    res.status(200).type('text/plain').send(sanitizedChallenge);
     return;
   }
   res.status(200).json({ ok: true, provider: provider.toUpperCase(), verified: true });
@@ -72,9 +171,16 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Resp
     return;
   }
 
-  const payload = req.body && typeof req.body === 'object' ? req.body : {};
+  const payload: Record<string, unknown> =
+    req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+  const authResult = verifyHardwareWebhookAuth(provider, req, payload);
+  if (authResult.ok === false) {
+    res.status(authResult.status).json({ ok: false, error: authResult.error });
+    return;
+  }
+
   const records = Array.isArray(payload.activities || payload.workouts || payload.records)
-    ? payload.activities || payload.workouts || payload.records
+    ? (payload.activities || payload.workouts || payload.records) as unknown[]
     : payload.workout
       ? [payload.workout]
       : [payload];
@@ -82,17 +188,18 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Resp
   // Extract Wahoo workout summary & FIT file link if present
   let wahooWorkoutId: string | number | undefined;
   let wahooFileUrl: string | undefined;
-  if (provider === 'wahoo' && payload.workout) {
-    wahooWorkoutId = payload.workout.id;
-    wahooFileUrl = payload.workout.file?.url;
+  if (provider === 'wahoo' && payload.workout && typeof payload.workout === 'object') {
+    const w = payload.workout as { id?: string | number; file?: { url?: string } };
+    wahooWorkoutId = w.id;
+    wahooFileUrl = w.file?.url;
   }
 
   // Extract Polar exercise webhook info if present
   let polarEvent: string | undefined;
   let polarEntityId: string | undefined;
   if (provider === 'polar') {
-    polarEvent = payload.event;
-    polarEntityId = payload.entity_id;
+    polarEvent = typeof payload.event === 'string' ? payload.event : undefined;
+    polarEntityId = payload.entity_id != null ? String(payload.entity_id) : undefined;
   }
 
   res.status(200).json({
@@ -100,6 +207,7 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Resp
     provider: provider.toUpperCase(),
     ingestionSource: `${provider.toUpperCase()}_WEBHOOK_FIRST_PARTY`,
     cleanRoomEligibleForAiAndCoaching: true,
+    verifiedSignature: authResult.verifiedSignature,
     receivedCount: records.length,
     workoutId: wahooWorkoutId,
     fileUrl: wahooFileUrl,

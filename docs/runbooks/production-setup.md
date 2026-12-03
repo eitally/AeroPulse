@@ -73,6 +73,9 @@ Configure these variables in **Vercel Dashboard → Project → Settings → Env
 | **Wearables (`MEE-19`)** | `COROS_CLIENT_ID`, `COROS_CLIENT_SECRET` | COROS Training Hub API | Optional COROS activity sync |
 | **Wearables (`MEE-19`)** | `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET` | Intervals.icu OAuth app | Optional Intervals.icu sync & workout relay |
 
+> [!TIP]
+> For copy-pasteable redirect URIs, webhook URLs, OAuth scopes, webhook signing secrets, and Garmin/COROS partner application text, follow [`wearable-partner-activation.md`](wearable-partner-activation.md).
+
 > [!IMPORTANT]
 > Vercel only injects newly saved Environment Variables into new deployments. Trigger a **Production Redeploy** after updating any variable above.
 
