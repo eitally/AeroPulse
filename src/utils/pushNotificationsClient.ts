@@ -27,7 +27,9 @@ export function isWebPushSupported(): boolean {
 export function isIosStandaloneHintNeeded(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent.toLowerCase();
-  const isIos = /iphone|ipad|ipod/.test(ua);
+  const isIos =
+    /iphone|ipad|ipod/.test(ua) ||
+    (/macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
   if (!isIos) return false;
   const navWithStandalone = navigator as Navigator & { standalone?: boolean };
   const isStandalone =
@@ -136,7 +138,18 @@ export async function subscribeToThreshWebPush(options?: {
       };
     }
 
-    const registration = await navigator.serviceWorker.ready;
+    let swTimer: ReturnType<typeof setTimeout> | undefined;
+    const registration = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        swTimer = setTimeout(
+          () => reject(new Error('Service worker unavailable or blocked while enabling Web Push.')),
+          6_000
+        );
+      }),
+    ]).finally(() => {
+      if (swTimer !== undefined) clearTimeout(swTimer);
+    });
     let subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
       const appServerKey = urlBase64ToUint8Array(keyJson.publicKey);

@@ -26,13 +26,11 @@ import type {
   UnifiedWellnessDay,
   WorkoutSessionSlot,
 } from './types';
-import { sortPlannedEventsChronologically } from './utils/workoutScheduleUtils';
 import {
   INITIAL_ANNUAL_MILEAGE_GOALS,
 } from './data/mockTelemetry';
 import {
   DEFAULT_SELF_PRIVACY_SETTINGS,
-  applyAthletePrivacyShield,
   buildInitialConnectedAthletes,
 } from './data/athleteRosterData';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -40,11 +38,9 @@ import type { RosterTab } from './components/AthleteRosterModal';
 import type { UserGuideChapterId } from './components/UserGuideModal';
 import {
   buildCompleteAthleteProfile,
-  inferPrimarySportFromActivities,
   isGenericAthleteName,
   mergeActivitiesNonDestructive,
   reRankActivitiesSegments,
-  savePersistedTelemetrySnapshot,
 } from './utils/telemetryStorage';
 
 import { CockpitHeader } from './components/CockpitHeader';
@@ -65,9 +61,9 @@ import {
   useTeamRoster,
   buildConnectedRosterFromTeam,
   resolveEffectiveActiveTeam,
-  buildMergedTeamBroadcastEvents,
 } from './hooks/useTeamRoster';
-import { resolveAthleteAgeTier } from './physiology/ageAndComplianceEngine';
+import { useAppPersistenceAndPushBridge } from './hooks/useAppPersistenceAndPushBridge';
+import { useEffectiveWorkspaceTelemetry } from './hooks/useEffectiveWorkspaceTelemetry';
 import { useCoachChat } from './hooks/useCoachChat';
 import { useRosterActions } from './hooks/useRosterActions';
 import { useBrandStudioRoute } from './utils/brandRoute';
@@ -501,107 +497,6 @@ export default function App() {
   });
   const [currentUser, setCurrentUser] = useState<ThreshUser | null>(null);
 
-  // Automatically persist telemetry state changes (workouts, planned events, calibrated profile) to IndexedDB
-  useEffect(() => {
-    if (isSampleDemoMode || !idbHydratedRef.current) return;
-    if (
-      !hasEnteredWorkspace &&
-      activities.length === 0 &&
-      wellnessDays.length === 0 &&
-      plannedEvents.length === 0
-    ) {
-      return;
-    }
-    let flushed = false;
-    const flushSnapshotToIdb = () => {
-      if (flushed) return;
-      flushed = true;
-      const earliestActivityDate =
-        activities.length > 0
-          ? activities[activities.length - 1].startDateLocal.slice(0, 10)
-          : undefined;
-      savePersistedTelemetrySnapshot({
-        activities,
-        wellnessDays,
-        plannedEvents,
-        gearItems,
-        athleteProfile,
-        redactedStravaCount,
-        earliestActivityDate,
-      })
-        .then((savedTimestamp) => {
-          if (savedTimestamp) setIdbSavedAt(savedTimestamp);
-        })
-        .catch(() => undefined);
-    };
-    const timer = window.setTimeout(flushSnapshotToIdb, 120);
-    window.addEventListener('pagehide', flushSnapshotToIdb);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('pagehide', flushSnapshotToIdb);
-    };
-  }, [
-    isSampleDemoMode,
-    hasEnteredWorkspace,
-    activities,
-    wellnessDays,
-    plannedEvents,
-    gearItems,
-    athleteProfile,
-    redactedStravaCount,
-  ]);
-
-  // Save goals & privacy/roster preferences to localStorage (never during Sample Demo or logged-out transitions)
-  useEffect(() => {
-    if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) return;
-    try {
-      localStorage.setItem('aeropulse_annual_mileage_goals', JSON.stringify(annualMileageGoals));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [annualMileageGoals, isSampleDemoMode, isSessionLoggedOut, hasEnteredWorkspace]);
-
-  useEffect(() => {
-    if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) return;
-    try {
-      localStorage.setItem('aeropulse_target_goals', JSON.stringify(targetGoals));
-    } catch {
-      // ignore
-    }
-  }, [targetGoals, isSampleDemoMode, isSessionLoggedOut, hasEnteredWorkspace]);
-
-  useEffect(() => {
-    if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) return;
-    try {
-      localStorage.setItem('aeropulse_self_privacy_settings', JSON.stringify(selfPrivacySettings));
-    } catch {
-      // ignore
-    }
-  }, [selfPrivacySettings, isSampleDemoMode, isSessionLoggedOut, hasEnteredWorkspace]);
-
-  useEffect(() => {
-    if (isSampleDemoMode || isSessionLoggedOut || !hasEnteredWorkspace) return;
-    try {
-      localStorage.setItem('aeropulse_connected_athletes_v1', JSON.stringify(connectedAthletes));
-    } catch {
-      // ignore
-    }
-  }, [connectedAthletes, isSampleDemoMode, isSessionLoggedOut, hasEnteredWorkspace]);
-
-  useEffect(() => {
-    if (isSampleDemoMode) return;
-    try {
-      localStorage.setItem('thresh_distance_unit', distanceUnit);
-    } catch {
-      // ignore
-    }
-  }, [distanceUnit, isSampleDemoMode]);
-
-  useEffect(() => {
-    if (isSampleDemoMode || !hasEnteredWorkspace || isSessionLoggedOut) return;
-    fetch('/api/auth/session', { method: 'POST', credentials: 'include' }).catch(() => null);
-  }, [isSampleDemoMode, hasEnteredWorkspace, isSessionLoggedOut]);
-
   const {
     myTeams, setMyTeams, activeTeamId, setActiveTeamId, activeTeam, explicitPersonalMode, setExplicitPersonalMode,
     resendConfigured, pendingUrlJoinOffer, handleSelectActiveTeam, handleTeamsUpdated, handleAcceptJoinOffer,
@@ -661,49 +556,27 @@ export default function App() {
     [isSampleDemoMode, handleSelectActiveTeam]
   );
 
-  // Open Team Messaging Drawer when launched from a device push notification (?openMessages=1 or SW postMessage)
-  useEffect(() => {
-    if (typeof window === 'undefined' || (!hasEnteredWorkspace && !isSampleDemoMode)) return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('openMessages') === '1') {
-        const targetTeamId = params.get('teamId');
-        if (targetTeamId && effectiveTeams.some((t) => t.brand.teamId === targetTeamId)) {
-          effectiveOnSelectActiveTeam(targetTeamId);
-        }
-        setTeamMessagesScope('ALL_TEAM');
-        params.delete('openMessages');
-        params.delete('teamId');
-        const nextSearch = params.toString();
-        const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-        window.history.replaceState(null, '', cleanUrl);
-      }
-    } catch {
-      // ignore URL parsing failures
-    }
-  }, [hasEnteredWorkspace, isSampleDemoMode, effectiveTeams, effectiveOnSelectActiveTeam]);
-
-  useEffect(() => {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    const handleSwMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; url?: string } | null;
-      if (data?.type !== 'THRESH_OPEN_URL' || !data.url) return;
-      try {
-        const parsed = new URL(data.url, window.location.origin);
-        const targetTeamId = parsed.searchParams.get('teamId');
-        if (targetTeamId && effectiveTeams.some((t) => t.brand.teamId === targetTeamId)) {
-          effectiveOnSelectActiveTeam(targetTeamId);
-        }
-        if (parsed.searchParams.get('openMessages') === '1') {
-          setTeamMessagesScope('ALL_TEAM');
-        }
-      } catch {
-        setTeamMessagesScope('ALL_TEAM');
-      }
-    };
-    navigator.serviceWorker.addEventListener('message', handleSwMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
-  }, [effectiveTeams, effectiveOnSelectActiveTeam]);
+  useAppPersistenceAndPushBridge({
+    isSampleDemoMode,
+    hasEnteredWorkspace,
+    isSessionLoggedOut,
+    idbHydratedRef,
+    activities,
+    wellnessDays,
+    plannedEvents,
+    gearItems,
+    athleteProfile,
+    redactedStravaCount,
+    setIdbSavedAt,
+    annualMileageGoals,
+    targetGoals,
+    selfPrivacySettings,
+    connectedAthletes,
+    distanceUnit,
+    effectiveTeams,
+    effectiveOnSelectActiveTeam,
+    setTeamMessagesScope,
+  });
 
   const completeStravaAuthHandshakeRef = useRef<CompleteStravaAuthFn | null>(null);
   const { reconcileStoreOwnerAthleteId, fetchServerConfigStatus, syncLiveTelemetry } =
@@ -934,105 +807,48 @@ export default function App() {
     applyImportedActivities,
   });
 
-  // Privacy Shield Enforcement & Ephemeral Sample Demo Resolution
-  const shieldedConnectedTelemetry = useMemo(
-    () => (activeConnectedAthlete ? applyAthletePrivacyShield(activeConnectedAthlete) : null),
-    [activeConnectedAthlete]
-  );
-
-  const effectiveWellnessDays = useMemo(() => {
-    if (shieldedConnectedTelemetry) return shieldedConnectedTelemetry.wellnessDays;
-    if (isSampleDemoMode) return sampleDemoWellnessDays;
-    return wellnessDays;
-  }, [shieldedConnectedTelemetry, isSampleDemoMode, sampleDemoWellnessDays, wellnessDays]);
-
-  const effectiveActivities = useMemo(() => {
-    if (shieldedConnectedTelemetry) return shieldedConnectedTelemetry.activities;
-    if (isSampleDemoMode) return sampleDemoActivities;
-    return myTeamRecordedActivities.length > 0
-      ? mergeActivitiesNonDestructive(activities, myTeamRecordedActivities)
-      : activities;
-  }, [shieldedConnectedTelemetry, isSampleDemoMode, sampleDemoActivities, activities, myTeamRecordedActivities]);
-
-  const effectivePlannedEvents = useMemo(() => {
-    if (activeConnectedAthlete) return activeConnectedAthlete.plannedEvents;
-    const baseEvents = isSampleDemoMode ? sampleDemoPlannedEvents : plannedEvents;
-    const teamEvents = buildMergedTeamBroadcastEvents(
-      effectiveTeams,
-      effectiveActiveTeam,
-      effectiveExplicitPersonalMode
-    );
-    if (teamEvents.length === 0) return baseEvents;
-    const existingIds = new Set(baseEvents.map((e) => e.id));
-    return sortPlannedEventsChronologically([
-      ...baseEvents,
-      ...teamEvents.filter((te) => !existingIds.has(te.id)),
-    ]);
-  }, [
+  // Privacy Shield Enforcement, Effective Telemetry & Identity Resolution
+  const {
+    shieldedConnectedTelemetry,
+    effectiveWellnessDays,
+    effectiveActivities,
+    effectivePlannedEvents,
+    effectiveAthleteProfile,
+    effectiveTargetGoals,
+    effectiveAnnualMileageGoals,
+    effectiveGearItems,
+    effectiveSelfPrivacySettings,
+    selfLatestWellness,
+    latestWellness,
+    primaryAthleteDisplayName,
+    primaryAthleteInitials,
+    selfInviteCode,
+  } = useEffectiveWorkspaceTelemetry({
     activeConnectedAthlete,
     isSampleDemoMode,
+    sampleDemoWellnessDays,
+    wellnessDays,
+    sampleDemoActivities,
+    activities,
+    myTeamRecordedActivities,
     sampleDemoPlannedEvents,
     plannedEvents,
     effectiveTeams,
     effectiveActiveTeam,
     effectiveExplicitPersonalMode,
-  ]);
-
-  const effectiveAthleteProfile = useMemo(() => {
-    if (activeConnectedAthlete) return activeConnectedAthlete.athleteProfile;
-    if (isSampleDemoMode) return sampleDemoProfile;
-    const inferredSport = !athleteProfile.primarySport
-      ? inferPrimarySportFromActivities(effectiveActivities)
-      : undefined;
-    const effectiveBirthMonthYear =
-      athleteProfile.birthMonthYear || currentUser?.birthMonthYear;
-    const ageTier = resolveAthleteAgeTier({
-      birthMonthYear: effectiveBirthMonthYear,
-      orgType: effectiveActiveTeam?.brand.orgType,
-    });
-    const enforceSafeSportWeightLock =
-      ageTier.ageTier === 'U13_COPPA' ||
-      ageTier.ageTier === 'YOUTH_13_17' ||
-      Boolean(effectiveActiveTeam?.brand.defaultSafeSportShield);
-    const withSafeSport: AthleteProfile = {
-      ...athleteProfile,
-      ...(effectiveBirthMonthYear && !athleteProfile.birthMonthYear
-        ? { birthMonthYear: effectiveBirthMonthYear }
-        : {}),
-      ...(enforceSafeSportWeightLock ? { safeSportHideWeight: true } : {}),
-    };
-    return inferredSport ? { ...withSafeSport, primarySport: inferredSport } : withSafeSport;
-  }, [
-    activeConnectedAthlete,
-    isSampleDemoMode,
     sampleDemoProfile,
     athleteProfile,
-    currentUser?.birthMonthYear,
-    effectiveActiveTeam,
-    effectiveActivities,
-  ]);
-
-  const effectiveTargetGoals = useMemo(() => {
-    if (activeConnectedAthlete) return activeConnectedAthlete.targetGoals;
-    if (isSampleDemoMode) return sampleDemoTargetGoals;
-    return targetGoals;
-  }, [activeConnectedAthlete, isSampleDemoMode, sampleDemoTargetGoals, targetGoals]);
-
-  const effectiveAnnualMileageGoals = isSampleDemoMode
-    ? sampleDemoAnnualGoals
-    : annualMileageGoals;
-  const effectiveGearItems = useMemo(
-    () => (isSampleDemoMode ? sampleDemoGearItems : gearItems),
-    [isSampleDemoMode, sampleDemoGearItems, gearItems]
-  );
-  const effectiveSelfPrivacySettings = isSampleDemoMode
-    ? sampleDemoPrivacySettings
-    : selfPrivacySettings;
-
-  const selfLatestWellness = isSampleDemoMode
-    ? sampleDemoWellnessDays[sampleDemoWellnessDays.length - 1] || undefined
-    : wellnessDays[wellnessDays.length - 1] || undefined;
-  const latestWellness = effectiveWellnessDays[effectiveWellnessDays.length - 1] || undefined;
+    currentUser,
+    sampleDemoTargetGoals,
+    targetGoals,
+    sampleDemoAnnualGoals,
+    annualMileageGoals,
+    sampleDemoGearItems,
+    gearItems,
+    sampleDemoPrivacySettings,
+    selfPrivacySettings,
+    connectionStatus,
+  });
 
   const {
     effectiveSessionCheckIns,
@@ -1056,71 +872,6 @@ export default function App() {
   const latestWeightKg = effectiveAthleteProfile.weightKg || latestWellness?.weightKg || 70.0;
   const athleteFtp =
     effectiveAthleteProfile.ftp || connectionStatus.athleteFtp || latestWellness?.rideEftp || 250;
-
-  const primaryAthleteDisplayName = useMemo(() => {
-    if (isSampleDemoMode) return 'Sample Athlete (Demo)';
-    const storedStravaName =
-      typeof window !== 'undefined'
-        ? window.localStorage.getItem('aeropulse_strava_athlete_name')?.trim()
-        : undefined;
-    const storedGarminName =
-      typeof window !== 'undefined'
-        ? window.localStorage.getItem('aeropulse_garmin_athlete_name')?.trim()
-        : undefined;
-    const storedIntervalsName =
-      typeof window !== 'undefined'
-        ? window.localStorage.getItem('aeropulse_intervals_athlete_name')?.trim()
-        : undefined;
-    const candidates = [
-      athleteProfile.name,
-      connectionStatus.stravaAthleteName,
-      storedStravaName,
-      connectionStatus.garminAthleteName,
-      storedGarminName,
-      connectionStatus.intervalsAthleteName,
-      storedIntervalsName,
-    ];
-    for (const candidate of candidates) {
-      if (candidate && !isGenericAthleteName(candidate)) {
-        return candidate.trim();
-      }
-    }
-    return 'Athlete';
-  }, [
-    isSampleDemoMode,
-    athleteProfile.name,
-    connectionStatus.stravaAthleteName,
-    connectionStatus.garminAthleteName,
-    connectionStatus.intervalsAthleteName,
-  ]);
-
-  const primaryAthleteInitials = useMemo(() => {
-    const cleaned = primaryAthleteDisplayName.replace(/\([^)]*\)/g, '').trim();
-    const parts = cleaned
-      .split(/\s+/)
-      .map((p) => p.replace(/[^A-Za-z0-9]/g, ''))
-      .filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
-    }
-    if (parts.length === 1) {
-      return parts[0].slice(0, 2).toUpperCase() || 'AT';
-    }
-    return 'AT';
-  }, [primaryAthleteDisplayName]);
-
-  const selfInviteCode = useMemo(() => {
-    const cleanTag = primaryAthleteDisplayName
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
-      .slice(0, 6) || 'RUNNER';
-    let hash = 0;
-    for (let i = 0; i < cleanTag.length; i++) {
-      hash = (hash * 31 + cleanTag.charCodeAt(i)) % 9000;
-    }
-    const codeDigits = String(1000 + Math.abs(hash));
-    return `TH-${codeDigits}-${cleanTag}`;
-  }, [primaryAthleteDisplayName]);
 
   const {
     handleLogoutSession,

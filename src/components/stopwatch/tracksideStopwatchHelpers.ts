@@ -170,13 +170,13 @@ export function playTracksideFeedbackAudio(
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
+    if (audioCtxRef.current && (audioCtxRef.current.state as string) === 'closed') {
+      audioCtxRef.current = null;
+    }
     if (!audioCtxRef.current) {
       audioCtxRef.current = new Ctx();
     }
     const ctx = audioCtxRef.current;
-    if (ctx.state === 'suspended') {
-      void ctx.resume();
-    }
     const playTone = (freq: number, delaySec: number, durationSec: number) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -186,18 +186,35 @@ export function playTracksideFeedbackAudio(
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delaySec + durationSec);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // ignore disconnect errors
+        }
+      };
       osc.start(ctx.currentTime + delaySec);
       osc.stop(ctx.currentTime + delaySec + durationSec);
     };
-    if (kind === 'BELL') {
-      playTone(1046, 0, 0.05);
-      playTone(1318, 0.07, 0.06);
-    } else if (kind === 'GUN') {
-      playTone(1046, 0, 0.055);
-    } else if (kind === 'CHUTE') {
-      playTone(660, 0, 0.035);
+    const runSequence = () => {
+      if ((ctx.state as string) === 'closed') return;
+      if (kind === 'BELL') {
+        playTone(1046, 0, 0.05);
+        playTone(1318, 0.07, 0.06);
+      } else if (kind === 'GUN') {
+        playTone(1046, 0, 0.055);
+      } else if (kind === 'CHUTE') {
+        playTone(660, 0, 0.035);
+      } else {
+        playTone(880, 0, 0.035);
+      }
+    };
+    const state = ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      void Promise.resolve(ctx.resume()).then(runSequence).catch(() => {});
     } else {
-      playTone(880, 0, 0.035);
+      runSequence();
     }
   } catch {
     // ignore Web Audio restrictions

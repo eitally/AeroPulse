@@ -5,19 +5,30 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+type NavigatorWithWebInstall = Navigator & {
+  install?: () => Promise<void>;
+  standalone?: boolean;
+};
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
+  const supportsWebInstall =
+    typeof navigator !== 'undefined' &&
+    typeof (navigator as NavigatorWithWebInstall).install === 'function';
+
   useEffect(() => {
+    const nav = window.navigator as NavigatorWithWebInstall;
     const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true;
     setIsInstalled(isStandalone);
 
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent);
+    const userAgent = nav.userAgent.toLowerCase();
+    const isIOSDevice =
+      /iphone|ipad|ipod/.test(userAgent) ||
+      (/macintosh/.test(userAgent) && (nav.maxTouchPoints ?? 0) > 1);
     setIsIOS(isIOSDevice);
 
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -40,19 +51,30 @@ export function usePWAInstall() {
   }, []);
 
   const install = async () => {
+    if (supportsWebInstall) {
+      try {
+        await (navigator as NavigatorWithWebInstall).install!();
+        setIsInstalled(true);
+        setDeferredPrompt(null);
+        return true;
+      } catch {
+        return false;
+      }
+    }
     if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt;
+    setDeferredPrompt(null);
+    await promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
     if (outcome === 'accepted') {
       setIsInstalled(true);
-      setDeferredPrompt(null);
       return true;
     }
     return false;
   };
 
   return {
-    isInstallable: Boolean(deferredPrompt),
+    isInstallable: supportsWebInstall || Boolean(deferredPrompt),
     isInstalled,
     isIOS,
     install,
