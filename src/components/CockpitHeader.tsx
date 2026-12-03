@@ -440,7 +440,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     onSelectActiveTeam(e.target.value ? e.target.value : null)
                   }
                   aria-label="Switch Active Team Workspace"
-                  className="bg-transparent text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[96px] truncate rounded"
+                  className="bg-transparent text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[148px] truncate rounded"
                 >
                   {myTeams.map((t) => (
                     <option
@@ -455,7 +455,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     value=""
                     className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
                   >
-                    Personal Mode
+                    Personal
                   </option>
                 </select>
               </div>

@@ -366,17 +366,17 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-xl liquid-glass-subtle border-ap-frame/20 dark:border-white/15 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+          className="rounded-xl liquid-glass-subtle border-ap-frame/20 dark:border-white/15 px-3 py-1.5 flex items-center justify-between gap-2"
         >
-          <div className="flex flex-wrap items-center gap-2 text-xs text-ap-ink dark:text-ap-chalk min-w-0">
+          <div className="flex items-center gap-2 text-xs text-ap-ink dark:text-ap-chalk min-w-0">
             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-mono font-semibold uppercase tracking-wider bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt shrink-0">
-              Sample Demo
+              Demo
             </span>
-            <span className="hidden sm:inline">
+            <span className="hidden sm:inline truncate">
               Illustrative athlete &amp; coach telemetry — nothing is saved to your device or Strava.
             </span>
-            <span className="sm:hidden text-2xs">
-              Illustrative sample data — nothing saved.
+            <span className="sm:hidden text-2xs truncate">
+              Sample data
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -387,16 +387,16 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
                 isCoachMode
                   ? 'ap-btn-primary'
                   : 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] rounded-lg hover:opacity-90'
-              } !min-h-[44px] sm:!min-h-[32px] px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-opacity`}
+              } !min-h-[36px] sm:!min-h-[32px] px-2.5 sm:px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-opacity`}
             >
-              {isCoachMode ? 'Start Free Pilot' : 'Connect with Strava'}
+              {isCoachMode ? 'Start Free Pilot' : 'Connect Strava'}
             </button>
             <button
               type="button"
               onClick={() => onExitSampleDemo(false)}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-2.5 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="ap-btn-secondary !min-h-[36px] sm:!min-h-[32px] px-2.5 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
-              Exit Demo
+              Exit
             </button>
           </div>
         </div>

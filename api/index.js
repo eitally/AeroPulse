@@ -34881,11 +34881,12 @@ async function generateGeminiContentWithFallback(ai, params) {
   let lastError = null;
   for (const model of candidateModels) {
     try {
+      const effectiveConfig = model === "gemini-2.5-flash" ? { thinkingConfig: { thinkingBudget: 0 }, ...params.config || {} } : params.config;
       return await Promise.race([
         ai.models.generateContent({
           model,
           contents: params.contents,
-          config: params.config
+          config: effectiveConfig
         }),
         new Promise(
           (_, reject) => setTimeout(() => reject(new Error(`Model ${model} timed out`)), 4500)
@@ -34898,8 +34899,8 @@ async function generateGeminiContentWithFallback(ai, params) {
   throw lastError instanceof Error ? lastError : new Error("Gemini API request failed across candidate models.");
 }
 function buildDeterministicDailyWorkoutOptions(sportPreference, environmentPreference, durationMinutes, telemetrySummary = {}) {
-  const w = telemetrySummary?.latestWellness || {};
-  const t = telemetrySummary?.athleteThresholds || {};
+  const w = telemetrySummary?.latestWellness || telemetrySummary?.todayWellness || {};
+  const t = telemetrySummary?.athleteThresholds || telemetrySummary?.athleteProfile || {};
   const hasCtl = w.ctl != null && Number(w.ctl) > 0;
   const hasHrv = w.hrvRMSSD != null && Number(w.hrvRMSSD) > 0;
   const hasSleep = w.sleepScore != null && Number(w.sleepScore) > 0;
@@ -34981,8 +34982,8 @@ function buildDeterministicDailyWorkoutOptions(sportPreference, environmentPrefe
   ];
 }
 function buildDeterministicCoachChatResponse(message, telemetrySummary = {}, todayStr) {
-  const w = telemetrySummary?.latestWellness || {};
-  const t = telemetrySummary?.athleteThresholds || {};
+  const w = telemetrySummary?.latestWellness || telemetrySummary?.todayWellness || {};
+  const t = telemetrySummary?.athleteThresholds || telemetrySummary?.athleteProfile || {};
   const hasCtl = w.ctl != null && Number(w.ctl) > 0;
   const hasHrv = w.hrvRMSSD != null && Number(w.hrvRMSSD) > 0;
   const hasSleep = w.sleepScore != null && Number(w.sleepScore) > 0;
@@ -35022,7 +35023,7 @@ Here is your adaptive training microcycle structured against your physiological 
 - **Readiness Status:** ${hrvStatus || "Calibrating"} (${hrv ? `HRV ${hrv} ms` : "monitoring baselines"})
 - **Chronic Training Load:** ${ctl ? `CTL ${ctl}, TSB ${tsb}` : "Building 42d baseline"}
 
-I've prepared ready-to-schedule workouts below. Tap **Add to Plan** on any workout to place it on your training calendar.`;
+I've prepared ready-to-schedule workouts below. Tap **Schedule** on any workout to place it on your training calendar.`;
     const dayConfigs = wantsRunOnly ? [
       { day: 0, sport: "Running", dur: 3600, load: 55, name: "Zone 2 Aerobic Foundation", syntax: "- 10m Warmup\n- 40m Zone 2 aerobic pace\n- 10m Cooldown" },
       { day: 1, sport: "Running", dur: 4500, load: 75, name: "Threshold Cruise Intervals", syntax: "- 15m Warmup\n- 3x 8m at 92% LTHR (2m recovery)\n- 10m Cooldown" },
@@ -35077,7 +35078,7 @@ Based on your telemetry snapshot for **${todayStr}**:
 - **Load Balance:** ${ctl ? `CTL ${ctl} \xB7 TSB ${tsb}` : "42-day baseline building"}
 - **Prescription:** ${isSuppressed ? "Modulated recovery session to restore autonomic tone." : "Productive aerobic workout to advance threshold power and pace."}
 
-I've formatted today's workout below. Tap **Add to Plan** to sync it to your schedule.`;
+I've formatted today's workout below. Tap **Schedule** to sync it to your calendar.`;
     proposedWorkouts.push({
       id: `det-single-${todayStr}`,
       date: todayStr,
@@ -35274,7 +35275,8 @@ coachRouter.post("/api/coach/chat", async (req, res) => {
     res.status(400).json({ error: "Message is required." });
     return;
   }
-  const todayStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const rawClientDate = typeof telemetrySummary?.localDateIso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(telemetrySummary.localDateIso.trim()) ? telemetrySummary.localDateIso.trim() : null;
+  const todayStr = rawClientDate || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   const youthStatus = await resolveCallerYouthSafeguardStatus(req, telemetrySummary);
   const cleanTelemetry = sanitizeTelemetryForCleanRoom(telemetrySummary, {
     forceZeroWeight: youthStatus.forceZeroWeight,
@@ -41395,7 +41397,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T14:52:05Z" ? "2026-12-03T14:52:05Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T15:53:28Z" ? "2026-12-03T15:53:28Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

@@ -666,6 +666,20 @@ export function formatHumanReadableStepLine(
     ? `${repeatPrefixMatch[1]} × ${repeatPrefixMatch[2].trim()}`
     : trimmed;
 
+  const pctPaceRangeMatch = normalizedPrefix.match(/(\d+(?:\.\d+)?)\s*%?\s*[-–]\s*(\d+(?:\.\d+)?)\s*%\s*pace/i);
+  if (pctPaceRangeMatch && sport === 'Running' && thresholdPaceSecsPerKm && thresholdPaceSecsPerKm > 0) {
+    const lowPct = Number(pctPaceRangeMatch[1]);
+    const highPct = Number(pctPaceRangeMatch[2]);
+    if (Number.isFinite(lowPct) && Number.isFinite(highPct) && lowPct > 20 && highPct > 20) {
+      const slowPace = formatPacePerUnitFromSecsPerKm(thresholdPaceSecsPerKm / (lowPct / 100), distanceUnit);
+      const fastPace = formatPacePerUnitFromSecsPerKm(thresholdPaceSecsPerKm / (highPct / 100), distanceUnit);
+      return normalizedPrefix.replace(
+        /(\d+(?:\.\d+)?)\s*%?\s*[-–]\s*(\d+(?:\.\d+)?)\s*%\s*pace/i,
+        `@ ${fastPace}–${slowPace}`
+      );
+    }
+  }
+
   const pctPaceMatch = normalizedPrefix.match(/(\d+(?:\.\d+)?)\s*%\s*pace/i);
   if (pctPaceMatch && sport === 'Running' && thresholdPaceSecsPerKm && thresholdPaceSecsPerKm > 0) {
     const pct = Number(pctPaceMatch[1]);
@@ -676,12 +690,26 @@ export function formatHumanReadableStepLine(
     }
   }
 
-  const pctFtpMatch = normalizedPrefix.match(/(\d+(?:\.\d+)?)\s*%\s*ftp/i);
+  const pctFtpRangeMatch = normalizedPrefix.match(/(\d+(?:\.\d+)?)\s*%?\s*[-–]\s*(\d+(?:\.\d+)?)\s*%(?:\s*ftp)?/i);
+  if (pctFtpRangeMatch && sport === 'Cycling' && ftpWatts && ftpWatts > 50) {
+    const lowPct = Number(pctFtpRangeMatch[1]);
+    const highPct = Number(pctFtpRangeMatch[2]);
+    if (Number.isFinite(lowPct) && Number.isFinite(highPct) && lowPct > 20 && highPct > 20) {
+      const lowW = Math.round((ftpWatts * lowPct) / 100);
+      const highW = Math.round((ftpWatts * highPct) / 100);
+      return normalizedPrefix.replace(
+        /(\d+(?:\.\d+)?)\s*%?\s*[-–]\s*(\d+(?:\.\d+)?)\s*%(?:\s*ftp)?/i,
+        `@ ${lowW}–${highW}W (${Math.round(lowPct)}–${Math.round(highPct)}% FTP)`
+      );
+    }
+  }
+
+  const pctFtpMatch = normalizedPrefix.match(/(\d+(?:\.\d+)?)\s*%(?:\s*ftp)?/i);
   if (pctFtpMatch && sport === 'Cycling' && ftpWatts && ftpWatts > 50) {
     const pct = Number(pctFtpMatch[1]);
     if (Number.isFinite(pct) && pct > 20) {
       const watts = Math.round((ftpWatts * pct) / 100);
-      return normalizedPrefix.replace(/(\d+(?:\.\d+)?)\s*%\s*ftp/i, `@ ${watts}W`);
+      return normalizedPrefix.replace(/(\d+(?:\.\d+)?)\s*%(?:\s*ftp)?/i, `@ ${watts}W`);
     }
   }
 
@@ -696,7 +724,11 @@ export function formatHumanReadableStepLine(
         mins > 0
           ? `${mins}:${secs.toFixed(1).padStart(4, '0')}`
           : `${splitSecs.toFixed(1)}s`;
-      return `${normalizedPrefix} (${splitStr}/rep)`;
+      const lap400 =
+        repDist >= 600 && repDist % 400 === 0
+          ? ` · ${((named.paceSecsPerKm / 1000) * 400).toFixed(1)}s/400m`
+          : '';
+      return `${normalizedPrefix} (${splitStr}/rep${lap400})`;
     }
   }
 

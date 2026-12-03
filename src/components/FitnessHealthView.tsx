@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "./icons/PhosphorIcons";
 import {
+  AthleteGearItem,
   AthleteProfile,
   ConnectedAthleteRecord,
   CrossTrainingModality,
@@ -22,10 +23,7 @@ import {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../types';
-import {
-  FourteenDayReadinessLedger,
-  getIntervalsFormZone,
-} from './FourteenDayReadinessLedger';
+import { getIntervalsFormZone } from './FourteenDayReadinessLedger';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import {
   AcwrThreeChannelBullets,
@@ -98,6 +96,7 @@ interface FitnessHealthViewProps {
   plannedEvents: PlannedWorkoutEvent[];
   activities?: UnifiedActivity[];
   athleteProfile?: AthleteProfile;
+  gearItems?: AthleteGearItem[];
   activeTeam?: TeamSummaryWithRole | null;
   myTeams?: TeamSummaryWithRole[];
   isSampleDemoMode?: boolean;
@@ -194,6 +193,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
   plannedEvents,
   activities = [],
   athleteProfile,
+  gearItems = [],
   activeTeam = null,
   myTeams = [],
   isSampleDemoMode = false,
@@ -1041,16 +1041,27 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]">
-      {/* Independent Athlete Performance Analytics Bar — AI Coach lives exclusively here */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <span className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-          Performance Analytics · Today
-        </span>
+      {/* Sleek Single-Row Utility Bar — zero stacked uppercase eyebrows */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {weeklyGitDiffProposal && weeklyGitDiffProposal.dayChanges.length > 0 && (
+          <button
+            type="button"
+            data-testid="today-rebalance-week-shortcut-btn"
+            onClick={() => {
+              setGuardrailsBarOverride(true);
+              setIsGitDiffOpen(true);
+            }}
+            className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5 ap-text-brand" />
+            <span>Auto-Rebalance Week ({weeklyGitDiffProposal.dayChanges.length})</span>
+          </button>
+        )}
         <button
           type="button"
           data-testid="analytics-open-ai-coach-btn"
           onClick={() => onOpenCoachWithPrompt('Review my current readiness, load balance, and today’s workout prescription.')}
-          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" weight="fill" />
           <span>Ask AI Coach</span>
@@ -1067,6 +1078,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         activities={activities}
         plannedEvents={plannedEvents}
         athleteProfile={athleteProfile}
+        gearItems={gearItems}
         distanceUnit={distanceUnit}
         plainLanguageMode={plainLanguageMode}
         todayCompliance={todayCompliance}
@@ -1420,7 +1432,10 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
               <div
                 className={`grid grid-cols-2 ${
-                  workspaceScope.showSpikedMeter ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                  workspaceScope.showSpikedMeter &&
+                  (orthopedicSummary.spikedMeters7d > 0 || Boolean(activeTeam))
+                    ? 'lg:grid-cols-4'
+                    : 'lg:grid-cols-3'
                 } gap-2 sm:gap-2.5`}
               >
                 <div className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5">
@@ -1473,7 +1488,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   </div>
                 </div>
 
-                {workspaceScope.showSpikedMeter && (
+                {workspaceScope.showSpikedMeter &&
+                  (orthopedicSummary.spikedMeters7d > 0 || Boolean(activeTeam)) && (
                 <div
                   data-testid="ortho-spike-budget-tile"
                   className="rounded-xl liquid-glass-subtle px-2.5 py-2 sm:px-3.5 sm:py-2.5"

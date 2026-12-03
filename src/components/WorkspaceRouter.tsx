@@ -319,6 +319,7 @@ export const WorkspaceRouter: React.FC = () => {
             plannedEvents={effectivePlannedEvents}
             activities={effectiveActivities}
             athleteProfile={effectiveAthleteProfile}
+            gearItems={effectiveGearItems}
             activeTeam={activeTeam}
             myTeams={myTeams}
             isSampleDemoMode={isSampleDemoMode}
@@ -343,33 +344,6 @@ export const WorkspaceRouter: React.FC = () => {
             onLogWatchlessCompletion={(input) => {
               handleImportSingleParsedActivity(buildWatchlessSelfLoggedActivity(input));
             }}
-          />
-
-          <TodayPhysiologyDeepDive
-            activities={effectiveActivities}
-            wellnessDays={effectiveWellnessDays}
-            annualMileageGoals={effectiveAnnualMileageGoals}
-            targetGoals={effectiveTargetGoals}
-            benchmarkSegments={benchmarkSegments}
-            envFilter={envFilter}
-            onSelectEnvFilter={setEnvFilter}
-            distanceUnit={distanceUnit}
-            athleteWeightKg={latestWeightKg}
-            currentCtl={latestCtl}
-            athleteProfile={effectiveAthleteProfile}
-            isScanningSegments={isScanningSegments}
-            stravaSyncWindow={stravaSyncWindow}
-            standalone={false}
-            initialOpen={false}
-            initialSection="CURVES"
-            onScanMoreSegments={handleScanMoreSegments}
-            onSelectActivity={handleSelectActivityAndOpenTab}
-            onOpenActivitiesSegments={handleOpenActivitiesTab}
-            onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
-            onUpdateAnnualMileageGoal={handleUpdateAnnualMileageGoal}
-            onSaveProfileOverride={handleSaveProfileOverride}
-            onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
-            onOpenDataSources={onOpenDataSources}
           />
         </div>
       )}

@@ -28,16 +28,10 @@
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.375rem;
 
-  /* Single-Accent Editorial Palette (Dynamically Overridden by School Accent Engine) */
-  --color-ap-volt: var(--ap-school-accent, #b83a24);
-  --color-ap-volt-ink: var(--ap-school-accent-ink, #ffffff);
-  --color-ap-clay: var(--ap-school-accent, #b83a24);
-  --color-ap-clay-dark: var(--ap-school-accent-hover, #9e2e1a);
+  /* Single-Accent Editorial Palette (Static Base Tokens) */
   --color-ap-clay-bright: #df5a42;
-  --color-ap-brand-text: var(--ap-school-accent-text, #9e2e1a);
   --color-ap-pine: #1e4d36;
   --color-ap-pine-bright: #2f7a55;
-  --color-ap-cobalt: var(--ap-school-accent, #b83a24);
   --color-ap-ink: #121413;
   --color-ap-obsidian: #121413;
   --color-ap-chalk: #f6f3ec;
@@ -77,6 +71,16 @@
   --color-ap-z4: #ea580c;
   --color-ap-z5: #dc2626;
   --color-ap-z6: #7c3aed;
+}
+
+@theme inline {
+  /* Dynamic Brand Accent Tokens — @theme inline ensures child .ap-surface-individual / school themes cascade into bg-ap-*, border-ap-*, text-ap-* */
+  --color-ap-volt: var(--ap-school-accent, #b83a24);
+  --color-ap-volt-ink: var(--ap-school-accent-ink, #ffffff);
+  --color-ap-clay: var(--ap-school-accent, #b83a24);
+  --color-ap-clay-dark: var(--ap-school-accent-hover, #9e2e1a);
+  --color-ap-brand-text: var(--ap-school-accent-text, #9e2e1a);
+  --color-ap-cobalt: var(--ap-school-accent, #b83a24);
 }
 
 @layer base {
@@ -144,13 +148,14 @@
   }
 
   html.dark.ap-midnight-slate {
-    --ap-outer-bg: #0e1318;
-    --ap-inset-bg: #0a0d12;
-    --ap-canvas-bg: #0e1318;
-    --ap-card-bg: #151c24;
-    --ap-content-border: #2a3644;
-    --ap-card-border: rgba(148, 163, 184, 0.22);
-    --ap-inset-border: rgba(148, 163, 184, 0.16);
+    /* Unified Track Asphalt dark tokens — eliminates cool blue-navy surface clash */
+    --ap-outer-bg: #121413;
+    --ap-inset-bg: #151816;
+    --ap-canvas-bg: #121413;
+    --ap-card-bg: #1a1d1b;
+    --ap-content-border: #2c312e;
+    --ap-card-border: rgba(246, 243, 236, 0.13);
+    --ap-inset-border: rgba(246, 243, 236, 0.09);
     --ap-brand-volt: var(--ap-school-accent);
     --ap-brand-primary: var(--ap-school-accent);
     --ap-action-cobalt: var(--ap-school-accent);
@@ -442,14 +447,26 @@ header nav .ap-track-tab-idle:hover {
 }
 
 html.dark.ap-midnight-slate .ap-track-tab-idle {
-  background-color: #151c24;
-  color: #cbd5e1;
-  border: 1px solid #2a3644;
+  background-color: #1a1d1b;
+  color: #a39e93;
+  border: 1px solid #2c312e;
 }
 
 html.dark.ap-midnight-slate .ap-track-tab-idle:hover {
-  background-color: #1e2936;
-  color: #eef2f6;
+  background-color: #242826;
+  color: #f6f3ec;
+}
+
+html.dark.ap-midnight-slate header nav .ap-track-tab-idle {
+  background-color: transparent;
+  color: #a39e93;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+}
+
+html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
+  background-color: transparent;
+  color: #f6f3ec;
 }
 
 .ap-lane-badge {
@@ -564,7 +581,7 @@ html.dark.ap-midnight-slate .ap-track-tab-idle:hover {
 
 .ap-surface-individual .liquid-glass-header,
 .ap-surface-individual .ap-header-bar {
-  background: #f2f2ef;
+  background: #faf8f4;
   border-top: 3px solid #121413;
 }
 

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Bot, CalendarPlus, Check, KeyRound, Send, Sparkles, X } from "./icons/PhosphorIcons";
 import { useModalDialog } from '../hooks/useModalDialog';
+import { CoachMarkdownMessage } from './coach/CoachMarkdownMessage';
 import {
   CoachChatMessage,
   PlannedWorkoutEvent,
@@ -23,12 +24,39 @@ interface AICoachDrawerProps {
   onSaveGeminiApiKey?: (apiKey: string) => Promise<void>;
 }
 
-const QUICK_COACH_PROMPTS = [
-  'Design a 5-day cycling + running schedule starting today based on my Garmin Sleep & HRV.',
-  'Give me an indoor smart-trainer threshold workout for today and schedule it.',
-  'Build a 1-week running speed + aerobic base block around my track intervals.',
-  'How is my Garmin Sleep Score and HRV affecting my Training Status right now?',
+const QUICK_COACH_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
+  {
+    label: "Today's Workout & Pace",
+    prompt: "Analyze my sleep, HRV, and recent leg load and prescribe today's ideal workout with exact paces.",
+  },
+  {
+    label: '5-Day Adaptive Plan',
+    prompt: 'Design a 5-day running and cross-training schedule starting today based on my Sleep, HRV, and impact load.',
+  },
+  {
+    label: 'Track Speed Block',
+    prompt: 'Build a 1-week running speed and aerobic base block with exact 400m/800m splits.',
+  },
+  {
+    label: 'Explain My Readiness',
+    prompt: 'How are my Sleep Score, HRV, and 7-day load affecting my readiness and race form right now?',
+  },
 ];
+
+function formatHumanViewContext(raw: string): string {
+  const map: Record<string, string> = {
+    fitness: 'Today',
+    calendar: 'Calendar',
+    activities: 'Activity Log',
+    curves: 'Progress · Curves',
+    trends: 'Progress · Trends',
+    charts: 'Progress · Custom Lab',
+    totals: 'Plans & Race Goals',
+    stopwatch: 'Trackside Stopwatch',
+    coach: 'Coach Workspace',
+  };
+  return map[raw] || raw;
+}
 
 export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
   isOpen,
@@ -51,7 +79,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
   const [showKeyForm, setShowKeyForm] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState('');
   const [savingKey, setSavingKey] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useModalDialog({
@@ -113,7 +141,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[65] flex justify-end bg-[#070F0B]/76"
+      className="fixed inset-0 z-[65] flex justify-end bg-[#121413]/75 backdrop-blur-[1px]"
     >
       <div
         ref={dialogRef}
@@ -121,20 +149,20 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         aria-modal="true"
         aria-labelledby="thresh-ai-coach-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg h-full bg-white dark:bg-ap-obsidian border-l border-[#558B00] dark:border-ap-volt shadow-2xl flex flex-col"
+        className="w-full max-w-lg h-full bg-[#F6F3EC] dark:bg-ap-obsidian border-l border-[var(--ap-content-border)] shadow-2xl flex flex-col"
       >
         {/* Drawer Header */}
-        <div className="relative px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5 border-b border-lime-600/25 dark:border-ap-volt/20 flex items-center justify-between gap-3 bg-[#F8FAEE] dark:bg-[#111714] overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[4px] ap-brand-hairline pointer-events-none" />
+        <div className="relative px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5 border-b border-[var(--ap-card-border)] flex items-center justify-between gap-3 bg-[#FAF8F4] dark:bg-ap-carbon overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-ap-volt border border-ap-clay-dark flex items-center justify-center text-ap-volt-ink shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#121413] dark:bg-ap-volt text-[#F6F3EC] dark:text-ap-volt-ink flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2
                   id="thresh-ai-coach-title"
-                  className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate"
+                  className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate"
                 >
                   MeetReady AI Coach
                 </h2>
@@ -143,8 +171,8 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                   {hasGeminiKey ? 'Gemini Live' : 'AI Ready'}
                 </span>
               </div>
-              <p className="text-2xs text-slate-600 dark:text-slate-300 truncate">
-                Context: {activeViewName} · Schedules to Training Calendar
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                {formatHumanViewContext(activeViewName)} · Schedules directly to Calendar
               </p>
             </div>
           </div>
@@ -212,40 +240,41 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
           </form>
         )}
 
-        {/* Live Garmin Sleep, HRV & Training Status Context Strip */}
+        {/* Live Sleep, HRV & Training Status Context Strip */}
         {latestWellness && (
-          <div className="px-4 py-2.5 bg-slate-100/80 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs font-mono tabular-nums">
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+          <div className="px-4 py-2 bg-[#EDE9DF]/80 dark:bg-ap-turf border-b border-[var(--ap-card-border)] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-2xs font-mono tabular-nums">
+            <span className="text-[#1E4D36] dark:text-emerald-400 font-bold">
               {latestWellness.garminTrainingStatus || 'Productive'}
             </span>
-            <span className="text-blue-500">
-              CTL {latestWellness.ctl} / TSB{' '}
+            <span className="text-ap-ink dark:text-ap-chalk">
+              Fitness {latestWellness.ctl} · Form{' '}
               {latestWellness.tsb > 0 ? `+${latestWellness.tsb}` : latestWellness.tsb}
             </span>
             {latestWellness.sleepSecs > 0 && (
-              <span className="text-indigo-500 dark:text-indigo-400">
-                Sleep {(latestWellness.sleepSecs / 3600).toFixed(1)}h (Score{' '}
-                {latestWellness.sleepScore})
+              <span className="text-ap-muted dark:text-ap-muted-dark">
+                Sleep {(latestWellness.sleepSecs / 3600).toFixed(1)}h ({latestWellness.sleepScore})
               </span>
             )}
             {latestWellness.hrvRMSSD > 0 && (
-              <span className="text-slate-600 dark:text-slate-300">
+              <span className="text-ap-muted dark:text-ap-muted-dark">
                 HRV {latestWellness.hrvRMSSD}ms ({latestWellness.hrvStatus || 'Balanced'})
               </span>
             )}
           </div>
         )}
 
-        {/* Quick Prompts */}
-        <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto">
+        {/* Quick Prompts — 2x2 wrap-safe chips */}
+        <div className="px-4 py-2.5 border-b border-[var(--ap-card-border)] bg-[#FAF8F4]/70 dark:bg-ap-carbon/60 grid grid-cols-2 gap-1.5">
           {QUICK_COACH_PROMPTS.map((q, idx) => (
             <button
               key={idx}
-              onClick={() => onSendChatMessage(q)}
+              type="button"
+              onClick={() => onSendChatMessage(q.prompt)}
               disabled={isSendingChat}
-              className="shrink-0 text-2xs px-2.5 py-1 rounded-md liquid-glass-subtle hover:bg-emerald-950/8 dark:hover:bg-emerald-400/12 text-emerald-950 dark:text-emerald-100 transition-colors"
+              className="min-h-[34px] text-left text-2xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf hover:border-ap-ink/40 dark:hover:border-ap-chalk/40 text-ap-ink dark:text-ap-chalk transition-colors truncate cursor-pointer"
+              title={q.prompt}
             >
-              {q}
+              {q.label}
             </button>
           ))}
         </div>
@@ -262,19 +291,19 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               <div
                 className={`max-w-[92%] rounded-xl px-4 py-3 text-xs leading-relaxed space-y-2.5 ${
                   msg.role === 'user'
-                    ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                    : 'bg-slate-100 dark:bg-ap-carbon border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink'
+                    : 'bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk'
                 }`}
               >
-                <div className="whitespace-pre-line">{msg.content}</div>
+                <CoachMarkdownMessage content={msg.content} />
 
                 {/* Cited Physiological Metrics */}
                 {msg.citedMetrics && msg.citedMetrics.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap gap-1.5 font-mono text-2xs">
+                  <div className="pt-2 border-t border-[var(--ap-card-border)] flex flex-wrap gap-1.5 font-mono text-2xs">
                     {msg.citedMetrics.map((cm, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900 text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-800"
+                        className="px-2 py-0.5 rounded-md bg-[#EDE9DF] dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border border-[var(--ap-inset-border)]"
                       >
                         {cm}
                       </span>
@@ -284,9 +313,9 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
 
                 {/* Proposed Scheduleable Workouts */}
                 {msg.proposedWorkouts && msg.proposedWorkouts.length > 0 && (
-                  <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="pt-2.5 border-t border-[var(--ap-card-border)] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-2xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                      <span className="text-2xs font-bold text-ap-ink dark:text-ap-volt flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
                         Proposed Training Schedule ({msg.proposedWorkouts.length} Sessions)
                       </span>
@@ -298,26 +327,27 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                       return (
                         <div
                           key={pw.id}
-                          className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-2"
+                          className="rounded-lg bg-[#FAF8F4] dark:bg-ap-turf border border-[var(--ap-card-border)] p-3 space-y-2"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <div className="text-2xs font-mono text-slate-500">
+                              <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                 {pw.date} · {pw.sportCategory} ({pw.environmentPreference}) ·{' '}
                                 {Math.round(pw.plannedDurationSecs / 60)}m · ~{pw.plannedLoad} TSS
                               </div>
-                              <div className="font-bold text-slate-900 dark:text-slate-100 text-xs mt-0.5">
+                              <div className="font-bold text-ap-ink dark:text-ap-chalk text-xs mt-0.5">
                                 {pw.name}
                               </div>
                             </div>
 
                             <button
+                              type="button"
                               onClick={() => handleScheduleOne(pw)}
                               disabled={isScheduled || isBusy}
-                              className={`min-h-[30px] px-2.5 py-1 rounded-md text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors ${
+                              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
                                 isScheduled
-                                  ? 'bg-emerald-600/20 text-emerald-500 border border-emerald-500/30'
-                                  : 'bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink'
+                                  ? 'ap-status-prime'
+                                  : 'ap-btn-primary'
                               }`}
                             >
                               {isScheduled ? (
@@ -335,7 +365,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                           </div>
 
                           {pw.workoutSyntax && (
-                            <pre className="text-2xs font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-ap-turf p-2 rounded border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                            <pre className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark bg-white dark:bg-ap-obsidian p-2 rounded-md border border-[var(--ap-inset-border)] overflow-x-auto">
                               {pw.workoutSyntax}
                             </pre>
                           )}
@@ -345,7 +375,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                   </div>
                 )}
               </div>
-              <span className="text-2xs text-slate-600 dark:text-slate-400 mt-1 font-mono">{msg.timestamp}</span>
+              <span className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-1 font-mono">{msg.timestamp}</span>
             </div>
           ))}
 
@@ -353,14 +383,14 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl bg-slate-100 dark:bg-ap-carbon border border-slate-200 dark:border-ap-edge px-4 py-3 text-xs text-slate-600 dark:text-slate-300 font-mono flex items-center justify-between gap-2"
+              className="rounded-xl bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-4 py-3 text-xs text-ap-muted dark:text-ap-muted-dark font-mono flex items-center justify-between gap-2"
             >
               <span>Analyzing telemetry &amp; designing workout...</span>
               {onCancelSend && (
                 <button
                   type="button"
                   onClick={onCancelSend}
-                  className="min-h-[36px] px-2.5 py-1 rounded bg-slate-200 dark:bg-ap-turf text-slate-700 dark:text-slate-200 text-2xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+                  className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -369,25 +399,31 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
           )}
         </div>
 
-        {/* Input Form */}
+        {/* Input Form — auto-sized multiline composer so prompts never clip */}
         <form
           onSubmit={handleSubmit}
-          className="px-3.5 pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] border-t border-slate-200 dark:border-ap-edge bg-white dark:bg-ap-carbon flex items-center gap-2"
+          className="px-3.5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] border-t border-[var(--ap-card-border)] bg-[#FAF8F4] dark:bg-ap-carbon flex items-end gap-2"
         >
-          <input
+          <textarea
             ref={inputRef}
-            type="text"
+            rows={2}
             aria-label="Message MeetReady AI Coach"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about cycling/running plans, sleep, or click Send for today's Rx..."
-            className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-slate-50 dark:bg-ap-turf px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#558B00] dark:focus:ring-ap-volt"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitChatMessage();
+              }
+            }}
+            placeholder="Ask about today's workout, race pacing, sleep, or hit Send..."
+            className="flex-1 min-h-[48px] max-h-32 resize-none rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-3 py-2 text-xs leading-snug text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-ink dark:focus:ring-ap-volt"
           />
           {isSendingChat && onCancelSend ? (
             <button
               type="button"
               onClick={onCancelSend}
-              className="min-h-[44px] px-4 py-2 rounded-xl ap-btn-secondary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] px-4 py-2 rounded-lg ap-btn-secondary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span>Stop</span>
@@ -400,7 +436,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                 e.preventDefault();
                 submitChatMessage();
               }}
-              className="min-h-[44px] px-4 py-2 rounded-xl ap-btn-primary disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] px-4 py-2 rounded-lg ap-btn-primary disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send</span>

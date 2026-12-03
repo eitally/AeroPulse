@@ -93,6 +93,7 @@ export function getGeminiClient(req?: Request): GoogleGenAI | null {
 }
 
 export interface CoachTelemetrySummary {
+  localDateIso?: string;
   latestWellness?: {
     ctl?: number | null;
     atl?: number | null;
@@ -104,12 +105,17 @@ export interface CoachTelemetrySummary {
     sleepSecs?: number | null;
     garminTrainingStatus?: string | null;
   };
+  todayWellness?: CoachTelemetrySummary['latestWellness'];
   athleteThresholds?: {
     ftp?: number | null;
     lthr?: number | null;
     runLthr?: number | null;
+    primarySport?: string | null;
   };
   athleteProfile?: {
+    ftp?: number | null;
+    lthr?: number | null;
+    runLthr?: number | null;
     safeSportHideWeight?: boolean;
     birthMonthYear?: string;
   };
@@ -153,11 +159,15 @@ export async function generateGeminiContentWithFallback(
   let lastError: unknown = null;
   for (const model of candidateModels) {
     try {
+      const effectiveConfig =
+        model === 'gemini-2.5-flash'
+          ? { thinkingConfig: { thinkingBudget: 0 }, ...(params.config || {}) }
+          : params.config;
       return await Promise.race([
         ai.models.generateContent({
           model,
           contents: params.contents,
-          config: params.config,
+          config: effectiveConfig,
         }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error(`Model ${model} timed out`)), 4500)
@@ -178,8 +188,8 @@ export function buildDeterministicDailyWorkoutOptions(
   durationMinutes: number,
   telemetrySummary: CoachTelemetrySummary = {}
 ) {
-  const w = telemetrySummary?.latestWellness || {};
-  const t = telemetrySummary?.athleteThresholds || {};
+  const w = telemetrySummary?.latestWellness || telemetrySummary?.todayWellness || {};
+  const t = telemetrySummary?.athleteThresholds || telemetrySummary?.athleteProfile || {};
   const hasCtl = w.ctl != null && Number(w.ctl) > 0;
   const hasHrv = w.hrvRMSSD != null && Number(w.hrvRMSSD) > 0;
   const hasSleep = w.sleepScore != null && Number(w.sleepScore) > 0;
@@ -273,8 +283,8 @@ export function buildDeterministicCoachChatResponse(
   telemetrySummary: CoachTelemetrySummary = {},
   todayStr: string
 ) {
-  const w = telemetrySummary?.latestWellness || {};
-  const t = telemetrySummary?.athleteThresholds || {};
+  const w = telemetrySummary?.latestWellness || telemetrySummary?.todayWellness || {};
+  const t = telemetrySummary?.athleteThresholds || telemetrySummary?.athleteProfile || {};
   const hasCtl = w.ctl != null && Number(w.ctl) > 0;
   const hasHrv = w.hrvRMSSD != null && Number(w.hrvRMSSD) > 0;
   const hasSleep = w.sleepScore != null && Number(w.sleepScore) > 0;
@@ -318,7 +328,7 @@ export function buildDeterministicCoachChatResponse(
     reply = `### Microcycle Prescription (${todayStr})\n\nHere is your adaptive training microcycle structured against your physiological metrics:\n\n` +
       `- **Readiness Status:** ${hrvStatus || 'Calibrating'} (${hrv ? `HRV ${hrv} ms` : 'monitoring baselines'})\n` +
       `- **Chronic Training Load:** ${ctl ? `CTL ${ctl}, TSB ${tsb}` : 'Building 42d baseline'}\n\n` +
-      `I've prepared ready-to-schedule workouts below. Tap **Add to Plan** on any workout to place it on your training calendar.`;
+      `I've prepared ready-to-schedule workouts below. Tap **Schedule** on any workout to place it on your training calendar.`;
 
     const dayConfigs = wantsRunOnly
       ? [
@@ -370,7 +380,7 @@ export function buildDeterministicCoachChatResponse(
       `- **Autonomic State:** ${hrvStatus ? `${hrvStatus} (HRV ${hrv} ms)` : 'Calibrating baseline'}\n` +
       `- **Load Balance:** ${ctl ? `CTL ${ctl} · TSB ${tsb}` : '42-day baseline building'}\n` +
       `- **Prescription:** ${isSuppressed ? 'Modulated recovery session to restore autonomic tone.' : 'Productive aerobic workout to advance threshold power and pace.'}\n\n` +
-      `I've formatted today's workout below. Tap **Add to Plan** to sync it to your schedule.`;
+      `I've formatted today's workout below. Tap **Schedule** to sync it to your calendar.`;
 
     proposedWorkouts.push({
       id: `det-single-${todayStr}`,
@@ -595,7 +605,12 @@ coachRouter.post('/api/coach/chat', async (req: Request, res: Response) => {
     return;
   }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const rawClientDate =
+    typeof telemetrySummary?.localDateIso === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(telemetrySummary.localDateIso.trim())
+      ? telemetrySummary.localDateIso.trim()
+      : null;
+  const todayStr = rawClientDate || new Date().toISOString().slice(0, 10);
   const youthStatus = await resolveCallerYouthSafeguardStatus(req, telemetrySummary);
   const cleanTelemetry = sanitizeTelemetryForCleanRoom(telemetrySummary, {
     forceZeroWeight: youthStatus.forceZeroWeight,

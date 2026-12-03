@@ -53,16 +53,45 @@ export function useCoachChat({
     const bikeGoal =
       effectiveAnnualMileageGoals.find((g) => g.sportCategory === 'Cycling')
         ?.targetDistanceMeters || 8046720;
+
+    // Clean-Room Firewall (Strava API Agreement Sec 5.3): filter out Strava-only activities BEFORE computing any AI aggregates
+    const firstPartyBadges = [
+      'garmin',
+      'fit',
+      'wahoo',
+      'coros',
+      'suunto',
+      'polar',
+      'apple',
+      'intervals',
+      'stopwatch',
+      'manual',
+      'official fat',
+      'sample',
+    ];
+    const firstPartyActivitiesOnly = effectiveActivities.filter((a) => {
+      const badges = Array.isArray(a.sourceBadges)
+        ? a.sourceBadges.map((b) => String(b).toLowerCase())
+        : [];
+      const hasHardware = badges.some((b) => firstPartyBadges.some((tok) => b.includes(tok)));
+      const hasStrava =
+        Boolean(a.stravaId) ||
+        badges.includes('strava') ||
+        String(a.id || '').toLowerCase().includes('strava');
+      if (hasStrava && !hasHardware) return false;
+      return hasHardware;
+    });
+
     const runSummary = computeAnnualMileageSummary(
       'Running',
       runGoal,
-      effectiveActivities,
+      firstPartyActivitiesOnly,
       envFilter
     );
     const bikeSummary = computeAnnualMileageSummary(
       'Cycling',
       bikeGoal,
-      effectiveActivities,
+      firstPartyActivitiesOnly,
       envFilter
     );
 
@@ -77,17 +106,7 @@ export function useCoachChat({
         ? { ...today, weightKg: undefined, bmi: undefined, bodyFatPct: undefined }
         : today;
 
-    const firstPartyBadges = ['garmin', 'fit', 'wahoo', 'coros', 'suunto', 'polar', 'apple', 'intervals', 'stopwatch', 'manual', 'official fat'];
-    const cleanRecentWorkouts = effectiveActivities
-      .filter((a) => {
-        const badges = Array.isArray(a.sourceBadges)
-          ? a.sourceBadges.map((b) => String(b).toLowerCase())
-          : [];
-        const hasHardware = badges.some((b) => firstPartyBadges.some((tok) => b.includes(tok)));
-        const hasStrava = Boolean(a.stravaId) || badges.includes('strava') || String(a.id || '').toLowerCase().includes('strava');
-        if (hasStrava && !hasHardware) return false;
-        return hasHardware || !hasStrava;
-      })
+    const cleanRecentWorkouts = firstPartyActivitiesOnly
       .slice(0, 10)
       .map((a) => ({
         date: a.startDateLocal.slice(0, 10),
@@ -101,11 +120,23 @@ export function useCoachChat({
         decouplingPct: a.aerobicDecouplingPct,
         npWatts: a.normalizedPower,
         avgHr: a.avgHr,
-        sourceBadges: Array.isArray(a.sourceBadges) && a.sourceBadges.length > 0 ? a.sourceBadges : ['Garmin'],
+        sourceBadges: Array.isArray(a.sourceBadges) ? a.sourceBadges : [],
       }));
 
+    const athleteThresholds = {
+      ftp: effectiveAthleteProfile.ftp,
+      indoorFtp: effectiveAthleteProfile.indoorFtp,
+      lthr: effectiveAthleteProfile.lthr,
+      runLthr: effectiveAthleteProfile.runLthr || effectiveAthleteProfile.lthr,
+      thresholdPaceSecsPerKm: effectiveAthleteProfile.thresholdPaceSecsPerKm,
+      primarySport: effectiveAthleteProfile.primarySport,
+    };
+
     return {
+      localDateIso: getLocalDateIso(),
+      latestWellness: sanitizedToday,
       todayWellness: sanitizedToday,
+      athleteThresholds,
       safeSportHideWeight: effectiveHideWeight,
       ...(ageCompliance.isMinorU18 ? { isMinorU18: true } : {}),
       garminHealthSummary: today
@@ -309,7 +340,7 @@ export function useCoachChat({
     }
     const controller = new AbortController();
     chatAbortRef.current = controller;
-    const timeoutId = window.setTimeout(() => controller.abort(), 6500);
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
 
     try {
       const resp = await fetch('/api/coach/chat', {

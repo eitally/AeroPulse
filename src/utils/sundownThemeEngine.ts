@@ -198,7 +198,9 @@ function readInitialSundownPolicy(): SundownPolicy {
 function detectDemoSession(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return new URLSearchParams(window.location.search).get('demo') === '1';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('demo') === '1' || Boolean(params.get('sample'))) return true;
+    return localStorage.getItem('thresh_sample_demo_active') === 'true';
   } catch {
     return false;
   }
@@ -303,11 +305,14 @@ export function useSundownTheme() {
 
   const toggleQuickLightDark = useCallback(() => {
     setHasExplicitSessionToggle(true);
+    setHasExplicitPolicy(true);
     if (resolved.isDark) {
       setDaytimePaletteState('DAYLIGHT');
+      setSundownPolicyState('DAYTIME_ONLY');
       setSessionLightOverride(true);
       try {
         localStorage.setItem(STORAGE_DAYTIME_KEY, 'DAYLIGHT');
+        localStorage.setItem(STORAGE_POLICY_KEY, 'DAYTIME_ONLY');
         localStorage.setItem(STORAGE_LEGACY_DARK_KEY, '0');
       } catch {
         // ignore
@@ -317,13 +322,18 @@ export function useSundownTheme() {
 
     setSessionLightOverride(false);
     setDaytimePaletteState('TRACK_PINE');
+    const nextPolicy: SundownPolicy = sundownWindow.isAfterSundown
+      ? 'AUTO_MIDNIGHT_SLATE'
+      : 'DAYTIME_ONLY';
+    setSundownPolicyState(nextPolicy);
     try {
       localStorage.setItem(STORAGE_DAYTIME_KEY, 'TRACK_PINE');
+      localStorage.setItem(STORAGE_POLICY_KEY, nextPolicy);
       localStorage.setItem(STORAGE_LEGACY_DARK_KEY, '1');
     } catch {
       // ignore
     }
-  }, [resolved.isDark]);
+  }, [resolved.isDark, sundownWindow.isAfterSundown]);
 
   return {
     isDark: resolved.isDark,
