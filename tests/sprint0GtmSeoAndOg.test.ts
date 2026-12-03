@@ -157,6 +157,32 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
       }
     });
 
+    it('ships semantic index.html noscript crawler fallback and RFC 9116 security.txt', () => {
+      const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const noscriptMatch = indexHtml.match(/<noscript>([\s\S]*?)<\/noscript>/i);
+      expect(noscriptMatch, 'index.html missing <noscript> fallback').not.toBeNull();
+      const noscriptBody = noscriptMatch?.[1] ?? '';
+      expect(noscriptBody).toContain('MeetReady');
+      for (const href of [
+        '/for-athletic-directors',
+        '/procurement',
+        '/docs/',
+        '/privacy',
+        '/terms',
+      ]) {
+        expect(noscriptBody).toContain(`href="${href}"`);
+      }
+
+      const securityTxt = fs.readFileSync(
+        path.join(ROOT, 'public', '.well-known', 'security.txt'),
+        'utf8'
+      );
+      expect(securityTxt).toContain('Contact: mailto:privacy@meetready.app');
+      expect(securityTxt).toContain('Expires:');
+      expect(securityTxt).toContain('Canonical: https://meetready.app/.well-known/security.txt');
+      expect(securityTxt).toContain('Policy: https://meetready.app/privacy');
+    });
+
     it('adds complete SEO meta tags, first-party UTM pass-through, and Asphalt Dark labels across static HTML pages', () => {
       const staticPages = [
         { file: 'public/for-athletic-directors.html', canonical: 'https://meetready.app/for-athletic-directors' },
