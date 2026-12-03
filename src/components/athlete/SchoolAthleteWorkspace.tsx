@@ -69,6 +69,32 @@ function formatDurationShort(secs?: number): string {
   return `${mins}:${String(rem).padStart(2, '0')}`;
 }
 
+function parseStructuredWorkoutSections(
+  rawSyntax: string
+): Array<{ heading: string; steps: string[] }> {
+  const lines = rawSyntax
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const sections: Array<{ heading: string; steps: string[] }> = [];
+  let current: { heading: string; steps: string[] } | null = null;
+  for (const line of lines) {
+    if (line.startsWith('-') || line.startsWith('•') || line.startsWith('*')) {
+      const step = line.replace(/^[-•*]\s*/, '').trim();
+      if (!step) continue;
+      if (!current) {
+        current = { heading: 'Workout', steps: [] };
+        sections.push(current);
+      }
+      current.steps.push(step);
+    } else {
+      current = { heading: line.replace(/:$/, ''), steps: [] };
+      sections.push(current);
+    }
+  }
+  return sections;
+}
+
 export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   activeTab,
   setActiveTab,
@@ -441,11 +467,38 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   {todayWorkout.description}
                 </p>
               )}
-              {todayWorkout.workoutSyntax && (
-                <pre className="rounded-lg ap-card-inset p-3 text-xs font-mono text-ap-ink dark:text-ap-chalk whitespace-pre-wrap leading-relaxed">
-                  {todayWorkout.workoutSyntax}
-                </pre>
-              )}
+              {todayWorkout.workoutSyntax && (() => {
+                const parsedSections = parseStructuredWorkoutSections(todayWorkout.workoutSyntax);
+                if (parsedSections.length === 0) return null;
+                return (
+                  <div
+                    data-testid="school-home-structured-workout"
+                    className="rounded-lg ap-card-inset p-3 divide-y divide-ap-frame/10 dark:divide-white/10 space-y-2"
+                  >
+                    {parsedSections.map((sec, idx) => (
+                      <div key={`${sec.heading}-${idx}`} className={idx > 0 ? 'pt-2' : ''}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
+                            {sec.heading}
+                          </span>
+                        </div>
+                        {sec.steps.length > 0 && (
+                          <ul className="mt-1 space-y-0.5 pl-2.5 border-l-2 border-[#B83A24]/50 dark:border-[#D8FF2A]/50">
+                            {sec.steps.map((step, sIdx) => (
+                              <li
+                                key={`${idx}-${sIdx}`}
+                                className="text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk leading-snug"
+                              >
+                                {step}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="rounded-lg ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark">

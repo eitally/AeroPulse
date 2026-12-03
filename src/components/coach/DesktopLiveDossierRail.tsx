@@ -154,7 +154,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             data-testid="dossier-pin-btn"
             aria-pressed={isPinned}
             onClick={() => onTogglePin(targetAthlete.id)}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               isPinned
                 ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
                 : 'border border-ap-frame/20 dark:border-ap-edge-dark bg-[#F6F3EC] dark:bg-ap-turf text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]/50'

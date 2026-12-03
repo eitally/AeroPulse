@@ -151,8 +151,11 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
   const [parentPane, setParentPane] = useState<ParentPane>('meet');
 
   const ctaStyle: React.CSSProperties = {
-    backgroundColor: edition.ctaBg,
-    color: edition.ctaText,
+    backgroundColor: isDark ? edition.ctaBgDark : edition.ctaBg,
+    color: isDark ? edition.ctaTextDark : edition.ctaText,
+    ...(isDark && edition.id !== 'championship'
+      ? { border: '1px solid rgba(255, 255, 255, 0.16)' }
+      : {}),
   };
   const accentTextStyle: React.CSSProperties = {
     color: isDark ? edition.accentTextDark : edition.accentTextLight,
@@ -861,21 +864,24 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
               aria-label="For School and Team Athletes"
               className="py-10 sm:py-14 lg:pr-8 xl:pr-10 flex flex-col gap-5"
             >
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="space-y-1">
-                  <h2 className="font-display uppercase text-3xl sm:text-[34px] font-extrabold leading-[0.95] tracking-tight text-ap-ink dark:text-ap-chalk">
-                    For School &amp; Team Athletes
-                  </h2>
-                  <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-[48ch]">
-                    Everything you need for practice and meet day in one simple view, with no GPS watch required.
-                  </p>
-                </div>
+              <div className="space-y-1">
+                <h2 className="font-display uppercase text-3xl sm:text-[34px] font-extrabold leading-[0.95] tracking-tight text-ap-ink dark:text-ap-chalk">
+                  For School &amp; Team Athletes
+                </h2>
+                <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-[48ch]">
+                  Everything you need for practice and meet day in one simple view, with no GPS watch required.
+                </p>
+              </div>
+
+              {/* Aligned Single-Row Action Strip */}
+              <div className="flex flex-wrap items-center gap-2 min-h-[44px] sm:min-h-[38px]">
                 {onEnterSampleDemo && (
                   <button
                     type="button"
                     data-testid="try-school-athlete-sample-btn"
                     onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
-                    style={ctaStyle} className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-md hover:brightness-95 font-bold text-xs sm:text-sm cursor-pointer transition-all shrink-0"
+                    style={ctaStyle}
+                    className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:brightness-95 font-bold text-xs sm:text-sm cursor-pointer transition-all shrink-0"
                   >
                     School Athlete Sample
                   </button>
@@ -1126,7 +1132,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
               </div>
 
               {/* Canonical Parent & Fan Action Strip */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-h-[44px] sm:min-h-[38px]">
                 <a
                   href="/meet/valley-classic-2026"
                   data-testid="open-meet-companion-btn"
@@ -1142,7 +1148,8 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       onOpenMeetCompanion('valley-classic-2026');
                     }
                   }}
-                  style={ctaStyle} className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-md hover:brightness-95 font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-all"
+                  style={ctaStyle}
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:brightness-95 font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-all"
                 >
                   Open Meet Companion
                 </a>
@@ -1151,7 +1158,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                     type="button"
                     data-testid="open-fan-stopwatch-btn"
                     onClick={onOpenFanView}
-                    className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-md border border-ap-frame/25 dark:border-white/25 bg-white dark:bg-[#1A1D1B] hover:bg-ap-chalk dark:hover:bg-[#222624] text-ap-ink dark:text-ap-chalk font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border border-ap-frame/25 dark:border-white/25 bg-white dark:bg-[#1A1D1B] hover:bg-ap-chalk dark:hover:bg-[#222624] text-ap-ink dark:text-ap-chalk font-bold text-xs sm:text-sm inline-flex items-center justify-center cursor-pointer transition-colors"
                     title="Time multiple runners from the stands with no login required"
                   >
                     Fan Stopwatch
@@ -1172,9 +1179,9 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                       onOpenMeetCompanion('new');
                     }
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-md border border-ap-frame/25 dark:border-white/25 bg-white dark:bg-[#1A1D1B] hover:bg-ap-chalk dark:hover:bg-[#222624] text-ap-ink dark:text-ap-chalk font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors"
+                  className="min-h-[44px] sm:min-h-[38px] px-2.5 py-2 text-xs sm:text-sm font-bold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:underline inline-flex items-center justify-center transition-colors"
                 >
-                  Paste Heat Sheet
+                  Paste Heat Sheet →
                 </a>
               </div>
 

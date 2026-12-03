@@ -239,4 +239,38 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     expect(rosterSectionSrc).toContain('data-testid="roster-pagination-bar"');
     expect(rosterSectionSrc).toContain('data-testid="roster-search-input"');
   });
+
+  it('enforces high-contrast State Finals dark-mode CTAs, 3-tier radii, and structured school athlete workouts', () => {
+    const seasonalSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/homepageSeasonalThemes.tsx'),
+      'utf8'
+    );
+    expect(seasonalSrc).toContain("ctaBgDark: '#D8FF2A'");
+    expect(seasonalSrc).toContain("ctaTextDark: '#121413'");
+
+    const pillarSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/HomepagePillarShowcase.tsx'),
+      'utf8'
+    );
+    expect(pillarSrc).toContain('isDark ? edition.ctaBgDark : edition.ctaBg');
+    expect(pillarSrc).toContain('isDark ? edition.ctaTextDark : edition.ctaText');
+
+    const landingSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/auth/AuthLandingStepOne.tsx'),
+      'utf8'
+    );
+    expect(landingSrc).toContain('isDark ? activeEdition.ctaBgDark : activeEdition.ctaBg');
+
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+    expect(cssSrc).toContain('--radius-card: 0.75rem');
+    expect(cssSrc).toContain('--radius-control: 0.5rem');
+    expect(cssSrc).toContain('--radius-chip: 0.375rem');
+
+    const schoolHomeSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/athlete/SchoolAthleteWorkspace.tsx'),
+      'utf8'
+    );
+    expect(schoolHomeSrc).toContain('data-testid="school-home-structured-workout"');
+    expect(schoolHomeSrc).toContain('parseStructuredWorkoutSections');
+  });
 });

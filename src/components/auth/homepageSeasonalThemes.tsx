@@ -20,6 +20,8 @@ export interface HomepageSeasonEdition {
   accentSwatchHex: string;
   ctaBg: string;
   ctaText: string;
+  ctaBgDark: string;
+  ctaTextDark: string;
   activeBorderColor: string;
   activeBgTint: string;
   accentTextLight: string;
@@ -42,6 +44,8 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     accentSwatchHex: '#1E4D36',
     ctaBg: '#1E4D36',
     ctaText: '#F6F3EC',
+    ctaBgDark: '#245D41',
+    ctaTextDark: '#F6F3EC',
     activeBorderColor: '#1E4D36',
     activeBgTint: 'rgba(30, 77, 54, 0.11)',
     accentTextLight: '#1E4D36',
@@ -78,6 +82,8 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     accentSwatchHex: '#1D3557',
     ctaBg: '#182636',
     ctaText: '#F6F3EC',
+    ctaBgDark: '#233B55',
+    ctaTextDark: '#F6F3EC',
     activeBorderColor: '#182636',
     activeBgTint: 'rgba(24, 38, 54, 0.1)',
     accentTextLight: '#0369A1',
@@ -114,6 +120,8 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     accentSwatchHex: '#B83A24',
     ctaBg: '#B83A24',
     ctaText: '#F6F3EC',
+    ctaBgDark: '#C23F28',
+    ctaTextDark: '#FFFFFF',
     activeBorderColor: '#B83A24',
     activeBgTint: 'rgba(184, 58, 36, 0.1)',
     accentTextLight: '#9E2E1A',
@@ -150,6 +158,8 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     accentSwatchHex: '#D4AF37',
     ctaBg: '#121413',
     ctaText: '#D8FF2A',
+    ctaBgDark: '#D8FF2A',
+    ctaTextDark: '#121413',
     activeBorderColor: '#B8860B',
     activeBgTint: 'rgba(212, 175, 55, 0.12)',
     accentTextLight: '#92400E',

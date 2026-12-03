@@ -650,8 +650,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     type="submit"
                     data-testid="continue-with-email-btn"
                     disabled={step1Busy}
-                    style={{ backgroundColor: activeEdition.ctaBg, color: activeEdition.ctaText }}
-                    className="w-full min-h-[44px] lg:min-h-[40px] px-4 rounded-md hover:brightness-95 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
+                    style={{
+                      backgroundColor: isDark ? activeEdition.ctaBgDark : activeEdition.ctaBg,
+                      color: isDark ? activeEdition.ctaTextDark : activeEdition.ctaText,
+                    }}
+                    className="w-full min-h-[44px] lg:min-h-[40px] px-4 rounded-lg border border-transparent dark:border-white/15 hover:brightness-95 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
                   >
                     {isSendingMagicLink && <RefreshCw className="w-4 h-4 animate-spin" />}
                     <span>{isSendingMagicLink ? 'Sending Link…' : 'Continue with Email'}</span>

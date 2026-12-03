@@ -384,8 +384,10 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               type="button"
               onClick={() => onExitSampleDemo(!isCoachMode)}
               className={`${
-                isCoachMode ? 'ap-btn-primary' : 'ap-btn-strava rounded-xl'
-              } !min-h-[44px] sm:!min-h-[32px] px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer`}
+                isCoachMode
+                  ? 'ap-btn-primary'
+                  : 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] rounded-lg hover:opacity-90'
+              } !min-h-[44px] sm:!min-h-[32px] px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-opacity`}
             >
               {isCoachMode ? 'Start Free Pilot' : 'Connect with Strava'}
             </button>
