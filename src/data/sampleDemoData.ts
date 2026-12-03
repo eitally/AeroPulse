@@ -407,7 +407,7 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     raceEventLabel: 'LJ',
     raceDistanceMeters: 400,
     fatTimeSecs: 60.0,
-    displayFatTime: "19' 4\"",
+    displayFatTime: "17' 8\"",
     vdot: 50.8,
     ctl: 41,
     atl: 40,
@@ -911,6 +911,10 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
           },
         ];
 
+    const lastName = spec.name.split(' ')[1] || 'Family';
+    const isMissingDemoIce = idx === 1 || idx === 14 || idx === 37 || idx === 62;
+    const isPhotoOptOutDemo = idx === 4 || idx === 21 || idx === 53;
+
     return {
       membershipId,
       teamId,
@@ -920,7 +924,17 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       eventGroup: spec.eventGroup,
       invitedName: spec.name,
       invitedEmail: `${spec.name.toLowerCase().replace(/\s+/g, '.')}@wghs.example.org`,
-      parentGuardianEmail: `guardian.${spec.name.toLowerCase().split(' ')[1]}@family.example.org`,
+      parentGuardianEmail: `guardian.${lastName.toLowerCase()}@family.example.org`,
+      ...(!isMissingDemoIce
+        ? {
+            emergencyContact: {
+              name: `${idx % 2 === 0 ? 'Pat' : 'Jordan'} ${lastName}`,
+              phone: `408-555-${String(1000 + idx * 11).slice(-4)}`,
+              relationship: idx % 2 === 0 ? 'Mother' : 'Father',
+            },
+          }
+        : {}),
+      ...(isPhotoOptOutDemo ? { photoReleaseOptOut: true } : {}),
       graduationYear: spec.gradYear,
       birthMonthYear: spec.birthMonthYear,
       isMinorU18: true,

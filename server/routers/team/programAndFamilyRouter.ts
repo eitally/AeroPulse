@@ -199,14 +199,23 @@ programAndFamilyRouter.post(
 const ALLOWED_LOGO_MIMES = new Set([
   'image/png',
   'image/jpeg',
+  'image/jpg',
   'image/webp',
-  'image/svg+xml',
 ]);
 
 programAndFamilyRouter.get(
   '/api/teams/:teamId/logo',
   async (req: Request, res: Response) => {
     try {
+      const rl = await checkDistributedRateLimitAsync(
+        `team_logo_get:${getClientRateLimitIp(req)}`,
+        120,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).end();
+        return;
+      }
       const teamId = String(req.params.teamId || '').trim();
       if (!teamId) {
         res.status(404).end();
@@ -223,14 +232,12 @@ programAndFamilyRouter.get(
         res.status(404).end();
         return;
       }
-      const mime = match[1].toLowerCase();
+      const rawMime = match[1].toLowerCase();
+      const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
       const buf = Buffer.from(match[2], 'base64');
       res.setHeader('Content-Type', mime);
       res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      if (mime === 'image/svg+xml') {
-        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-      }
       res.status(200).send(buf);
     } catch {
       res.status(404).end();

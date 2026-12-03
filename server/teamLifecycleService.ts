@@ -918,18 +918,8 @@ export async function previewParentConsentToken(token: string): Promise<{
         (m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken))
     );
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds: string[] = scopedTeamId ? [scopedTeamId] : [];
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const mem = doc.memberships.find(
@@ -968,18 +958,8 @@ export async function declineAndPurgeParentConsent(token: string): Promise<{
         (m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken))
     );
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds: string[] = scopedTeamId ? [scopedTeamId] : [];
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const targetMem = doc.memberships.find(

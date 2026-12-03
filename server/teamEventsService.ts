@@ -729,8 +729,29 @@ export async function upsertTeamEvent(params: {
             headCoachOverride: Boolean(nextHeadCoachOverride),
           }
         : {}),
+      ...(hasPublicAlbum && params.input.photoOptOutAttested
+        ? {
+            photoOptOutAttested: true,
+            photoOptOutCount: photoReleaseOptOutNames.length,
+            attestedBy: actorName,
+          }
+        : {}),
     },
   });
+
+  if (hasPublicAlbum && photoReleaseOptOutNames.length > 0 && params.input.photoOptOutAttested) {
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'MEET_ALBUM_FERPA_ATTESTED',
+      targetId: eventId,
+      metadata: {
+        attestedBy: actorName,
+        optOutCount: photoReleaseOptOutNames.length,
+        meetTitle: cleanTitle,
+      },
+    });
+  }
 
   return {
     ok: true,

@@ -343,6 +343,15 @@ rosterAndLifecycleRouter.post('/api/teams/sync-snapshot', async (req: Request, r
 // Parent/Guardian Consent Verification & Decline Portal (Non-mutating GET -> Explicit POST)
 rosterAndLifecycleRouter.get('/api/teams/parent-consent', async (req: Request, res: Response) => {
   try {
+    const rl = await checkDistributedRateLimitAsync(
+      `parent_consent_get:${getClientRateLimitIp(req)}`,
+      30,
+      15 * 60_000
+    );
+    if (!rl.allowed) {
+      res.status(429).send('Too many consent link requests. Please try again shortly.');
+      return;
+    }
     const token = String(req.query.token || req.query.t || '').trim();
     const preview = await previewParentConsentToken(token);
     if (!preview.ok) {
@@ -409,6 +418,15 @@ rosterAndLifecycleRouter.post(
   express.urlencoded({ extended: false }),
   async (req: Request, res: Response) => {
     try {
+      const rl = await checkDistributedRateLimitAsync(
+        `parent_consent_post:${getClientRateLimitIp(req)}`,
+        30,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).send('Too many consent submissions. Please try again shortly.');
+        return;
+      }
       const token = String(req.body?.token || req.query.token || '').trim();
       const action = String(req.body?.action || req.query.action || 'APPROVE')
         .trim()

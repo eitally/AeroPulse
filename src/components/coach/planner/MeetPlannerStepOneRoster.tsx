@@ -247,15 +247,16 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
   }, [activeEntries]);
 
   const toggleAthleteEvent = (member: TeamMembershipRecord, eventCode: string) => {
-    if (injuredMemberIds.has(member.membershipId)) return;
     const existing = entries.find(
       (e) => e.athleteId === member.membershipId && e.eventCode === eventCode && !e.scratched
     );
     if (existing) {
+      // Always allow scratching an already-entered event even if the athlete was later marked injured
       onChangeEntries(entries.filter((e) => e.id !== existing.id));
-    } else {
-      onChangeEntries([...entries, buildEntryForAthleteEvent({ member, eventCode })]);
+      return;
     }
+    if (injuredMemberIds.has(member.membershipId)) return;
+    onChangeEntries([...entries, buildEntryForAthleteEvent({ member, eventCode })]);
   };
 
   const updateEntrySeed = (entryId: string, nextSeed: string) => {
@@ -444,7 +445,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 entries.map((e) => (conflictIds.has(e.id) ? { ...e, scratched: true } : e))
               );
             }}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-2xs font-bold cursor-pointer"
+            className="min-h-[36px] px-3 py-1 rounded-lg bg-[#121413] hover:bg-[#232725] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:hover:bg-[#c5ec1f] dark:text-[#121413] font-mono text-2xs font-bold cursor-pointer"
           >
             Scratch Conflicted
           </button>
@@ -775,19 +776,26 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                         <button
                           key={code}
                           type="button"
-                          disabled={injured}
+                          disabled={injured && !isEntered}
                           data-testid={`step1-chip-${member.membershipId}-${code.toLowerCase()}`}
                           aria-pressed={isEntered}
+                          title={
+                            injured && isEntered
+                              ? `Click to scratch injured athlete from ${code}`
+                              : undefined
+                          }
                           onClick={() => toggleAthleteEvent(member, code)}
                           className={`min-h-[38px] sm:min-h-[32px] px-2.5 py-1 rounded-md font-mono text-2xs font-bold transition-colors ${
-                            injured
+                            injured && !isEntered
                               ? 'opacity-45 cursor-not-allowed bg-ap-chalk dark:bg-[#121413] border border-ap-frame/15'
-                              : isEntered
-                                ? 'bg-[#B83A24] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] cursor-pointer'
-                                : 'bg-white dark:bg-[#141715] border border-ap-frame/25 dark:border-white/20 text-ap-ink dark:text-ap-chalk hover:border-[#B83A24] dark:hover:border-[#D8FF2A] cursor-pointer'
+                              : injured && isEntered
+                                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] cursor-pointer'
+                                : isEntered
+                                  ? 'bg-[#B83A24] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] cursor-pointer'
+                                  : 'bg-white dark:bg-[#141715] border border-ap-frame/25 dark:border-white/20 text-ap-ink dark:text-ap-chalk hover:border-[#B83A24] dark:hover:border-[#D8FF2A] cursor-pointer'
                           }`}
                         >
-                          {isEntered ? '✓ ' : ''}
+                          {injured && isEntered ? '✕ ' : isEntered ? '✓ ' : ''}
                           {code}
                           {isException ? ' *' : ''}
                         </button>
@@ -966,7 +974,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                             <label className="inline-flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
                               <input
                                 type="checkbox"
-                                disabled={injured}
+                                disabled={injured && !isEntered}
                                 checked={isEntered}
                                 onChange={() => toggleAthleteEvent(member, selectedEventCode)}
                                 className="w-4 h-4 accent-[#B83A24]"

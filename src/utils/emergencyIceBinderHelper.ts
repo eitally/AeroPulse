@@ -49,6 +49,9 @@ export function buildEmergencyIceBinderHtml(team: TeamSummaryWithRole): string {
             ? escapeHtml(ath.parentGuardianEmail)
             : '<span class="warn">None on file</span>';
 
+      const guardianWithPhone = Array.isArray(ath.guardians)
+        ? ath.guardians.find((g) => Boolean(g.phone?.trim()))
+        : undefined;
       const iceHtml =
         ath.emergencyContact?.name || ath.emergencyContact?.phone
           ? `${escapeHtml(ath.emergencyContact?.name || 'ICE Contact')}${
@@ -56,7 +59,9 @@ export function buildEmergencyIceBinderHtml(team: TeamSummaryWithRole): string {
                 ? ` (${escapeHtml(ath.emergencyContact.relationship)})`
                 : ''
             }<br/><strong>${escapeHtml(ath.emergencyContact?.phone || 'No phone')}</strong>`
-          : '<span class="warn">MISSING ICE CONTACT</span>';
+          : guardianWithPhone
+            ? `${escapeHtml(guardianWithPhone.name || 'Parent / Guardian')} (Parent/Guardian ICE)<br/><strong>${escapeHtml(guardianWithPhone.phone)}</strong>`
+            : '<span class="warn">MISSING ICE CONTACT</span>';
 
       const flags: string[] = [];
       if (ath.status === 'INJURED') {

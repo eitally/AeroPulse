@@ -284,17 +284,18 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
             </span>
           )}
           {linkedChildren.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {linkedChildren.map((child) => (
                 <button
                   key={child.membershipId}
                   type="button"
                   data-testid={`parent-linked-child-${child.membershipId}`}
+                  aria-pressed={activeChild?.membershipId === child.membershipId}
                   onClick={() => setSelectedChildId(child.membershipId)}
-                  className={`min-h-8 px-2.5 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-8 px-3 rounded-lg font-mono text-2xs font-bold cursor-pointer transition-colors ${
                     activeChild?.membershipId === child.membershipId
-                      ? 'ap-status-prime'
-                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                      ? 'bg-[#1E4D36] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
                   {child.invitedName}
@@ -309,7 +310,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               setShowAddChildForm((prev) => !prev);
               setAddChildFeedback(null);
             }}
-            className="min-h-8 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white/80 dark:bg-ap-turf text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-frame/40 inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] sm:min-h-8 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white/80 dark:bg-ap-turf text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-frame/40 inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3 h-3 ap-text-brand shrink-0" />
             <span>Link Another Child</span>
@@ -465,7 +466,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
                 <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
-                  Season &amp; Personal Bests
+                  {linkedChildren.length > 1 ? `${activeChild.invitedName} · ` : ''}Season &amp; Personal Bests
                 </h2>
               </div>
 

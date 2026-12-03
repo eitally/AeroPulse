@@ -849,9 +849,18 @@ export function projectTeamSummaryForCaller(
       ...(m.coachPublicEmail ? { publicEmail: m.coachPublicEmail } : {}),
     }));
 
+  const hasPendingParentApproval = Boolean(
+    isParentFollower &&
+      !isLinkedParent &&
+      (myMembership.pendingChildName ||
+        (Array.isArray(myMembership.pendingChildNames) &&
+          myMembership.pendingChildNames.length > 0))
+  );
+
   const visibleBroadcasts = (doc.broadcastWorkouts || []).filter((bw) => {
     if (isCoach) return true;
     if (isParentFollower) {
+      if (hasPendingParentApproval) return false;
       return !bw.targetMembershipIds || bw.targetMembershipIds.length === 0;
     }
     if (bw.athleteOverrides && bw.athleteOverrides[myMembership.membershipId]) {
@@ -871,10 +880,17 @@ export function projectTeamSummaryForCaller(
   }).map((bw) => {
     if (isStaffViewer) return bw;
     if (isParentFollower) {
+      const safeAlbums = Array.isArray(bw.curatedAlbumLinks)
+        ? isLinkedParent
+          ? bw.curatedAlbumLinks
+          : bw.curatedAlbumLinks.filter((a) => a.visibility === 'PUBLIC_HUB')
+        : undefined;
       return {
         ...bw,
         athleteOverrides: undefined,
         targetMembershipIds: undefined,
+        ...(!isLinkedParent ? { meetingNotes: undefined } : {}),
+        ...(safeAlbums !== undefined ? { curatedAlbumLinks: safeAlbums } : {}),
       };
     }
     const ownOverride = bw.athleteOverrides?.[myMembership.membershipId];
@@ -1055,6 +1071,7 @@ export function projectTeamSummaryForCaller(
     brand: {
       ...doc.brand,
       ...(isParentFollower ? { joinCode: '' } : {}),
+      ...(isParentFollower && !isLinkedParent ? { practiceVenues: undefined } : {}),
       ...(doc.brand.externalSync
         ? projectedExternalSync
           ? { externalSync: projectedExternalSync }

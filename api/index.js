@@ -1446,8 +1446,8 @@ async function runNormalizedTeamSyncStatements(runner, safeTeamId, metadata, env
        updated_at = NOW();`,
     [
       safeTeamId,
-      metadata.slug ? String(metadata.slug).slice(0, 80) : null,
-      metadata.joinCode ? String(metadata.joinCode).slice(0, 32) : null,
+      metadata.slug ? String(metadata.slug).trim().toLowerCase().slice(0, 80) : null,
+      metadata.joinCode ? String(metadata.joinCode).trim().toUpperCase().slice(0, 32) : null,
       metadata.orgType ? String(metadata.orgType).slice(0, 32) : null,
       envelope
     ]
@@ -1518,18 +1518,21 @@ async function findTeamIdByCodeOrSlugInPostgresAsync(rawCodeOrSlug, slugCandidat
   if (!clean) return null;
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
-  const runner = txClient || pool;
-  if (!runner) return null;
+  if (!txClient && !pool) return null;
   try {
+    if (!txClient && pool) {
+      await ensurePostgresVaultSchema(pool);
+    }
+    const runner = txClient || pool;
     const cleanUpper = clean.toUpperCase().slice(0, 32);
     const cleanLower = clean.toLowerCase().slice(0, 80);
     const slugAlt = (slugCandidate || cleanLower).toLowerCase().slice(0, 80);
     const res = await runner.query(
       `SELECT team_id
        FROM thresh_teams
-       WHERE UPPER(join_code) = $1
-          OR LOWER(slug) = $2
-          OR LOWER(slug) = $3
+       WHERE join_code = $1
+          OR slug = $2
+          OR slug = $3
        LIMIT 1`,
       [cleanUpper, cleanLower, slugAlt]
     );
@@ -11843,9 +11846,13 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     ...Array.isArray(m.coachEventGroups) && m.coachEventGroups.length > 0 ? { eventGroups: m.coachEventGroups } : {},
     ...m.coachPublicEmail ? { publicEmail: m.coachPublicEmail } : {}
   }));
+  const hasPendingParentApproval = Boolean(
+    isParentFollower && !isLinkedParent && (myMembership.pendingChildName || Array.isArray(myMembership.pendingChildNames) && myMembership.pendingChildNames.length > 0)
+  );
   const visibleBroadcasts = (doc.broadcastWorkouts || []).filter((bw) => {
     if (isCoach) return true;
     if (isParentFollower) {
+      if (hasPendingParentApproval) return false;
       return !bw.targetMembershipIds || bw.targetMembershipIds.length === 0;
     }
     if (bw.athleteOverrides && bw.athleteOverrides[myMembership.membershipId]) {
@@ -11863,10 +11870,13 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
   }).map((bw) => {
     if (isStaffViewer) return bw;
     if (isParentFollower) {
+      const safeAlbums = Array.isArray(bw.curatedAlbumLinks) ? isLinkedParent ? bw.curatedAlbumLinks : bw.curatedAlbumLinks.filter((a) => a.visibility === "PUBLIC_HUB") : void 0;
       return {
         ...bw,
         athleteOverrides: void 0,
-        targetMembershipIds: void 0
+        targetMembershipIds: void 0,
+        ...!isLinkedParent ? { meetingNotes: void 0 } : {},
+        ...safeAlbums !== void 0 ? { curatedAlbumLinks: safeAlbums } : {}
       };
     }
     const ownOverride = bw.athleteOverrides?.[myMembership.membershipId];
@@ -11994,6 +12004,7 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     brand: {
       ...doc.brand,
       ...isParentFollower ? { joinCode: "" } : {},
+      ...isParentFollower && !isLinkedParent ? { practiceVenues: void 0 } : {},
       ...doc.brand.externalSync ? projectedExternalSync ? { externalSync: projectedExternalSync } : { externalSync: void 0 } : {},
       planTier: resolveTeamPlanTier(doc.memberships)
     },
@@ -15391,21 +15402,8 @@ async function acknowledgeParentConsent(token) {
   }
   const targetHash = hashToken(cleanToken);
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds = [];
-  if (scopedTeamId) {
-    candidateTeamIds.push(scopedTeamId);
-  }
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTenantVaultAsync(
       teamDocVaultKey(teamId),
       null
@@ -18025,9 +18023,27 @@ async function upsertTeamEvent(params) {
       ...wantsPublish ? {
         publishedByName: actorName,
         headCoachOverride: Boolean(nextHeadCoachOverride)
+      } : {},
+      ...hasPublicAlbum && params.input.photoOptOutAttested ? {
+        photoOptOutAttested: true,
+        photoOptOutCount: photoReleaseOptOutNames.length,
+        attestedBy: actorName
       } : {}
     }
   });
+  if (hasPublicAlbum && photoReleaseOptOutNames.length > 0 && params.input.photoOptOutAttested) {
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "MEET_ALBUM_FERPA_ATTESTED",
+      targetId: eventId,
+      metadata: {
+        attestedBy: actorName,
+        optOutCount: photoReleaseOptOutNames.length,
+        meetTitle: cleanTitle
+      }
+    });
+  }
   return {
     ok: true,
     event: nextEvent,
@@ -21125,18 +21141,8 @@ async function previewParentConsentToken(token) {
     m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash) || m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken)
   );
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : [];
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const mem = doc.memberships.find(
@@ -21164,18 +21170,8 @@ async function declineAndPurgeParentConsent(token) {
     m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash) || m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken)
   );
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : [];
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const targetMem = doc.memberships.find(
@@ -21527,6 +21523,15 @@ rosterAndLifecycleRouter.post("/api/teams/sync-snapshot", async (req, res) => {
 });
 rosterAndLifecycleRouter.get("/api/teams/parent-consent", async (req, res) => {
   try {
+    const rl = await checkDistributedRateLimitAsync(
+      `parent_consent_get:${getClientRateLimitIp(req)}`,
+      30,
+      15 * 6e4
+    );
+    if (!rl.allowed) {
+      res.status(429).send("Too many consent link requests. Please try again shortly.");
+      return;
+    }
     const token = String(req.query.token || req.query.t || "").trim();
     const preview = await previewParentConsentToken(token);
     if (!preview.ok) {
@@ -21588,6 +21593,15 @@ rosterAndLifecycleRouter.post(
   express5.urlencoded({ extended: false }),
   async (req, res) => {
     try {
+      const rl = await checkDistributedRateLimitAsync(
+        `parent_consent_post:${getClientRateLimitIp(req)}`,
+        30,
+        15 * 6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).send("Too many consent submissions. Please try again shortly.");
+        return;
+      }
       const token = String(req.body?.token || req.query.token || "").trim();
       const action = String(req.body?.action || req.query.action || "APPROVE").trim().toUpperCase();
       const wantsHtml = String(req.headers.accept || "").includes("text/html");
@@ -22413,13 +22427,22 @@ programAndFamilyRouter.post(
 var ALLOWED_LOGO_MIMES = /* @__PURE__ */ new Set([
   "image/png",
   "image/jpeg",
-  "image/webp",
-  "image/svg+xml"
+  "image/jpg",
+  "image/webp"
 ]);
 programAndFamilyRouter.get(
   "/api/teams/:teamId/logo",
   async (req, res) => {
     try {
+      const rl = await checkDistributedRateLimitAsync(
+        `team_logo_get:${getClientRateLimitIp(req)}`,
+        120,
+        15 * 6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).end();
+        return;
+      }
       const teamId = String(req.params.teamId || "").trim();
       if (!teamId) {
         res.status(404).end();
@@ -22436,14 +22459,12 @@ programAndFamilyRouter.get(
         res.status(404).end();
         return;
       }
-      const mime = match[1].toLowerCase();
+      const rawMime = match[1].toLowerCase();
+      const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
       const buf = Buffer.from(match[2], "base64");
       res.setHeader("Content-Type", mime);
       res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
       res.setHeader("X-Content-Type-Options", "nosniff");
-      if (mime === "image/svg+xml") {
-        res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
-      }
       res.status(200).send(buf);
     } catch {
       res.status(404).end();
@@ -41341,7 +41362,7 @@ apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
     const reqPath = (req.path || req.url || "").split("?")[0];
-    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/analytics/event" || reqPath.startsWith("/api/teams/public/") || req.method === "GET" && reqPath.startsWith("/api/meets/public/");
+    const skipPrewarm = reqPath === "/api/health" || reqPath === "/api/analytics/event" || reqPath.startsWith("/api/teams/public/") || req.method === "GET" && /^\/api\/teams\/[^/]+\/logo$/.test(reqPath) || req.method === "GET" && reqPath.startsWith("/api/meets/public/");
     const scopeKey = skipPrewarm ? "" : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {
       Promise.all([
@@ -41357,7 +41378,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T07:07:31Z" ? "2026-12-03T07:07:31Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T07:37:47Z" ? "2026-12-03T07:37:47Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

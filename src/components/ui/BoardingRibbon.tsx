@@ -120,8 +120,8 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                   id: 'pickup',
                   label:
                     travelMode === 'PARENT_PICKUP'
-                      ? 'Riding Home w/ Parent ✓'
-                      : 'Sign Out · Ride Home w/ Me',
+                      ? 'Parent Pickup ✓'
+                      : 'Parent Pickup',
                   shortTag: 'RIDE HOME',
                   status: 'GOING' as const,
                   travelMode: 'PARENT_PICKUP' as const,

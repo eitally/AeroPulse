@@ -1526,21 +1526,9 @@ export async function acknowledgeParentConsent(token: string): Promise<{
 
   const targetHash = hashToken(cleanToken);
   const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
-  const candidateTeamIds: string[] = [];
-  if (scopedTeamId) {
-    candidateTeamIds.push(scopedTeamId);
-  }
-  let loadedFallbackDir = false;
-  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
-    if (i >= candidateTeamIds.length) {
-      loadedFallbackDir = true;
-      const dir = await loadDirectory();
-      for (const tid of dir.allTeamIds) {
-        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
-      }
-      if (i >= candidateTeamIds.length) break;
-    }
-    const teamId = candidateTeamIds[i];
+  // Short-circuit O(1) for team-scoped tokens — never scan all teams on invalid/expired scoped tokens
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : (await loadDirectory()).allTeamIds;
+  for (const teamId of candidateTeamIds) {
     const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
       teamDocVaultKey(teamId),
       null

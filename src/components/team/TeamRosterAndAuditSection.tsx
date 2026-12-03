@@ -74,8 +74,20 @@ function summarizeAuditMetadata(meta?: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(meta)) {
     if (v === undefined || v === null || v === '') continue;
-    const label = k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim();
-    parts.push(`${label}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)}`);
+    const rawLabel = k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim();
+    const label = rawLabel.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bCc\b/g, 'CC');
+    const formattedVal =
+      typeof v === 'boolean'
+        ? v
+          ? 'Yes'
+          : 'No'
+        : typeof v === 'string' && /^[A-Z0-9_]+$/.test(v)
+          ? v
+              .replace(/_/g, ' ')
+              .toLowerCase()
+              .replace(/\b\w/g, (c) => c.toUpperCase())
+          : String(v);
+    parts.push(`${label}: ${formattedVal}`);
     if (parts.length >= 4) break;
   }
   return parts.length > 0 ? parts.join(' · ') : 'Recorded';
@@ -701,7 +713,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               type="button"
               data-testid="team-audit-log-btn"
               onClick={() => void handleToggleAuditLog()}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5 ap-text-brand" />
               <span>{showAuditLog ? 'Hide Audit Log' : 'Compliance & Audit Log'}</span>
@@ -714,7 +726,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               data-testid="team-graduate-class-btn"
               disabled={isGraduatingClass}
               onClick={() => void handleGraduateClass(targetGradYear)}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               {isGraduatingClass
                 ? 'Graduating…'
@@ -723,14 +735,16 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
           )}
 
           {isActiveTeamCoach &&
-            activeTeam.memberships.some((m) => m.status !== 'ACTIVE') && (
+            activeTeam.memberships.some(
+              (m) => m.status === 'INVITED' || m.status === 'OPENED'
+            ) && (
               <button
                 type="button"
                 disabled={isSendingBulk}
                 onClick={() => handleResendPending('ALL_PENDING')}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 ap-text-brand" />
                 <span>Nudge All Pending</span>
               </button>
             )}
@@ -833,7 +847,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                           <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                             {formatAuditActionLabel(ev.action)}
                           </div>
-                          <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
                             {ev.action}
                           </div>
                         </td>

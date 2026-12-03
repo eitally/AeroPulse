@@ -764,7 +764,9 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                             htmlFor={`${formId}-parent-student-name`}
                             className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
                           >
-                            Your Student-Athlete{parentStudentNames.length > 1 ? 's' : ''}&apos;s Name{parentStudentNames.length > 1 ? 's' : ''}
+                            {parentStudentNames.length > 1
+                              ? "Your Student-Athletes' Names"
+                              : "Your Student-Athlete's Name"}
                           </label>
                           {parentStudentNames.map((nameVal, idx) => (
                             <div key={idx} className="flex items-center gap-1.5">

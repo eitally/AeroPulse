@@ -69,6 +69,20 @@ function formatDurationShort(secs?: number): string {
   return `${mins}:${String(rem).padStart(2, '0')}`;
 }
 
+function humanizeWorkoutStep(rawStep: string): string {
+  return rawStep
+    .replace(/\b(\d+(?:\.\d+)?)m\b/g, '$1 min')
+    .replace(/\b(\d+)%\s*Pace\b/gi, (_m, pctStr: string) => {
+      const pct = Number(pctStr);
+      if (pct <= 72) return 'Easy Jog';
+      if (pct <= 82) return 'Steady Aerobic';
+      if (pct <= 92) return 'Cruise Tempo';
+      if (pct <= 102) return 'Threshold Tempo';
+      if (pct <= 112) return '5K / VO2 Effort';
+      return 'Fast / Race Effort';
+    });
+}
+
 function parseStructuredWorkoutSections(
   rawSyntax: string
 ): Array<{ heading: string; steps: string[] }> {
@@ -80,7 +94,7 @@ function parseStructuredWorkoutSections(
   let current: { heading: string; steps: string[] } | null = null;
   for (const line of lines) {
     if (line.startsWith('-') || line.startsWith('•') || line.startsWith('*')) {
-      const step = line.replace(/^[-•*]\s*/, '').trim();
+      const step = humanizeWorkoutStep(line.replace(/^[-•*]\s*/, '').trim());
       if (!step) continue;
       if (!current) {
         current = { heading: 'Workout', steps: [] };
@@ -453,7 +467,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('school_workouts')}
-                className="min-h-8 px-1.5 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center whitespace-nowrap"
               >
                 Week &amp; Splits →
               </button>
@@ -526,6 +540,23 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           todayIso={todayIso}
           activities={activities}
           plannedEvents={plannedEvents}
+          todayWorkoutFallback={
+            todayWorkout
+              ? {
+                  id: `broadcast-${todayIso}`,
+                  date: todayIso,
+                  name: todayWorkout.name,
+                  sportCategory: 'Running',
+                  description: todayWorkout.description || '',
+                  workoutSyntax: todayWorkout.workoutSyntax || '',
+                  plannedDurationSecs: 2700,
+                  plannedLoad: 55,
+                  environmentPreference: 'OUTDOOR',
+                  targetZoneSummary: 'Team Practice',
+                  ...(todayWorkout.locationName ? { locationName: todayWorkout.locationName } : {}),
+                }
+              : null
+          }
           sessionCheckIns={sessionCheckIns}
           activeTeam={activeTeam}
           myTeams={myTeams}
@@ -552,7 +583,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('school_meets')}
-              className="min-h-8 px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
+              className="min-h-[44px] sm:min-h-8 px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
             >
               All {isXcOnlyTeam ? 'Races' : 'Meets'} →
             </button>

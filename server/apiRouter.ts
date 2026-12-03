@@ -140,6 +140,7 @@ apiRouter.use((req: Request, res: Response, next: NextFunction) => {
       reqPath === '/api/health' ||
       reqPath === '/api/analytics/event' ||
       reqPath.startsWith('/api/teams/public/') ||
+      (req.method === 'GET' && /^\/api\/teams\/[^/]+\/logo$/.test(reqPath)) ||
       (req.method === 'GET' && reqPath.startsWith('/api/meets/public/'));
     const scopeKey = skipPrewarm ? '' : resolveSessionScopeKey(req);
     if (scopeKey && process.env.DATABASE_URL?.trim()) {

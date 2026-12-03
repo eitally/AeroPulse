@@ -5,6 +5,7 @@ import {
   buildEmergencyIceBinderHtml,
   memberHasEmergencyIce,
 } from '../src/utils/emergencyIceBinderHelper';
+import { formatRaceTimingBadgeLabel } from '../src/utils/raceTimingBadge';
 import {
   extractTeamIdFromConsentToken,
   mintScopedParentConsentToken,
@@ -227,5 +228,86 @@ describe('Overnight Wave 2: AD Governance/ICE/FERPA, Coach Meets/Roster De-Clutt
       'utf8'
     );
     expect(step1Src).toContain('data-testid="step1-show-all-athletes-btn"');
+    expect(step1Src).toContain('disabled={injured && !isEntered}');
+  });
+
+  it('closes Post-Re-Audit P0s: unlinked parent broadcast/GPS fence, clean race badges without undefined, guardian ICE fallback, and realistic demo ICE/FERPA counts', async () => {
+    // 1. formatRaceTimingBadgeLabel never prints "undefined" when platform is omitted
+    const badge = formatRaceTimingBadgeLabel({
+      eventLabel: '2.95 mi XC',
+      fatTimeSecs: 1122.4,
+      displayFatTime: '18:42.4',
+    } as never);
+    expect(badge).not.toContain('undefined');
+    expect(badge).toBe('18:42.4 FAT · Official');
+
+    // 2. ICE Binder uses guardian phone fallback when emergencyContact is absent (matching memberHasEmergencyIce)
+    const squad = buildSampleDemoCoachSquad('2026-04-12');
+    const missingIce = squad.memberships.filter(
+      (m) => m.role === 'ATHLETE' && !memberHasEmergencyIce(m)
+    );
+    const photoOptOut = squad.memberships.filter(
+      (m) => m.role === 'ATHLETE' && Boolean(m.photoReleaseOptOut)
+    );
+    expect(missingIce.length).toBe(4);
+    expect(photoOptOut.length).toBe(3);
+
+    const guardianPhoneOnlyTeam = {
+      ...squad,
+      memberships: [
+        {
+          ...squad.memberships.find((m) => m.role === 'ATHLETE')!,
+          emergencyContact: undefined,
+          guardians: [{ name: 'Pat Chen', phone: '408-555-9999', email: 'pat@example.com' }],
+        },
+      ],
+    };
+    const guardianHtml = buildEmergencyIceBinderHtml(guardianPhoneOnlyTeam);
+    expect(guardianHtml).toContain('Parent/Guardian ICE');
+    expect(guardianHtml).toContain('408-555-9999');
+    expect(guardianHtml).not.toContain('MISSING ICE CONTACT');
+
+    // 3. Unlinked PARENT_FOLLOWER cannot see broadcastWorkouts or practiceVenues GPS coordinates
+    const suffix = Date.now();
+    const coachSid = `coach_fence_${suffix}`;
+    const unlinkedParentSid = `par_fence_${suffix}`;
+    const team = await createTeamForCoach({
+      callerSid: coachSid,
+      originUrl: 'https://meetready.app',
+      name: 'Oak Creek XC',
+      orgType: 'HIGH_SCHOOL',
+      primarySport: 'Running',
+      coachDisplayName: 'Coach Rivera',
+    });
+    await updateTeamBranding({
+      callerSid: coachSid,
+      teamId: team.brand.teamId,
+      originUrl: 'https://meetready.app',
+      updates: {
+        practiceVenues: [
+          {
+            id: 'v1',
+            name: 'Secret Trailhead',
+            category: 'XC_COURSE',
+            latitude: 37.3382,
+            longitude: -121.8863,
+            radiusMeters: 250,
+            enabled: true,
+          },
+        ],
+      },
+    });
+    const unlinkedJoin = await claimTeamJoinInvite({
+      callerSid: unlinkedParentSid,
+      originUrl: 'https://meetready.app',
+      codeOrSlug: team.brand.joinCode,
+      joinRole: 'PARENT_FOLLOWER',
+      athleteName: 'Stranger Parent',
+      athleteEmail: `stranger_${suffix}@example.com`,
+      studentName: 'Unknown Student',
+    });
+    expect(unlinkedJoin.ok).toBe(true);
+    expect(unlinkedJoin.summary?.broadcastWorkouts).toEqual([]);
+    expect(unlinkedJoin.summary?.brand.practiceVenues).toBeUndefined();
   });
 });

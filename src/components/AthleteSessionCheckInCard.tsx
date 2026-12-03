@@ -89,6 +89,7 @@ export interface AthleteSessionCheckInCardProps {
   todayIso: string;
   activities?: UnifiedActivity[];
   plannedEvents: PlannedWorkoutEvent[];
+  todayWorkoutFallback?: PlannedWorkoutEvent | null;
   sessionCheckIns: SessionCheckInRecord[];
   activeTeam?: TeamSummaryWithRole | null;
   myTeams?: TeamSummaryWithRole[];
@@ -191,6 +192,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   todayIso,
   activities = [],
   plannedEvents,
+  todayWorkoutFallback = null,
   sessionCheckIns,
   activeTeam = null,
   myTeams = [],
@@ -250,8 +252,11 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   const [injuryFeedback, setInjuryFeedback] = useState<string | null>(null);
 
   const todayPlanned = useMemo(
-    () => plannedEvents.find((ev) => (ev.date || '').slice(0, 10) === todayIso) || null,
-    [plannedEvents, todayIso]
+    () =>
+      plannedEvents.find((ev) => (ev.date || '').slice(0, 10) === todayIso) ||
+      todayWorkoutFallback ||
+      null,
+    [plannedEvents, todayIso, todayWorkoutFallback]
   );
 
   const swapEval = useMemo(
@@ -612,7 +617,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                     : 'Optional run location or note (e.g. Bramhall Park · 6mi total)'
                 }
                 aria-label="Workout location or distance note"
-                className="w-full min-h-[38px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm sm:text-xs text-ap-ink dark:text-ap-chalk"
               />
             )}
           </div>
@@ -624,7 +629,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         <div className="pt-2 border-t border-ap-frame/10 dark:border-white/10 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-              Need to update injury status or share an MD / PT clearance?
+              Have a doctor or PT return-to-play note?
             </span>
             <button
               type="button"
@@ -633,7 +638,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
               onClick={() => setShowInjuryUpdate((v) => !v)}
               className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-2xs font-bold cursor-pointer"
             >
-              {showInjuryUpdate ? 'Close Injury Update' : 'Update Injury / MD / PT Status'}
+              {showInjuryUpdate ? 'Close Clearance Form' : 'Share MD / PT Clearance'}
             </button>
           </div>
 

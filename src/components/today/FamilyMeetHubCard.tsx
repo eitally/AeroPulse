@@ -186,7 +186,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       return;
     }
     const membershipId = activeSubject?.membershipId || activeTeam.myMembershipId;
-    const note = noteDraftByEvent[eventId];
+    const noteDraftKey = `${eventId}::${membershipId}`;
+    const note = noteDraftByEvent[noteDraftKey];
     setSavingRsvp(true);
     setFeedback(null);
     setRsvpError(null);
@@ -587,49 +588,62 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       />
                     </Suspense>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <input
-                        type="text"
-                        maxLength={100}
-                        disabled={loading || savingRsvp || !canSubmitRsvp}
-                        value={noteDraftByEvent[ev.eventId] ?? currentRsvp?.note ?? ''}
-                        onChange={(e) =>
-                          setNoteDraftByEvent((prev) => ({ ...prev, [ev.eventId]: e.target.value }))
-                        }
-                        onBlur={() => {
-                          const draft = (noteDraftByEvent[ev.eventId] ?? '').trim();
-                          if (draft !== (currentRsvp?.note || '').trim() && canSubmitRsvp) {
-                            void handleRsvp(
-                              ev.eventId,
-                              currentRsvp?.status || 'GOING',
-                              currentRsvp?.travelMode
-                            );
-                          }
-                        }}
-                        placeholder="Bus / ride-home note (e.g. picking up after race)..."
-                        aria-label={`Note for ${ev.title}`}
-                        className="flex-1 min-w-[160px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 text-xs disabled:opacity-50"
-                      />
-                      {canSubmitRsvp &&
-                        noteDraftByEvent[ev.eventId] !== undefined &&
-                        noteDraftByEvent[ev.eventId].trim() !== (currentRsvp?.note || '').trim() && (
-                          <button
-                            type="button"
-                            disabled={loading || savingRsvp}
-                            data-testid={`family-save-note-${ev.eventId}`}
-                            onClick={() =>
-                              void handleRsvp(
-                                ev.eventId,
-                                currentRsvp?.status || 'GOING',
-                                currentRsvp?.travelMode
-                              )
+                    {(() => {
+                      const activeMemId = activeSubject?.membershipId || activeTeam.myMembershipId;
+                      const noteDraftKey = `${ev.eventId}::${activeMemId}`;
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={100}
+                            disabled={loading || savingRsvp || !canSubmitRsvp}
+                            value={noteDraftByEvent[noteDraftKey] ?? currentRsvp?.note ?? ''}
+                            onChange={(e) =>
+                              setNoteDraftByEvent((prev) => ({
+                                ...prev,
+                                [noteDraftKey]: e.target.value,
+                              }))
                             }
-                            className="min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
-                          >
-                            Save Note
-                          </button>
-                        )}
-                    </div>
+                            onBlur={() => {
+                              const draft = (noteDraftByEvent[noteDraftKey] ?? '').trim();
+                              if (draft !== (currentRsvp?.note || '').trim() && canSubmitRsvp) {
+                                void handleRsvp(
+                                  ev.eventId,
+                                  currentRsvp?.status || 'GOING',
+                                  currentRsvp?.travelMode
+                                );
+                              }
+                            }}
+                            placeholder={
+                              linkedChildren.length > 1 && activeSubject
+                                ? `Bus / pickup note for ${activeSubject.invitedName}...`
+                                : 'Bus / ride-home note (e.g. picking up after race)...'
+                            }
+                            aria-label={`Note for ${ev.title}${activeSubject ? ` (${activeSubject.invitedName})` : ''}`}
+                            className="flex-1 min-w-[160px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 text-xs disabled:opacity-50"
+                          />
+                          {canSubmitRsvp &&
+                            noteDraftByEvent[noteDraftKey] !== undefined &&
+                            noteDraftByEvent[noteDraftKey].trim() !== (currentRsvp?.note || '').trim() && (
+                              <button
+                                type="button"
+                                disabled={loading || savingRsvp}
+                                data-testid={`family-save-note-${ev.eventId}`}
+                                onClick={() =>
+                                  void handleRsvp(
+                                    ev.eventId,
+                                    currentRsvp?.status || 'GOING',
+                                    currentRsvp?.travelMode
+                                  )
+                                }
+                                className="min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                              >
+                                Save Note
+                              </button>
+                            )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -719,13 +733,20 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark"
         >
           <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
-            <Timer className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+            <Timer className="w-3.5 h-3.5 ap-text-brand" />
             <span>Latest Timed Splits &amp; Marks</span>
           </div>
           <div className="space-y-1.5">
             {subjectLatestSplits.map((act) => {
               const meta = act.officialRaceData!;
               const handTimed = isHandTimedRaceData(meta, act);
+              const dateIso = act.startDateLocal.slice(0, 10);
+              const dm = dateIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+              const friendlyDate = dm
+                ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(
+                    new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]))
+                  )
+                : dateIso;
               return (
                 <div
                   key={act.id}
@@ -733,20 +754,19 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="font-bold truncate">
-                      {meta.eventLabel} · {meta.meetName}
+                      {meta.eventLabel}
+                      {meta.meetName?.trim() ? ` · ${meta.meetName.trim()}` : ''}
                     </div>
                     <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                      {act.startDateLocal.slice(0, 10)}
-                      {meta.lapSplitsSecs.length > 0
+                      {friendlyDate}
+                      {Array.isArray(meta.lapSplitsSecs) && meta.lapSplitsSecs.length > 0
                         ? ` · Splits: ${meta.lapSplitsSecs.map((s) => `${s.toFixed(1)}s`).join(', ')}`
                         : ''}
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold shrink-0 ${
-                      handTimed
-                        ? 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold shrink-0 ${
+                      handTimed ? 'ap-status-info' : 'ap-status-caution'
                     }`}
                   >
                     {formatRaceTimingBadgeLabel(meta, act)}

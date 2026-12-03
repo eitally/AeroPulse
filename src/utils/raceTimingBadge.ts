@@ -44,11 +44,14 @@ export function formatRaceTimingBadgeLabel(
   act?: Pick<UnifiedActivity, 'id' | 'sourceBadges'> | null
 ): string {
   const handTimed = isHandTimedRaceData(meta, act);
+  const platform = meta.platform?.trim();
   if (handTimed) {
     const suffix = meta.capturedByName
       ? `Timer: ${meta.capturedByName}`
       : meta.placeFinish || 'Unofficial';
-    return `${meta.platform} · ${meta.displayFatTime} Hand-Timed · ${suffix}`;
+    return [platform, `${meta.displayFatTime} Hand-Timed`, suffix].filter(Boolean).join(' · ');
   }
-  return `${meta.platform} · ${meta.displayFatTime} FAT · ${meta.placeFinish || 'Official'}`;
+  return [platform, `${meta.displayFatTime} FAT`, meta.placeFinish || 'Official']
+    .filter(Boolean)
+    .join(' · ');
 }

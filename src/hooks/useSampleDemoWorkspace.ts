@@ -292,12 +292,16 @@ export function useSampleDemoWorkspace({
         applySampleDemoDataset(cachedSampleDemoModule.buildSampleDemoDataset(), options);
         return;
       }
-      void loadSampleDemoModule().then((mod) => {
-        applySampleDemoDataset(mod.buildSampleDemoDataset(), {
-          ...options,
-          preserveAddedPlannedEvents: true,
+      void loadSampleDemoModule()
+        .then((mod) => {
+          applySampleDemoDataset(mod.buildSampleDemoDataset(), {
+            ...options,
+            preserveAddedPlannedEvents: true,
+          });
+        })
+        .catch(() => {
+          // Offline or interrupted chunk fetch — keep existing state non-destructively
         });
-      });
     },
     [applySampleDemoDataset]
   );
@@ -314,13 +318,17 @@ export function useSampleDemoWorkspace({
       return;
     }
     let cancelled = false;
-    void loadSampleDemoModule().then((mod) => {
-      if (cancelled) return;
-      applySampleDemoDataset(mod.buildSampleDemoDataset(), {
-        persona: targetPersona,
-        preserveAddedPlannedEvents: true,
+    void loadSampleDemoModule()
+      .then((mod) => {
+        if (cancelled) return;
+        applySampleDemoDataset(mod.buildSampleDemoDataset(), {
+          persona: targetPersona,
+          preserveAddedPlannedEvents: true,
+        });
+      })
+      .catch(() => {
+        // Offline or interrupted chunk fetch — keep existing state non-destructively
       });
-    });
     return () => {
       cancelled = true;
     };

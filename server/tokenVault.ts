@@ -960,8 +960,8 @@ async function runNormalizedTeamSyncStatements(
        updated_at = NOW();`,
     [
       safeTeamId,
-      metadata.slug ? String(metadata.slug).slice(0, 80) : null,
-      metadata.joinCode ? String(metadata.joinCode).slice(0, 32) : null,
+      metadata.slug ? String(metadata.slug).trim().toLowerCase().slice(0, 80) : null,
+      metadata.joinCode ? String(metadata.joinCode).trim().toUpperCase().slice(0, 32) : null,
       metadata.orgType ? String(metadata.orgType).slice(0, 32) : null,
       envelope,
     ]
@@ -1042,18 +1042,21 @@ export async function findTeamIdByCodeOrSlugInPostgresAsync(
   if (!clean) return null;
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
-  const runner = txClient || pool;
-  if (!runner) return null;
+  if (!txClient && !pool) return null;
   try {
+    if (!txClient && pool) {
+      await ensurePostgresVaultSchema(pool);
+    }
+    const runner = txClient || pool!;
     const cleanUpper = clean.toUpperCase().slice(0, 32);
     const cleanLower = clean.toLowerCase().slice(0, 80);
     const slugAlt = (slugCandidate || cleanLower).toLowerCase().slice(0, 80);
     const res = await runner.query<{ team_id: string }>(
       `SELECT team_id
        FROM thresh_teams
-       WHERE UPPER(join_code) = $1
-          OR LOWER(slug) = $2
-          OR LOWER(slug) = $3
+       WHERE join_code = $1
+          OR slug = $2
+          OR slug = $3
        LIMIT 1`,
       [cleanUpper, cleanLower, slugAlt]
     );
