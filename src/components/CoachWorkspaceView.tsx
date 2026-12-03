@@ -818,8 +818,8 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       className={`space-y-3 max-w-[1200px] mx-auto w-full lg:max-w-[1220px] mr-broadsheet-canvas lg:px-3.5 lg:py-2.5 lg:rounded-xl ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
-      {/* Sleek borderless Coach Utility Strip (Scope Lens · Quick Jump ⌘K · Meet Day); omitted on Stopwatch */}
-      {subTab !== 'STOPWATCH' && (
+      {/* Sleek borderless Coach Utility Strip (Scope Lens · Quick Jump ⌘K · Meet Day); omitted on Stopwatch & Desk */}
+      {subTab !== 'STOPWATCH' && subTab !== 'DESK' && (
         <div
           data-testid="coach-compact-header"
           className="px-1 py-0.5 flex flex-wrap items-center justify-end gap-2 max-w-full"
@@ -874,7 +874,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setMeetsPlanSubView('LIVE_MEET_DAY');
                 setSubTab('TEAM_PLAN');
               }}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="hidden sm:inline-flex min-h-[34px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold items-center gap-1.5 cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 ap-text-brand" />
               <span>Meet Day</span>
@@ -927,7 +927,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 onOpenDelegateTimingModal?.();
               }}
               onOpenHealthAttention={() => {
-                setTeamHubSubView('ROSTER');
+                setTeamHubSubView('HEALTH');
                 setSubTab('ROSTER');
               }}
               onOpenRosterTab={() => {

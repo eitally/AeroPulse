@@ -43,38 +43,8 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
   const stations: RibbonStation[] =
     variant === 'athlete-home'
       ? [
-          {
-            id: 'out',
-            label: "Can't Make It",
-            shortTag: 'OUT',
-            status: 'OUT',
-            testId: 'school-home-rsvp-out',
-            active: status === 'OUT',
-            tone: 'out',
-          },
-          {
-            id: 'late',
-            label: 'Arriving Late',
-            shortTag: 'LATE',
-            status: 'LATE',
-            testId: 'school-home-rsvp-late',
-            active: status === 'LATE',
-            tone: 'late',
-          },
           ...(hasBus
             ? [
-                {
-                  id: 'own',
-                  label: 'Going · Parent / Own Ride',
-                  shortTag: 'OWN RIDE',
-                  status: 'GOING' as const,
-                  travelMode: 'PARENT_PICKUP' as const,
-                  testId: 'school-home-bus-no',
-                  active:
-                    status === 'GOING' &&
-                    (travelMode === 'PARENT_PICKUP' || travelMode === 'SELF_TRAVEL'),
-                  tone: 'going' as const,
-                },
                 {
                   id: 'bus',
                   label: 'Going · Team Bus',
@@ -85,11 +55,23 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                   active: status === 'GOING' && (!travelMode || travelMode === 'TEAM_BUS'),
                   tone: 'bus' as const,
                 },
+                {
+                  id: 'own',
+                  label: 'Going · Own Ride',
+                  shortTag: 'OWN RIDE',
+                  status: 'GOING' as const,
+                  travelMode: 'PARENT_PICKUP' as const,
+                  testId: 'school-home-bus-no',
+                  active:
+                    status === 'GOING' &&
+                    (travelMode === 'PARENT_PICKUP' || travelMode === 'SELF_TRAVEL'),
+                  tone: 'going' as const,
+                },
               ]
             : [
                 {
                   id: 'going',
-                  label: 'Going ✓',
+                  label: 'Going',
                   shortTag: 'GOING',
                   status: 'GOING' as const,
                   testId: 'school-home-rsvp-going',
@@ -97,39 +79,30 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                   tone: 'going' as const,
                 },
               ]),
-        ]
-      : [
-          {
-            id: 'out',
-            label: 'Out',
-            shortTag: 'OUT',
-            status: 'OUT',
-            testId: `family-rsvp-${eventId}-out`,
-            active: status === 'OUT',
-            tone: 'out',
-          },
-          {
-            id: 'conflict',
-            label: 'Conflict',
-            shortTag: 'CONFLICT',
-            status: 'MEET_CONFLICT',
-            testId: `family-rsvp-${eventId}-meet_conflict`,
-            active: status === 'MEET_CONFLICT',
-            tone: 'out',
-          },
           {
             id: 'late',
-            label: 'Late',
+            label: 'Arriving Late',
             shortTag: 'LATE',
             status: 'LATE',
-            testId: `family-rsvp-${eventId}-late`,
+            testId: 'school-home-rsvp-late',
             active: status === 'LATE',
             tone: 'late',
           },
           {
+            id: 'out',
+            label: "Can't Make It",
+            shortTag: 'OUT',
+            status: 'OUT',
+            testId: 'school-home-rsvp-out',
+            active: status === 'OUT',
+            tone: 'out',
+          },
+        ]
+      : [
+          {
             id: 'going',
-            label: hasBus ? 'Going · Bus / Ride' : 'Going ✓',
-            shortTag: 'GOING',
+            label: hasBus ? 'Going · Team Bus' : 'Going',
+            shortTag: 'BUS',
             status: 'GOING',
             travelMode:
               travelMode === 'PARENT_PICKUP'
@@ -147,9 +120,9 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                   id: 'pickup',
                   label:
                     travelMode === 'PARENT_PICKUP'
-                      ? '✓ Signed Out w/ Parent'
-                      : '1-Tap Parent Pickup Sign-Out',
-                  shortTag: 'PICKUP',
+                      ? 'Riding Home w/ Parent ✓'
+                      : 'Sign Out · Ride Home w/ Me',
+                  shortTag: 'RIDE HOME',
                   status: 'GOING' as const,
                   travelMode: 'PARENT_PICKUP' as const,
                   testId: `family-parent-signout-${eventId}`,
@@ -158,6 +131,24 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
                 },
               ]
             : []),
+          {
+            id: 'late',
+            label: 'Arriving Late',
+            shortTag: 'LATE',
+            status: 'LATE',
+            testId: `family-rsvp-${eventId}-late`,
+            active: status === 'LATE',
+            tone: 'late',
+          },
+          {
+            id: 'out',
+            label: 'Not Going',
+            shortTag: 'OUT',
+            status: 'OUT',
+            testId: `family-rsvp-${eventId}-out`,
+            active: status === 'OUT' || status === 'MEET_CONFLICT',
+            tone: 'out',
+          },
         ];
 
   const gridClass =
@@ -165,9 +156,7 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
       ? stations.length === 3
         ? 'grid grid-cols-1 sm:grid-cols-3'
         : 'grid grid-cols-2'
-      : stations.length >= 5
-        ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
-        : 'grid grid-cols-2 sm:grid-cols-4';
+      : 'grid grid-cols-2 sm:grid-cols-4';
 
   return (
     <div

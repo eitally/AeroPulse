@@ -554,11 +554,14 @@ export function projectTeamSummaryForCaller(
   const isCoach = isStaffViewer;
   const isParentFollower = myMembership.role === 'PARENT_FOLLOWER';
   const linkedChildMembershipIds = resolveLinkedChildMembershipIds(doc.memberships, myMembership);
+  const isLinkedParent = Boolean(linkedChildMembershipIds && linkedChildMembershipIds.size > 0);
 
   const athleteMembers = doc.memberships.filter(
     (m) =>
       m.status !== 'REVOKED' &&
-      (!isParentFollower || m.role === 'ATHLETE' || m.userSid === callerSid)
+      (!isParentFollower ||
+        m.userSid === callerSid ||
+        (isLinkedParent && m.role === 'ATHLETE'))
   );
   const totalInvited = athleteMembers.length;
   const individualOpened = athleteMembers.filter(
@@ -746,7 +749,8 @@ export function projectTeamSummaryForCaller(
       ...((isStaffViewer || isSelf || isLinkedChild) && typeof m.photoReleaseOptOut === 'boolean'
         ? { photoReleaseOptOut: m.photoReleaseOptOut }
         : {}),
-      status: m.status,
+      status:
+        !isCoach && !isSelf && !isLinkedChild && m.status === 'INJURED' ? 'ACTIVE' : m.status,
       emailDeliveryStatus: isCoach || isSelf ? m.emailDeliveryStatus : undefined,
       invitedAt: m.invitedAt,
       openedAt: m.openedAt,
@@ -881,7 +885,7 @@ export function projectTeamSummaryForCaller(
 
   const visibleAnnouncements = (doc.announcements || []).filter((ann) => {
     if (isStaffViewer) return true;
-    if (isParentFollower) return Boolean(ann.publishToParentHub);
+    if (isParentFollower) return isLinkedParent && Boolean(ann.publishToParentHub);
     if (!Array.isArray(ann.targetEventGroups) || ann.targetEventGroups.length === 0) {
       return true;
     }
@@ -915,7 +919,7 @@ export function projectTeamSummaryForCaller(
     if (isStaffViewer) return true;
     if (msg.channelScope === 'COACHES_STAFF') return false;
     if (msg.channelScope === 'PARENTS_ONLY') {
-      return isParentFollower;
+      return isParentFollower && isLinkedParent;
     }
     if (msg.channelScope === 'CUSTOM_SUBGROUP') {
       const sg = msg.customSubgroupId ? subgroupById.get(msg.customSubgroupId) : undefined;
@@ -928,7 +932,7 @@ export function projectTeamSummaryForCaller(
     }
     if (msg.channelScope === 'ALL_TEAM') {
       if (isParentFollower) {
-        return canViewSafeguardingMedicalRole(msg.senderRole);
+        return isLinkedParent && canViewSafeguardingMedicalRole(msg.senderRole);
       }
       return true;
     }

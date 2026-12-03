@@ -40,21 +40,29 @@ export interface FamilyMeetHubCardProps {
   activeTeam: TeamSummaryWithRole;
   todayIso: string;
   isSampleDemoMode?: boolean;
+  selectedChildId?: string;
   hideUnlinkedNotice?: boolean;
   hideStopwatchButton?: boolean;
   hideHeader?: boolean;
 }
 
-const TRAVEL_MODES: ReadonlyArray<{ mode: TeamEventTravelMode; label: string }> = [
-  { mode: 'TEAM_BUS', label: 'Team Bus' },
-  { mode: 'PARENT_PICKUP', label: 'Parent Pickup' },
-  { mode: 'SELF_TRAVEL', label: 'Self Travel' },
-];
+function formatFamilyEventDate(iso?: string): string {
+  if (!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return iso;
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(dt);
+}
 
 export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
   activeTeam,
   todayIso,
   isSampleDemoMode = false,
+  selectedChildId: controlledSelectedChildId,
   hideUnlinkedNotice = false,
   hideStopwatchButton = false,
   hideHeader = false,
@@ -110,18 +118,19 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
     isDemoTeam,
   ]);
 
-  const [selectedChildId, setSelectedChildId] = useState<string>(
+  const [internalSelectedChildId, setInternalSelectedChildId] = useState<string>(
     () => linkedChildren[0]?.membershipId || ''
   );
+  const effectiveSelectedChildId = controlledSelectedChildId || internalSelectedChildId;
 
   const activeSubject = useMemo(
     () =>
       isAthleteView
         ? myAthleteMembership
-        : linkedChildren.find((c) => c.membershipId === selectedChildId) ||
+        : linkedChildren.find((c) => c.membershipId === effectiveSelectedChildId) ||
           linkedChildren[0] ||
           null,
-    [isAthleteView, myAthleteMembership, linkedChildren, selectedChildId]
+    [isAthleteView, myAthleteMembership, linkedChildren, effectiveSelectedChildId]
   );
 
   const [noteDraftByEvent, setNoteDraftByEvent] = useState<Record<string, string>>({});
@@ -259,14 +268,14 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
               isDemoMode={isDemoTeam}
               canRotate={false}
               compact
-              label="Subscribe .ics"
+              label="Add to Calendar"
               testId="family-calendar-subscribe-btn"
             />
           </Suspense>
         </div>
       )}
 
-      {!isAthleteView && linkedChildren.length > 1 && (
+      {!isAthleteView && !controlledSelectedChildId && linkedChildren.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Student-Athlete:
@@ -275,8 +284,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
             <button
               key={child.membershipId}
               type="button"
-              onClick={() => setSelectedChildId(child.membershipId)}
-              className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
+              onClick={() => setInternalSelectedChildId(child.membershipId)}
+              className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
                 activeSubject?.membershipId === child.membershipId
                   ? 'ap-nav-volt-active'
                   : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
@@ -336,17 +345,18 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
-                {activeSubject.invitedName}&apos;s Meet Schedule · {activePacket?.meetTitle}
+                {activeSubject.invitedName}&apos;s Race Assignment
+                {activePacket?.meetTitle ? ` · ${activePacket.meetTitle}` : ''}
               </span>
               {activePacket?.meetDelayMinutes ? (
                 <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution">
                   +{activePacket.meetDelayMinutes}m Delay Applied
                 </span>
-              ) : (
+              ) : activePacket?.meetDate ? (
                 <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  {activePacket?.meetDate}
+                  {formatFamilyEventDate(activePacket.meetDate)}
                 </span>
-              )}
+              ) : null}
             </div>
             <div className="divide-y divide-ap-frame/10 dark:divide-ap-edge-dark text-xs">
               {childEntries.map((ent) => {
@@ -460,7 +470,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       </div>
                       <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-2 mt-0.5">
                         <span>
-                          {ev.date}
+                          {formatFamilyEventDate(ev.date)}
                           {ev.startTime
                             ? ` · ${formatPracticeTime12h(ev.startTime) || ev.startTime}`
                             : ''}
@@ -479,10 +489,10 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid={`family-event-maps-${ev.eventId}`}
-                            className="inline-flex items-center gap-1 text-ap-cobalt dark:text-ap-volt hover:underline"
+                            className="inline-flex items-center gap-1 text-ap-cobalt dark:text-ap-volt hover:underline font-semibold"
                           >
                             <MapPin className="w-3 h-3" />
-                            <span>{ev.locationName || ev.locationAddress}</span>
+                            <span>{ev.locationName || ev.locationAddress} · Directions ↗</span>
                           </a>
                         )}
                         {ev.busReturnTime && (
@@ -578,30 +588,6 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     </Suspense>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {(ev.eventType === 'MEET' || ev.eventType === 'BUS_TRAVEL') &&
-                        ev.busMode !== 'NONE' && (
-                          <select
-                            aria-label={`Travel mode for ${ev.title}`}
-                            data-testid={`family-travel-${ev.eventId}`}
-                            disabled={loading || savingRsvp || !canSubmitRsvp}
-                            value={currentRsvp?.travelMode || 'TEAM_BUS'}
-                            onChange={(e) =>
-                              void handleRsvp(
-                                ev.eventId,
-                                currentRsvp?.status || 'GOING',
-                                e.target.value as TeamEventTravelMode
-                              )
-                            }
-                            className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {TRAVEL_MODES.map((m) => (
-                              <option key={m.mode} value={m.mode}>
-                                {m.label}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
                       <input
                         type="text"
                         maxLength={100}
@@ -610,10 +596,39 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         onChange={(e) =>
                           setNoteDraftByEvent((prev) => ({ ...prev, [ev.eventId]: e.target.value }))
                         }
-                        placeholder="Travel / arrival note..."
+                        onBlur={() => {
+                          const draft = (noteDraftByEvent[ev.eventId] ?? '').trim();
+                          if (draft !== (currentRsvp?.note || '').trim() && canSubmitRsvp) {
+                            void handleRsvp(
+                              ev.eventId,
+                              currentRsvp?.status || 'GOING',
+                              currentRsvp?.travelMode
+                            );
+                          }
+                        }}
+                        placeholder="Bus / ride-home note (e.g. picking up after race)..."
                         aria-label={`Note for ${ev.title}`}
-                        className="flex-1 min-w-[130px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs disabled:opacity-50"
+                        className="flex-1 min-w-[160px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 text-xs disabled:opacity-50"
                       />
+                      {canSubmitRsvp &&
+                        noteDraftByEvent[ev.eventId] !== undefined &&
+                        noteDraftByEvent[ev.eventId].trim() !== (currentRsvp?.note || '').trim() && (
+                          <button
+                            type="button"
+                            disabled={loading || savingRsvp}
+                            data-testid={`family-save-note-${ev.eventId}`}
+                            onClick={() =>
+                              void handleRsvp(
+                                ev.eventId,
+                                currentRsvp?.status || 'GOING',
+                                currentRsvp?.travelMode
+                              )
+                            }
+                            className="min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                          >
+                            Save Note
+                          </button>
+                        )}
                     </div>
                   </div>
                 </div>

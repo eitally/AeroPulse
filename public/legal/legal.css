@@ -175,26 +175,40 @@ html.dark .legal-header {
   cursor: pointer;
 }
 
-.legal-nav-link[aria-current='page'],
+.legal-nav-link[aria-current='page'] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+  font-weight: 800;
+}
+
+.legal-nav-link[aria-current='page']:hover {
+  background: var(--bg-surface-alt);
+}
+
 .legal-btn-primary {
   background: #b83a24;
   color: #ffffff;
   border-color: #9e2e1a;
 }
 
-.legal-nav-link[aria-current='page']:hover,
 .legal-btn-primary:hover {
   background: #9e2e1a;
 }
 
-html.dark .legal-nav-link[aria-current='page'],
+html.dark .legal-nav-link[aria-current='page'] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: rgba(246, 243, 236, 0.55);
+  font-weight: 800;
+}
+
 html.dark .legal-btn-primary {
   background: #c23f28;
   color: #ffffff;
   border-color: #df5a42;
 }
 
-html.dark .legal-nav-link[aria-current='page']:hover,
 html.dark .legal-btn-primary:hover {
   background: #a8321e;
 }

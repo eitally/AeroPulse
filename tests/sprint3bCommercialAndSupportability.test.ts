@@ -739,7 +739,7 @@ describe('Sprint 3B: Funnel Telemetry, Support Diagnostics & Commercialization P
         teamName: 'Oakridge High Track',
       });
       expect(invoiceHtml).toContain('Procurement &amp; IRS W-9 Vendor Summary');
-      expect(invoiceHtml).toContain('MeetReady Athletics');
+      expect(invoiceHtml).toContain('Golden Gate Strategies, LLC');
       expect(invoiceHtml).toContain('California SDPC NDPA');
       expect(invoiceHtml).toContain('San Jose Unified &lt;District&gt;');
       expect(invoiceHtml).not.toContain('San Jose Unified <District>');

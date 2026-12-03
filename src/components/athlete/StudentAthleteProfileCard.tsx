@@ -4,10 +4,10 @@ import { updateMemberContactsApi } from '../../utils/teamLifecycleApi';
 import {
   AlertTriangle,
   CheckCircle2,
-  Database,
   Plus,
   ShieldCheck,
   Sliders,
+  Timer,
   Trash,
   Users,
   X,
@@ -151,29 +151,14 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
         </button>
       </div>
 
-      {/* Athlete Attributes Summary */}
-      <div className="rounded-xl ap-card-inset p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark block">
-            Email
-          </span>
-          <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-            {myMembership?.invitedEmail || userEmail || 'Signed-in account'}
-          </span>
-        </div>
-        <div>
-          <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark block">
-            {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY'
-              ? 'Squad Pod'
-              : 'Squad & Event Group'}
-          </span>
-          <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-            {myMembership?.squadGroup || 'Varsity'}
-            {activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && myMembership?.eventGroup
-              ? ` · ${myMembership.eventGroup.replace('_', ' ')}`
-              : ''}
-          </span>
-        </div>
+      {/* Athlete Account Email Summary */}
+      <div className="rounded-xl ap-card-inset px-3.5 py-2.5">
+        <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark block">
+          Account Email
+        </span>
+        <span className="font-semibold text-ap-ink dark:text-ap-chalk break-all">
+          {myMembership?.invitedEmail || userEmail || 'Signed-in account'}
+        </span>
       </div>
 
       {/* Parents / Guardians Multi-Contact Editor */}
@@ -235,18 +220,26 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                   </button>
                 )}
               </div>
-              <input
-                type="text"
-                value={row.name}
-                onChange={(e) =>
-                  setGuardianRows((prev) =>
-                    prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
-                  )
-                }
-                placeholder="Parent / Guardian Full Name"
-                className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="block space-y-1">
+                <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Full Name
+                </span>
+                <input
+                  type="text"
+                  value={row.name}
+                  onChange={(e) =>
+                    setGuardianRows((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
+                    )
+                  }
+                  placeholder="Parent / Guardian Full Name"
+                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Email (copies parent on coach notes &amp; meet alerts)
+                </span>
                 <input
                   type="email"
                   value={row.email}
@@ -255,9 +248,14 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                       prev.map((r, i) => (i === idx ? { ...r, email: e.target.value } : r))
                     )
                   }
-                  placeholder="Parent Email (gets meet & coach CC)"
-                  className="min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                  placeholder="parent@example.com"
+                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
                 />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Mobile Phone (Optional)
+                </span>
                 <input
                   type="tel"
                   value={row.phone}
@@ -266,10 +264,10 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                       prev.map((r, i) => (i === idx ? { ...r, phone: e.target.value } : r))
                     )
                   }
-                  placeholder="Parent Mobile Phone"
-                  className="min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                  placeholder="(408) 555-0199"
+                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
                 />
-              </div>
+              </label>
             </div>
           ))}
 
@@ -309,7 +307,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
             }}
             className="ap-btn-secondary min-h-10 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Database className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86efac]" />
+            <Timer className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86efac]" />
             <span>Connect GPS Watch (Strava / Garmin)</span>
           </button>
         )}

@@ -302,13 +302,14 @@ export const WorkspaceRouter: React.FC = () => {
           />
         )}
 
-      {!(
-        activeTeam &&
-        (activeTeam.myRole === 'PARENT_FOLLOWER' || isSchoolAthleteMode) &&
-        (activeTab === 'fitness' ||
-          activeTab === 'school_workouts' ||
-          activeTab === 'school_meets')
-      ) &&
+      {!isParentRole &&
+        !(
+          activeTeam &&
+          isSchoolAthleteMode &&
+          (activeTab === 'fitness' ||
+            activeTab === 'school_workouts' ||
+            activeTab === 'school_meets')
+        ) &&
         activeTab === 'fitness' && (
         <div className="space-y-3.5">
           <FitnessHealthView

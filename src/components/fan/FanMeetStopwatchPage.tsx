@@ -824,6 +824,13 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               type="button"
               data-testid="fan-view-back-btn"
               onClick={() => {
+                const fromHub =
+                  typeof window !== 'undefined' &&
+                  new URLSearchParams(window.location.search).get('from') === 'hub';
+                if (fromHub && typeof window !== 'undefined') {
+                  window.location.assign('/');
+                  return;
+                }
                 const resolvedSlug = linkedTeamHub?.brand?.slug || teamSlug;
                 if (resolvedSlug && typeof window !== 'undefined') {
                   window.location.assign(`/team/${encodeURIComponent(resolvedSlug)}`);
@@ -835,9 +842,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>
-                {teamSlug
-                  ? `Back to ${linkedTeamHub?.brand?.shortName || 'Team Hub'}`
-                  : 'Sign In / Team Hub'}
+                {typeof window !== 'undefined' &&
+                new URLSearchParams(window.location.search).get('from') === 'hub'
+                  ? 'Back to Family Hub'
+                  : teamSlug
+                    ? `Back to ${linkedTeamHub?.brand?.shortName || 'Team Hub'}`
+                    : 'Sign In / Team Hub'}
               </span>
             </button>
           </div>
@@ -1348,10 +1358,14 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               </section>
             )}
 
-            {/* Calm Visiting-Coach Conversion Card (Post-Share / Non-Intrusive) */}
-            {(savedHeats.length > 0 ||
-              hasSharedOrSavedSplits ||
-              Boolean(loadedMeetPreset?.schoolFilter)) && (
+            {/* Calm Visiting-Coach Conversion Card (Hidden when launched from signed-in Family Hub) */}
+            {!(
+              typeof window !== 'undefined' &&
+              new URLSearchParams(window.location.search).get('from') === 'hub'
+            ) &&
+              (savedHeats.length > 0 ||
+                hasSharedOrSavedSplits ||
+                Boolean(loadedMeetPreset?.schoolFilter)) && (
               <section
                 data-testid="fan-visiting-coach-cta"
                 className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/25 dark:border-white/20 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"

@@ -239,8 +239,9 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
             <div className="flex items-start gap-2 min-w-0 flex-1">
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                District Multi-School Tier ($2,000/yr) unlocks unified district-wide ASB/PO billing,
-                CA SDPC NDPA coverage, and multi-campus compliance reporting.
+                All school plans (including $0 Founding Season pilots &amp; $250/yr single-school POs)
+                include full CA SDPC NDPA student-data privacy coverage. District Multi-School Tier
+                ($2,000/yr) adds unified district-wide ASB/PO billing and multi-campus compliance reporting.
               </span>
             </div>
             <button
@@ -279,7 +280,7 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
                 <th className="py-2.5 px-3">Roster</th>
                 <th className="py-2.5 px-3">AT &amp; Attendance</th>
                 <th className="py-2.5 px-3">SafeSport &amp; Consent</th>
-                <th className="py-2.5 px-3">CARA 7d</th>
+                <th className="py-2.5 px-3">Weekly Load / CARA</th>
                 <th className="py-2.5 px-3">Plan / Renewal</th>
                 <th className="py-2.5 px-3 text-right">Action</th>
               </tr>
@@ -339,10 +340,21 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
                         </div>
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
-                        <div>{school.avgCaraHours7d}h avg</div>
-                        <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                          max {school.maxCaraHours7d}h · {school.caraOverCapCount} over
-                        </div>
+                        {school.orgType === 'HIGH_SCHOOL' ? (
+                          <>
+                            <div>NFHS Scholastic</div>
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                              {school.activeAtInjuries} AT active · {school.modifiedAttendanceToday} mod
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div>{school.avgCaraHours7d}h avg</div>
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                              max {school.maxCaraHours7d}h · {school.caraOverCapCount} over
+                            </div>
+                          </>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 font-mono">
                         <div className="font-bold">{formatBillingPlanLabel(school.billingPlanCode)}</div>

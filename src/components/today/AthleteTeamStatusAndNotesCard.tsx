@@ -803,7 +803,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
       {visibleComments.length > 0 && (
         <section
           data-testid="athlete-coach-notes-card"
-          className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
+          className="rounded-xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -811,7 +811,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               <span>Coach Notes</span>
             </div>
             {activeTeam.brand.enableParentGuardianCc && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>SafeSport Guardian-CC Active</span>
               </span>
@@ -819,26 +819,35 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
           </div>
 
           <div className="space-y-1.5">
-            {visibleComments.map((comment) => (
-              <div
-                key={comment.id}
-                data-testid={`athlete-coach-note-${comment.id}`}
-                className="rounded-xl bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 space-y-1 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                    {comment.authorName}
-                    {comment.targetAthleteName && activeTeam.myRole !== 'ATHLETE'
-                      ? ` → ${comment.targetAthleteName}`
-                      : ''}
-                  </span>
-                  <span>{comment.workoutDate || String(comment.createdAt).slice(0, 10)}</span>
+            {visibleComments.map((comment) => {
+              const rawDate = comment.workoutDate || String(comment.createdAt).slice(0, 10);
+              const dateMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+              const prettyDate = dateMatch
+                ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(
+                    new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]))
+                  )
+                : rawDate;
+              return (
+                <div
+                  key={comment.id}
+                  data-testid={`athlete-coach-note-${comment.id}`}
+                  className="rounded-lg bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 space-y-1 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                      {comment.authorName}
+                      {comment.targetAthleteName && activeTeam.myRole !== 'ATHLETE'
+                        ? ` → ${comment.targetAthleteName}`
+                        : ''}
+                    </span>
+                    <span>{prettyDate}</span>
+                  </div>
+                  <p className="text-xs leading-snug text-ap-ink dark:text-ap-chalk">
+                    {comment.body}
+                  </p>
                 </div>
-                <p className="text-xs leading-snug text-ap-ink dark:text-ap-chalk">
-                  {comment.body}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <form onSubmit={(e) => void handleSubmitReply(e)} className="flex flex-col sm:flex-row gap-2">
@@ -847,16 +856,16 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               maxLength={400}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              placeholder="Reply to coach note (Guardian-CC logged)..."
+              placeholder="Reply to coach..."
               aria-label="Reply to coach note"
               data-testid="athlete-coach-note-reply-input"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
             />
             <button
               type="submit"
               disabled={isSending || !replyText.trim()}
               data-testid="athlete-coach-note-reply-submit"
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>{isSending ? 'Sending…' : 'Send Reply'}</span>

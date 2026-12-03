@@ -132,8 +132,8 @@
         </div>
         <div class="price-card">
           <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">HIGH SCHOOL &amp; COMMUNITY CLUB</span>
-          <div class="price-value">Free Pilot · $250 / yr</div>
-          <p>Free Founding Season Pilot, then $250/yr flat per school or youth/community club: unlimited athletes across Track, Field &amp; XC, watchless Stopwatch, Guardian Hub &amp; PO/ASB invoice.</p>
+          <div class="price-value">$250 / yr</div>
+          <p><strong>Free Founding Season Pilot</strong>, then $250/yr flat per school or youth club: unlimited athletes across Track, Field &amp; XC, offline Stopwatch, Family Hub, CA SDPC NDPA &amp; PO/ASB invoice.</p>
         </div>
         <div class="price-card">
           <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">COLLEGIATE / NCAA PROGRAM</span>
@@ -143,11 +143,11 @@
         <div class="price-card">
           <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">DISTRICT MULTI-SCHOOL</span>
           <div class="price-value">$2,000 / yr</div>
-          <p>District-wide deployment across every school with countersigned CA SDPC NDPA execution (youth and community clubs use the $250 / yr flat annual program rate).</p>
+          <p>District-wide deployment across every school with unified ASB/PO billing, multi-campus oversight &amp; countersigned CA SDPC NDPA.</p>
         </div>
       </div>
       <div class="legal-callout" style="margin-top:1rem;">
-        <p><strong>Vendor &amp; Remittance Instructions (W-9, CA NDPA &amp; Purchase Orders):</strong> Vendor Payee: <strong>MeetReady Athletics LLC</strong>. Remit ASB check or ACH per your countersigned W-9 vendor packet. Email AP Desk (<a href="mailto:procurement@meetready.app">procurement@meetready.app</a>) with your District/University name, billing contact, and tax-exempt or PO form to receive a countersigned California SDPC NDPA, IRS Form W-9 with remittance instructions, HECVAT Lite summary, and Net-30 invoice within 1 business day.</p>
+        <p><strong>Vendor &amp; Remittance Instructions (W-9, CA NDPA &amp; Purchase Orders):</strong> Legal Vendor Payee: <strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong>. Remit ASB check or ACH per your countersigned IRS Form W-9 vendor packet. Email AP Desk (<a href="mailto:procurement@meetready.app">procurement@meetready.app</a>) with your District/University name, billing contact, and tax-exempt or PO form to receive a countersigned full-text California SDPC NDPA v1.0, signed IRS Form W-9 with physical remittance address, HECVAT Lite summary, and Net-30 invoice within 1 business day. Post-termination student data is permanently purged from active databases and backups within 30 days upon written District request.</p>
       </div>
     </section>
 
@@ -189,7 +189,7 @@
       </div>
       <div class="legal-signature-grid">
         <div class="legal-signature-box">
-          <div class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.45rem;">PROVIDER — MeetReady Athletics LLC</div>
+          <div class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.45rem;">PROVIDER — Golden Gate Strategies, LLC (d/b/a MeetReady)</div>
           <p><strong>Signature:</strong> ________________________________</p>
           <p><strong>Authorized Representative:</strong> Elliot Tally, Founder</p>
           <p><strong>Email / Date:</strong> procurement@meetready.app &nbsp;|&nbsp; Date: ____________</p>
@@ -204,13 +204,13 @@
     </section>
 
     <section class="legal-section">
-      <h2>5. Sole-Source Justification Statement (MeetReady Athletics LLC)</h2>
-      <p><strong>MeetReady Athletics LLC</strong> is the sole developer, copyright holder, and direct provider of the MeetReady platform (<a href="https://meetready.app">https://meetready.app</a>), sold directly to educational institutions with zero third-party resellers. MeetReady uniquely unifies three capabilities in a single district-compliant platform: (1) an offline <code>0.01s</code> multi-runner Trackside Stopwatch &amp; Field Events sheet requiring zero student GPS watches; (2) automated VDOT pace pods, interactive Stadium Staging, NFHS 4-event compliance audits, and FinishLynx <code>.lif</code>/<code>.lff</code> scoreboard interop; and (3) code-enforced COPPA/FERPA/SafeSport MAAPP guardrails at flat institutional rates (<code>$0</code> students/parents, <code>$250/yr</code> school PO, <code>$2,000/yr</code> district-wide).</p>
+      <h2>5. Sole-Source Justification Statement (Golden Gate Strategies, LLC d/b/a MeetReady)</h2>
+      <p><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> is the sole developer, copyright holder, and direct provider of the MeetReady platform (<a href="https://meetready.app">https://meetready.app</a>), sold directly to educational institutions with zero third-party resellers. MeetReady uniquely unifies three capabilities in a single district-compliant platform: (1) an offline <code>0.01s</code> multi-runner Trackside Stopwatch &amp; Field Events sheet requiring zero student GPS watches; (2) automated VDOT pace pods, interactive Stadium Staging, NFHS 4-event compliance audits, and FinishLynx <code>.lif</code>/<code>.lff</code> scoreboard interop; and (3) code-enforced COPPA/FERPA/SafeSport MAAPP guardrails at flat institutional rates (<code>$0</code> students/parents, <code>$250/yr</code> school PO, <code>$2,000/yr</code> district-wide).</p>
     </section>
   </main>
 
   <footer class="legal-footer">
-    <span><strong>MeetReady</strong> · Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice</span>
+    <span><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> · Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice</span>
     <div>
       <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/procurement">Procurement</a> · <a href="/docs/">Docs</a>
     </div>
@@ -227,8 +227,7 @@
       if (!btn) return;
       function syncLabel() {
         var dark = document.documentElement.classList.contains('dark');
-        var slate = document.documentElement.classList.contains('theme-slate');
-        btn.textContent = dark ? (slate ? 'Slate Dark' : 'Asphalt Dark') : 'Chalk Light';
+        btn.textContent = dark ? 'Dark' : 'Light';
       }
       syncLabel();
       btn.addEventListener('click', function () {

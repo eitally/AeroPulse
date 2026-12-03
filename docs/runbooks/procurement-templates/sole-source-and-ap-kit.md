@@ -6,17 +6,17 @@ Ready-to-send templates aligned with [`/procurement`](https://meetready.app/proc
 
 ## 1. Sole-Source Justification Letter Template (Optional District PDF)
 
-> Export to PDF on **MeetReady Athletics LLC** letterhead and attach alongside your countersigned **IRS Form W-9** and **California SDPC NDPA** when a school district or ASB office requests single-vendor justification.
+> Export to PDF on **Golden Gate Strategies, LLC (d/b/a MeetReady)** letterhead and attach alongside your countersigned **IRS Form W-9** and **California SDPC NDPA** when a school district or ASB office requests single-vendor justification.
 
 ```text
 Date: [Month Day, Year]
 To:   [District / School Name] — Business Services & Athletics Purchasing
-From: MeetReady Athletics LLC (procurement@meetready.app)
+From: Golden Gate Strategies, LLC (d/b/a MeetReady) (procurement@meetready.app)
 Re:   Sole-Source Justification — MeetReady Track, Field & Cross Country Team Platform
 
 To Whom It May Concern,
 
-MeetReady Athletics LLC is the sole developer, copyright holder, and direct provider of the
+Golden Gate Strategies, LLC (d/b/a MeetReady) is the sole developer, copyright holder, and direct provider of the
 MeetReady Track, Field & Cross Country platform (https://meetready.app). MeetReady is sold
 directly to schools and districts with no third-party resellers or distributors.
 
@@ -40,7 +40,7 @@ flat district-wide.
 
 Signed,
 [Your Name], Founder
-MeetReady Athletics LLC
+Golden Gate Strategies, LLC (d/b/a MeetReady)
 procurement@meetready.app | https://meetready.app/procurement
 ```
 
@@ -56,7 +56,7 @@ Hi [Name],
 Thank you for reaching out about setting up MeetReady for [School / District Name].
 Attached is our complete vendor onboarding packet:
 
-1. Countersigned IRS Form W-9 (MeetReady Athletics LLC — with check/ACH remittance details)
+1. Countersigned IRS Form W-9 (Golden Gate Strategies, LLC (d/b/a MeetReady) — with check/ACH remittance details)
 2. Countersigned California SDPC NDPA (FERPA School Official / CA AB-1584 / SOPIPA compliant)
 3. Sole-Source Justification Letter (if needed by Business Services)
 
@@ -75,7 +75,7 @@ invoice and activate your team workspace the same day.
 
 Best,
 [Your Name]
-MeetReady Athletics LLC | procurement@meetready.app
+Golden Gate Strategies, LLC (d/b/a MeetReady) | procurement@meetready.app
 ```
 
 ---
@@ -134,5 +134,5 @@ me to share a 2-minute demo with your Track/XC head coach—just reply here.
 
 Best,
 [Your Name]
-MeetReady Athletics LLC | procurement@meetready.app
+Golden Gate Strategies, LLC (d/b/a MeetReady) | procurement@meetready.app
 ```

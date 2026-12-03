@@ -288,13 +288,20 @@ export async function leaveOrGraduateTeam(params: {
     if (!mem) return { ok: false, error: 'Membership not found on this team.' };
 
     if (mem.role === 'HEAD_COACH') {
+      const otherActiveHeadCoaches = doc.memberships.filter(
+        (m) =>
+          m.membershipId !== mem.membershipId &&
+          m.role === 'HEAD_COACH' &&
+          m.status === 'ACTIVE' &&
+          Boolean(m.userSid)
+      );
       const otherActive = doc.memberships.filter(
         (m) =>
           m.membershipId !== mem.membershipId &&
           m.status !== 'REVOKED' &&
           m.status !== 'ALUMNI'
       );
-      if (otherActive.length > 0) {
+      if (otherActive.length > 0 && otherActiveHeadCoaches.length === 0) {
         return {
           ok: false,
           error:
@@ -509,7 +516,21 @@ export async function updateMemberRosterLifecycleStatus(params: {
     const target = doc.memberships.find((m) => m.membershipId === params.membershipId);
     if (!target) return { ok: false, error: 'Member not found.' };
     if (target.role === 'HEAD_COACH') {
-      return { ok: false, error: 'Cannot remove or archive the Head Coach directly.' };
+      const otherActiveHeadCoaches = doc.memberships.filter(
+        (m) =>
+          m.membershipId !== target.membershipId &&
+          m.role === 'HEAD_COACH' &&
+          m.status === 'ACTIVE' &&
+          Boolean(m.userSid)
+      );
+      const canRevokeHeadCoach =
+        callerMem.role === 'ORG_ADMIN' ||
+        (callerMem.role === 'HEAD_COACH' &&
+          target.membershipId !== callerMem.membershipId &&
+          (target.status === 'INVITED' || otherActiveHeadCoaches.length > 0));
+      if (!canRevokeHeadCoach) {
+        return { ok: false, error: 'Cannot remove or archive the Head Coach directly.' };
+      }
     }
     const isStaffTarget =
       target.role === 'ORG_ADMIN' ||
@@ -589,8 +610,8 @@ export async function graduateTeamClass(params: {
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
     );
-    if (!callerMem || callerMem.role !== 'HEAD_COACH') {
-      return { ok: false, graduatedCount: 0, error: 'Head Coach permission required.' };
+    if (!callerMem || (callerMem.role !== 'HEAD_COACH' && callerMem.role !== 'ORG_ADMIN')) {
+      return { ok: false, graduatedCount: 0, error: 'Head Coach or Org Admin permission required.' };
     }
 
     const nowIso = new Date().toISOString();
@@ -659,8 +680,25 @@ export async function updateMemberRole(params: {
     const target = doc.memberships.find(
       (m) => m.membershipId === params.membershipId && m.status !== 'REVOKED'
     );
-    if (!target || target.role === 'HEAD_COACH') {
+    if (!target) {
       return { ok: false, error: 'Target member cannot be reassigned.' };
+    }
+    if (target.role === 'HEAD_COACH') {
+      const otherActiveHeadCoaches = doc.memberships.filter(
+        (m) =>
+          m.membershipId !== target.membershipId &&
+          m.role === 'HEAD_COACH' &&
+          m.status === 'ACTIVE' &&
+          Boolean(m.userSid)
+      );
+      const canDemoteHeadCoach =
+        callerMem.role === 'ORG_ADMIN' ||
+        (callerMem.role === 'HEAD_COACH' &&
+          target.membershipId !== callerMem.membershipId &&
+          otherActiveHeadCoaches.length > 0);
+      if (!canDemoteHeadCoach) {
+        return { ok: false, error: 'Target member cannot be reassigned.' };
+      }
     }
     const prevRole = target.role;
     target.role = params.role;
@@ -693,14 +731,17 @@ export async function transferTeamHeadCoachOwnership(params: {
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) return { ok: false, error: 'Team not found.' };
-    const currentHead = doc.memberships.find(
+    const callerStaff = doc.memberships.find(
       (m) =>
         m.userSid === params.callerSid &&
-        m.role === 'HEAD_COACH' &&
+        (m.role === 'HEAD_COACH' || m.role === 'ORG_ADMIN') &&
         m.status !== 'REVOKED'
     );
-    if (!currentHead) {
-      return { ok: false, error: 'Only the current Head Coach can transfer ownership.' };
+    if (!callerStaff) {
+      return {
+        ok: false,
+        error: 'Only the current Head Coach or an Organization Admin can transfer ownership.',
+      };
     }
     const nextHead = doc.memberships.find(
       (m) =>
@@ -714,7 +755,16 @@ export async function transferTeamHeadCoachOwnership(params: {
         error: 'Successor must have an active signed-in MeetReady membership.',
       };
     }
-    currentHead.role = 'ASSISTANT_COACH';
+    if (callerStaff.role === 'HEAD_COACH' && callerStaff.membershipId !== nextHead.membershipId) {
+      callerStaff.role = 'ASSISTANT_COACH';
+    } else if (callerStaff.role === 'ORG_ADMIN') {
+      // Break-glass AD reassignment demotes prior HEAD_COACH(es) to ASSISTANT_COACH
+      for (const m of doc.memberships) {
+        if (m.role === 'HEAD_COACH' && m.membershipId !== nextHead.membershipId && m.status !== 'REVOKED') {
+          m.role = 'ASSISTANT_COACH';
+        }
+      }
+    }
     nextHead.role = 'HEAD_COACH';
     nextHead.isMinorU18 = false;
     doc.brand.coachDisplayName = nextHead.invitedName || doc.brand.coachDisplayName;
@@ -725,7 +775,7 @@ export async function transferTeamHeadCoachOwnership(params: {
       actorSid: params.callerSid,
       action: 'OWNERSHIP_TRANSFERRED',
       targetId: nextHead.membershipId,
-      metadata: { nextHeadName: nextHead.invitedName },
+      metadata: { nextHeadName: nextHead.invitedName, initiatedByRole: callerStaff.role },
     });
     return {
       ok: true,

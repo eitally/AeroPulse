@@ -110,7 +110,7 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
 
     await page.getByTestId('toggle-coach-workspace').click();
-    await page.getByTestId('coach-open-meet-packet-btn').click();
+    await page.getByTestId('quick-ops-meet-day-btn').click();
     await expect(page.getByTestId('coach-meet-day-console')).toBeVisible();
 
     const overflowCoach = await page.evaluate(() => ({

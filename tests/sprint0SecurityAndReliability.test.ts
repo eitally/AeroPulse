@@ -508,15 +508,24 @@ describe('Sprint 0: Track A Security, SafeSport & Serverless Reliability P0s', (
       expect(unlinkedProj.brand.joinCode).toBe('');
       expect(unlinkedProj.brand.externalSync?.icsCalendarUrl).toBeUndefined();
       expect(unlinkedProj.brand.externalSync?.teamFilterKeyword).toBeUndefined();
-      expect(unlinkedProj.teamMessages?.some((m) => m.id === coachMsg.message!.id)).toBe(true);
+      // Unlinked PARENT_FOLLOWER is strictly fenced from ALL_TEAM messages and minor roster rows until coach-approved
+      expect(unlinkedProj.teamMessages?.some((m) => m.id === coachMsg.message!.id)).toBe(false);
       expect(unlinkedProj.teamMessages?.some((m) => m.id === athMsg.message!.id)).toBe(false);
+      expect(unlinkedProj.memberships.filter((m) => m.role === 'ATHLETE')).toHaveLength(0);
 
-      // Unlinked non-external unconsented minors abbreviated ("Jordan R.", "Taylor B.")
-      expect(unlinkedProj.memberships.map((m) => m.invitedName)).toContain('Jordan R.');
-      expect(unlinkedProj.memberships.map((m) => m.invitedName)).toContain('Taylor B.');
+      // Linked parent receives staff ALL_TEAM messages (not athlete chatter), keeps full name for their linked child
+      // while abbreviating unlinked unconsented child, and strips summaryPolyline/map/description from officialPublicResults
+      const linkedProj = projectTeamSummaryForCaller(
+        latestDoc,
+        linkedParentSid,
+        'https://meetready.app'
+      )!;
+      expect(linkedProj.teamMessages?.some((m) => m.id === coachMsg.message!.id)).toBe(true);
+      expect(linkedProj.teamMessages?.some((m) => m.id === athMsg.message!.id)).toBe(false);
+      expect(linkedProj.memberships.map((m) => m.invitedName)).toContain('Jordan Ramirez');
+      expect(linkedProj.memberships.map((m) => m.invitedName)).toContain('Taylor B.');
 
-      // officialPublicResults strips summaryPolyline, map, description
-      const projectedJordan = unlinkedProj.memberships.find((m) => m.membershipId === jordanMemId)!;
+      const projectedJordan = linkedProj.memberships.find((m) => m.membershipId === jordanMemId)!;
       const raceAct = projectedJordan.coachRecordedActivities?.[0] as unknown as Record<
         string,
         unknown
@@ -524,15 +533,6 @@ describe('Sprint 0: Track A Security, SafeSport & Serverless Reliability P0s', (
       expect(raceAct.summaryPolyline).toBeUndefined();
       expect(raceAct.map).toBeUndefined();
       expect(raceAct.description).toBeUndefined();
-
-      // Linked parent keeps full name for their linked child (even if unconsented) while abbreviating unlinked child
-      const linkedProj = projectTeamSummaryForCaller(
-        latestDoc,
-        linkedParentSid,
-        'https://meetready.app'
-      )!;
-      expect(linkedProj.memberships.map((m) => m.invitedName)).toContain('Jordan Ramirez');
-      expect(linkedProj.memberships.map((m) => m.invitedName)).toContain('Taylor B.');
 
       // Public Hub removes joinCode, strips private externalSync fields, and abbreviates HS unconsented non-external minors
       const hub = await getPublicTeamHubBySlugOrCode(team.brand.slug);

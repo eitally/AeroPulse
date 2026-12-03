@@ -11,6 +11,7 @@ export interface DesktopLiveDossierRailProps {
   onTogglePin: (athleteId: string) => void;
   onInspectAthlete?: (athleteId: string) => void;
   onOpenMessaging?: (athleteMembershipId?: string) => void;
+  complexityTier?: 'ESSENTIALS' | 'PRO';
   title?: string;
 }
 
@@ -31,7 +32,8 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
   onTogglePin,
   onInspectAthlete,
   onOpenMessaging,
-  title = 'Live Dossier',
+  complexityTier = 'ESSENTIALS',
+  title = 'Selected Athlete',
 }) => {
   const cleanTitle = title.replace(/^§\s*/, '');
   const todayIso = useMemo(() => getLocalDateIso(), []);
@@ -234,15 +236,17 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             </div>
           </div>
 
-          {/* Real Telemetry / Watchless Readiness Summary */}
+          {/* Real Telemetry / Watchless Readiness Summary (Honors Simple Mode!) */}
           <div className="space-y-1 text-xs">
             <div className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark uppercase">
-              Load &amp; Availability
+              {complexityTier === 'PRO' ? 'Load & Availability' : 'Readiness & Availability'}
             </div>
             <div className="font-mono text-xs font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
-              {hasRealActivities || ctlVal > 0
+              {complexityTier === 'PRO' && (hasRealActivities || ctlVal > 0)
                 ? `CTL ${ctlVal} · TSB ${tsbVal >= 0 ? `+${tsbVal}` : tsbVal}`
-                : 'Watchless Ready — Check-in & track splits active'}
+                : injuryCase
+                  ? `Modified — ${injuryCase.bodyRegion}`
+                  : `Ready · ${loggedCount}/7 check-ins logged`}
             </div>
             {injuryCase && (
               <p className="text-2xs text-[#8F2A18] dark:text-[#FCA5A5] font-medium">

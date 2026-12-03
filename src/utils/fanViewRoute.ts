@@ -5,7 +5,7 @@ export function isFanViewUrl(loc?: Pick<Location, 'pathname' | 'search' | 'hash'
     const target = loc || (typeof window !== 'undefined' ? window.location : null);
     if (!target) return false;
     const path = (target.pathname || '').replace(/\/+$/, '').toLowerCase();
-    if (path === '/fan' || path === '/stopwatch') return true;
+    if (path === '/fan' || path === '/fan-stopwatch' || path === '/stopwatch') return true;
     const params = new URLSearchParams(target.search || '');
     if (params.get('view')?.toLowerCase() === 'fan') return true;
     const hash = (target.hash || '').replace(/^#/, '').split('?')[0].toLowerCase();

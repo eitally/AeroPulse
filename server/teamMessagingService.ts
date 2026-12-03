@@ -159,6 +159,26 @@ export async function postTeamMessage(params: {
       };
     }
 
+    if (params.channelScope === 'PARENTS_ONLY' && isParentFollower) {
+      const callerParentEmail = callerMem.invitedEmail?.trim().toLowerCase();
+      const hasLinkedChild =
+        Boolean(callerParentEmail) &&
+        doc.memberships.some(
+          (m) =>
+            m.role === 'ATHLETE' &&
+            m.status !== 'REVOKED' &&
+            getMemberGuardianEmails(m).includes(callerParentEmail!)
+        );
+      if (!hasLinkedChild) {
+        return {
+          ok: false as const,
+          status: 403,
+          error:
+            'Coach approval linking your student-athlete is required before messaging in Parents Only.',
+        };
+      }
+    }
+
     if (params.channelScope === 'PARENTS_ONLY' && isParentFollower && policy.parentRepliesEnabled === false) {
       return {
         ok: false as const,
@@ -413,7 +433,7 @@ export async function postTeamMessage(params: {
       acknowledgedByMembershipIds: [callerMem.membershipId],
     };
 
-    doc.teamMessages = [record, ...(doc.teamMessages || [])].slice(0, 500);
+    doc.teamMessages = [record, ...(doc.teamMessages || [])];
     doc.updatedAt = nowIso;
     await saveTeamDocRaw(params.teamId, doc);
 

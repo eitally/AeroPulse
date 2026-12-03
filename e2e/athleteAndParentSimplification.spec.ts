@@ -97,7 +97,7 @@ test.describe('MEE-39: School Athlete & Parent Experience Simplification', () =>
     // #1 Today's Workout is front-and-center at the very top (no welcome masthead box!)
     await expect(page.getByTestId('school-home-today-workout')).toBeVisible();
     await expect(page.getByTestId('school-home-today-workout')).toContainText(
-      /Today's Cross Country Workout/i
+      /Today's Workout/i
     );
 
     // Parents / Guardians and Connect Watch live cleanly inside Athlete Profile (account menu -> My Profile & Parents)

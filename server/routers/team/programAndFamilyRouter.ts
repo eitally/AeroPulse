@@ -5,6 +5,10 @@ import {
   resolveTrustedRequestOrigin,
 } from '../../securityUtils.ts';
 import {
+  checkDistributedRateLimitAsync,
+  getClientRateLimitIp,
+} from '../../rateLimiter.ts';
+import {
   approveParentChildLink,
   expandXcTeamToTrackAndField,
   listTeamsForUser,
@@ -19,6 +23,15 @@ programAndFamilyRouter.post(
       const claims = getVerifiedSessionClaims(req);
       if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
         res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `team_expand:${claims.sid}:${getClientRateLimitIp(req)}`,
+        10,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: 'Too many requests. Please try again shortly.' });
         return;
       }
       const originUrl = resolveTrustedRequestOrigin(req);
@@ -47,8 +60,7 @@ programAndFamilyRouter.post(
           typeof body.trackHeadCoachTitle === 'string' ? body.trackHeadCoachTitle : undefined,
       });
       if (!result.ok || !result.team) {
-        const status = /Head Coach|permissions/i.test(result.error || '') ? 403 : 400;
-        res.status(status).json({
+        res.status(result.statusCode || 400).json({
           ok: false,
           error: result.error || 'Could not expand team to Track & Field.',
         });
@@ -84,9 +96,19 @@ programAndFamilyRouter.post(
         res.status(401).json({ ok: false, error: 'Authentication required.' });
         return;
       }
+      const rl = await checkDistributedRateLimitAsync(
+        `parent_link_approve:${claims.sid}:${getClientRateLimitIp(req)}`,
+        30,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: 'Too many requests. Please try again shortly.' });
+        return;
+      }
       const originUrl = resolveTrustedRequestOrigin(req);
+      const action = req.body?.action === 'REJECT' ? 'REJECT' : 'APPROVE';
       const athleteMembershipId = String(req.body?.athleteMembershipId || '').trim();
-      if (!athleteMembershipId) {
+      if (action === 'APPROVE' && !athleteMembershipId) {
         res.status(400).json({ ok: false, error: 'Select a student-athlete to link.' });
         return;
       }
@@ -94,13 +116,14 @@ programAndFamilyRouter.post(
         callerSid: claims.sid,
         teamId: String(req.params.teamId || ''),
         parentMembershipId: String(req.params.membershipId || ''),
-        athleteMembershipId,
+        athleteMembershipId: athleteMembershipId || undefined,
+        action,
         originUrl,
       });
       if (!result.ok || !result.team) {
         res.status(result.statusCode || 400).json({
           ok: false,
-          error: result.error || 'Could not approve parent-student link.',
+          error: result.error || 'Could not update parent-student link.',
         });
         return;
       }
@@ -113,7 +136,7 @@ programAndFamilyRouter.post(
     } catch (err) {
       res.status(400).json({
         ok: false,
-        error: err instanceof Error ? err.message : 'Failed to approve parent-student link.',
+        error: err instanceof Error ? err.message : 'Failed to update parent-student link.',
       });
     }
   }

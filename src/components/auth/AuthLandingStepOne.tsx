@@ -439,12 +439,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
 
                 <div className="relative z-10 space-y-4">
-                  <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.92] text-[40px] sm:text-[50px] xl:text-[58px] text-[#F6F3EC]">
+                  <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.94] text-[34px] sm:text-[44px] xl:text-[52px] text-[#F6F3EC] max-w-[18ch]">
                     {activeBrand ? (
                       `Join ${activeBrand.name} on MeetReady`
                     ) : (
                       <>
-                        <span className="sm:whitespace-nowrap">Every event. Every mark.</span>
+                        Every event. Every mark.
                         <br />
                         One team platform.
                       </>
@@ -709,7 +709,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     </span>
                   </button>
 
-                  {effectiveAuthTab !== 'PARENT' && (
+                  {effectiveAuthTab !== 'PARENT' && activeBrand?.orgType !== 'HIGH_SCHOOL' && (
                     <button
                       type="button"
                       onClick={() => void handleStravaLaunchClick('cloud', false)}
@@ -789,8 +789,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               </span>
               <span aria-hidden="true" className="opacity-40">/</span>
               <span className="whitespace-nowrap">HY-TEK · ATHLETIC.NET · FINISHLYNX</span>
-              <span aria-hidden="true" className="hidden md:inline opacity-40">/</span>
-              <span className="hidden md:inline whitespace-nowrap">ZERO ADS · FERPA &amp; COPPA 13+</span>
             </div>
 
             {!activeBrand && (

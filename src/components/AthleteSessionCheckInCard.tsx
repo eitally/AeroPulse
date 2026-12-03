@@ -143,6 +143,50 @@ const PAIN_AREAS: Array<{
   { id: 'OTHER', label: 'Other' },
 ];
 
+const SleepFaceSvg: React.FC<{ level: 1 | 2 | 3 | 4 | 5 }> = ({ level }) => {
+  const mouthPath =
+    level === 1
+      ? 'M8.5 15.8c1.1-1.3 2.2-1.8 3.5-1.8s2.4.5 3.5 1.8'
+      : level === 2
+        ? 'M9 15c1-.7 2-1 3-1s2 .3 3 1'
+        : level === 3
+          ? 'M9 14.5h6'
+          : level === 4
+            ? 'M8.8 14c1 .9 2 1.3 3.2 1.3s2.2-.4 3.2-1.3'
+            : 'M8 13.5c1.1 1.6 2.4 2.4 4 2.4s2.9-.8 4-2.4';
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-5 h-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9.25" />
+      {level === 1 ? (
+        <>
+          <path d="M8.5 9.2l1.6 1.6M10.1 9.2l-1.6 1.6" />
+          <path d="M13.9 9.2l1.6 1.6M15.5 9.2l-1.6 1.6" />
+        </>
+      ) : level === 5 ? (
+        <>
+          <path d="M8.3 10.2c.5-.8 1.5-.8 2 0" />
+          <path d="M13.7 10.2c.5-.8 1.5-.8 2 0" />
+        </>
+      ) : (
+        <>
+          <circle cx="9.2" cy="10" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="14.8" cy="10" r="0.9" fill="currentColor" stroke="none" />
+        </>
+      )}
+      <path d={mouthPath} />
+    </svg>
+  );
+};
+
 export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps> = ({
   todayIso,
   activities = [],
@@ -369,7 +413,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
         </div>
       </div>
 
-      {/* Garmin-Style 1-Line Sleep Smiley Faces + Hours */}
+      {/* Garmin-Style 1-Line Vector Sleep Smiley Faces + Hours */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
         <div className="space-y-1">
           <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark block">
@@ -391,13 +435,13 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   aria-pressed={active}
                   title={`${opt.value}/5 · ${opt.label}`}
                   onClick={() => setSleepQuality(opt.value)}
-                  className={`min-h-[44px] sm:min-h-9 rounded-xl flex items-center justify-center text-lg cursor-pointer transition-all border ${
+                  className={`min-h-[44px] sm:min-h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors border ${
                     active
-                      ? 'bg-[#B83A24]/12 dark:bg-[#D8FF2A]/15 border-[#B83A24] dark:border-[#D8FF2A]'
-                      : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 opacity-75 hover:opacity-100'
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
+                      : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
-                  <span aria-hidden="true">{opt.face}</span>
+                  <SleepFaceSvg level={opt.value} />
                 </button>
               );
             })}
@@ -416,10 +460,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                 data-testid={opt.testId}
                 aria-pressed={sleepHours === opt.value}
                 onClick={() => setSleepHours(opt.value)}
-                className={`min-h-[44px] sm:min-h-9 rounded-xl font-mono text-2xs font-bold cursor-pointer border transition-colors ${
+                className={`min-h-[44px] sm:min-h-9 rounded-lg font-mono text-2xs font-bold cursor-pointer border transition-colors ${
                   sleepHours === opt.value
-                    ? 'ap-nav-volt-active border-transparent'
-                    : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark'
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
+                    : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
                 {opt.label}
@@ -432,31 +476,31 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
       {/* Step 2: Confirm Today's Workout -> Reveals Today's Workout Effort (RPE) */}
       <div className="space-y-2.5 pt-1 border-t border-ap-frame/10 dark:border-white/10">
         {!didTodayWorkout && !hasSyncedToday ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <button
               type="button"
               data-testid="watchless-did-workout-btn"
               onClick={() => setDidTodayWorkout(true)}
-              className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-1.5 rounded-lg ap-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>I Did Today&apos;s Workout ✓</span>
+              <span>I Did Today&apos;s Workout</span>
             </button>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               <button
                 type="button"
                 data-testid="checkin-toggle-pain"
                 aria-pressed={painDrawerOpen}
                 onClick={() => setPainDrawerOpen((prev) => !prev)}
-                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                   painDrawerOpen
                     ? 'ap-status-strained border border-rose-500/40'
                     : 'ap-btn-secondary'
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain / Soreness'}</span>
+                <span>{painDrawerOpen ? 'Pain Flagged' : 'Flag Pain'}</span>
               </button>
 
               {!painDrawerOpen && (
@@ -465,10 +509,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   data-testid="checkin-submit-clear"
                   disabled={isSaving}
                   onClick={() => void submitCheckIn({ painFlag: false, applySwap: false })}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-3.5 py-1.5 rounded-lg ap-btn-secondary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Zap className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isSaving ? 'Saving...' : 'Save Sleep Check-In'}</span>
+                  <span>{isSaving ? 'Saving...' : 'Save Sleep'}</span>
                 </button>
               )}
             </div>
@@ -506,10 +550,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                       data-testid={`checkin-rpe-${preset.rpe}`}
                       aria-pressed={active}
                       onClick={() => setSelectedRpe(preset.rpe)}
-                      className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors border ${
                         active
-                          ? 'ap-nav-volt-active'
-                          : 'ap-card-inset text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
+                          ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
+                          : 'ap-card-inset border-transparent text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
                       <span>{preset.label}</span>
@@ -519,13 +563,13 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   data-testid="checkin-toggle-pain"
                   aria-pressed={painDrawerOpen}
                   onClick={() => setPainDrawerOpen((prev) => !prev)}
-                  className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     painDrawerOpen
                       ? 'ap-status-strained border border-rose-500/40'
                       : 'ap-btn-secondary'
@@ -547,10 +591,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                         logWatchless: !hasSyncedToday,
                       })
                     }
-                    className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="min-h-[44px] px-4 py-1.5 rounded-lg ap-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Zap className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isSaving ? 'Saving...' : 'Save Workout & Check-In'}</span>
+                    <span>{isSaving ? 'Saving...' : 'Save Check-In'}</span>
                   </button>
                 )}
               </div>

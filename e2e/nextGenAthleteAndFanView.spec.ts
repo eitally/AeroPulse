@@ -78,8 +78,7 @@ test.describe('Next-Gen Dual Athlete Views, Roster Edit Modal & Public Fan Stopw
     // Navigate to Workouts (with expand/collapse toggle) and Meets (no duplicate injury form)
     await page.getByTestId('school-athlete-nav-school_workouts').click();
     await expect(page.getByTestId('school-athlete-workouts-page')).toBeVisible();
-    await page.getByTestId('school-workout-expand-toggle').click();
-    await expect(page.getByTestId('school-workout-expand-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('school-training-splits-card')).toBeVisible();
     await page.getByTestId('school-athlete-nav-school_meets').click();
     await expect(page.getByTestId('school-athlete-meets-page')).toBeVisible();
     await expect(page.getByTestId('family-report-injury-toggle')).toHaveCount(0);

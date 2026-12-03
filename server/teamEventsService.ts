@@ -282,6 +282,8 @@ export async function listTeamEventsForCaller(params: {
 
   const isStaff = canViewSafeguardingMedicalRole(callerMem.role);
   const linkedChildIds = resolveLinkedChildMembershipIds(doc.memberships, callerMem);
+  const isUnlinkedParent =
+    callerMem.role === 'PARENT_FOLLOWER' && (!linkedChildIds || linkedChildIds.size === 0);
 
   const [storedEvents, storedRsvps] = await Promise.all([
     loadStoredEvents(params.teamId),
@@ -293,7 +295,12 @@ export async function listTeamEventsForCaller(params: {
     storedEvents,
     broadcastWorkouts: doc.broadcastWorkouts,
     meetDayPackets: doc.meetDayPackets,
-  }).filter((ev) => isStaff || ev.visibilityScope !== 'STAFF_ONLY');
+  }).filter((ev) => {
+    if (isStaff) return true;
+    if (ev.visibilityScope === 'STAFF_ONLY') return false;
+    if (isUnlinkedParent && ev.visibilityScope !== 'PUBLIC_HUB') return false;
+    return true;
+  });
 
   const rsvpsGrouped = new Map<string, TeamEventRsvpRecord[]>();
   for (const rsvp of storedRsvps) {

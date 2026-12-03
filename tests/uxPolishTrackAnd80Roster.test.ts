@@ -136,7 +136,7 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       'utf8'
     );
     expect(seasonalSrc).toContain('data-testid="hero-track-svg"');
-    expect(seasonalSrc).toContain('track-fade-mask');
+    expect(seasonalSrc).toContain('/media/hero-track.webp');
     expect(seasonalSrc).toContain("id: 'xc'");
     expect(seasonalSrc).toContain("id: 'indoor'");
     expect(seasonalSrc).toContain("id: 'championship'");

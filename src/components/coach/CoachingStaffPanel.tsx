@@ -17,7 +17,9 @@ import {
 } from '../../physiology/teamOnboardingEngine';
 import {
   inviteTeamCoachingStaffApi,
+  transferHeadCoachApi,
   updateAssistantCoachEventGroupsApi,
+  updateMemberStatusApi,
 } from '../../utils/teamLifecycleApi';
 import type {
   CoachEventGroup,
@@ -108,6 +110,72 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   const [editingGroups, setEditingGroups] = useState<CoachEventGroup[]>([]);
   const [editingAthleteIds, setEditingAthleteIds] = useState<string[]>([]);
   const [savingEdit, setSavingEdit] = useState<boolean>(false);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  const [governanceBusyId, setGovernanceBusyId] = useState<string | null>(null);
+
+  const handleTransferHeadCoach = async (member: TeamMembershipRecord) => {
+    setGovernanceBusyId(member.membershipId);
+    setStaffError(null);
+    setStaffStatus(null);
+    try {
+      if (isDemoTeam) {
+        applyTeamUpdate({
+          ...activeTeam,
+          brand: { ...activeTeam.brand, coachDisplayName: member.invitedName },
+          memberships: activeTeam.memberships.map((m) =>
+            m.membershipId === member.membershipId
+              ? { ...m, role: 'HEAD_COACH' as const }
+              : m.role === 'HEAD_COACH' && activeTeam.myRole === 'ORG_ADMIN'
+                ? { ...m, role: 'ASSISTANT_COACH' as const }
+                : m
+          ),
+        });
+      } else {
+        const res = await transferHeadCoachApi(activeTeam.brand.teamId, member.membershipId);
+        if (res.team) applyTeamUpdate(res.team);
+      }
+      setStaffStatus(`Transferred Head Coach ownership to ${member.invitedName}.`);
+      setEditingMemberId(null);
+    } catch (err) {
+      setStaffError(
+        err instanceof Error ? err.message : 'Unable to transfer Head Coach ownership.'
+      );
+    } finally {
+      setGovernanceBusyId(null);
+    }
+  };
+
+  const handleRevokeStaffMember = async (member: TeamMembershipRecord) => {
+    setGovernanceBusyId(member.membershipId);
+    setStaffError(null);
+    setStaffStatus(null);
+    try {
+      if (isDemoTeam) {
+        applyTeamUpdate({
+          ...activeTeam,
+          memberships: activeTeam.memberships.map((m) =>
+            m.membershipId === member.membershipId ? { ...m, status: 'REVOKED' as const } : m
+          ),
+        });
+      } else {
+        const res = await updateMemberStatusApi(
+          activeTeam.brand.teamId,
+          member.membershipId,
+          'REVOKED'
+        );
+        if (res.team) applyTeamUpdate(res.team);
+      }
+      setStaffStatus(`Revoked team access for ${member.invitedName}.`);
+      setConfirmRevokeId(null);
+      setEditingMemberId(null);
+    } catch (err) {
+      setStaffError(
+        err instanceof Error ? err.message : 'Unable to revoke staff access.'
+      );
+    } finally {
+      setGovernanceBusyId(null);
+    }
+  };
 
   const applyTeamUpdate = (nextTeam: TeamSummaryWithRole) => {
     const nextList = myTeams.map((t) =>
@@ -769,7 +837,45 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                     </div>
                   )}
 
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {member.membershipId !== activeTeam.myMembershipId ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {member.role !== 'HEAD_COACH' && member.status === 'ACTIVE' && (
+                          <button
+                            type="button"
+                            disabled={governanceBusyId === member.membershipId}
+                            data-testid={`transfer-head-coach-${member.membershipId}`}
+                            onClick={() => void handleTransferHeadCoach(member)}
+                            className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Make Head Coach
+                          </button>
+                        )}
+                        {confirmRevokeId === member.membershipId ? (
+                          <button
+                            type="button"
+                            disabled={governanceBusyId === member.membershipId}
+                            data-testid={`confirm-revoke-staff-${member.membershipId}`}
+                            onClick={() => void handleRevokeStaffMember(member)}
+                            className="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-2xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Confirm Revoke
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={governanceBusyId === member.membershipId}
+                            data-testid={`revoke-staff-${member.membershipId}`}
+                            onClick={() => setConfirmRevokeId(member.membershipId)}
+                            className="min-h-[36px] px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-700 dark:text-rose-300 text-2xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Revoke Access
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <span />
+                    )}
                     <button
                       type="button"
                       disabled={savingEdit}

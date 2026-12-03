@@ -327,7 +327,7 @@ describe('Launch Readiness · UI/UX, Accessibility, Print & Static Pages Remedia
       teamName: 'Test <Team>',
     });
 
-    expect(html).toContain('MeetReady Athletics LLC');
+    expect(html).toContain('Golden Gate Strategies, LLC');
     expect(html).toContain('Vendor &amp; Remittance Instructions');
     expect(html).toContain('AP Desk:');
     expect(html).toContain('procurement@meetready.app');
@@ -341,7 +341,7 @@ describe('Launch Readiness · UI/UX, Accessibility, Print & Static Pages Remedia
       'utf8'
     );
     expect(procurementHtml).toContain('Vendor &amp; Remittance Instructions');
-    expect(procurementHtml).toContain('MeetReady Athletics LLC');
+    expect(procurementHtml).toContain('Golden Gate Strategies, LLC');
     expect(procurementHtml).toContain('procurement@meetready.app');
     expect(procurementHtml).not.toContain('Remit ASB check or District PO payment to procurement@meetready.app');
   });

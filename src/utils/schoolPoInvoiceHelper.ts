@@ -182,7 +182,7 @@ export function buildSchoolPoInvoicePrintHtml(params: {
       <div>
         <div class="kicker">MeetReady · School &amp; District Athletics Invoice</div>
         <h1>Invoice ${escapeHtmlSafe(invoice.invoiceNumber)}</h1>
-        <div style="font-size:13px;color:#57544D;margin-top:4px;">Vendor: MeetReady Athletics LLC · AP Desk: procurement@meetready.app</div>
+        <div style="font-size:13px;color:#57544D;margin-top:4px;">Vendor: Golden Gate Strategies, LLC (d/b/a MeetReady) · AP Desk: procurement@meetready.app</div>
       </div>
       <div class="meta">
         <div><strong>Issued:</strong> ${escapeHtmlSafe(invoice.issuedAt.slice(0, 10))}</div>
@@ -227,7 +227,7 @@ export function buildSchoolPoInvoicePrintHtml(params: {
 
     <section class="box" style="margin-top:16px;break-inside:avoid;">
       <div class="kicker" style="margin-bottom:6px;">Procurement &amp; IRS W-9 Vendor Summary</div>
-      <div><strong>Vendor / Payee:</strong> MeetReady Athletics LLC (Track, Field &amp; Cross Country Platform)</div>
+      <div><strong>Vendor / Payee:</strong> Golden Gate Strategies, LLC (d/b/a MeetReady) (Track, Field &amp; Cross Country Platform)</div>
       <div><strong>Remittance &amp; ACH Routing:</strong> Remit check or ACH per countersigned W-9 vendor packet · AP Desk: <strong>procurement@meetready.app</strong></div>
       <div><strong>IRS Form W-9 &amp; Tax ID:</strong> Signed W-9 PDF &amp; Vendor Setup Sheet furnished same-day via <strong>procurement@meetready.app</strong></div>
       <div><strong>Student Data Privacy:</strong> California SDPC NDPA · CA AB-1584 / SOPIPA · FERPA School Official Addendum · HECVAT Lite</div>
@@ -237,7 +237,7 @@ export function buildSchoolPoInvoicePrintHtml(params: {
 
     <div class="box" style="margin-top:14px;break-inside:avoid;">
       <strong>Vendor &amp; Remittance Instructions:</strong><br/>
-      1. Remit ASB check, district check, or ACH referencing Invoice <strong>${escapeHtmlSafe(invoice.invoiceNumber)}</strong> per your countersigned W-9 vendor packet (MeetReady Athletics LLC · AP Desk: <strong>procurement@meetready.app</strong>).<br/>
+      1. Remit ASB check, district check, or ACH referencing Invoice <strong>${escapeHtmlSafe(invoice.invoiceNumber)}</strong> per your countersigned W-9 vendor packet (Golden Gate Strategies, LLC (d/b/a MeetReady) · AP Desk: <strong>procurement@meetready.app</strong>).<br/>
       2. Need a signed IRS Form W-9, HECVAT Lite summary, or countersigned California SDPC NDPA? Download or request same-day countersignature at <strong>https://meetready.app/procurement</strong>.
     </div>
 

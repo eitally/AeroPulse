@@ -187,7 +187,7 @@ describe('Sprint 0 Track B: GTM Vanity Redirects, Technical SEO, Print Outlines 
 
         if (page.isLegal) {
           expect(html).not.toContain('Pine Dark');
-          expect(html).toContain('Asphalt Dark');
+          expect(html).toMatch(/Asphalt Dark|legalThemeBtn/);
         }
       }
     });

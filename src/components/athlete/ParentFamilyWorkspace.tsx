@@ -171,13 +171,21 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
   );
 
   const greetingName = (myMembership?.invitedName || selfName || 'Family').split(' ')[0];
+  const formatFriendlyDate = (isoOrDate?: string): string => {
+    if (!isoOrDate) return '';
+    const match = isoOrDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!match) return isoOrDate;
+    const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(dt);
+  };
+  const fanStopwatchFromHubHref = `${fanStopwatchHref}${fanStopwatchHref.includes('?') ? '&' : '?'}from=hub`;
 
   return (
     <div
       data-testid="parent-family-workspace"
-      className="space-y-3.5 max-w-[1200px] mx-auto w-full"
+      className="space-y-3.5 max-w-[1200px] mx-auto w-full pb-24 md:pb-6"
     >
-      {/* Clean Borderless Top Strip (No Redundant Team/Role Pills or Duplicate Calendar Button) */}
+      {/* Clean Borderless Top Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h1 className="text-xl sm:text-2xl font-extrabold text-ap-ink dark:text-ap-chalk tracking-tight">
@@ -186,7 +194,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {linkedChildren.length === 1 && (
             <span
               data-testid={`parent-linked-child-${linkedChildren[0].membershipId}`}
-              className="px-2.5 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold"
+              className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold"
             >
               {linkedChildren[0].invitedName}
               {linkedChildren[0].squadGroup ? ` · ${linkedChildren[0].squadGroup}` : ''}
@@ -214,14 +222,6 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <a
-            href={fanStopwatchHref}
-            data-testid="parent-workspace-fan-stopwatch-link"
-            className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
-          >
-            <Timer className="w-3.5 h-3.5 shrink-0" />
-            <span>Live Fan Stopwatch →</span>
-          </a>
           {onOpenTeamMessages && (
             <button
               type="button"
@@ -232,32 +232,40 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                   activeChild?.membershipId
                 )
               }
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
               <span>Message Coach</span>
             </button>
           )}
+          <a
+            href={fanStopwatchFromHubHref}
+            data-testid="parent-workspace-fan-stopwatch-link"
+            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+            <span>Fan Stopwatch</span>
+          </a>
         </div>
       </div>
 
-      {/* Clean 2-Column Editorial Layout: Left = Races/Meets & Bus RSVP; Right = SB/PB + Team Alerts */}
+      {/* Clean 2-Column Editorial Layout: Left = Races/Meets & Bus RSVP; Right = Season/Personal Bests + Team Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-7 space-y-3.5 min-w-0">
           {linkedChildren.length === 0 && !isSampleDemoMode && (
             <section
               data-testid="parent-unlinked-athlete-notice"
-              className="rounded-2xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
+              className="rounded-xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
             >
               <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <div className="font-bold text-ap-ink dark:text-ap-chalk">
                   {myMembership?.pendingChildName
-                    ? `Student link pending coach confirmation (${myMembership.pendingChildName})`
-                    : 'Student-athlete link pending'}
+                    ? `Waiting on coach approval to link ${myMembership.pendingChildName}`
+                    : 'Waiting on coach approval to link your student'}
                 </div>
                 <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                  Team schedule, bus times, and Live Fan Stopwatch are ready below. Personalized {isXcOnlyTeam ? 'race assignments, SBs/PBs,' : 'heat sheets, SBs/PBs,'} and bus RSVPs unlock once your coach approves the link or your student adds your email in their Profile.
+                  Once your coach approves the link (or your student adds your email in their Profile), you&apos;ll see {isXcOnlyTeam ? 'race assignments, Personal Bests,' : 'heat sheets, Personal Bests,'} bus RSVPs, and team alerts here.
                 </p>
               </div>
             </section>
@@ -265,7 +273,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
 
           <Suspense
             fallback={
-              <div className="h-44 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
+              <div className="h-44 rounded-xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted">
                 Loading Meet Schedule…
               </div>
             }
@@ -274,6 +282,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               activeTeam={activeTeam}
               todayIso={todayIso}
               isSampleDemoMode={isSampleDemoMode}
+              selectedChildId={activeChild?.membershipId}
               hideUnlinkedNotice={true}
               hideStopwatchButton={true}
               hideHeader={true}
@@ -282,39 +291,34 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         </div>
 
         <div className="lg:col-span-5 space-y-3.5 min-w-0">
-          {/* Season Bests & Personal Bests (SB / PB) */}
+          {/* Season Bests & Personal Bests */}
           {activeChild && (
             <section
               data-testid="parent-sb-pb-card"
-              className="rounded-2xl liquid-glass p-4 space-y-2.5"
+              className="rounded-xl liquid-glass p-4 space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-                  <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
-                    Season &amp; Personal Bests
-                  </h2>
-                </div>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
-                  {activeChild.invitedName.split(' ')[0]}
-                </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
+                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                  Season &amp; Personal Bests
+                </h2>
               </div>
 
               {sbPbRows.length === 0 ? (
                 <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                  Official Season Bests (SB) and Personal Bests (PB) will appear here after the first timed race.
+                  Season Bests and Personal Bests (PRs) will appear here after the first timed race.
                 </p>
               ) : (
                 <div className="space-y-1.5">
                   <div className="grid grid-cols-12 px-2.5 text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
                     <span className="col-span-6">Event</span>
-                    <span className="col-span-3 text-right">SB</span>
-                    <span className="col-span-3 text-right">PB</span>
+                    <span className="col-span-3 text-right">Season Best</span>
+                    <span className="col-span-3 text-right">Personal Best</span>
                   </div>
                   {sbPbRows.map((row) => (
                     <div
                       key={row.eventLabel}
-                      className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 grid grid-cols-12 items-center gap-2 text-xs"
+                      className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 grid grid-cols-12 items-center gap-2 text-xs"
                     >
                       <div className="col-span-6 min-w-0">
                         <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -322,7 +326,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                         </div>
                         {row.meetDate && (
                           <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                            {row.meetDate}
+                            {formatFriendlyDate(row.meetDate)}
                           </div>
                         )}
                       </div>
@@ -343,7 +347,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {recentAnnouncements.length > 0 && (
             <section
               data-testid="parent-family-announcements"
-              className="rounded-2xl liquid-glass p-4 space-y-2.5"
+              className="rounded-xl liquid-glass p-4 space-y-2.5"
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 ap-text-brand shrink-0" />
@@ -355,15 +359,15 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                 {recentAnnouncements.map((ann) => (
                   <div
                     key={ann.id}
-                    className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex items-start justify-between gap-3"
+                    className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex items-start justify-between gap-3"
                   >
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       <span
-                        className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5"
+                        className="w-2 h-2 rounded-full bg-[#B83A24] shrink-0 mt-1.5"
                         aria-hidden="true"
                       />
                       <div className="min-w-0 space-y-0.5">
-                        <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
+                        <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                           {ann.title}
                         </div>
                         <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
@@ -372,7 +376,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                       </div>
                     </div>
                     <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
-                      {ann.createdAt.slice(5, 10)}
+                      {formatFriendlyDate(ann.createdAt)}
                     </span>
                   </div>
                 ))}

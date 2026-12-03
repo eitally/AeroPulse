@@ -1216,7 +1216,7 @@ export async function inviteTeamCoachingStaff(params: {
     params.role && VALID_COACH_STAFF_ROLES.has(params.role) ? params.role : 'ASSISTANT_COACH';
   const cleanSpecialty = String(params.coachSpecialtyTitle || '').trim().slice(0, 60);
 
-  return withTeamRowLock(params.teamId, async () => {
+  const lockedOutcome = await withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) return { ok: false, error: 'Team not found.' };
 
@@ -1226,10 +1226,10 @@ export async function inviteTeamCoachingStaff(params: {
     if (!callerMem || !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, error: 'Head Coach or Org Admin permissions required.' };
     }
-    if (role === 'HEAD_COACH' && callerMem.role !== 'HEAD_COACH') {
+    if (role === 'HEAD_COACH' && callerMem.role !== 'HEAD_COACH' && callerMem.role !== 'ORG_ADMIN') {
       return {
         ok: false,
-        error: 'Only an existing Head Coach can invite a Co-Head Coach.',
+        error: 'Only an existing Head Coach or Organization Admin can invite a Co-Head Coach.',
       };
     }
 
@@ -1255,17 +1255,16 @@ export async function inviteTeamCoachingStaff(params: {
     const cleanOrigin = (params.originUrl || 'https://meetready.app').replace(/\/+$/, '');
     const inviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
 
-    let emailStatus: 'SENT_RESEND' | 'READY_MANUAL_LINK' | 'FAILED' = 'READY_MANUAL_LINK';
-    if (cleanEmail && isResendConfigured()) {
-      const roleLabel = cleanSpecialty || role.replace(/_/g, ' ');
-      const sendRes = await sendEmailViaResend({
-        to: cleanEmail,
-        subject: `Coaching staff invite: ${doc.brand.name} (${roleLabel}) on MeetReady`,
-        html: `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(roleLabel)}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
-        text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${roleLabel}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`,
-      });
-      emailStatus = sendRes.status;
-    }
+    const emailStatus: 'SENT_RESEND' | 'READY_MANUAL_LINK' | 'FAILED' = 'READY_MANUAL_LINK';
+    const pendingEmail =
+      cleanEmail && isResendConfigured()
+        ? {
+            to: cleanEmail,
+            subject: `Coaching staff invite: ${doc.brand.name} (${cleanSpecialty || role.replace(/_/g, ' ')}) on MeetReady`,
+            html: `<p>Hi <strong>${escapeHtml(cleanName)}</strong>,</p><p>You have been invited to join <strong>${escapeHtml(doc.brand.name)}</strong> on MeetReady as <strong>${escapeHtml(cleanSpecialty || role.replace(/_/g, ' '))}</strong>.</p><p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 20px;background:#C8FF00;color:#111318;font-weight:700;text-decoration:none;border-radius:10px;">Accept Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
+            text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, ' ')}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`,
+          }
+        : null;
 
     const newMem: StoredMembershipInternal = {
       membershipId: `mem_coach_${crypto.randomBytes(6).toString('hex')}`,
@@ -1314,6 +1313,19 @@ export async function inviteTeamCoachingStaff(params: {
       inviteUrl,
       emailStatus,
       team: summary,
+      _pendingEmail: pendingEmail,
     };
   });
+
+  if (lockedOutcome.ok && '_pendingEmail' in lockedOutcome && lockedOutcome._pendingEmail) {
+    const sendRes = await sendEmailViaResend(lockedOutcome._pendingEmail);
+    return {
+      ok: true,
+      member: lockedOutcome.member,
+      inviteUrl: lockedOutcome.inviteUrl,
+      emailStatus: sendRes.status,
+      team: lockedOutcome.team,
+    };
+  }
+  return lockedOutcome;
 }

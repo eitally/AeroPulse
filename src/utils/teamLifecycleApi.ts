@@ -132,11 +132,12 @@ export function updateMemberContactsApi(
 export function approveParentChildLinkApi(
   teamId: string,
   parentMembershipId: string,
-  athleteMembershipId: string
+  athleteMembershipId: string,
+  action: 'APPROVE' | 'REJECT' = 'APPROVE'
 ) {
   return requestLifecycleJson<{ team?: TeamSummaryWithRole; teams?: TeamSummaryWithRole[] }>(
     `/api/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(parentMembershipId)}/approve-parent-link`,
-    { method: 'POST', body: JSON.stringify({ athleteMembershipId }) }
+    { method: 'POST', body: JSON.stringify({ athleteMembershipId, action }) }
   );
 }
 

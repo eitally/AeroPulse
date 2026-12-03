@@ -306,10 +306,53 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
         );
         if (partial) return partial.membershipId;
       }
-      return rosterAthleteMembers[0]?.membershipId || '';
+      return '';
     },
     [selectedAthleteByParent, rosterAthleteMembers]
   );
+
+  const handleRejectParentLink = async (parentMembershipId: string) => {
+    if (!activeTeam) return;
+    setApprovingParentId(parentMembershipId);
+    setParentLinkError(null);
+    try {
+      if (isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_')) {
+        const updatedTeam: TeamSummaryWithRole = {
+          ...activeTeam,
+          memberships: activeTeam.memberships.map((m) =>
+            m.membershipId === parentMembershipId
+              ? { ...m, pendingChildName: undefined, status: 'REVOKED' as const }
+              : m
+          ),
+        };
+        onTeamsUpdated(
+          myTeams.map((t) => (t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t)),
+          updatedTeam.brand.teamId
+        );
+      } else {
+        const res = await approveParentChildLinkApi(
+          activeTeam.brand.teamId,
+          parentMembershipId,
+          '',
+          'REJECT'
+        );
+        if (res.teams && res.teams.length > 0) {
+          onTeamsUpdated(res.teams, res.team?.brand.teamId || activeTeam.brand.teamId);
+        } else if (res.team) {
+          onTeamsUpdated(
+            myTeams.map((t) => (t.brand.teamId === res.team!.brand.teamId ? res.team! : t)),
+            res.team.brand.teamId
+          );
+        }
+      }
+    } catch (err) {
+      setParentLinkError(
+        err instanceof Error ? err.message : 'Unable to reject parent-student link request.'
+      );
+    } finally {
+      setApprovingParentId(null);
+    }
+  };
 
   const handleApproveParentLink = async (parentMembershipId: string, athleteMembershipId: string) => {
     if (!activeTeam || !athleteMembershipId) return;
@@ -566,6 +609,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                             }
                             className="min-h-9 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-ap-turf px-2 text-xs font-semibold"
                           >
+                            <option value="">Select student…</option>
                             {rosterAthleteMembers.map((ath) => (
                               <option key={ath.membershipId} value={ath.membershipId}>
                                 {ath.invitedName}
@@ -584,6 +628,15 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                             {approvingParentId === parent.membershipId
                               ? 'Linking…'
                               : 'Approve Link'}
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`reject-parent-link-${parent.membershipId}`}
+                            disabled={approvingParentId === parent.membershipId}
+                            onClick={() => void handleRejectParentLink(parent.membershipId)}
+                            className="min-h-9 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50"
+                          >
+                            Reject
                           </button>
                         </div>
                       </div>
@@ -675,6 +728,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   activeTeam={activeTeam}
                   hoveredAthleteId={hoveredAthleteId}
                   pinnedAthleteId={pinnedAthleteId}
+                  complexityTier={complexityTier}
                   onTogglePin={handleTogglePin}
                   onInspectAthlete={onQuickInspectDrawer}
                   onOpenMessaging={

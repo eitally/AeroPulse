@@ -78,7 +78,7 @@ export * from './teamStoreCore.ts';
 export * from './teamEmailAndOtpService.ts';
 export * from './teamWorkoutAndGovernanceService.ts';
 
-const RASTER_LOGO_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
+const RASTER_LOGO_DATA_URL_RE = /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
 
 function sanitizeRasterLogoDataUrl(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
@@ -900,9 +900,23 @@ export async function previewTeamJoinInvite(
     );
   }
 
+  // Strip sensitive venue GPS coordinates & private calendar feed URLs from unauthenticated join previews
+  const safePublicBrand = {
+    ...doc.brand,
+    practiceVenues: undefined,
+    ...(doc.brand.externalSync
+      ? {
+          externalSync: {
+            ...doc.brand.externalSync,
+            icsCalendarUrl: undefined,
+          },
+        }
+      : {}),
+  };
+
   return {
     found: true,
-    brand: doc.brand,
+    brand: safePublicBrand,
     membership: matchedMem
       ? {
           membershipId: matchedMem.membershipId,
@@ -983,8 +997,8 @@ export async function claimTeamJoinInvite(params: {
       const existingBySid = doc.memberships.find(
         (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
       );
-      if (existingBySid && existingBySid.role !== 'PARENT_FOLLOWER' && existingBySid.role !== 'ATHLETE') {
-        // Never downgrade coaching/admin staff who test the parent join flow
+      if (existingBySid && existingBySid.role !== 'PARENT_FOLLOWER') {
+        // Never downgrade coaching/admin staff or allow an existing ATHLETE to create a split-brain PARENT_FOLLOWER row
         return {
           ok: true,
           summary: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl) || undefined,
@@ -1653,6 +1667,7 @@ export async function expandXcTeamToTrackAndField(params: {
   trackHeadCoachTitle?: string;
 }): Promise<{
   ok: boolean;
+  statusCode?: number;
   team?: TeamSummaryWithRole | null;
   rolledOverCount?: number;
   offSeasonCount?: number;
@@ -1663,7 +1678,11 @@ export async function expandXcTeamToTrackAndField(params: {
   const cleanTrackName = String(params.trackHeadCoachName || '').trim().slice(0, 64);
   const cleanTrackEmail = String(params.trackHeadCoachEmail || '').trim().toLowerCase();
   if (cleanTrackEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTrackEmail)) {
-    return { ok: false, error: 'Please enter a valid Track Head Coach email address.' };
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'Please enter a valid Track Head Coach email address.',
+    };
   }
   const offSeasonSet = new Set(
     Array.isArray(params.offSeasonMembershipIds)
@@ -1671,20 +1690,36 @@ export async function expandXcTeamToTrackAndField(params: {
       : []
   );
 
-  return withTeamRowLock(params.teamId, async () => {
+  let pendingTrackCoachEmail:
+    | { to: string; subject: string; html: string; text: string }
+    | null = null;
+
+  const outcome = await withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
-    if (!doc) return { ok: false, error: 'Team not found.' };
+    if (!doc) return { ok: false, statusCode: 404, error: 'Team not found.' };
 
     const callerMem = doc.memberships.find(
       (m) => m.userSid === params.callerSid && m.status !== 'REVOKED'
     );
     if (!callerMem || (callerMem.role !== 'HEAD_COACH' && callerMem.role !== 'ORG_ADMIN')) {
-      return { ok: false, error: 'Head Coach or Org Admin permissions required.' };
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Head Coach or Org Admin permissions required.',
+      };
     }
     if (cleanTrackName && callerMem.role !== 'HEAD_COACH') {
       return {
         ok: false,
+        statusCode: 403,
         error: 'Only an existing Head Coach can invite a Track & Field Co-Head Coach.',
+      };
+    }
+    if (doc.brand.programDiscipline !== 'CROSS_COUNTRY') {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: 'This team already includes Track & Field.',
       };
     }
 
@@ -1695,6 +1730,7 @@ export async function expandXcTeamToTrackAndField(params: {
       if (duplicate) {
         return {
           ok: false,
+          statusCode: 400,
           error: 'A team or coaching staff member with that email already exists on this roster.',
         };
       }
@@ -1742,13 +1778,12 @@ export async function expandXcTeamToTrackAndField(params: {
 
       trackCoachEmailStatus = 'READY_MANUAL_LINK';
       if (cleanTrackEmail && isResendConfigured()) {
-        const sendRes = await sendEmailViaResend({
+        pendingTrackCoachEmail = {
           to: cleanTrackEmail,
           subject: `Co-Head Coach invite: ${doc.brand.name} (${trackTitle}) on MeetReady`,
           html: `<p>Hi <strong>${escapeHtml(cleanTrackName)}</strong>,</p><p><strong>${escapeHtml(callerMem.invitedName || doc.brand.coachDisplayName)}</strong> expanded <strong>${escapeHtml(doc.brand.name)}</strong> from Cross Country into Track &amp; Field and invited you as <strong>${escapeHtml(trackTitle)}</strong> (Co-Head Coach).</p><p><a href="${escapeHtml(trackCoachInviteUrl)}" style="display:inline-block;padding:12px 20px;background:#B83A24;color:#F6F3EC;font-weight:700;text-decoration:none;border-radius:10px;">Accept Track Head Coach Invite</a></p><p style="font-size:12px;color:#64748B;">Or paste team code: <strong>${escapeHtml(doc.brand.joinCode)}</strong></p>`,
           text: `Hi ${cleanTrackName}, ${callerMem.invitedName || doc.brand.coachDisplayName} expanded ${doc.brand.name} to Track & Field and invited you as ${trackTitle}. Accept here: ${trackCoachInviteUrl} (Team code: ${doc.brand.joinCode})`,
-        });
-        trackCoachEmailStatus = sendRes.status;
+        };
       }
 
       const trackHeadMem: StoredMembershipInternal = {
@@ -1761,6 +1796,7 @@ export async function expandXcTeamToTrackAndField(params: {
         ...(cleanTrackEmail ? { invitedEmail: cleanTrackEmail } : {}),
         isMinorU18: false,
         status: 'INVITED',
+        rawInviteToken,
         inviteTokenHash: hashToken(rawInviteToken),
         invitedAt: nowIso,
       };
@@ -1790,19 +1826,28 @@ export async function expandXcTeamToTrackAndField(params: {
       ...(trackCoachEmailStatus ? { trackCoachEmailStatus } : {}),
     };
   });
+
+  if (outcome.ok && pendingTrackCoachEmail) {
+    const sendRes = await sendEmailViaResend(pendingTrackCoachEmail);
+    return {
+      ...outcome,
+      trackCoachEmailStatus: sendRes.status,
+    };
+  }
+  return outcome;
 }
 
 /**
- * FERPA-Safe Coach Approval for Parent-Child Linking:
- * Allows HEAD_COACH, ASSISTANT_COACH, or ORG_ADMIN to link a pending PARENT_FOLLOWER
- * account's verified email onto a specific student-athlete's guardians[] record,
- * automatically unlocking personalized meet sheets, bus RSVPs, and SafeSport Parent-CC.
+ * FERPA-Safe Coach Approval / Rejection for Parent-Child Linking:
+ * Strictly restricts approval/rejection to HEAD_COACH or ORG_ADMIN and preserves
+ * independent COPPA parental consent status (never bypasses consent verification).
  */
 export async function approveParentChildLink(params: {
   callerSid: string;
   teamId: string;
   parentMembershipId: string;
-  athleteMembershipId: string;
+  athleteMembershipId?: string;
+  action?: 'APPROVE' | 'REJECT';
   originUrl: string;
 }): Promise<{
   ok: boolean;
@@ -1810,6 +1855,7 @@ export async function approveParentChildLink(params: {
   team?: TeamSummaryWithRole | null;
   error?: string;
 }> {
+  const mode = params.action === 'REJECT' ? 'REJECT' : 'APPROVE';
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
       teamDocVaultKey(params.teamId),
@@ -1823,14 +1869,12 @@ export async function approveParentChildLink(params: {
     );
     if (
       !callerMem ||
-      (callerMem.role !== 'HEAD_COACH' &&
-        callerMem.role !== 'ASSISTANT_COACH' &&
-        callerMem.role !== 'ORG_ADMIN')
+      (callerMem.role !== 'HEAD_COACH' && callerMem.role !== 'ORG_ADMIN')
     ) {
       return {
         ok: false,
         statusCode: 403,
-        error: 'Only coaches or team admins can approve parent-student links.',
+        error: 'Only Head Coaches or Organization Admins can approve or reject parent-student links.',
       };
     }
 
@@ -1843,6 +1887,26 @@ export async function approveParentChildLink(params: {
     if (!parentMem) {
       return { ok: false, statusCode: 404, error: 'Parent account not found on this team.' };
     }
+
+    if (mode === 'REJECT') {
+      parentMem.pendingChildName = undefined;
+      parentMem.status = 'REVOKED';
+      parentMem.leftAt = new Date().toISOString();
+      doc.updatedAt = new Date().toISOString();
+      await saveTeamDocRaw(params.teamId, doc);
+      await appendAuditLogAsync({
+        teamId: params.teamId,
+        actorSid: params.callerSid,
+        action: 'PARENT_CHILD_LINK_REJECTED',
+        targetId: parentMem.membershipId,
+        metadata: { parentEmail: parentMem.invitedEmail || undefined },
+      });
+      return {
+        ok: true,
+        team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+      };
+    }
+
     const parentEmail = parentMem.invitedEmail?.trim().toLowerCase();
     if (!parentEmail) {
       return {
@@ -1876,10 +1940,6 @@ export async function approveParentChildLink(params: {
     athleteMem.guardians = existingGuardians;
     if (!athleteMem.parentGuardianEmail) {
       athleteMem.parentGuardianEmail = parentEmail;
-    }
-    if (athleteMem.isMinorU18 && athleteMem.parentConsentStatus === 'PENDING') {
-      athleteMem.parentConsentStatus = 'ACKNOWLEDGED';
-      athleteMem.parentConsentAt = new Date().toISOString();
     }
     parentMem.pendingChildName = undefined;
 

@@ -9,7 +9,7 @@
 
 | Item | Terms |
 | :--- | :--- |
-| **Provider / Payee** | **MeetReady Athletics LLC** (`procurement@meetready.app`) |
+| **Provider / Payee** | **Golden Gate Strategies, LLC (d/b/a MeetReady)** (`procurement@meetready.app`) |
 | **Participating School / District (LEA)** | `[School or District Legal Name]` |
 | **Pilot Term** | `[Founding Track / XC Season Start Date]` through `[Season End Date]` |
 | **Pilot Fee** | **`\$0.00` (Free Founding Season Pilot — no credit card required, zero automatic renewal)** |
@@ -21,7 +21,7 @@
 ## 2. California SDPC NDPA v1.0 / AB-1584 / FERPA School Official Exhibit E General Offer of Privacy Terms
 
 1. **FERPA School Official Designation & Ownership (34 CFR § 99.31(a)(1), CA Ed Code § 49073.1 / AB-1584, SOPIPA):**
-   - MeetReady Athletics LLC operates strictly as a **"School Official"** performing institutional team management, timing, practice logistics, and injury/clearance coordination under the direct control of the LEA with respect to all Student Data.
+   - Golden Gate Strategies, LLC (d/b/a MeetReady) operates strictly as a **"School Official"** performing institutional team management, timing, practice logistics, and injury/clearance coordination under the direct control of the LEA with respect to all Student Data.
    - All Student Data remains the exclusive property of the LEA and the student/parent. MeetReady sells **zero** ads, maintains **zero** third-party behavioral advertising or analytics pixels on authenticated student, parent, or coach routes, and never uses Student Data to train foundation or third-party AI models.
 2. **Code-Enforced Youth Safeguarding Controls:**
    - **COPPA `<13` Hard Rejection:** Account registration enforces birth month/year checks and blocks users under age `13`.
@@ -54,7 +54,7 @@ Live subprocessor disclosure (zero ad networks): [`https://meetready.app/subproc
 ## 4. Countersignature Block (Founding Season Pilot + CA SDPC NDPA Exhibit E)
 
 ```text
-FOR MeetReady Athletics LLC (Provider):
+FOR Golden Gate Strategies, LLC (d/b/a MeetReady) (Provider):
 Authorized Signature: ________________________________   Date: ____________________
 Name & Title:         Elliot Tally, Founder
 Contact Email:        procurement@meetready.app
@@ -66,4 +66,4 @@ District / School:    __________________________________________________________
 PO / Reference # (if applicable): $0 Founding Season Pilot (No PO Required for Year 1)
 ```
 
-> Return signed PDF to **`procurement@meetready.app`** — MeetReady Athletics LLC will countersign (if District-initiated) and activate your team/district workspace within **1 business day**.
+> Return signed PDF to **`procurement@meetready.app`** — Golden Gate Strategies, LLC (d/b/a MeetReady) will countersign (if District-initiated) and activate your team/district workspace within **1 business day**.

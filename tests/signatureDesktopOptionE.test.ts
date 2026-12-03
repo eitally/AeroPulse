@@ -182,7 +182,7 @@ describe('Option E: MeetReady Signature Desktop', () => {
     expect(fs.existsSync(ndpaPacketPath)).toBe(true);
     const ndpaPacket = fs.readFileSync(ndpaPacketPath, 'utf8');
     expect(ndpaPacket).toContain('California SDPC NDPA');
-    expect(ndpaPacket).toContain('MeetReady Athletics LLC');
+    expect(ndpaPacket).toContain('Golden Gate Strategies, LLC');
 
     const procurementHtml = fs.readFileSync(
       path.join(ROOT, 'public/legal/procurement.html'),
