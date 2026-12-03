@@ -577,9 +577,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
     try {
       try {
         localStorage.setItem('aeropulse_strava_client_id', stravaClientId.trim());
-        if (stravaClientSecret.trim()) {
-          localStorage.setItem('aeropulse_strava_client_secret', stravaClientSecret.trim());
-        }
+        localStorage.removeItem('aeropulse_strava_client_secret');
       } catch {
         // ignore storage errors
       }

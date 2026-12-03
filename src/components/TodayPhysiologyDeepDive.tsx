@@ -1089,6 +1089,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
           {activeSection === 'PROGRESSION' && (
             <div className="space-y-3.5 sm:space-y-6">
+              {showRunningRacePredictor && (
               <TrackProgressionAndCalibrationPanel
                 activities={activities}
                 wellnessDays={wellnessDays}
@@ -1109,6 +1110,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   await onSaveProfileOverride(updated);
                 }}
               />
+              )}
 
               <button
                 type="button"

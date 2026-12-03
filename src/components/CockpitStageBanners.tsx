@@ -393,6 +393,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             </button>
             <button
               type="button"
+              aria-label="Exit Demo"
               onClick={() => onExitSampleDemo(false)}
               className="ap-btn-secondary !min-h-[36px] sm:!min-h-[32px] px-2.5 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >

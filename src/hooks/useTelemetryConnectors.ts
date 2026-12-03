@@ -660,8 +660,8 @@ export function useTelemetryConnectors({
     }
     try {
       if (clientId.trim()) localStorage.setItem('aeropulse_strava_client_id', clientId.trim());
-      if (clientSecret.trim())
-        localStorage.setItem('aeropulse_strava_client_secret', clientSecret.trim());
+      // Never persist client secrets in plaintext localStorage (stored server-side in AES-256-GCM vault)
+      localStorage.removeItem('aeropulse_strava_client_secret');
     } catch {
       // ignore
     }
@@ -1017,8 +1017,7 @@ export function useTelemetryConnectors({
         localStorage.setItem('aeropulse_intervals_athlete_id', creds.intervalsAthleteId);
       if (creds.stravaClientId)
         localStorage.setItem('aeropulse_strava_client_id', creds.stravaClientId);
-      if (creds.stravaClientSecret)
-        localStorage.setItem('aeropulse_strava_client_secret', creds.stravaClientSecret);
+      localStorage.removeItem('aeropulse_strava_client_secret');
       if (creds.stravaRefreshToken)
         localStorage.setItem('aeropulse_strava_refresh_token', creds.stravaRefreshToken);
       if (creds.stravaAccessToken)

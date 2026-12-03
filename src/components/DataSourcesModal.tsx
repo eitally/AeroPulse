@@ -699,7 +699,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   )}
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  Adds overnight Sleep Score, HRV (rMSSD), Resting HR, and Official Partner OAuth 2.0 PKCE watch workout push.
+                  Adds overnight Sleep Score, HRV, Resting HR, and 1-click watch workout sync.
                 </p>
               </div>
               <span className="text-xs font-semibold ap-text-brand">

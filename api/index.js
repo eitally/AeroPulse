@@ -5762,8 +5762,11 @@ function evaluateOrthopedicInterference(activities, profile, todayPlannedEvents 
   const scheduledRun = todayPlannedEvents.find((e) => e.sportCategory === "Running");
   const baseRunMins = scheduledRun ? Math.max(30, Math.round(scheduledRun.plannedDurationSecs / 60)) : 45;
   const suggestedBikeDurationMins = Math.round(baseRunMins * 1.25 / 5) * 5;
-  const suggestedBikeTss = scheduledRun?.plannedLoad ? Math.round(scheduledRun.plannedLoad * 0.95) : Math.round(suggestedBikeDurationMins * 0.82);
   const z2DurationMins = Math.max(20, suggestedBikeDurationMins - 20);
+  const computedBikeTss = Math.round(
+    10 / 60 * 0.61 * 0.61 * 100 + z2DurationMins / 60 * 0.73 * 0.73 * 100 + 10 / 60 * 0.55 * 0.55 * 100
+  );
+  const suggestedBikeTss = Math.max(28, computedBikeTss);
   const suggestedBikeWorkoutSyntax = `Warmup
 - 10m 55%-68% 90rpm
 
@@ -7096,8 +7099,14 @@ function sanitizeAthleteCloudState(raw, existing) {
         picked[key] = input.athleteProfile[key];
       }
     }
-    if (!picked.birthMonthYear && base.athleteProfile?.birthMonthYear) {
-      picked.birthMonthYear = base.athleteProfile.birthMonthYear;
+    if (base.athleteProfile?.birthMonthYear) {
+      const existingCheck = validateCoppaAgeInput({
+        birthMonthYear: picked.birthMonthYear || base.athleteProfile.birthMonthYear,
+        existingBirthMonthYear: base.athleteProfile.birthMonthYear
+      });
+      if (!picked.birthMonthYear || !existingCheck.ok) {
+        picked.birthMonthYear = base.athleteProfile.birthMonthYear;
+      }
     }
     if (Object.keys(picked).length > 0) {
       athleteProfile = picked;
@@ -7938,9 +7947,10 @@ var CANONICAL_MMP_DURATIONS = [
   { secs: 5400, label: "90m" },
   { secs: 7200, label: "2h" }
 ];
-function computeSlidingWindowPeaks(stream, durationsSecs = CANONICAL_MMP_DURATIONS.map((d) => d.secs)) {
+function computeSlidingWindowPeaks(stream, durationsSecs = CANONICAL_MMP_DURATIONS.map((d) => d.secs), sampleStepSecs = 1) {
   const n = stream.length;
   if (n === 0) return [];
+  const step = Number.isFinite(sampleStepSecs) && sampleStepSecs > 0 ? sampleStepSecs : 1;
   const prefix = new Float64Array(n + 1);
   for (let i = 0; i < n; i++) {
     const v = stream[i];
@@ -7948,22 +7958,23 @@ function computeSlidingWindowPeaks(stream, durationsSecs = CANONICAL_MMP_DURATIO
   }
   const out = [];
   for (const dur of durationsSecs) {
-    if (dur <= 0 || dur > n) continue;
+    const windowSamples = Math.max(1, Math.round(dur / step));
+    if (dur <= 0 || windowSamples > n) continue;
     let maxSum = -1;
     let bestStart = 0;
-    for (let end = dur; end <= n; end++) {
-      const sum = prefix[end] - prefix[end - dur];
+    for (let end = windowSamples; end <= n; end++) {
+      const sum = prefix[end] - prefix[end - windowSamples];
       if (sum > maxSum) {
         maxSum = sum;
-        bestStart = end - dur;
+        bestStart = end - windowSamples;
       }
     }
-    const avg = maxSum / dur;
+    const avg = maxSum / windowSamples;
     if (avg > 0) {
       out.push({
         durationSecs: dur,
         bestValue: avg,
-        startSecondOffset: bestStart
+        startSecondOffset: Math.round(bestStart * step)
       });
     }
   }
@@ -41397,7 +41408,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T15:53:28Z" ? "2026-12-03T15:53:28Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T17:52:33Z" ? "2026-12-03T17:52:33Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

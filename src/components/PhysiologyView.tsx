@@ -208,8 +208,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
       { durationSecs: 60, durationLabel: '1 min', runFactor: 0.78 },
       { durationSecs: 300, durationLabel: '5 min', runFactor: 0.89 },
       { durationSecs: 1200, durationLabel: '20 min', runFactor: 0.97 },
-      { durationSecs: 3600, durationLabel: '60 min', runFactor: 1.01 },
-      { durationSecs: 7200, durationLabel: '2 hr', runFactor: 1.07 },
+      { durationSecs: 3600, durationLabel: '60 min', runFactor: 1.05 },
+      { durationSecs: 7200, durationLabel: '2 hr', runFactor: 1.11 },
     ];
 
     const pts = durations.map((d, idx) => {
@@ -415,12 +415,19 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                 ? empiricalSummary.pMaxWatts
                   ? `${empiricalSummary.pMaxWatts} W`
                   : '—'
-                : empiricalByDuration.get(15)?.bestGapSecsPerKm
-                  ? formatPace(
-                      Math.round(empiricalByDuration.get(15)!.bestGapSecsPerKm!),
-                      distanceUnit
-                    )
-                  : '—'}
+                : (() => {
+                    const emp15 = empiricalByDuration.get(15)?.bestGapSecsPerKm || 0;
+                    const p5 = calibratedCurves[0]?.runningOutdoorPaceSecsKm || 0;
+                    const p60 = calibratedCurves[1]?.runningOutdoorPaceSecsKm || 0;
+                    const modeled15 = p5 > 0 && p60 > 0 ? Math.round(p5 + (p60 - p5) * 0.28) : 0;
+                    const best15 =
+                      emp15 > 0 && modeled15 > 0
+                        ? Math.min(Math.round(emp15), modeled15)
+                        : emp15 > 0
+                          ? Math.round(emp15)
+                          : modeled15;
+                    return best15 > 0 ? formatPace(best15, distanceUnit) : '—';
+                  })()}
             </div>
           </div>
         </div>

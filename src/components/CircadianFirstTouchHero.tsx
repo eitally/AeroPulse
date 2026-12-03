@@ -23,12 +23,13 @@ import {
 import { formatHumanReadableStepLine } from '../utils/workoutParser';
 import { formatDistance, formatDuration } from '../utils/formatters';
 import {
+  formatMorphRunLabel,
   formatOneHzHint,
   formatOptimalTunnelLabel,
-  formatSystemBucketLabel,
   formatVerdictLabel,
 } from '../utils/plainLanguage';
 import { TodayConditionsPacingStrip } from './today/TodayConditionsPacingStrip';
+import { LoadFocusGaugeRow, ReadinessMetricCell } from './today/HeroMetricPrimitives';
 import { QuickRunLoggerCard } from './QuickRunLoggerCard';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
@@ -127,101 +128,6 @@ const TONE_BADGE_CLASSES = {
   strained: 'ap-status-strained',
 } as const;
 const toneBadgeClass = (tone: keyof typeof TONE_BADGE_CLASSES): string => TONE_BADGE_CLASSES[tone];
-
-const LoadFocusGaugeRow: React.FC<{
-  bucket: LoadFocusBucketSummary;
-  plainLanguageMode?: boolean;
-}> = ({ bucket, plainLanguageMode = false }) => {
-  const clampedPct = Math.min(100, Math.max(0, bucket.sharePct));
-
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-2xs">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: bucket.colorHex }}
-          />
-          <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-            {formatSystemBucketLabel(bucket.key, plainLanguageMode)}
-          </span>
-          <span className="text-2xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
-            {bucket.zoneSubtitle}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0">
-          <span className="font-bold text-slate-900 dark:text-white">
-            {bucket.loadPts}
-          </span>
-          <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-            ({bucket.sharePct}%)
-          </span>
-          {bucket.status === 'OPTIMAL' ? (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              <Check className="w-3 h-3 shrink-0" weight="bold" />
-              <span>Target</span>
-            </span>
-          ) : bucket.status === 'SHORTFALL' ? (
-            <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              {bucket.deltaPtsToTarget} pts
-            </span>
-          ) : (
-            <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-orange-500/15 text-orange-700 dark:text-orange-300">
-              +{bucket.deltaPtsToTarget} pts
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Horizontal Gauge Track with Garmin-style Dashed Optimal Target Box */}
-      <div className="relative h-2.5 rounded-full bg-slate-200/80 dark:bg-slate-800/90 overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{
-            width: `${Math.max(clampedPct > 0 ? 3 : 0, clampedPct)}%`,
-            backgroundColor: bucket.colorHex,
-          }}
-        />
-        {/* Dashed Target Corridor Overlay */}
-        <div
-          className="absolute top-0 bottom-0 border-x-2 border-dashed border-slate-700/70 dark:border-white/75 bg-slate-900/[0.06] dark:bg-white/[0.09] pointer-events-none"
-          style={{
-            left: `${bucket.targetMinPct}%`,
-            width: `${Math.max(4, bucket.targetMaxPct - bucket.targetMinPct)}%`,
-          }}
-          title={`Optimal Target Zone: ${bucket.targetMinPct}%–${bucket.targetMaxPct}% (${bucket.targetMinPts}–${bucket.targetMaxPts} pts)`}
-        />
-      </div>
-    </div>
-  );
-};
-
-const ReadinessMetricCell: React.FC<{
-  label: React.ReactNode;
-  subLabel: React.ReactNode;
-  value: React.ReactNode;
-  bullet?: React.ReactNode;
-  className?: string;
-  truncateValue?: boolean;
-}> = ({ label, subLabel, value, bullet, className = '', truncateValue = false }) => (
-  <div
-    className={`p-2 lg:p-0 lg:py-2 rounded-lg lg:rounded-none bg-slate-100/50 dark:bg-white/5 lg:bg-transparent lg:dark:bg-transparent ${className}`}
-  >
-    <div className="flex items-center justify-between text-2xs font-sans text-ap-muted dark:text-ap-muted-dark">
-      {label}
-      <span className="text-2xs opacity-85">{subLabel}</span>
-    </div>
-    <div
-      className={`mt-0.5 ${
-        bullet ? 'flex items-center justify-between gap-2 ' : ''
-      }text-xs sm:text-sm font-bold text-ap-ink dark:text-white${truncateValue ? ' truncate' : ''}`}
-    >
-      <span>{value}</span>
-      {bullet}
-    </div>
-  </div>
-);
 
 export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = ({
   wellnessDays,
@@ -544,6 +450,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     return activeShoes.find((g) => g.primary) || activeShoes[0];
   }, [gearItems, previewSport, previewTitle, isHighImpactGuardrail]);
 
+  const [conditionsMultiplier, setConditionsMultiplier] = useState<number>(1);
+  const [conditionsBadge, setConditionsBadge] = useState<string | null>(null);
+  const effectiveRunThresholdPace = useMemo(() => {
+    const base = athleteProfile?.thresholdPaceSecsPerKm || 228;
+    return Math.round(base * conditionsMultiplier);
+  }, [athleteProfile?.thresholdPaceSecsPerKm, conditionsMultiplier]);
+
   const handleQuickExportFit = async () => {
     if (!athleteProfile || isExportingFit) return;
     setIsExportingFit(true);
@@ -555,7 +468,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         workoutSyntax: previewSyntax,
         ftpWatts: athleteProfile.ftp || 250,
         lthrBpm: athleteProfile.runLthr || athleteProfile.lthr,
-        thresholdPaceSecsPerKm: athleteProfile.thresholdPaceSecsPerKm,
+        thresholdPaceSecsPerKm: previewSport === 'Running' ? effectiveRunThresholdPace : athleteProfile.thresholdPaceSecsPerKm,
         dateIso: todayIso,
       });
       setRxToast(
@@ -681,7 +594,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               data-testid="today-plain-pro-toggle"
               aria-pressed={plainLanguageMode}
               onClick={onTogglePlainLanguage}
-              className="min-h-[34px] px-2.5 py-1 rounded-lg liquid-capsule-track text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg liquid-capsule-track text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
               title="Switch between Plain English and Pro Sports-Science terminology"
             >
               {plainLanguageMode ? 'Plain ✓ · Pro' : 'Pro ✓ · Plain'}
@@ -784,7 +697,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           </div>
 
           {/* CARD 1 (5 Cols): 7-Day Rolling Training Productivity & 3-System Load Focus */}
-          <div className="order-3 lg:order-1 lg:col-span-5 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
+          <div className="order-3 lg:order-1 lg:col-span-5 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col space-y-3">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -937,7 +850,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           </div>
 
           {/* CARD 2 (3 Cols): Overnight Autonomic & Strain Readiness — Single Recessed Well + Hairline Rows */}
-          <div className="order-2 lg:order-2 lg:col-span-3 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
+          <div className="order-2 lg:order-2 lg:col-span-3 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-ap-cobalt/12 dark:border-white/10">
               <h2 className="hidden lg:block text-sm sm:text-base font-bold text-ap-ink dark:text-white leading-snug">
                 Morning Readiness
@@ -1241,65 +1154,55 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               {shouldOfferGuardrailSwap && orthopedicSummary && (
                 <div
                   data-testid="hero-guardrail-comparison"
-                  className="rounded-lg border border-amber-500/35 bg-amber-500/8 dark:bg-amber-500/10 p-2.5 space-y-2"
+                  className="rounded-lg border border-amber-500/35 bg-amber-500/8 dark:bg-amber-500/10 p-2 space-y-1.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                  <div className="flex items-center justify-between gap-1.5 text-2xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                    <span className="inline-flex items-center gap-1">
                       <Zap className="w-3 h-3 shrink-0" weight="fill" />
-                      <span>
-                        Leg Impact {orthopedicSummary.impactAcwr.toFixed(2)}x Normal — Guardrail Active
-                      </span>
+                      <span>Leg Impact {orthopedicSummary.impactAcwr.toFixed(2)}x Normal — Compare Options</span>
                     </span>
-                    <div
-                      role="group"
-                      aria-label="Compare scheduled run vs proposed zero-impact swap"
-                      className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-white/80 dark:bg-ap-obsidian border border-[var(--ap-inset-border)] text-[10px] font-mono font-bold"
-                    >
-                      <button
-                        type="button"
-                        data-testid="hero-preview-scheduled-btn"
-                        aria-pressed={!isShowingSwapPreview}
-                        onClick={() => setGuardrailPreviewMode('SCHEDULED')}
-                        className={`px-2 py-0.5 rounded cursor-pointer ${
-                          !isShowingSwapPreview
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
-                      >
-                        Scheduled Run
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="hero-preview-swap-btn"
-                        aria-pressed={isShowingSwapPreview}
-                        onClick={() => setGuardrailPreviewMode('SWAP')}
-                        className={`px-2 py-0.5 rounded cursor-pointer ${
-                          isShowingSwapPreview
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
-                      >
-                        Zero-Impact Swap
-                      </button>
-                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px] leading-snug">
-                    <div className="rounded-md bg-white/75 dark:bg-ap-carbon/80 px-2 py-1 border border-[var(--ap-inset-border)]">
-                      <div className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
+                  <div
+                    role="group"
+                    aria-label="Compare scheduled run vs proposed zero-impact swap"
+                    className="grid grid-cols-2 gap-1.5 text-[11px] leading-snug"
+                  >
+                    <button
+                      type="button"
+                      data-testid="hero-preview-scheduled-btn"
+                      aria-pressed={!isShowingSwapPreview}
+                      onClick={() => setGuardrailPreviewMode('SCHEDULED')}
+                      className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
+                        !isShowingSwapPreview
+                          ? 'bg-white dark:bg-ap-carbon border-ap-ink dark:border-ap-volt ring-1 ring-ap-ink/20 dark:ring-ap-volt/30'
+                          : 'bg-white/60 dark:bg-ap-carbon/50 border-[var(--ap-inset-border)] opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="font-mono font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
                         Keep Run ({todayScheduled?.plannedLoad || 78} TSS)
                       </div>
-                      <div className="text-ap-muted dark:text-ap-muted-dark">
-                        Adds tibial impact · raises fatigue risk
+                      <div className="text-ap-muted dark:text-ap-muted-dark text-[10px]">
+                        Adds leg impact · higher strain
                       </div>
-                    </div>
-                    <div className="rounded-md bg-white/75 dark:bg-ap-carbon/80 px-2 py-1 border border-emerald-600/30">
-                      <div className="font-mono font-bold text-[#1E4D36] dark:text-emerald-400">
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hero-preview-swap-btn"
+                      aria-pressed={isShowingSwapPreview}
+                      onClick={() => setGuardrailPreviewMode('SWAP')}
+                      className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
+                        isShowingSwapPreview
+                          ? 'bg-white dark:bg-ap-carbon border-[#1E4D36] dark:border-ap-volt ring-1 ring-[#1E4D36]/25 dark:ring-ap-volt/30'
+                          : 'bg-white/60 dark:bg-ap-carbon/50 border-emerald-600/30 opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="font-mono font-bold text-[#1E4D36] dark:text-emerald-400 whitespace-nowrap">
                         Swap Ride (~{orthopedicSummary.suggestedBikeTss} TSS)
                       </div>
-                      <div className="text-ap-muted dark:text-ap-muted-dark">
-                        0 leg impact · preserves aerobic base
+                      <div className="text-ap-muted dark:text-ap-muted-dark text-[10px]">
+                        0 leg impact · preserves base
                       </div>
-                    </div>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1367,18 +1270,23 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               {/* Zone Effort Tape Skyline */}
               <BracketedIntervalTape workoutSyntax={previewSyntax} compact />
 
-              {/* Hairline-Divided Step Preview (Zero Nested Sub-Cards; Always Resolved to Pace or Watts) */}
-              <div className="pt-2 border-t border-[var(--ap-inset-border)] divide-y divide-[var(--ap-inset-border)] font-mono text-2xs text-ap-ink dark:text-ap-chalk">
+              {/* Hairline-Divided Step Preview (Zero Nested Sub-Cards; Live-Adjusted for Weather/Altitude) */}
+              <div className="pt-1.5 border-t border-[var(--ap-inset-border)] divide-y divide-[var(--ap-inset-border)] font-mono text-2xs text-ap-ink dark:text-ap-chalk">
+                {conditionsBadge && previewSport === 'Running' && (
+                  <div className="pb-1 text-[10px] font-bold text-ap-clay dark:text-ap-volt">
+                    Paces adjusted {conditionsBadge}
+                  </div>
+                )}
                 {visiblePreviewLines.map((stepLine, idx) => {
                   const readableLine = formatHumanReadableStepLine(
                     stepLine,
                     previewSport,
-                    athleteProfile?.thresholdPaceSecsPerKm,
+                    previewSport === 'Running' ? effectiveRunThresholdPace : athleteProfile?.thresholdPaceSecsPerKm,
                     distanceUnit,
                     athleteProfile?.ftp
                   );
                   return (
-                    <div key={idx} className="py-1 first:pt-0 last:pb-0 truncate" title={readableLine}>
+                    <div key={idx} className="py-0.5 first:pt-0 last:pb-0 truncate" title={readableLine}>
                       {readableLine.replace(/^-\s*/, '· ')}
                     </div>
                   );
@@ -1390,7 +1298,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   data-testid="hero-toggle-all-steps-btn"
                   aria-expanded={showAllWorkoutSteps}
                   onClick={() => setShowAllWorkoutSteps((prev) => !prev)}
-                  className="text-2xs font-mono font-semibold text-ap-cobalt dark:text-ap-volt hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[34px]"
+                  className="text-2xs font-mono font-semibold text-ap-cobalt dark:text-ap-volt hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[44px] sm:min-h-[28px]"
                 >
                   <span>
                     {showAllWorkoutSteps
@@ -1411,6 +1319,10 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 baseThresholdPaceSecsPerKm={athleteProfile.thresholdPaceSecsPerKm || 228}
                 distanceUnit={distanceUnit}
                 plainLanguageMode={plainLanguageMode}
+                onMultiplierChange={(mult, label) => {
+                  setConditionsMultiplier(mult);
+                  setConditionsBadge(label);
+                }}
               />
             )}
 
@@ -1429,7 +1341,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       <span>
                         {isSavingRx
                           ? 'Swapping…'
-                          : `Swap Run → ${orthopedicSummary.suggestedBikeDurationMins}m Zero-Impact Ride`}
+                          : formatMorphRunLabel(orthopedicSummary.suggestedBikeDurationMins, plainLanguageMode)}
                       </span>
                     </button>
                     {renderCustomizeExportBtn(false)}

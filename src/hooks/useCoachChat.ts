@@ -314,7 +314,10 @@ export function useCoachChat({
     [latestWellness, effectiveActivities.length, effectiveAthleteProfile]
   );
 
+  const userCancelledChatRef = useRef<boolean>(false);
+
   const handleCancelSendChat = useCallback(() => {
+    userCancelledChatRef.current = true;
     if (chatAbortRef.current) {
       chatAbortRef.current.abort();
       chatAbortRef.current = null;
@@ -334,6 +337,7 @@ export function useCoachChat({
     };
     setChatMessages((prev) => [...prev, userMsg]);
     setIsSendingChat(true);
+    userCancelledChatRef.current = false;
 
     if (chatAbortRef.current) {
       chatAbortRef.current.abort();
@@ -374,6 +378,9 @@ export function useCoachChat({
       setChatMessages((prev) => [...prev, assistantMsg]);
     } catch {
       window.clearTimeout(timeoutId);
+      if (userCancelledChatRef.current) {
+        return;
+      }
       const fallback = buildClientCoachFallback(cleanText);
       setChatMessages((prev) => [
         ...prev,

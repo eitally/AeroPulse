@@ -150,7 +150,7 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
 
     // 2. Trends view: .ap-btn-pine CTA (no legacy blue gradient) & Quick Combos touch height
     await page.goto('/?demo=1#trends');
-    const trendAuditBtn = page.getByRole('button', { name: /Coach Trend Audit/i });
+    const trendAuditBtn = page.getByRole('button', { name: /AI Trend Audit|Coach Trend Audit/i });
     await trendAuditBtn.scrollIntoViewIfNeeded({ timeout: 15000 });
     await expect(trendAuditBtn).toBeVisible({ timeout: 15000 });
     await expect(trendAuditBtn).toHaveClass(/ap-btn-pine/);

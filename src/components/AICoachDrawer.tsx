@@ -417,7 +417,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               }
             }}
             placeholder="Ask about today's workout, race pacing, sleep, or hit Send..."
-            className="flex-1 min-h-[48px] max-h-32 resize-none rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-3 py-2 text-xs leading-snug text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-ink dark:focus:ring-ap-volt"
+            className="flex-1 min-h-[48px] max-h-32 resize-none rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-3 py-2 text-xs leading-snug text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-1 focus:ring-ap-ink/50 dark:focus:ring-ap-volt/70"
           />
           {isSendingChat && onCancelSend ? (
             <button

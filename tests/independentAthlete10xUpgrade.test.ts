@@ -157,10 +157,19 @@ describe('Independent Athlete 10x Upgrade (Waves 1-3)', () => {
     const dataSourcesSrc = fs.readFileSync(path.join(ROOT, 'src/components/DataSourcesModal.tsx'), 'utf8');
     expect(dataSourcesSrc).not.toContain("setItem('aeropulse_strava_client_secret'");
 
+    const connectorsSrc = fs.readFileSync(path.join(ROOT, 'src/hooks/useTelemetryConnectors.ts'), 'utf8');
+    expect(connectorsSrc).not.toContain("setItem('aeropulse_strava_client_secret'");
+
+    const authGateSrc = fs.readFileSync(path.join(ROOT, 'src/components/StravaAuthGate.tsx'), 'utf8');
+    expect(authGateSrc).not.toContain("setItem('aeropulse_strava_client_secret'");
+
+    const athleteStateRouterSrc = fs.readFileSync(path.join(ROOT, 'server/routers/athleteStateRouter.ts'), 'utf8');
+    expect(athleteStateRouterSrc).toContain('existingBirthMonthYear: base.athleteProfile.birthMonthYear');
+
     const profileSrc = fs.readFileSync(path.join(ROOT, 'src/components/AthleteProfileModal.tsx'), 'utf8');
     expect(profileSrc).toContain('primarySport');
     expect(profileSrc).toContain('Running Pace & 400m Track Splits');
-    expect(profileSrc).toContain('disabled={isMinorAgeLocked');
+    expect(profileSrc).toContain('disabled={isPersistedMinorDobLocked}');
 
     const goalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/GoalsView.tsx'), 'utf8');
     expect(goalsSrc).toContain('Race &amp; Fueling Simulator');

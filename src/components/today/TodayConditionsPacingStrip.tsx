@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DistanceUnit } from '../../types';
 import { computeTrackEnvironmentSplitAdjustment } from '../../physiology/trackEnvironmentPhysics';
 import { ChevronDown, ChevronUp, Flame, Gauge, Sun } from '../icons/PhosphorIcons';
@@ -7,6 +7,7 @@ interface TodayConditionsPacingStripProps {
   baseThresholdPaceSecsPerKm: number;
   distanceUnit: DistanceUnit;
   plainLanguageMode?: boolean;
+  onMultiplierChange?: (multiplier: number, summaryLabel: string | null) => void;
 }
 
 interface ConditionPreset {
@@ -44,6 +45,7 @@ export const TodayConditionsPacingStrip: React.FC<TodayConditionsPacingStripProp
   baseThresholdPaceSecsPerKm,
   distanceUnit,
   plainLanguageMode = false,
+  onMultiplierChange,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [airTempF, setAirTempF] = useState<number>(64);
@@ -106,10 +108,30 @@ export const TodayConditionsPacingStrip: React.FC<TodayConditionsPacingStripProp
   const adj400Label = format400mSplit(adjustment.adjustedPaceSecsPerKm);
   const hasPenalty = adjustment.totalSlowdownPct > 0.2;
 
+  useEffect(() => {
+    if (!onMultiplierChange) return;
+    if (hasPenalty) {
+      onMultiplierChange(
+        adjustment.combinedSplitMultiplier,
+        `+${adjustment.totalSlowdownPct}% (${airTempF}°F/${dewPointF}°F${altitudeFt >= 1000 ? ` · ${altitudeFt.toLocaleString()}ft` : ''})`
+      );
+    } else {
+      onMultiplierChange(1, null);
+    }
+  }, [
+    onMultiplierChange,
+    hasPenalty,
+    adjustment.combinedSplitMultiplier,
+    adjustment.totalSlowdownPct,
+    airTempF,
+    dewPointF,
+    altitudeFt,
+  ]);
+
   return (
     <div
       data-testid="today-conditions-pacing-strip"
-      className="rounded-lg border border-ap-frame/30 dark:border-ap-edge-dark bg-ap-chalk/70 dark:bg-ap-turf/70 px-3 py-2 space-y-2"
+      className="rounded-lg border border-ap-frame/30 dark:border-ap-edge-dark bg-ap-chalk/70 dark:bg-ap-turf/70 px-3 py-1.5 space-y-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
@@ -117,7 +139,7 @@ export const TodayConditionsPacingStrip: React.FC<TodayConditionsPacingStripProp
           data-testid="today-conditions-toggle-btn"
           aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
-          className="flex flex-wrap items-center gap-1.5 text-left text-2xs font-mono tabular-nums cursor-pointer min-h-[34px] sm:min-h-[28px]"
+          className="flex flex-wrap items-center gap-1.5 text-left text-2xs font-mono tabular-nums cursor-pointer min-h-[44px] sm:min-h-[30px]"
         >
           <Sun className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt shrink-0" />
           <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -139,7 +161,7 @@ export const TodayConditionsPacingStrip: React.FC<TodayConditionsPacingStripProp
             {adjustment.heatAbortTriggered
               ? 'Heat Abort (>180)'
               : hasPenalty
-                ? `${basePaceLabel} → ${adjPaceLabel} (+${adjustment.totalSlowdownPct}%)`
+                ? `${basePaceLabel} → ${adjPaceLabel} (+${adjustment.totalSlowdownPct}% · ${adj400Label}/400m)`
                 : `Optimal · ${basePaceLabel} (${adj400Label}/400m)`}
           </span>
           <span className="inline-flex items-center gap-0.5 text-ap-cobalt dark:text-ap-volt font-semibold">
@@ -224,7 +246,7 @@ export const TodayConditionsPacingStrip: React.FC<TodayConditionsPacingStripProp
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono tabular-nums">
             <div className="rounded-md ap-card-inset px-2.5 py-1.5">
               <div className="text-[10px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                Adjusted LT2 Pace
+                {plainLanguageMode ? 'Adjusted Threshold Pace' : 'Adjusted LT2 Pace'}
               </div>
               <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                 {adjPaceLabel}{' '}

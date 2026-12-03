@@ -202,8 +202,14 @@ export function sanitizeAthleteCloudState(
         (picked as Record<string, unknown>)[key] = input.athleteProfile[key];
       }
     }
-    if (!picked.birthMonthYear && base.athleteProfile?.birthMonthYear) {
-      picked.birthMonthYear = base.athleteProfile.birthMonthYear;
+    if (base.athleteProfile?.birthMonthYear) {
+      const existingCheck = validateCoppaAgeInput({
+        birthMonthYear: picked.birthMonthYear || base.athleteProfile.birthMonthYear,
+        existingBirthMonthYear: base.athleteProfile.birthMonthYear,
+      });
+      if (!picked.birthMonthYear || !existingCheck.ok) {
+        picked.birthMonthYear = base.athleteProfile.birthMonthYear;
+      }
     }
     if (Object.keys(picked).length > 0) {
       athleteProfile = picked;
