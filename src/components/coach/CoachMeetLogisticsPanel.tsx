@@ -154,6 +154,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
   const [albumVisibility, setAlbumVisibility] = useState<'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB'>(
     meet.curatedAlbumLinks?.[0]?.visibility || 'TEAM_AND_FAMILIES_ONLY'
   );
+  const [photoOptOutAttested, setPhotoOptOutAttested] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -945,6 +946,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         ...(meet.coachAreaSignOffs ? { coachAreaSignOffs: meet.coachAreaSignOffs } : {}),
         visibilityScope: meet.visibilityScope || 'PUBLIC_HUB',
         ...(curatedAlbumLinks?.length ? { curatedAlbumLinks } : {}),
+        ...(photoOptOutAttested ? { photoOptOutAttested: true } : {}),
       });
       setSavedNotice(`Saved details for ${title.trim()} (${formatMeetShortDate(date)}).`);
     } catch (err) {
@@ -1172,13 +1174,27 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               <div
                 role="alert"
                 data-testid="event-photo-optout-warning"
-                className="rounded-lg px-3 py-2 text-xs font-semibold ap-status-caution flex items-start gap-2"
+                className="rounded-lg px-3 py-2 text-xs font-semibold ap-status-caution space-y-2"
               >
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>
-                  FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep albums
-                  on Team &amp; Families or exclude them from public galleries.
-                </span>
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    FERPA Photo Opt-Out Active for {photoOptOutAthleteNames.join(', ')}. Keep albums
+                    on Team &amp; Families or exclude them from public galleries.
+                  </span>
+                </div>
+                <label className="flex items-start gap-2 cursor-pointer text-2xs font-medium pl-6">
+                  <input
+                    type="checkbox"
+                    data-testid="event-photo-optout-attest-checkbox"
+                    checked={photoOptOutAttested}
+                    onChange={(e) => setPhotoOptOutAttested(e.target.checked)}
+                    className="mt-0.5 rounded"
+                  />
+                  <span>
+                    I attest that the opted-out student(s) listed above are excluded from this public photo album.
+                  </span>
+                </label>
               </div>
             )}
           </div>

@@ -6,6 +6,7 @@ import {
   claimTeamJoinInvite,
   createTeamForCoach,
   listTeamsForUser,
+  requestAdditionalParentChildLink,
 } from '../server/teamService.ts';
 
 describe('MEE-39: Athlete & Parent Experience Simplification + FERPA-Safe Parent QR Join', () => {
@@ -159,6 +160,111 @@ describe('MEE-39: Athlete & Parent Experience Simplification + FERPA-Safe Parent
     );
     expect(stepTwo).toContain('data-testid="step2-join-role-athlete"');
     expect(stepTwo).toContain('data-testid="step2-join-role-parent"');
-    expect(stepTwo).toContain('data-testid="step2-parent-student-name"');
+    expect(stepTwo).toContain('step2-parent-student-name');
+    expect(stepTwo).toContain('data-testid="step2-add-sibling-btn"');
+    expect(parentHub).toContain('data-testid="parent-link-another-child-btn"');
+    expect(parentHub).toContain('data-testid="parent-link-child-form"');
+  });
+
+  it('MEE-40: supports multi-sibling parent linking during /join and via + Link Another Child without revoking existing children on partial reject', async () => {
+    const suffix = Date.now();
+    const coachSid = `coach_sib_${suffix}`;
+    const sib1Sid = `ath_sib1_${suffix}`;
+    const sib2Sid = `ath_sib2_${suffix}`;
+    const parentSid = `par_sib_${suffix}`;
+
+    const created = await createTeamForCoach({
+      callerSid: coachSid,
+      originUrl: 'https://meetready.app',
+      name: 'Willow Glen High School XC',
+      orgType: 'HIGH_SCHOOL',
+      primarySport: 'Running',
+      programDiscipline: 'CROSS_COUNTRY',
+      coachDisplayName: 'Coach Morales',
+    });
+
+    const s1 = await claimTeamJoinInvite({
+      callerSid: sib1Sid,
+      originUrl: 'https://meetready.app',
+      codeOrSlug: created.brand.joinCode,
+      athleteName: 'Maya Chen',
+      athleteEmail: `maya_${suffix}@school.edu`,
+      birthYear: 2010,
+      parentGuardianEmail: `family_${suffix}@example.com`,
+    });
+    const s2 = await claimTeamJoinInvite({
+      callerSid: sib2Sid,
+      originUrl: 'https://meetready.app',
+      codeOrSlug: created.brand.joinCode,
+      athleteName: 'Noah Chen',
+      athleteEmail: `noah_${suffix}@school.edu`,
+      birthYear: 2012,
+      parentGuardianEmail: `other_${suffix}@example.com`,
+    });
+    const mayaId = s1.summary?.memberships.find((m) => m.invitedName === 'Maya Chen')?.membershipId || '';
+    const noahId = s2.summary?.memberships.find((m) => m.invitedName === 'Noah Chen')?.membershipId || '';
+    expect(mayaId).toBeTruthy();
+    expect(noahId).toBeTruthy();
+
+    // Parent joins with 2 sibling names: Maya auto-links via email, Noah stays queued!
+    const parentJoin = await claimTeamJoinInvite({
+      callerSid: parentSid,
+      originUrl: 'https://meetready.app',
+      codeOrSlug: created.brand.joinCode,
+      joinRole: 'PARENT_FOLLOWER',
+      athleteName: 'Sarah Chen',
+      athleteEmail: `family_${suffix}@example.com`,
+      studentNames: ['Maya Chen', 'Noah Chen'],
+    });
+    expect(parentJoin.ok).toBe(true);
+    expect(parentJoin.summary?.myLinkedChildMembershipIds).toEqual([mayaId]);
+    const parentMem = parentJoin.summary?.memberships.find((m) => m.role === 'PARENT_FOLLOWER');
+    expect(parentMem?.pendingChildNames).toEqual(['Noah Chen']);
+
+    // Parent requests a 3rd sibling (typo) from Parent Hub
+    const reqExtra = await requestAdditionalParentChildLink({
+      callerSid: parentSid,
+      teamId: created.brand.teamId,
+      studentName: 'Typo Child',
+      originUrl: 'https://meetready.app',
+    });
+    expect(reqExtra.ok).toBe(true);
+    const parentAfterReq = reqExtra.team?.memberships.find((m) => m.role === 'PARENT_FOLLOWER');
+    expect(parentAfterReq?.pendingChildNames).toEqual(['Noah Chen', 'Typo Child']);
+
+    // Coach rejects ONLY "Typo Child" -> parent stays ACTIVE, Maya stays linked, Noah stays pending!
+    const rejectTypo = await approveParentChildLink({
+      callerSid: coachSid,
+      teamId: created.brand.teamId,
+      parentMembershipId: parentMem!.membershipId,
+      requestedChildName: 'Typo Child',
+      action: 'REJECT',
+      originUrl: 'https://meetready.app',
+    });
+    expect(rejectTypo.ok).toBe(true);
+    const parentAfterReject = rejectTypo.team?.memberships.find(
+      (m) => m.membershipId === parentMem!.membershipId
+    );
+    expect(parentAfterReject?.status).toBe('ACTIVE');
+    expect(parentAfterReject?.pendingChildNames).toEqual(['Noah Chen']);
+
+    // Coach approves Noah Chen -> both Maya and Noah are linked!
+    const approveNoah = await approveParentChildLink({
+      callerSid: coachSid,
+      teamId: created.brand.teamId,
+      parentMembershipId: parentMem!.membershipId,
+      athleteMembershipId: noahId,
+      requestedChildName: 'Noah Chen',
+      action: 'APPROVE',
+      originUrl: 'https://meetready.app',
+    });
+    expect(approveNoah.ok).toBe(true);
+    const parentTeams = await listTeamsForUser(parentSid, 'https://meetready.app');
+    expect(parentTeams[0]?.myLinkedChildMembershipIds?.sort()).toEqual([mayaId, noahId].sort());
+    const parentFinal = parentTeams[0]?.memberships.find(
+      (m) => m.membershipId === parentMem!.membershipId
+    );
+    expect(parentFinal?.pendingChildNames).toBeUndefined();
+    expect(parentFinal?.pendingChildName).toBeUndefined();
   });
 });

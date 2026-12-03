@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AnnualMileageGoal,
   AthleteGearItem,
@@ -12,11 +12,20 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import { INITIAL_ANNUAL_MILEAGE_GOALS } from '../data/mockTelemetry';
-import { buildSampleDemoDataset } from '../data/sampleDemoData';
+import { buildCompleteAthleteProfile } from '../utils/telemetryStorage';
 import {
   DEFAULT_SELF_PRIVACY_SETTINGS,
   buildInitialConnectedAthletes,
 } from '../data/athleteRosterData';
+
+type SampleDemoModule = typeof import('../data/sampleDemoData');
+let cachedSampleDemoModule: SampleDemoModule | null = null;
+async function loadSampleDemoModule(): Promise<SampleDemoModule> {
+  if (!cachedSampleDemoModule) {
+    cachedSampleDemoModule = await import('../data/sampleDemoData');
+  }
+  return cachedSampleDemoModule;
+}
 
 const DEMO_STOPWATCH_BACKUP_KEY = 'thresh_trackside_stopwatch_backup_v1';
 
@@ -91,70 +100,88 @@ export function useSampleDemoWorkspace({
     return false;
   });
 
-  const sampleDemoDataset = useMemo(() => buildSampleDemoDataset(), []);
   const [sampleDemoPlannedEvents, setSampleDemoPlannedEvents] = useState<PlannedWorkoutEvent[]>(
-    () => sampleDemoDataset.plannedEvents
+    () => []
   );
-  const [sampleDemoProfile, setSampleDemoProfile] = useState<AthleteProfile>(
-    () => sampleDemoDataset.athleteProfile
+  const [sampleDemoProfile, setSampleDemoProfile] = useState<AthleteProfile>(() =>
+    buildCompleteAthleteProfile({})
   );
-  const [sampleDemoActivities, setSampleDemoActivities] = useState<UnifiedActivity[]>(
-    () => sampleDemoDataset.activities
-  );
+  const [sampleDemoActivities, setSampleDemoActivities] = useState<UnifiedActivity[]>(() => []);
   const [sampleDemoWellnessDays, setSampleDemoWellnessDays] = useState<UnifiedWellnessDay[]>(
-    () => sampleDemoDataset.wellnessDays
+    () => []
   );
   const [sampleDemoAnnualGoals, setSampleDemoAnnualGoals] = useState<AnnualMileageGoal[]>(
     () => INITIAL_ANNUAL_MILEAGE_GOALS
   );
-  const [sampleDemoTargetGoals, setSampleDemoTargetGoals] = useState<TargetGoal[]>(
-    () => sampleDemoDataset.targetGoals
-  );
-  const [sampleDemoGearItems, setSampleDemoGearItems] = useState<AthleteGearItem[]>(
-    () => sampleDemoDataset.gearItems
-  );
+  const [sampleDemoTargetGoals, setSampleDemoTargetGoals] = useState<TargetGoal[]>(() => []);
+  const [sampleDemoGearItems, setSampleDemoGearItems] = useState<AthleteGearItem[]>(() => []);
   const [sampleDemoPrivacySettings, setSampleDemoPrivacySettings] =
     useState<AthletePrivacySettings>(() => DEFAULT_SELF_PRIVACY_SETTINGS);
   const [sampleDemoConnectedAthletes, setSampleDemoConnectedAthletes] = useState<
     ConnectedAthleteRecord[]
   >(() => buildInitialConnectedAthletes());
-  const [sampleDemoTeams, setSampleDemoTeams] = useState<TeamSummaryWithRole[]>(
-    () => sampleDemoDataset.demoTeams || []
-  );
-  const [sampleDemoActiveTeamId, setSampleDemoActiveTeamId] = useState<string | null>(
-    () =>
-      initialSamplePersona === 'INDEPENDENT_ATHLETE'
-        ? null
-        : sampleDemoDataset.demoTeams?.[0]?.brand.teamId || null
-  );
+  const [sampleDemoTeams, setSampleDemoTeams] = useState<TeamSummaryWithRole[]>(() => []);
+  const [sampleDemoActiveTeamId, setSampleDemoActiveTeamId] = useState<string | null>(() => null);
   const [sampleDemoExplicitPersonal, setSampleDemoExplicitPersonal] = useState(
     () => initialSamplePersona === 'INDEPENDENT_ATHLETE'
   );
   const [preferProAnalyticsView, setPreferProAnalyticsView] = useState<boolean>(false);
 
   const resetDemoCheckInsRef = useRef<(() => void) | null>(null);
-  const appliedInitialPersonaRef = useRef<boolean>(false);
+  const hydratedDemoRef = useRef<boolean>(false);
 
-  const resetSampleDemoEphemeralState = useCallback(
-    (options?: { clearDemoStopwatch?: boolean; persona?: SampleDemoPersona }) => {
-      const fresh = buildSampleDemoDataset();
+  const applySampleDemoDataset = useCallback(
+    (
+      fresh: ReturnType<SampleDemoModule['buildSampleDemoDataset']>,
+      options?: {
+        clearDemoStopwatch?: boolean;
+        persona?: SampleDemoPersona;
+        preserveAddedPlannedEvents?: boolean;
+      }
+    ) => {
       const targetPersona = options?.persona || sampleDemoPersona;
       setSampleDemoPersona(targetPersona);
+      const mergePlannedEvents = (incoming: PlannedWorkoutEvent[]) => {
+        if (!options?.preserveAddedPlannedEvents) {
+          setSampleDemoPlannedEvents(incoming);
+          return;
+        }
+        const incomingIds = new Set(incoming.map((e) => e.id));
+        setSampleDemoPlannedEvents((prev) => [
+          ...incoming,
+          ...prev.filter((e) => !incomingIds.has(e.id)),
+        ]);
+      };
 
       const baseTeams = fresh.demoTeams || [];
       const isXcProgramQuery =
         typeof window !== 'undefined' &&
         new URLSearchParams(window.location.search).get('program')?.toLowerCase() === 'xc';
+      const adaptXcTeam = (team: TeamSummaryWithRole): TeamSummaryWithRole => {
+        if (!isXcProgramQuery) return team;
+        const xcMsgs = (team.teamMessages || [])
+          .filter((m) => m.channelScope !== 'EVENT_GROUP')
+          .map((m) =>
+            /track practice/i.test(m.body)
+              ? {
+                  ...m,
+                  body: 'Cross country practice starts 3:15 PM at the trailhead. Bring daily trainers and racing flats.',
+                }
+              : m
+          );
+        return {
+          ...team,
+          teamMessages: xcMsgs,
+          brand: { ...team.brand, programDiscipline: 'CROSS_COUNTRY' },
+        };
+      };
       if (targetPersona === 'SCHOOL_ATHLETE' && baseTeams.length > 0) {
-        const primaryTeam = baseTeams[0];
+        const primaryTeam = adaptXcTeam(baseTeams[0]);
         const firstAthlete =
           primaryTeam.memberships.find((m) => m.role === 'ATHLETE') ||
           primaryTeam.memberships[0];
         const schoolTeamForAthlete: TeamSummaryWithRole = {
           ...primaryTeam,
-          brand: isXcProgramQuery
-            ? { ...primaryTeam.brand, programDiscipline: 'CROSS_COUNTRY' }
-            : primaryTeam.brand,
           myRole: 'ATHLETE',
           myMembershipId: firstAthlete?.membershipId || 'demo-mem-ath-01',
           myMeetDaySchedule: isXcProgramQuery
@@ -194,7 +221,7 @@ export function useSampleDemoWorkspace({
                   },
                 ],
         };
-        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        mergePlannedEvents(fresh.plannedEvents);
         setSampleDemoProfile({
           ...fresh.athleteProfile,
           name: firstAthlete?.invitedName || 'Maya Chen',
@@ -211,7 +238,7 @@ export function useSampleDemoWorkspace({
         setSampleDemoActiveTeamId(schoolTeamForAthlete.brand.teamId);
         setSampleDemoExplicitPersonal(false);
       } else if (targetPersona === 'INDEPENDENT_ATHLETE') {
-        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        mergePlannedEvents(fresh.plannedEvents);
         setSampleDemoProfile({
           ...fresh.athleteProfile,
           name: 'Jordan Rivera',
@@ -227,7 +254,8 @@ export function useSampleDemoWorkspace({
         setSampleDemoActiveTeamId(null);
         setSampleDemoExplicitPersonal(true);
       } else {
-        setSampleDemoPlannedEvents(fresh.plannedEvents);
+        const adaptedTeams = baseTeams.map((t, idx) => (idx === 0 ? adaptXcTeam(t) : t));
+        mergePlannedEvents(fresh.plannedEvents);
         setSampleDemoProfile(fresh.athleteProfile);
         setSampleDemoActivities(fresh.activities);
         setSampleDemoWellnessDays(fresh.wellnessDays);
@@ -236,8 +264,8 @@ export function useSampleDemoWorkspace({
         setSampleDemoGearItems(fresh.gearItems);
         setSampleDemoPrivacySettings(DEFAULT_SELF_PRIVACY_SETTINGS);
         setSampleDemoConnectedAthletes(buildInitialConnectedAthletes());
-        setSampleDemoTeams(baseTeams);
-        setSampleDemoActiveTeamId(baseTeams[0]?.brand.teamId || null);
+        setSampleDemoTeams(adaptedTeams);
+        setSampleDemoActiveTeamId(adaptedTeams[0]?.brand.teamId || null);
         setSampleDemoExplicitPersonal(false);
       }
       setSelectedActivity(null);
@@ -257,13 +285,52 @@ export function useSampleDemoWorkspace({
     [sampleDemoPersona, setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach]
   );
 
+  const resetSampleDemoEphemeralState = useCallback(
+    (options?: { clearDemoStopwatch?: boolean; persona?: SampleDemoPersona }) => {
+      hydratedDemoRef.current = true;
+      if (cachedSampleDemoModule) {
+        applySampleDemoDataset(cachedSampleDemoModule.buildSampleDemoDataset(), options);
+        return;
+      }
+      void loadSampleDemoModule().then((mod) => {
+        applySampleDemoDataset(mod.buildSampleDemoDataset(), {
+          ...options,
+          preserveAddedPlannedEvents: true,
+        });
+      });
+    },
+    [applySampleDemoDataset]
+  );
+
   useEffect(() => {
-    if (appliedInitialPersonaRef.current || !initialIsSampleQuery) return;
-    appliedInitialPersonaRef.current = true;
-    if (initialSamplePersona === 'SCHOOL_ATHLETE' || initialSamplePersona === 'INDEPENDENT_ATHLETE') {
-      resetSampleDemoEphemeralState({ persona: initialSamplePersona });
+    if (!isSampleDemoMode || hydratedDemoRef.current) return;
+    hydratedDemoRef.current = true;
+    const targetPersona = initialIsSampleQuery ? initialSamplePersona : sampleDemoPersona;
+    if (cachedSampleDemoModule) {
+      applySampleDemoDataset(cachedSampleDemoModule.buildSampleDemoDataset(), {
+        persona: targetPersona,
+        preserveAddedPlannedEvents: true,
+      });
+      return;
     }
-  }, [initialIsSampleQuery, initialSamplePersona, resetSampleDemoEphemeralState]);
+    let cancelled = false;
+    void loadSampleDemoModule().then((mod) => {
+      if (cancelled) return;
+      applySampleDemoDataset(mod.buildSampleDemoDataset(), {
+        persona: targetPersona,
+        preserveAddedPlannedEvents: true,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isSampleDemoMode,
+    initialIsSampleQuery,
+    initialSamplePersona,
+    sampleDemoPersona,
+    applySampleDemoDataset,
+  ]);
 
   const exitSampleDemoMode = useCallback(() => {
     restoreRealStopwatchAfterDemo();
@@ -279,9 +346,12 @@ export function useSampleDemoWorkspace({
     } catch {
       // ignore history errors
     }
+    hydratedDemoRef.current = false;
     setIsSampleDemoMode(false);
-    resetSampleDemoEphemeralState();
-  }, [resetSampleDemoEphemeralState]);
+    setSelectedActivity(null);
+    setActiveViewedAthleteId('SELF');
+    setInspectedFromCoach(false);
+  }, [setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach]);
 
   return {
     isSampleDemoMode,

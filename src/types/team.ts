@@ -168,6 +168,7 @@ export interface TeamBrandConfig {
   secondaryHex: string; // e.g. '#D97706'
   defaultSafeSportShield: boolean; // Auto-defaults to true for HIGH_SCHOOL
   enableParentGuardianCc: boolean; // Auto-defaults to true for HIGH_SCHOOL
+  requirePhotoOptOutAlbumAttestation?: boolean; // AD/Head Coach policy: require explicit attestation before publishing public photo albums when FERPA opt-outs exist
   coachDisplayName: string;
   planTier?: TeamPlanTier;
   externalSync?: TeamExternalSyncConfig;
@@ -248,6 +249,7 @@ export interface TeamMembershipRecord {
   parentGuardianEmail?: string;
   guardians?: GuardianContactRecord[];
   pendingChildName?: string;
+  pendingChildNames?: string[];
   emergencyContact?: EmergencyContactRecord;
   graduationYear?: number;
   birthYear?: number;

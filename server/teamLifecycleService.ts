@@ -15,6 +15,10 @@ import type {
 } from '../src/types.ts';
 import { archiveCoachActivitiesForMember } from './athleteArchiveHelper.ts';
 import {
+  extractTeamIdFromConsentToken,
+  mintScopedParentConsentToken,
+} from './teamStoreCore.ts';
+import {
   TEAMS_DIRECTORY_KEY,
   type StoredMembershipInternal,
   type StoredTeamDocument,
@@ -913,8 +917,19 @@ export async function previewParentConsentToken(token: string): Promise<{
       (m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash)) ||
         (m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken))
     );
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds: string[] = scopedTeamId ? [scopedTeamId] : [];
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const mem = doc.memberships.find(
@@ -952,8 +967,19 @@ export async function declineAndPurgeParentConsent(token: string): Promise<{
       (m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash)) ||
         (m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken))
     );
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds: string[] = scopedTeamId ? [scopedTeamId] : [];
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const targetMem = doc.memberships.find(
@@ -1063,7 +1089,7 @@ export async function issueOrResendParentConsentLink(params: {
       mem.parentGuardianEmail = cleanIncomingEmail;
     }
 
-    const rawConsentToken = crypto.randomBytes(16).toString('base64url');
+    const rawConsentToken = mintScopedParentConsentToken(params.teamId);
     mem.parentConsentTokenHash = hashToken(rawConsentToken);
     mem.parentConsentToken = undefined;
     if (mem.parentConsentStatus !== 'ACKNOWLEDGED') {

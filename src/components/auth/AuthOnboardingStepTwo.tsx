@@ -40,8 +40,8 @@ export interface AuthOnboardingStepTwoProps {
   setAthleteName: React.Dispatch<React.SetStateAction<string>>;
   teamJoinRole?: 'ATHLETE' | 'PARENT_FOLLOWER';
   setTeamJoinRole?: React.Dispatch<React.SetStateAction<'ATHLETE' | 'PARENT_FOLLOWER'>>;
-  parentStudentName?: string;
-  setParentStudentName?: React.Dispatch<React.SetStateAction<string>>;
+  parentStudentNames?: string[];
+  setParentStudentNames?: React.Dispatch<React.SetStateAction<string[]>>;
   joinGradYear?: string;
   setJoinGradYear?: React.Dispatch<React.SetStateAction<string>>;
   joinEventGroup?: string;
@@ -121,8 +121,8 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   setAthleteName,
   teamJoinRole = 'ATHLETE',
   setTeamJoinRole,
-  parentStudentName = '',
-  setParentStudentName,
+  parentStudentNames = [''],
+  setParentStudentNames,
   joinGradYear = '',
   setJoinGradYear,
   joinEventGroup = '',
@@ -759,22 +759,59 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                             className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
                           />
                         </div>
-                        <div>
+                        <div className="space-y-2">
                           <label
                             htmlFor={`${formId}-parent-student-name`}
-                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
                           >
-                            Your Student-Athlete&apos;s Name
+                            Your Student-Athlete{parentStudentNames.length > 1 ? 's' : ''}&apos;s Name{parentStudentNames.length > 1 ? 's' : ''}
                           </label>
-                          <input
-                            id={`${formId}-parent-student-name`}
-                            data-testid="step2-parent-student-name"
-                            type="text"
-                            value={parentStudentName}
-                            onChange={(e) => setParentStudentName?.(e.target.value)}
-                            placeholder="e.g. Maya Chen"
-                            className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
-                          />
+                          {parentStudentNames.map((nameVal, idx) => (
+                            <div key={idx} className="flex items-center gap-1.5">
+                              <input
+                                id={idx === 0 ? `${formId}-parent-student-name` : `${formId}-parent-student-name-${idx}`}
+                                data-testid={idx === 0 ? 'step2-parent-student-name' : `step2-parent-student-name-${idx}`}
+                                type="text"
+                                value={nameVal}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  setParentStudentNames?.((prev) =>
+                                    prev.map((item, i) => (i === idx ? nextVal : item))
+                                  );
+                                }}
+                                placeholder={idx === 0 ? 'e.g. Maya Chen' : `Sibling ${idx + 1} name`}
+                                className="w-full min-h-[44px] sm:min-h-10 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                              />
+                              {idx > 0 && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove sibling ${idx + 1}`}
+                                  onClick={() =>
+                                    setParentStudentNames?.((prev) =>
+                                      prev.filter((_, i) => i !== idx)
+                                    )
+                                  }
+                                  className="min-h-[44px] sm:min-h-10 px-2.5 rounded-lg border border-slate-300 dark:border-ap-edge-dark text-2xs font-semibold text-ap-muted hover:text-rose-600 cursor-pointer shrink-0"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          {parentStudentNames.length < 5 && (
+                            <button
+                              type="button"
+                              data-testid="step2-add-sibling-btn"
+                              onClick={() =>
+                                setParentStudentNames?.((prev) =>
+                                  prev.length < 5 ? [...prev, ''] : prev
+                                )
+                              }
+                              className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                            >
+                              + Add another student (siblings)
+                            </button>
+                          )}
                         </div>
                       </div>
 

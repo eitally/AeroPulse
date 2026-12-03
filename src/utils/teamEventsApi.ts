@@ -33,6 +33,7 @@ export interface SaveTeamEventInput {
   liveResultsUrl?: string;
   liveResultsLabel?: string;
   officialResultsUrl?: string;
+  photoOptOutAttested?: boolean;
   officialResultsSyncedAt?: string;
   curatedAlbumLinks?: TeamEventRecord['curatedAlbumLinks'];
   targetEventGroups?: TeamEventRecord['targetEventGroups'];

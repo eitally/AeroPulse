@@ -189,6 +189,7 @@ export interface TeamEventRecord {
   officialResultsUrl?: string;
   officialResultsSyncedAt?: string;
   curatedAlbumLinks?: CuratedMeetAlbumLink[];
+  photoOptOutAttested?: boolean;
   targetEventGroups?: CoachEventGroup[];
   visibilityScope: TeamEventVisibilityScope;
   broadcastId?: string;

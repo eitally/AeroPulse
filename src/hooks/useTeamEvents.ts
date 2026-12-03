@@ -49,9 +49,16 @@ export function buildDemoTeamEventsState(
   const athleteMembers = (activeTeam.memberships || []).filter(
     (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
   );
-  const meetDate = shiftIsoDate(todayIso, 5);
-  const dualMeetDate = shiftIsoDate(todayIso, 12);
-  const qualifierMeetDate = shiftIsoDate(todayIso, 19);
+  const resolveNextSaturdayIso = (baseIso: string, minDaysAhead = 2): string => {
+    const [y, m, d] = baseIso.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, (d || 1) + minDaysAhead);
+    const daysToSat = (6 - dt.getDay() + 7) % 7;
+    dt.setDate(dt.getDate() + daysToSat);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  };
+  const meetDate = resolveNextSaturdayIso(todayIso, 2);
+  const dualMeetDate = shiftIsoDate(meetDate, 4);
+  const qualifierMeetDate = shiftIsoDate(meetDate, 14);
   const packet = activeTeam.meetDayPackets?.[0];
   const meetId = `demo_meet_${teamId}`;
   const dualMeetId = `demo_meet_dual_${teamId}`;

@@ -1209,6 +1209,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               subView={teamHubSubView}
               onSelectSubView={setTeamHubSubView}
               activeInjuryBadgeCount={activeInjuryBadgeCount}
+              flaggedTriageCount={flaggedTriageCount}
               todayIso={todayIso}
               activeTeam={activeTeam}
               myTeams={myTeams}

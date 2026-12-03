@@ -239,6 +239,12 @@ rosterAndLifecycleRouter.post('/api/teams/join-claim', async (req: Request, res:
       inviteToken: req.body?.inviteToken ? String(req.body.inviteToken).trim() : undefined,
       joinRole,
       studentName: req.body?.studentName ? String(req.body.studentName).trim() : undefined,
+      studentNames: Array.isArray(req.body?.studentNames)
+        ? req.body.studentNames
+            .map((entry: unknown) => String(entry || '').trim())
+            .filter(Boolean)
+            .slice(0, 6)
+        : undefined,
       athleteName: athleteName || user?.name || undefined,
       athleteEmail: verifiedEmail,
       stravaAthleteId: verifiedStravaId,

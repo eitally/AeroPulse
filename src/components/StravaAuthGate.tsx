@@ -252,7 +252,7 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [teamJoinRole, setTeamJoinRole] = useState<'ATHLETE' | 'PARENT_FOLLOWER'>('ATHLETE');
-  const [parentStudentName, setParentStudentName] = useState<string>('');
+  const [parentStudentNames, setParentStudentNames] = useState<string[]>(['']);
   const [joinGradYear, setJoinGradYear] = useState<string>('');
   const [joinEventGroup, setJoinEventGroup] = useState<string>('');
 
@@ -795,8 +795,13 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
             codeOrSlug: joinSlug || joinCodeInput.trim(),
             inviteToken: inviteToken || undefined,
             joinRole: teamJoinRole,
-            ...(isParentTeamJoin && parentStudentName.trim()
-              ? { studentName: parentStudentName.trim() }
+            ...(isParentTeamJoin
+              ? (() => {
+                  const cleaned = parentStudentNames.map((n) => n.trim()).filter(Boolean);
+                  return cleaned.length > 0
+                    ? { studentName: cleaned[0], studentNames: cleaned }
+                    : {};
+                })()
               : {}),
             athleteName:
               athleteName.trim() ||
@@ -1258,8 +1263,8 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
               setAthleteName={setAthleteName}
               teamJoinRole={teamJoinRole}
               setTeamJoinRole={setTeamJoinRole}
-              parentStudentName={parentStudentName}
-              setParentStudentName={setParentStudentName}
+              parentStudentNames={parentStudentNames}
+              setParentStudentNames={setParentStudentNames}
               joinGradYear={joinGradYear}
               setJoinGradYear={setJoinGradYear}
               joinEventGroup={joinEventGroup}

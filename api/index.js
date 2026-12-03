@@ -1513,6 +1513,32 @@ async function runNormalizedTeamSyncStatements(runner, safeTeamId, metadata, env
     );
   }
 }
+async function findTeamIdByCodeOrSlugInPostgresAsync(rawCodeOrSlug, slugCandidate) {
+  const clean = String(rawCodeOrSlug || "").trim();
+  if (!clean) return null;
+  const txClient = getActivePgTxClient();
+  const pool = getPostgresPool();
+  const runner = txClient || pool;
+  if (!runner) return null;
+  try {
+    const cleanUpper = clean.toUpperCase().slice(0, 32);
+    const cleanLower = clean.toLowerCase().slice(0, 80);
+    const slugAlt = (slugCandidate || cleanLower).toLowerCase().slice(0, 80);
+    const res = await runner.query(
+      `SELECT team_id
+       FROM thresh_teams
+       WHERE UPPER(join_code) = $1
+          OR LOWER(slug) = $2
+          OR LOWER(slug) = $3
+       LIMIT 1`,
+      [cleanUpper, cleanLower, slugAlt]
+    );
+    return res.rows[0]?.team_id || null;
+  } catch (err) {
+    warnServerFallback("vault:find-team-by-code-or-slug", err);
+    return null;
+  }
+}
 async function syncNormalizedTeamPostgresAsync(teamId, metadata, docPayload, members) {
   const txClient = getActivePgTxClient();
   const pool = getPostgresPool();
@@ -11336,6 +11362,17 @@ function userTeamsVaultKey(sid) {
 function hashToken(rawToken) {
   return crypto7.createHash("sha256").update(rawToken.trim()).digest("hex");
 }
+function mintScopedParentConsentToken(teamId) {
+  const safeTeamId = teamId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  return `${safeTeamId}__${crypto7.randomBytes(16).toString("base64url")}`;
+}
+function extractTeamIdFromConsentToken(rawToken) {
+  const clean = String(rawToken || "").trim();
+  const sepIdx = clean.indexOf("__");
+  if (sepIdx <= 0) return null;
+  const candidate = clean.slice(0, sepIdx);
+  return /^(?:tm|team)_[a-zA-Z0-9_-]{4,48}$/.test(candidate) ? candidate : null;
+}
 function sanitizeExternalSyncConfig(raw, existing) {
   if (!raw && !existing) return void 0;
   const merged = { ...existing || {}, ...raw || {} };
@@ -11762,6 +11799,9 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       if (m.pendingChildName) {
         base.pendingChildName = m.pendingChildName;
       }
+      if (Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0) {
+        base.pendingChildNames = [...m.pendingChildNames];
+      }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
       }
@@ -11783,6 +11823,9 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       }
       if (m.pendingChildName) {
         base.pendingChildName = m.pendingChildName;
+      }
+      if (Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0) {
+        base.pendingChildNames = [...m.pendingChildNames];
       }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
@@ -14605,6 +14648,9 @@ async function updateTeamBranding(params) {
         doc.brand.enableParentGuardianCc = u.enableParentGuardianCc;
       }
     }
+    if (typeof u.requirePhotoOptOutAlbumAttestation === "boolean" && (callerMem.role === "HEAD_COACH" || callerMem.role === "ORG_ADMIN")) {
+      doc.brand.requirePhotoOptOutAlbumAttestation = u.requirePhotoOptOutAlbumAttestation;
+    }
     if (u.coachDisplayName && callerMem.role === "HEAD_COACH") {
       doc.brand.coachDisplayName = String(u.coachDisplayName).trim().slice(0, 48);
     }
@@ -14880,8 +14926,17 @@ async function resendPendingTeamInvites(params) {
 async function findTeamDocumentByCodeOrSlug(rawCodeOrSlug) {
   const query = String(rawCodeOrSlug || "").trim();
   if (!query) return null;
+  const slugCandidate = slugifyTeamName(query);
+  const pgTeamId = await findTeamIdByCodeOrSlugInPostgresAsync(query, slugCandidate);
+  if (pgTeamId) {
+    const pgDoc = await loadTenantVaultAsync(
+      teamDocVaultKey(pgTeamId),
+      null
+    );
+    if (pgDoc) return pgDoc;
+  }
   const dir = await loadDirectory();
-  const teamId = dir.byJoinCode[query.toUpperCase()] || dir.bySlug[query.toLowerCase()] || dir.bySlug[slugifyTeamName(query)];
+  const teamId = dir.byJoinCode[query.toUpperCase()] || dir.bySlug[query.toLowerCase()] || dir.bySlug[slugCandidate];
   if (!teamId) return null;
   return loadTenantVaultAsync(teamDocVaultKey(teamId), null);
 }
@@ -14929,6 +14984,28 @@ async function previewTeamJoinInvite(codeOrSlug, inviteToken, athleteEmail) {
     } : void 0
   };
 }
+function normalizePendingChildNames(single, list) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const pushClean = (raw) => {
+    const clean = String(raw || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(clean);
+  };
+  if (Array.isArray(list)) {
+    for (const item of list) {
+      pushClean(item);
+      if (out.length >= 6) break;
+    }
+  }
+  if (single && out.length < 6) {
+    pushClean(single);
+  }
+  return out;
+}
 async function claimTeamJoinInvite(params) {
   const initialDoc = await findTeamDocumentByCodeOrSlug(params.codeOrSlug);
   if (!initialDoc) {
@@ -14963,7 +15040,7 @@ async function claimTeamJoinInvite(params) {
         (m) => m.role === "PARENT_FOLLOWER" && m.status !== "REVOKED" && (m.userSid === params.callerSid || cleanEmail && m.invitedEmail?.toLowerCase() === cleanEmail && !m.userSid)
       ) || void 0;
       const cleanParentName = params.athleteName?.trim().slice(0, 64) || parentMem?.invitedName || "Team Parent";
-      const cleanStudentName = params.studentName?.trim().slice(0, 80) || "";
+      const requestedNames = normalizePendingChildNames(params.studentName, params.studentNames);
       if (!parentMem) {
         parentMem = {
           membershipId: `mem_parent_${crypto11.randomBytes(6).toString("hex")}`,
@@ -14992,10 +15069,28 @@ async function claimTeamJoinInvite(params) {
         if (!parentMem.joinedAt) parentMem.joinedAt = nowIso;
       }
       const autoLinkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
-      if (autoLinkedIds && autoLinkedIds.size > 0) {
+      const linkedChildNameSet = new Set(
+        doc.memberships.filter((m) => autoLinkedIds?.has(m.membershipId)).map((m) => m.invitedName.trim().toLowerCase().replace(/\s+/g, " "))
+      );
+      const mergedQueue = normalizePendingChildNames(void 0, [
+        ...Array.isArray(parentMem.pendingChildNames) ? parentMem.pendingChildNames : [],
+        ...parentMem.pendingChildName ? [parentMem.pendingChildName] : [],
+        ...requestedNames
+      ]).filter((reqName) => {
+        const lower = reqName.toLowerCase();
+        for (const linkedName of linkedChildNameSet) {
+          if (linkedName === lower || linkedName.includes(lower) || lower.includes(linkedName)) {
+            return false;
+          }
+        }
+        return true;
+      });
+      if (mergedQueue.length > 0) {
+        parentMem.pendingChildNames = mergedQueue;
+        parentMem.pendingChildName = mergedQueue[0];
+      } else {
+        parentMem.pendingChildNames = void 0;
         parentMem.pendingChildName = void 0;
-      } else if (cleanStudentName) {
-        parentMem.pendingChildName = cleanStudentName;
       }
       doc.updatedAt = nowIso;
       await saveTeamDocRaw(doc.brand.teamId, doc);
@@ -15196,7 +15291,7 @@ async function claimTeamJoinInvite(params) {
     if (mem.isMinorU18 && mem.parentGuardianEmail) {
       let rawConsentToken = "";
       if (!mem.parentConsentTokenHash) {
-        rawConsentToken = crypto11.randomBytes(16).toString("base64url");
+        rawConsentToken = mintScopedParentConsentToken(doc.brand.teamId);
         mem.parentConsentTokenHash = hashToken(rawConsentToken);
         mem.parentConsentToken = void 0;
       }
@@ -15295,8 +15390,22 @@ async function acknowledgeParentConsent(token) {
     return { ok: false, error: "Invalid or missing parent consent token." };
   }
   const targetHash = hashToken(cleanToken);
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds = [];
+  if (scopedTeamId) {
+    candidateTeamIds.push(scopedTeamId);
+  }
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTenantVaultAsync(
       teamDocVaultKey(teamId),
       null
@@ -15610,10 +15719,35 @@ async function approveParentChildLink(params) {
     if (!parentMem) {
       return { ok: false, statusCode: 404, error: "Parent account not found on this team." };
     }
+    const existingQueue = normalizePendingChildNames(
+      parentMem.pendingChildName,
+      parentMem.pendingChildNames
+    );
+    const targetReqLower = params.requestedChildName?.trim().toLowerCase() || "";
+    const removeResolvedFromQueue = (fallbackAthleteName) => {
+      if (existingQueue.length === 0) return [];
+      if (targetReqLower) {
+        return existingQueue.filter((n) => n.toLowerCase() !== targetReqLower);
+      }
+      if (fallbackAthleteName) {
+        const athLower = fallbackAthleteName.trim().toLowerCase();
+        const exactFiltered = existingQueue.filter(
+          (n) => n.toLowerCase() !== athLower && !athLower.includes(n.toLowerCase()) && !n.toLowerCase().includes(athLower)
+        );
+        if (exactFiltered.length < existingQueue.length) return exactFiltered;
+      }
+      return existingQueue.slice(1);
+    };
     if (mode === "REJECT") {
-      parentMem.pendingChildName = void 0;
-      parentMem.status = "REVOKED";
-      parentMem.leftAt = (/* @__PURE__ */ new Date()).toISOString();
+      const remaining = targetReqLower ? removeResolvedFromQueue() : [];
+      const linkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+      const hasExistingLinkedChildren = Boolean(linkedIds && linkedIds.size > 0);
+      parentMem.pendingChildNames = remaining.length > 0 ? remaining : void 0;
+      parentMem.pendingChildName = remaining[0];
+      if (!hasExistingLinkedChildren && remaining.length === 0) {
+        parentMem.status = "REVOKED";
+        parentMem.leftAt = (/* @__PURE__ */ new Date()).toISOString();
+      }
       doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
       await saveTeamDocRaw(params.teamId, doc);
       await appendAuditLogAsync({
@@ -15621,7 +15755,10 @@ async function approveParentChildLink(params) {
         actorSid: params.callerSid,
         action: "PARENT_CHILD_LINK_REJECTED",
         targetId: parentMem.membershipId,
-        metadata: { parentEmail: parentMem.invitedEmail || void 0 }
+        metadata: {
+          parentEmail: parentMem.invitedEmail || void 0,
+          requestedChildName: params.requestedChildName || void 0
+        }
       });
       return {
         ok: true,
@@ -15657,7 +15794,9 @@ async function approveParentChildLink(params) {
     if (!athleteMem.parentGuardianEmail) {
       athleteMem.parentGuardianEmail = parentEmail;
     }
-    parentMem.pendingChildName = void 0;
+    const remainingAfterApprove = removeResolvedFromQueue(athleteMem.invitedName);
+    parentMem.pendingChildNames = remainingAfterApprove.length > 0 ? remainingAfterApprove : void 0;
+    parentMem.pendingChildName = remainingAfterApprove[0];
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     await saveTeamDocRaw(params.teamId, doc);
     await appendAuditLogAsync({
@@ -15666,7 +15805,67 @@ async function approveParentChildLink(params) {
       action: "PARENT_CHILD_LINK_APPROVED",
       targetId: athleteMem.membershipId,
       metadata: {
-        parentMembershipId: parentMem.membershipId
+        parentMembershipId: parentMem.membershipId,
+        requestedChildName: params.requestedChildName || void 0
+      }
+    });
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
+    };
+  });
+}
+async function requestAdditionalParentChildLink(params) {
+  const cleanName = String(params.studentName || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (cleanName.length < 2) {
+    return { ok: false, statusCode: 400, error: "Enter your student-athlete\u2019s name." };
+  }
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: "Team not found." };
+    }
+    const parentMem = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.role === "PARENT_FOLLOWER" && m.status !== "REVOKED"
+    );
+    if (!parentMem) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: "Only active parent or guardian accounts can request sibling links."
+      };
+    }
+    const linkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+    const alreadyLinkedExact = doc.memberships.some(
+      (m) => linkedIds?.has(m.membershipId) && m.invitedName.trim().toLowerCase().replace(/\s+/g, " ") === cleanName.toLowerCase()
+    );
+    if (alreadyLinkedExact) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: `${cleanName} is already linked to your family hub.`
+      };
+    }
+    const nextQueue = normalizePendingChildNames(void 0, [
+      ...Array.isArray(parentMem.pendingChildNames) ? parentMem.pendingChildNames : [],
+      ...parentMem.pendingChildName ? [parentMem.pendingChildName] : [],
+      cleanName
+    ]);
+    parentMem.pendingChildNames = nextQueue;
+    parentMem.pendingChildName = nextQueue[0];
+    doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "PARENT_CHILD_LINK_REQUESTED",
+      targetId: parentMem.membershipId,
+      metadata: {
+        requestedChildName: cleanName,
+        pendingCount: nextQueue.length
       }
     });
     return {
@@ -17613,6 +17812,13 @@ async function upsertTeamEvent(params) {
   }
   const hasPublicAlbum = albumValidation.links.some((l) => l.visibility === "PUBLIC_HUB");
   const photoReleaseOptOutNames = hasPublicAlbum ? doc.memberships.filter((m) => m.role === "ATHLETE" && m.status !== "REVOKED" && m.photoReleaseOptOut).map((m) => m.invitedName) : [];
+  if (hasPublicAlbum && photoReleaseOptOutNames.length > 0 && doc.brand.requirePhotoOptOutAlbumAttestation && !params.input.photoOptOutAttested) {
+    return {
+      ok: false,
+      status: 400,
+      error: `FERPA Photo Attestation required before linking a public album: confirm that photo opt-out student(s) (${photoReleaseOptOutNames.slice(0, 5).join(", ")}) are excluded.`
+    };
+  }
   const targetEventGroups = Array.isArray(params.input.targetEventGroups) ? sanitizeTargetEventGroups(
     params.input.targetEventGroups.map((g) => String(g))
   ) || [] : [];
@@ -20313,7 +20519,6 @@ async function inviteTeamCoachingStaff(params) {
 }
 
 // server/teamLifecycleService.ts
-import crypto17 from "crypto";
 function sanitizeMemberPublicNameForDeletion(m) {
   m.userSid = void 0;
   m.stravaAthleteId = void 0;
@@ -20919,8 +21124,19 @@ async function previewParentConsentToken(token) {
   const matchesToken = (m) => Boolean(
     m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash) || m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken)
   );
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : [];
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const mem = doc.memberships.find(
@@ -20947,8 +21163,19 @@ async function declineAndPurgeParentConsent(token) {
   const matchesToken = (m) => Boolean(
     m.parentConsentTokenHash && timingSafeStringEqual(m.parentConsentTokenHash, targetHash) || m.parentConsentToken && timingSafeStringEqual(m.parentConsentToken, cleanToken)
   );
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds = scopedTeamId ? [scopedTeamId] : [];
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTeamDocRaw(teamId);
     if (!doc) continue;
     const targetMem = doc.memberships.find(
@@ -21025,7 +21252,7 @@ async function issueOrResendParentConsentLink(params) {
     if (cleanIncomingEmail) {
       mem.parentGuardianEmail = cleanIncomingEmail;
     }
-    const rawConsentToken = crypto17.randomBytes(16).toString("base64url");
+    const rawConsentToken = mintScopedParentConsentToken(params.teamId);
     mem.parentConsentTokenHash = hashToken(rawConsentToken);
     mem.parentConsentToken = void 0;
     if (mem.parentConsentStatus !== "ACKNOWLEDGED") {
@@ -21230,6 +21457,7 @@ rosterAndLifecycleRouter.post("/api/teams/join-claim", async (req, res) => {
       inviteToken: req.body?.inviteToken ? String(req.body.inviteToken).trim() : void 0,
       joinRole,
       studentName: req.body?.studentName ? String(req.body.studentName).trim() : void 0,
+      studentNames: Array.isArray(req.body?.studentNames) ? req.body.studentNames.map((entry) => String(entry || "").trim()).filter(Boolean).slice(0, 6) : void 0,
       athleteName: athleteName || user?.name || void 0,
       athleteEmail: verifiedEmail,
       stravaAthleteId: verifiedStravaId,
@@ -22100,6 +22328,7 @@ programAndFamilyRouter.post(
       const originUrl = resolveTrustedRequestOrigin(req);
       const action = req.body?.action === "REJECT" ? "REJECT" : "APPROVE";
       const athleteMembershipId = String(req.body?.athleteMembershipId || "").trim();
+      const requestedChildName = req.body?.requestedChildName ? String(req.body.requestedChildName).trim().slice(0, 80) : void 0;
       if (action === "APPROVE" && !athleteMembershipId) {
         res.status(400).json({ ok: false, error: "Select a student-athlete to link." });
         return;
@@ -22109,6 +22338,7 @@ programAndFamilyRouter.post(
         teamId: String(req.params.teamId || ""),
         parentMembershipId: String(req.params.membershipId || ""),
         athleteMembershipId: athleteMembershipId || void 0,
+        requestedChildName,
         action,
         originUrl
       });
@@ -22130,6 +22360,93 @@ programAndFamilyRouter.post(
         ok: false,
         error: err instanceof Error ? err.message : "Failed to update parent-student link."
       });
+    }
+  }
+);
+programAndFamilyRouter.post(
+  "/api/teams/:teamId/parent-link-requests",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `parent_link_request:${claims.sid}:${getClientRateLimitIp(req)}`,
+        15,
+        15 * 6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: "Too many requests. Please try again shortly." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const studentName = String(req.body?.studentName || "").trim();
+      const result = await requestAdditionalParentChildLink({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        studentName,
+        originUrl
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || "Could not submit sibling link request."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        team: result.team,
+        teams
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to submit sibling link request."
+      });
+    }
+  }
+);
+var ALLOWED_LOGO_MIMES = /* @__PURE__ */ new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/svg+xml"
+]);
+programAndFamilyRouter.get(
+  "/api/teams/:teamId/logo",
+  async (req, res) => {
+    try {
+      const teamId = String(req.params.teamId || "").trim();
+      if (!teamId) {
+        res.status(404).end();
+        return;
+      }
+      const doc = await loadTeamDocRaw(teamId);
+      const dataUrl = doc?.brand?.logoDataUrl?.trim();
+      if (!dataUrl) {
+        res.status(404).end();
+        return;
+      }
+      const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+      if (!match || !ALLOWED_LOGO_MIMES.has(match[1].toLowerCase())) {
+        res.status(404).end();
+        return;
+      }
+      const mime = match[1].toLowerCase();
+      const buf = Buffer.from(match[2], "base64");
+      res.setHeader("Content-Type", mime);
+      res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (mime === "image/svg+xml") {
+        res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+      }
+      res.status(200).send(buf);
+    } catch {
+      res.status(404).end();
     }
   }
 );
@@ -22802,7 +23119,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
 import express9 from "express";
 
 // server/teamMessagingService.ts
-import crypto18 from "crypto";
+import crypto17 from "crypto";
 function escapeHtml2(raw) {
   return String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -23063,7 +23380,7 @@ async function postTeamMessage(params) {
       policy.quietHoursEndHour
     );
     const record = {
-      id: `msg_${crypto18.randomBytes(6).toString("hex")}`,
+      id: `msg_${crypto17.randomBytes(6).toString("hex")}`,
       ...cleanClientMessageId ? { clientMessageId: cleanClientMessageId } : {},
       teamId: doc.brand.teamId,
       channelId,
@@ -23312,7 +23629,7 @@ async function upsertTeamCustomSubgroup(params) {
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
     ));
     const saved = {
-      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto18.randomBytes(5).toString("hex")}`,
+      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto17.randomBytes(5).toString("hex")}`,
       name: cleanName,
       ...cleanDesc ? { description: cleanDesc } : {},
       memberIds: validMemberIds,
@@ -24091,7 +24408,7 @@ teamEventsRouter.get(
 import express12 from "express";
 
 // server/teamMeetDayOpsService.ts
-import crypto19 from "crypto";
+import crypto18 from "crypto";
 var ALLOWED_ASSIGNMENT_SOURCES = /* @__PURE__ */ new Set([
   "UNASSIGNED",
   "IMPORTED_HYTEK",
@@ -24138,7 +24455,7 @@ function sanitizeMeetDayPacketEntry(raw, idx) {
   const bibNumber = sanitizeOptionalText(obj.bibNumber, 20);
   const rawAssignSource = sanitizeOptionalText(obj.assignmentSource, 32);
   const assignmentSource = rawAssignSource && ALLOWED_ASSIGNMENT_SOURCES.has(rawAssignSource) ? rawAssignSource : void 0;
-  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto19.randomBytes(4).toString("hex")}`;
+  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto18.randomBytes(4).toString("hex")}`;
   return {
     id,
     athleteName,
@@ -24204,7 +24521,7 @@ async function saveMeetDayPacket(params) {
     if (clean) entries.push(clean);
   }
   const requestedPacketId = typeof params.packet?.packetId === "string" ? params.packet.packetId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "";
-  const packetId = requestedPacketId || `mdp_${crypto19.randomBytes(6).toString("hex")}`;
+  const packetId = requestedPacketId || `mdp_${crypto18.randomBytes(6).toString("hex")}`;
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) {
@@ -24430,7 +24747,7 @@ teamMeetDayRouter.delete(
 import express13 from "express";
 
 // server/teamInjuryService.ts
-import crypto20 from "crypto";
+import crypto19 from "crypto";
 var VALID_RTP_STAGES = /* @__PURE__ */ new Set([
   "OUT",
   "MODIFIED",
@@ -24587,7 +24904,7 @@ async function upsertTeamInjuryCase(params) {
     } else {
       const effectiveStage = isBlockedNonStaffClearance ? existingCase?.rtpStage && existingCase.rtpStage !== "CLEARED" ? existingCase.rtpStage : "LIMITED" : rawStage;
       savedCase = {
-        id: existingCase?.id || requestedId || `inj_${crypto20.randomBytes(6).toString("hex")}`,
+        id: existingCase?.id || requestedId || `inj_${crypto19.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         membershipId: targetMem.membershipId,
         athleteName: targetMem.invitedName,
@@ -24843,7 +25160,7 @@ teamInjuryRouter.delete(
 import express14 from "express";
 
 // server/teamBillingService.ts
-import crypto21 from "crypto";
+import crypto20 from "crypto";
 var TEAM_BILLING_PLANS = {
   FREE_FOUNDING: {
     planCode: "FREE_FOUNDING",
@@ -24955,7 +25272,7 @@ async function issueSchoolPoInvoice(params) {
     const now = /* @__PURE__ */ new Date();
     const nowIso = now.toISOString();
     const year = now.getUTCFullYear();
-    const suffix = crypto21.randomInt(1e3, 1e4);
+    const suffix = crypto20.randomInt(1e3, 1e4);
     const invoiceNumber = `MR-PO-${year}-${suffix}`;
     const dueDate = new Date(now.getTime() + 30 * 864e5).toISOString().slice(0, 10);
     const invoice = {
@@ -25189,12 +25506,12 @@ function verifyStripeWebhookSignature(params) {
     Buffer.from(`${timestamp}.`, "utf8"),
     rawBuffer
   ]);
-  const expectedHex = crypto21.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
+  const expectedHex = crypto20.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
   const expectedBuf = Buffer.from(expectedHex, "utf8");
   const matched = v1Signatures.some((sig) => {
     const sigBuf = Buffer.from(sig, "utf8");
     if (sigBuf.length !== expectedBuf.length) return false;
-    return crypto21.timingSafeEqual(sigBuf, expectedBuf);
+    return crypto20.timingSafeEqual(sigBuf, expectedBuf);
   });
   if (!matched) {
     return { valid: false, timestamp, reason: "Stripe webhook signature mismatch." };
@@ -25897,7 +26214,7 @@ teamBillingRouter.post("/api/billing/stripe/webhook", async (req, res) => {
 });
 
 // server/routers/teamSyncRouter.ts
-import crypto22 from "crypto";
+import crypto21 from "crypto";
 import express15 from "express";
 var teamSyncRouter = express15.Router();
 function resolveSyncOrigin(req) {
@@ -26084,7 +26401,7 @@ teamSyncRouter.post("/api/teams/follow", async (req, res) => {
     let sid = existing?.sid;
     let sessionToken;
     if (!sid) {
-      const anonSid = crypto22.randomBytes(16).toString("hex");
+      const anonSid = crypto21.randomBytes(16).toString("hex");
       sessionToken = setSessionCookie(
         req,
         res,
@@ -26337,10 +26654,10 @@ teamSyncRouter.post(
 
 // server/routers/authRouter.ts
 import express16 from "express";
-import crypto24 from "crypto";
+import crypto23 from "crypto";
 
 // server/webauthnVerify.ts
-import crypto23 from "crypto";
+import crypto22 from "crypto";
 function readCborLength(buf, addtl, offset) {
   if (addtl < 24) {
     return { length: addtl, nextOffset: offset };
@@ -26451,7 +26768,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 1 || !Buffer.isBuffer(xBuf) || !Buffer.isBuffer(yBuf)) {
       throw new Error("Invalid COSE EC2 P-256 public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto22.createPublicKey({
       key: {
         kty: "EC",
         crv: "P-256",
@@ -26472,7 +26789,7 @@ function coseKeyMapToSpki(coseMap) {
     if (!Buffer.isBuffer(nBuf) || !Buffer.isBuffer(eBuf)) {
       throw new Error("Invalid COSE RSA public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto22.createPublicKey({
       key: {
         kty: "RSA",
         n: nBuf.toString("base64url"),
@@ -26492,7 +26809,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 6 || !Buffer.isBuffer(xBuf)) {
       throw new Error("Invalid COSE Ed25519 public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto22.createPublicKey({
       key: {
         kty: "OKP",
         crv: "Ed25519",
@@ -26539,9 +26856,9 @@ function assertRpIdHashAndFlags(authData, expectedRpId, requireAtFlag) {
   if (!Buffer.isBuffer(authData) || authData.length < minLen) {
     throw new Error("Truncated WebAuthn authenticatorData.");
   }
-  const expectedRpHash = crypto23.createHash("sha256").update(expectedRpId).digest();
+  const expectedRpHash = crypto22.createHash("sha256").update(expectedRpId).digest();
   const actualRpHash = authData.subarray(0, 32);
-  if (!crypto23.timingSafeEqual(actualRpHash, expectedRpHash)) {
+  if (!crypto22.timingSafeEqual(actualRpHash, expectedRpHash)) {
     throw new Error("WebAuthn RP ID hash mismatch.");
   }
   const flags = authData.readUInt8(32);
@@ -26644,15 +26961,15 @@ function verifyWebAuthnAssertion(params) {
         error: "Passkey record lacks stored public key."
       };
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto22.createPublicKey({
       key: Buffer.from(params.publicKeySpkiBase64, "base64"),
       format: "der",
       type: "spki"
     });
-    const clientDataHash = crypto23.createHash("sha256").update(clientDataBytes).digest();
+    const clientDataHash = crypto22.createHash("sha256").update(clientDataBytes).digest();
     const signedData = Buffer.concat([authData, clientDataHash]);
     const algDigest = params.coseAlg === -8 ? null : "sha256";
-    const isValidSig = crypto23.verify(algDigest, signedData, pubKey, sigBuf);
+    const isValidSig = crypto22.verify(algDigest, signedData, pubKey, sigBuf);
     if (!isValidSig) {
       return {
         verified: false,
@@ -27820,8 +28137,8 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   const rpId = getRpId(req);
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || email.split("@")[0] || "Athlete").trim();
-  const challenge = crypto24.randomBytes(32).toString("base64url");
-  const userId = crypto24.randomBytes(16).toString("base64url");
+  const challenge = crypto23.randomBytes(32).toString("base64url");
+  const userId = crypto23.randomBytes(16).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "register",
@@ -27948,7 +28265,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
 });
 authRouter.post("/api/auth/passkey/auth-options", (req, res) => {
   const rpId = getRpId(req);
-  const challenge = crypto24.randomBytes(32).toString("base64url");
+  const challenge = crypto23.randomBytes(32).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "auth"
@@ -28220,7 +28537,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
-import crypto27 from "crypto";
+import crypto26 from "crypto";
 import fs7 from "fs";
 
 // server/secretManager.ts
@@ -28604,7 +28921,7 @@ function parseWorkoutSyntaxToSteps(syntax, fallbackDurationSecs = 3600) {
 }
 
 // server/oauthHelpers.ts
-import crypto25 from "crypto";
+import crypto24 from "crypto";
 function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
   const verified = getVerifiedSessionClaims(req);
   if (verified?.sid) {
@@ -28617,7 +28934,7 @@ function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
     );
     return { sid: verified.sid, sessionToken: sessionToken2 };
   }
-  const sid = crypto25.randomBytes(16).toString("hex");
+  const sid = crypto24.randomBytes(16).toString("hex");
   const sessionToken = setSessionCookie(req, res, fallbackSubject, sid);
   bindRequestScopeKey(req, sid);
   return { sid, sessionToken };
@@ -30160,7 +30477,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 
 // server/routers/stravaRouter.ts
 import express18 from "express";
-import crypto26 from "crypto";
+import crypto25 from "crypto";
 import fs6 from "fs";
 
 // server/stravaIdUtils.ts
@@ -30966,7 +31283,7 @@ async function activateStravaCanonicalScope(req, res, opts) {
     canonicalSid = (prevClaims?.sub === canonicalUserId ? prevClaims.sid : void 0) || (opts.expectedUserId === canonicalUserId ? opts.expectedSid : void 0) || deriveUserSessionSid(canonicalUserId);
     sessionSubject = canonicalUserId;
   } else {
-    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto26.randomBytes(16).toString("hex");
+    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto25.randomBytes(16).toString("hex");
     sessionSubject = !isGenericName(opts.athleteName) ? opts.athleteName : "Strava Athlete";
   }
   const prevIsAnonymous = Boolean(prevClaims?.sid && !isCanonicalAuthenticatedClaims(prevClaims));
@@ -35161,7 +35478,7 @@ configRouter.post("/api/auth/session", (req, res) => {
     res.json({ ok: true, authLevel: "verified" });
     return;
   }
-  const anonSub = `anon_${crypto27.randomBytes(8).toString("hex")}`;
+  const anonSub = `anon_${crypto26.randomBytes(8).toString("hex")}`;
   setSessionCookie(req, res, anonSub, void 0, "anon");
   res.json({ ok: true, authLevel: "anon" });
 });
@@ -36141,7 +36458,7 @@ function sanitizeFieldPassCode(raw) {
 }
 
 // server/publicMeetService.ts
-import crypto28 from "node:crypto";
+import crypto27 from "node:crypto";
 
 // src/physiology/lynxAndMeetScoringEngine.ts
 var LYNX_EVENT_SPECS = [
@@ -39182,7 +39499,7 @@ function enforceFerpaSafeNamingOnEntry(params) {
   return entry;
 }
 function mintTimerPulseToken() {
-  return `mr_tp_${crypto28.randomBytes(24).toString("hex")}`;
+  return `mr_tp_${crypto27.randomBytes(24).toString("hex")}`;
 }
 async function authorizeMeetOperator(params) {
   const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
@@ -39248,7 +39565,7 @@ async function publishPublicMeetCompanion(params) {
   const requestedSlug = sanitizePublicMeetSlug(
     String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
   );
-  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto28.randomBytes(4).toString("hex")}`;
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto27.randomBytes(4).toString("hex")}`;
   if (slug === SAMPLE_MEET_SLUG) {
     return {
       ok: false,
@@ -39973,7 +40290,7 @@ async function createPublicFieldOfficialPass(params) {
     const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
     const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4) || "FLD";
     const passCode = sanitizeFieldPassCode(
-      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto28.randomBytes(2).toString("hex").toUpperCase()}`
+      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto27.randomBytes(2).toString("hex").toUpperCase()}`
     );
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const athletes = targetHeat.participants.map((p, idx) => ({
@@ -41040,7 +41357,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-03T05:09:10Z" ? "2026-12-03T05:09:10Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-03T07:07:31Z" ? "2026-12-03T07:07:31Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

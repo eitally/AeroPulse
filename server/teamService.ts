@@ -5,6 +5,7 @@ import { resolveAthleteAgeTier } from '../src/physiology/ageAndComplianceEngine.
 import { normalizeAthleteMatchKey } from '../src/utils/athleticNetAndTfrrsEngine.ts';
 import {
   appendAuditLogAsync,
+  findTeamIdByCodeOrSlugInPostgresAsync,
   loadTenantVaultAsync,
   saveTenantVaultAsync,
   withTeamRowLock,
@@ -27,7 +28,9 @@ import {
   EMAIL_DIRECTORY_KEY,
   TEAMS_DIRECTORY_KEY,
   addTeamToUserIndex,
+  extractTeamIdFromConsentToken,
   hashToken,
+  mintScopedParentConsentToken,
   canProgramWorkoutsRole,
   canViewSafeguardingMedicalRole,
   loadDirectory,
@@ -434,6 +437,7 @@ export async function updateTeamBranding(params: {
       | 'secondaryHex'
       | 'defaultSafeSportShield'
       | 'enableParentGuardianCc'
+      | 'requirePhotoOptOutAlbumAttestation'
       | 'coachDisplayName'
       | 'externalSync'
     >
@@ -489,6 +493,12 @@ export async function updateTeamBranding(params: {
       if (u.enableParentGuardianCc || callerMem.role === 'HEAD_COACH') {
         doc.brand.enableParentGuardianCc = u.enableParentGuardianCc;
       }
+    }
+    if (
+      typeof u.requirePhotoOptOutAlbumAttestation === 'boolean' &&
+      (callerMem.role === 'HEAD_COACH' || callerMem.role === 'ORG_ADMIN')
+    ) {
+      doc.brand.requirePhotoOptOutAlbumAttestation = u.requirePhotoOptOutAlbumAttestation;
     }
     if (u.coachDisplayName && callerMem.role === 'HEAD_COACH') {
       doc.brand.coachDisplayName = String(u.coachDisplayName).trim().slice(0, 48);
@@ -866,11 +876,20 @@ export async function findTeamDocumentByCodeOrSlug(
 ): Promise<StoredTeamDocument | null> {
   const query = String(rawCodeOrSlug || '').trim();
   if (!query) return null;
+  const slugCandidate = slugifyTeamName(query);
+  const pgTeamId = await findTeamIdByCodeOrSlugInPostgresAsync(query, slugCandidate);
+  if (pgTeamId) {
+    const pgDoc = await loadTenantVaultAsync<StoredTeamDocument | null>(
+      teamDocVaultKey(pgTeamId),
+      null
+    );
+    if (pgDoc) return pgDoc;
+  }
   const dir = await loadDirectory();
   const teamId =
     dir.byJoinCode[query.toUpperCase()] ||
     dir.bySlug[query.toLowerCase()] ||
-    dir.bySlug[slugifyTeamName(query)];
+    dir.bySlug[slugCandidate];
   if (!teamId) return null;
   return loadTenantVaultAsync<StoredTeamDocument | null>(teamDocVaultKey(teamId), null);
 }
@@ -937,6 +956,32 @@ export async function previewTeamJoinInvite(
   };
 }
 
+function normalizePendingChildNames(single?: string, list?: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const pushClean = (raw?: string) => {
+    const clean = String(raw || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 80);
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(clean);
+  };
+  if (Array.isArray(list)) {
+    for (const item of list) {
+      pushClean(item);
+      if (out.length >= 6) break;
+    }
+  }
+  if (single && out.length < 6) {
+    pushClean(single);
+  }
+  return out;
+}
+
 export async function claimTeamJoinInvite(params: {
   callerSid: string;
   originUrl: string;
@@ -944,6 +989,7 @@ export async function claimTeamJoinInvite(params: {
   inviteToken?: string;
   joinRole?: 'ATHLETE' | 'PARENT_FOLLOWER';
   studentName?: string;
+  studentNames?: string[];
   athleteName?: string;
   athleteEmail?: string;
   stravaAthleteId?: string;
@@ -1019,7 +1065,7 @@ export async function claimTeamJoinInvite(params: {
         params.athleteName?.trim().slice(0, 64) ||
         parentMem?.invitedName ||
         'Team Parent';
-      const cleanStudentName = params.studentName?.trim().slice(0, 80) || '';
+      const requestedNames = normalizePendingChildNames(params.studentName, params.studentNames);
 
       if (!parentMem) {
         parentMem = {
@@ -1050,10 +1096,30 @@ export async function claimTeamJoinInvite(params: {
       }
 
       const autoLinkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
-      if (autoLinkedIds && autoLinkedIds.size > 0) {
+      const linkedChildNameSet = new Set(
+        doc.memberships
+          .filter((m) => autoLinkedIds?.has(m.membershipId))
+          .map((m) => m.invitedName.trim().toLowerCase().replace(/\s+/g, ' '))
+      );
+      const mergedQueue = normalizePendingChildNames(undefined, [
+        ...(Array.isArray(parentMem.pendingChildNames) ? parentMem.pendingChildNames : []),
+        ...(parentMem.pendingChildName ? [parentMem.pendingChildName] : []),
+        ...requestedNames,
+      ]).filter((reqName) => {
+        const lower = reqName.toLowerCase();
+        for (const linkedName of linkedChildNameSet) {
+          if (linkedName === lower || linkedName.includes(lower) || lower.includes(linkedName)) {
+            return false;
+          }
+        }
+        return true;
+      });
+      if (mergedQueue.length > 0) {
+        parentMem.pendingChildNames = mergedQueue;
+        parentMem.pendingChildName = mergedQueue[0];
+      } else {
+        parentMem.pendingChildNames = undefined;
         parentMem.pendingChildName = undefined;
-      } else if (cleanStudentName) {
-        parentMem.pendingChildName = cleanStudentName;
       }
 
       doc.updatedAt = nowIso;
@@ -1335,7 +1401,7 @@ export async function claimTeamJoinInvite(params: {
     if (mem.isMinorU18 && mem.parentGuardianEmail) {
       let rawConsentToken = '';
       if (!mem.parentConsentTokenHash) {
-        rawConsentToken = crypto.randomBytes(16).toString('base64url');
+        rawConsentToken = mintScopedParentConsentToken(doc.brand.teamId);
         mem.parentConsentTokenHash = hashToken(rawConsentToken);
         mem.parentConsentToken = undefined;
       }
@@ -1459,8 +1525,22 @@ export async function acknowledgeParentConsent(token: string): Promise<{
   }
 
   const targetHash = hashToken(cleanToken);
-  const dir = await loadDirectory();
-  for (const teamId of dir.allTeamIds) {
+  const scopedTeamId = extractTeamIdFromConsentToken(cleanToken);
+  const candidateTeamIds: string[] = [];
+  if (scopedTeamId) {
+    candidateTeamIds.push(scopedTeamId);
+  }
+  let loadedFallbackDir = false;
+  for (let i = 0; i < candidateTeamIds.length || !loadedFallbackDir; i++) {
+    if (i >= candidateTeamIds.length) {
+      loadedFallbackDir = true;
+      const dir = await loadDirectory();
+      for (const tid of dir.allTeamIds) {
+        if (tid !== scopedTeamId) candidateTeamIds.push(tid);
+      }
+      if (i >= candidateTeamIds.length) break;
+    }
+    const teamId = candidateTeamIds[i];
     const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
       teamDocVaultKey(teamId),
       null
@@ -1847,6 +1927,7 @@ export async function approveParentChildLink(params: {
   teamId: string;
   parentMembershipId: string;
   athleteMembershipId?: string;
+  requestedChildName?: string;
   action?: 'APPROVE' | 'REJECT';
   originUrl: string;
 }): Promise<{
@@ -1888,10 +1969,39 @@ export async function approveParentChildLink(params: {
       return { ok: false, statusCode: 404, error: 'Parent account not found on this team.' };
     }
 
+    const existingQueue = normalizePendingChildNames(
+      parentMem.pendingChildName,
+      parentMem.pendingChildNames
+    );
+    const targetReqLower = params.requestedChildName?.trim().toLowerCase() || '';
+    const removeResolvedFromQueue = (fallbackAthleteName?: string): string[] => {
+      if (existingQueue.length === 0) return [];
+      if (targetReqLower) {
+        return existingQueue.filter((n) => n.toLowerCase() !== targetReqLower);
+      }
+      if (fallbackAthleteName) {
+        const athLower = fallbackAthleteName.trim().toLowerCase();
+        const exactFiltered = existingQueue.filter(
+          (n) =>
+            n.toLowerCase() !== athLower &&
+            !athLower.includes(n.toLowerCase()) &&
+            !n.toLowerCase().includes(athLower)
+        );
+        if (exactFiltered.length < existingQueue.length) return exactFiltered;
+      }
+      return existingQueue.slice(1);
+    };
+
     if (mode === 'REJECT') {
-      parentMem.pendingChildName = undefined;
-      parentMem.status = 'REVOKED';
-      parentMem.leftAt = new Date().toISOString();
+      const remaining = targetReqLower ? removeResolvedFromQueue() : [];
+      const linkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+      const hasExistingLinkedChildren = Boolean(linkedIds && linkedIds.size > 0);
+      parentMem.pendingChildNames = remaining.length > 0 ? remaining : undefined;
+      parentMem.pendingChildName = remaining[0];
+      if (!hasExistingLinkedChildren && remaining.length === 0) {
+        parentMem.status = 'REVOKED';
+        parentMem.leftAt = new Date().toISOString();
+      }
       doc.updatedAt = new Date().toISOString();
       await saveTeamDocRaw(params.teamId, doc);
       await appendAuditLogAsync({
@@ -1899,7 +2009,10 @@ export async function approveParentChildLink(params: {
         actorSid: params.callerSid,
         action: 'PARENT_CHILD_LINK_REJECTED',
         targetId: parentMem.membershipId,
-        metadata: { parentEmail: parentMem.invitedEmail || undefined },
+        metadata: {
+          parentEmail: parentMem.invitedEmail || undefined,
+          requestedChildName: params.requestedChildName || undefined,
+        },
       });
       return {
         ok: true,
@@ -1941,7 +2054,10 @@ export async function approveParentChildLink(params: {
     if (!athleteMem.parentGuardianEmail) {
       athleteMem.parentGuardianEmail = parentEmail;
     }
-    parentMem.pendingChildName = undefined;
+    const remainingAfterApprove = removeResolvedFromQueue(athleteMem.invitedName);
+    parentMem.pendingChildNames =
+      remainingAfterApprove.length > 0 ? remainingAfterApprove : undefined;
+    parentMem.pendingChildName = remainingAfterApprove[0];
 
     doc.updatedAt = new Date().toISOString();
     await saveTeamDocRaw(params.teamId, doc);
@@ -1952,9 +2068,94 @@ export async function approveParentChildLink(params: {
       targetId: athleteMem.membershipId,
       metadata: {
         parentMembershipId: parentMem.membershipId,
+        requestedChildName: params.requestedChildName || undefined,
       },
     });
 
+    return {
+      ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+    };
+  });
+}
+
+/**
+ * Allows an active PARENT_FOLLOWER to request linking an additional sibling
+ * on the same team (queued for Head Coach / Org Admin approval).
+ */
+export async function requestAdditionalParentChildLink(params: {
+  callerSid: string;
+  teamId: string;
+  studentName: string;
+  originUrl: string;
+}): Promise<{
+  ok: boolean;
+  statusCode?: number;
+  team?: TeamSummaryWithRole | null;
+  error?: string;
+}> {
+  const cleanName = String(params.studentName || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 80);
+  if (cleanName.length < 2) {
+    return { ok: false, statusCode: 400, error: 'Enter your student-athlete’s name.' };
+  }
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: 'Team not found.' };
+    }
+    const parentMem = doc.memberships.find(
+      (m) =>
+        m.userSid === params.callerSid &&
+        m.role === 'PARENT_FOLLOWER' &&
+        m.status !== 'REVOKED'
+    );
+    if (!parentMem) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Only active parent or guardian accounts can request sibling links.',
+      };
+    }
+
+    const linkedIds = resolveLinkedChildMembershipIds(doc.memberships, parentMem);
+    const alreadyLinkedExact = doc.memberships.some(
+      (m) =>
+        linkedIds?.has(m.membershipId) &&
+        m.invitedName.trim().toLowerCase().replace(/\s+/g, ' ') === cleanName.toLowerCase()
+    );
+    if (alreadyLinkedExact) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: `${cleanName} is already linked to your family hub.`,
+      };
+    }
+
+    const nextQueue = normalizePendingChildNames(undefined, [
+      ...(Array.isArray(parentMem.pendingChildNames) ? parentMem.pendingChildNames : []),
+      ...(parentMem.pendingChildName ? [parentMem.pendingChildName] : []),
+      cleanName,
+    ]);
+    parentMem.pendingChildNames = nextQueue;
+    parentMem.pendingChildName = nextQueue[0];
+    doc.updatedAt = new Date().toISOString();
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'PARENT_CHILD_LINK_REQUESTED',
+      targetId: parentMem.membershipId,
+      metadata: {
+        requestedChildName: cleanName,
+        pendingCount: nextQueue.length,
+      },
+    });
     return {
       ok: true,
       team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),

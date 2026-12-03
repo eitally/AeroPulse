@@ -1031,6 +1031,40 @@ async function runNormalizedTeamSyncStatements(
 }
 
 /**
+ * Indexed Postgres lookup for team join codes and slugs (eliminates cross-Lambda lost updates
+ * on the legacy JSON `teams_index_v1` directory when Postgres is configured).
+ */
+export async function findTeamIdByCodeOrSlugInPostgresAsync(
+  rawCodeOrSlug: string,
+  slugCandidate?: string
+): Promise<string | null> {
+  const clean = String(rawCodeOrSlug || '').trim();
+  if (!clean) return null;
+  const txClient = getActivePgTxClient();
+  const pool = getPostgresPool();
+  const runner = txClient || pool;
+  if (!runner) return null;
+  try {
+    const cleanUpper = clean.toUpperCase().slice(0, 32);
+    const cleanLower = clean.toLowerCase().slice(0, 80);
+    const slugAlt = (slugCandidate || cleanLower).toLowerCase().slice(0, 80);
+    const res = await runner.query<{ team_id: string }>(
+      `SELECT team_id
+       FROM thresh_teams
+       WHERE UPPER(join_code) = $1
+          OR LOWER(slug) = $2
+          OR LOWER(slug) = $3
+       LIMIT 1`,
+      [cleanUpper, cleanLower, slugAlt]
+    );
+    return res.rows[0]?.team_id || null;
+  } catch (err: unknown) {
+    warnServerFallback('vault:find-team-by-code-or-slug', err);
+    return null;
+  }
+}
+
+/**
  * Mirrors encrypted team metadata & membership rows into normalized Postgres tables when
  * `DATABASE_URL` is configured, enabling indexed lookups and database-level row locking.
  */

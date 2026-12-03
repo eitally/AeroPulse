@@ -140,6 +140,8 @@ export interface TeamBrandingStudioFormProps {
   setDefaultSafeSportShield: (v: boolean) => void;
   enableParentGuardianCc: boolean;
   setEnableParentGuardianCc: (v: boolean) => void;
+  requirePhotoOptOutAlbumAttestation?: boolean;
+  setRequirePhotoOptOutAlbumAttestation?: (v: boolean) => void;
   showAdvancedBranding: boolean;
   setShowAdvancedBranding: React.Dispatch<React.SetStateAction<boolean>>;
   isSavingStudio: boolean;
@@ -177,6 +179,8 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
   setDefaultSafeSportShield,
   enableParentGuardianCc,
   setEnableParentGuardianCc,
+  requirePhotoOptOutAlbumAttestation = false,
+  setRequirePhotoOptOutAlbumAttestation,
   showAdvancedBranding,
   setShowAdvancedBranding,
   isSavingStudio,
@@ -521,6 +525,26 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     </span>
                   </span>
                 </label>
+
+                {setRequirePhotoOptOutAlbumAttestation && (
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      data-testid="team-require-photo-attestation-checkbox"
+                      checked={requirePhotoOptOutAlbumAttestation}
+                      onChange={(e) => setRequirePhotoOptOutAlbumAttestation(e.target.checked)}
+                      className="mt-0.5 rounded"
+                    />
+                    <span>
+                      <strong className="text-ap-ink dark:text-ap-chalk">
+                        Require FERPA Photo Opt-Out Attestation
+                      </strong>
+                      <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
+                        Blocks linking public meet photo albums until staff attest opted-out students are excluded.
+                      </span>
+                    </span>
+                  </label>
+                )}
               </div>
             </div>
           </div>

@@ -7,9 +7,11 @@ import type {
 } from '../../types';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { requestAdditionalParentChildLinkApi } from '../../utils/teamLifecycleApi';
 import {
   AlertTriangle,
   MessageSquare,
+  Plus,
   ShieldCheck,
   Timer,
   Trophy,
@@ -24,8 +26,10 @@ export interface ParentFamilyWorkspaceProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
   activeTeam: TeamSummaryWithRole;
+  myTeams?: TeamSummaryWithRole[];
   isSampleDemoMode?: boolean;
   selfName: string;
+  onTeamsUpdated?: (teams: TeamSummaryWithRole[], activeTeamId?: string | null) => void;
   onOpenTeamMessages?: (scope?: TeamMessageChannelScope, targetMembershipId?: string) => void;
 }
 
@@ -107,8 +111,10 @@ function buildChildSbPbRows(child: TeamMembershipRecord | null, currentYear: str
 
 export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
   activeTeam,
+  myTeams,
   isSampleDemoMode = false,
   selfName,
+  onTeamsUpdated,
   onOpenTeamMessages,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
@@ -141,6 +147,83 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
   const [selectedChildId, setSelectedChildId] = useState<string>(
     () => linkedChildren[0]?.membershipId || ''
   );
+  const [showAddChildForm, setShowAddChildForm] = useState(false);
+  const [addChildInput, setAddChildInput] = useState('');
+  const [isSubmittingChildLink, setIsSubmittingChildLink] = useState(false);
+  const [addChildFeedback, setAddChildFeedback] = useState<{
+    kind: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+  const [localDemoPendingSiblings, setLocalDemoPendingSiblings] = useState<string[]>([]);
+
+  const pendingChildList = useMemo(() => {
+    const raw: string[] = [];
+    if (Array.isArray(myMembership?.pendingChildNames)) {
+      raw.push(...myMembership.pendingChildNames);
+    } else if (myMembership?.pendingChildName) {
+      raw.push(myMembership.pendingChildName);
+    }
+    raw.push(...localDemoPendingSiblings);
+    const seen = new Set<string>();
+    return raw
+      .map((s) => s.trim())
+      .filter((s) => {
+        if (!s) return false;
+        const k = s.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+  }, [myMembership?.pendingChildNames, myMembership?.pendingChildName, localDemoPendingSiblings]);
+
+  const handleRequestAdditionalChild = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = addChildInput.trim();
+    if (cleanName.length < 2) {
+      setAddChildFeedback({ kind: 'err', text: 'Enter your student-athlete’s full name.' });
+      return;
+    }
+    setIsSubmittingChildLink(true);
+    setAddChildFeedback(null);
+    try {
+      if (isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_')) {
+        setLocalDemoPendingSiblings((prev) => [...prev, cleanName]);
+        setAddChildInput('');
+        setShowAddChildForm(false);
+        setAddChildFeedback({
+          kind: 'ok',
+          text: `Requested coach approval to link ${cleanName}.`,
+        });
+      } else {
+        const res = await requestAdditionalParentChildLinkApi(
+          activeTeam.brand.teamId,
+          cleanName
+        );
+        if (res.teams && res.teams.length > 0 && onTeamsUpdated) {
+          onTeamsUpdated(res.teams, res.team?.brand.teamId || activeTeam.brand.teamId);
+        } else if (res.team && onTeamsUpdated) {
+          const baseTeams = myTeams && myTeams.length > 0 ? myTeams : [activeTeam];
+          onTeamsUpdated(
+            baseTeams.map((t) => (t.brand.teamId === res.team!.brand.teamId ? res.team! : t)),
+            res.team.brand.teamId
+          );
+        }
+        setAddChildInput('');
+        setShowAddChildForm(false);
+        setAddChildFeedback({
+          kind: 'ok',
+          text: `Sent link request for ${cleanName} to the coaching staff.`,
+        });
+      }
+    } catch (err) {
+      setAddChildFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to send link request.',
+      });
+    } finally {
+      setIsSubmittingChildLink(false);
+    }
+  };
   const activeChild = useMemo(
     () =>
       linkedChildren.find((c) => c.membershipId === selectedChildId) ||
@@ -219,6 +302,18 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               ))}
             </div>
           )}
+          <button
+            type="button"
+            data-testid="parent-link-another-child-btn"
+            onClick={() => {
+              setShowAddChildForm((prev) => !prev);
+              setAddChildFeedback(null);
+            }}
+            className="min-h-8 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white/80 dark:bg-ap-turf text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-frame/40 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Plus className="w-3 h-3 ap-text-brand shrink-0" />
+            <span>Link Another Child</span>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -249,6 +344,64 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         </div>
       </div>
 
+      {/* Inline Sibling Link Request Drawer */}
+      {showAddChildForm && (
+        <form
+          data-testid="parent-link-child-form"
+          onSubmit={(e) => void handleRequestAdditionalChild(e)}
+          className="rounded-xl liquid-glass px-4 py-3 flex flex-wrap items-end gap-2.5 border border-ap-frame/15 dark:border-white/15"
+        >
+          <div className="flex-1 min-w-[200px]">
+            <label
+              htmlFor="parent-add-sibling-name"
+              className="block text-2xs font-bold text-ap-ink dark:text-ap-chalk mb-1"
+            >
+              Add another student-athlete on {activeTeam.brand.name}
+            </label>
+            <input
+              id="parent-add-sibling-name"
+              data-testid="parent-link-child-input"
+              type="text"
+              value={addChildInput}
+              onChange={(e) => setAddChildInput(e.target.value)}
+              placeholder="e.g. Noah Chen"
+              className="w-full min-h-[44px] sm:min-h-9 rounded-lg border border-ap-frame/25 dark:border-white/15 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              data-testid="parent-link-child-submit"
+              disabled={isSubmittingChildLink}
+              className="ap-btn-primary min-h-[44px] sm:!min-h-9 px-3.5 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {isSubmittingChildLink ? 'Sending…' : 'Request Link'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddChildForm(false)}
+              className="ap-btn-secondary min-h-[44px] sm:!min-h-9 px-3 rounded-lg text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {addChildFeedback && (
+        <div
+          role={addChildFeedback.kind === 'err' ? 'alert' : 'status'}
+          data-testid="parent-link-child-feedback"
+          className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
+            addChildFeedback.kind === 'err'
+              ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50'
+              : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/50'
+          }`}
+        >
+          {addChildFeedback.text}
+        </div>
+      )}
+
       {/* Clean 2-Column Editorial Layout: Left = Races/Meets & Bus RSVP; Right = Season/Personal Bests + Team Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-7 space-y-3.5 min-w-0">
@@ -260,14 +413,26 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                  {myMembership?.pendingChildName
-                    ? `Waiting on coach approval to link ${myMembership.pendingChildName}`
+                  {pendingChildList.length > 0
+                    ? `Waiting on coach approval to link ${pendingChildList.join(', ')}`
                     : 'Waiting on coach approval to link your student'}
                 </div>
                 <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                   Once your coach approves the link (or your student adds your email in their Profile), you&apos;ll see {isXcOnlyTeam ? 'race assignments, Personal Bests,' : 'heat sheets, Personal Bests,'} bus RSVPs, and team alerts here.
                 </p>
               </div>
+            </section>
+          )}
+
+          {linkedChildren.length > 0 && pendingChildList.length > 0 && (
+            <section
+              data-testid="parent-pending-siblings-notice"
+              className="rounded-xl liquid-glass px-4 py-2.5 flex items-center gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
+            >
+              <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
+              <span className="text-ap-ink dark:text-ap-chalk">
+                <strong>Sibling link pending coach approval:</strong> {pendingChildList.join(', ')}
+              </span>
             </section>
           )}
 

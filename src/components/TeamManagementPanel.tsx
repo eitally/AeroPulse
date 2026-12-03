@@ -152,6 +152,8 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
   const [logoDataUrl, setLogoDataUrl] = useState<string>('');
   const [defaultSafeSportShield, setDefaultSafeSportShield] = useState<boolean>(true);
   const [enableParentGuardianCc, setEnableParentGuardianCc] = useState<boolean>(true);
+  const [requirePhotoOptOutAlbumAttestation, setRequirePhotoOptOutAlbumAttestation] =
+    useState<boolean>(false);
   const [coachDisplayName, setCoachDisplayName] = useState(
     selfName && selfName !== 'Athlete' ? selfName : ''
   );
@@ -215,6 +217,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
     setLogoDataUrl(b.logoDataUrl || '');
     setDefaultSafeSportShield(b.defaultSafeSportShield);
     setEnableParentGuardianCc(b.enableParentGuardianCc);
+    setRequirePhotoOptOutAlbumAttestation(Boolean(b.requirePhotoOptOutAlbumAttestation));
     setCoachDisplayName(b.coachDisplayName);
     setShowAdvancedBranding(true);
     setShowCreateOrEditStudio(true);
@@ -326,6 +329,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               logoDataUrl: logoDataUrl || undefined,
               defaultSafeSportShield,
               enableParentGuardianCc,
+              requirePhotoOptOutAlbumAttestation,
               coachDisplayName: coachDisplayName.trim() || 'Coach',
             },
           };
@@ -422,6 +426,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               logoDataUrl: logoDataUrl || '',
               defaultSafeSportShield,
               enableParentGuardianCc,
+              requirePhotoOptOutAlbumAttestation,
               coachDisplayName: coachDisplayName.trim() || 'Coach',
             }),
           }
@@ -905,6 +910,8 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           setDefaultSafeSportShield={setDefaultSafeSportShield}
           enableParentGuardianCc={enableParentGuardianCc}
           setEnableParentGuardianCc={setEnableParentGuardianCc}
+          requirePhotoOptOutAlbumAttestation={requirePhotoOptOutAlbumAttestation}
+          setRequirePhotoOptOutAlbumAttestation={setRequirePhotoOptOutAlbumAttestation}
           showAdvancedBranding={showAdvancedBranding}
           setShowAdvancedBranding={setShowAdvancedBranding}
           isSavingStudio={isSavingStudio}

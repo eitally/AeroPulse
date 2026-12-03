@@ -159,6 +159,24 @@ export function hashToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
 }
 
+/**
+ * Mints a team-scoped parent consent token (`<teamId>__<random>`) using URL/regex-safe
+ * characters (`[A-Za-z0-9_-]`) so consent preview, acknowledgement, and decline links
+ * resolve in O(1) without scanning all teams.
+ */
+export function mintScopedParentConsentToken(teamId: string): string {
+  const safeTeamId = teamId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+  return `${safeTeamId}__${crypto.randomBytes(16).toString('base64url')}`;
+}
+
+export function extractTeamIdFromConsentToken(rawToken: string): string | null {
+  const clean = String(rawToken || '').trim();
+  const sepIdx = clean.indexOf('__');
+  if (sepIdx <= 0) return null;
+  const candidate = clean.slice(0, sepIdx);
+  return /^(?:tm|team)_[a-zA-Z0-9_-]{4,48}$/.test(candidate) ? candidate : null;
+}
+
 export function sanitizeExternalSyncConfig(
   raw: Partial<TeamExternalSyncConfig> | undefined,
   existing?: TeamExternalSyncConfig
@@ -778,6 +796,9 @@ export function projectTeamSummaryForCaller(
       if (m.pendingChildName) {
         base.pendingChildName = m.pendingChildName;
       }
+      if (Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0) {
+        base.pendingChildNames = [...m.pendingChildNames];
+      }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;
       }
@@ -799,6 +820,9 @@ export function projectTeamSummaryForCaller(
       }
       if (m.pendingChildName) {
         base.pendingChildName = m.pendingChildName;
+      }
+      if (Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0) {
+        base.pendingChildNames = [...m.pendingChildNames];
       }
       if (m.emergencyContact) {
         base.emergencyContact = m.emergencyContact;

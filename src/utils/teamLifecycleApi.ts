@@ -133,11 +133,26 @@ export function approveParentChildLinkApi(
   teamId: string,
   parentMembershipId: string,
   athleteMembershipId: string,
-  action: 'APPROVE' | 'REJECT' = 'APPROVE'
+  action: 'APPROVE' | 'REJECT' = 'APPROVE',
+  requestedChildName?: string
 ) {
   return requestLifecycleJson<{ team?: TeamSummaryWithRole; teams?: TeamSummaryWithRole[] }>(
     `/api/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(parentMembershipId)}/approve-parent-link`,
-    { method: 'POST', body: JSON.stringify({ athleteMembershipId, action }) }
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        athleteMembershipId,
+        action,
+        ...(requestedChildName ? { requestedChildName } : {}),
+      }),
+    }
+  );
+}
+
+export function requestAdditionalParentChildLinkApi(teamId: string, studentName: string) {
+  return requestLifecycleJson<{ team?: TeamSummaryWithRole; teams?: TeamSummaryWithRole[] }>(
+    `/api/teams/${encodeURIComponent(teamId)}/parent-link-requests`,
+    { method: 'POST', body: JSON.stringify({ studentName }) }
   );
 }
 

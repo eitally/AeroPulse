@@ -124,10 +124,18 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
   const [subMode, setSubMode] = useState<StepOneSubMode>(initialSubMode);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyRsvpGoing, setOnlyRsvpGoing] = useState(false);
+  const [showAllStep1Athletes, setShowAllStep1Athletes] = useState(false);
   const [selectedEventCode, setSelectedEventCode] = useState<string>('1600m');
   const [exceptionPickerAthleteId, setExceptionPickerAthleteId] = useState<string | null>(null);
   const [exceptionEventSelect, setExceptionEventSelect] = useState<string>('400m');
   const [exceptionAthleteSelect, setExceptionAthleteSelect] = useState<string>('');
+
+  const activeEntries = useMemo(() => entries.filter((e) => !e.scratched), [entries]);
+  const enteredAthleteIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const e of activeEntries) ids.add(e.athleteId);
+    return ids;
+  }, [activeEntries]);
 
   const rosterAthletes = useMemo(() => {
     const raw = (activeTeam?.memberships || []).filter(
@@ -157,16 +165,26 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
       return true;
     });
 
-    // Sort: RSVP Going first, then active healthy, then injured/Out at bottom
+    // Sort: RSVP-conflicted entered athletes pinned #1, then Entered athletes, then RSVP Going, then healthy, then injured/Out at bottom
     return [...filtered].sort((a, b) => {
+      const aEntered = enteredAthleteIds.has(a.membershipId);
+      const bEntered = enteredAthleteIds.has(b.membershipId);
+      const aRsvp = rsvpsByMemberId[a.membershipId]?.status;
+      const bRsvp = rsvpsByMemberId[b.membershipId]?.status;
+      const aConflict = aEntered && (aRsvp === 'OUT' || aRsvp === 'MEET_CONFLICT') ? 0 : 1;
+      const bConflict = bEntered && (bRsvp === 'OUT' || bRsvp === 'MEET_CONFLICT') ? 0 : 1;
+      if (aConflict !== bConflict) return aConflict - bConflict;
+      const aEntRank = aEntered ? 0 : 1;
+      const bEntRank = bEntered ? 0 : 1;
+      if (aEntRank !== bEntRank) return aEntRank - bEntRank;
       const aInj = injuredMemberIds.has(a.membershipId) ? 1 : 0;
       const bInj = injuredMemberIds.has(b.membershipId) ? 1 : 0;
       if (aInj !== bInj) return aInj - bInj;
-      const aOut = rsvpsByMemberId[a.membershipId]?.status === 'OUT' ? 1 : 0;
-      const bOut = rsvpsByMemberId[b.membershipId]?.status === 'OUT' ? 1 : 0;
+      const aOut = aRsvp === 'OUT' ? 1 : 0;
+      const bOut = bRsvp === 'OUT' ? 1 : 0;
       if (aOut !== bOut) return aOut - bOut;
-      const aGo = rsvpsByMemberId[a.membershipId]?.status === 'GOING' ? 0 : 1;
-      const bGo = rsvpsByMemberId[b.membershipId]?.status === 'GOING' ? 0 : 1;
+      const aGo = aRsvp === 'GOING' ? 0 : 1;
+      const bGo = bRsvp === 'GOING' ? 0 : 1;
       if (aGo !== bGo) return aGo - bGo;
       return a.invitedName.localeCompare(b.invitedName);
     });
@@ -177,9 +195,15 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
     onlyRsvpGoing,
     rsvpsByMemberId,
     injuredMemberIds,
+    enteredAthleteIds,
   ]);
 
-  const activeEntries = useMemo(() => entries.filter((e) => !e.scratched), [entries]);
+  const STEP1_INITIAL_VISIBLE = 20;
+  const visibleStep1Athletes = useMemo(() => {
+    if (showAllStep1Athletes || searchQuery.trim().length > 0) return rosterAthletes;
+    return rosterAthletes.slice(0, STEP1_INITIAL_VISIBLE);
+  }, [rosterAthletes, showAllStep1Athletes, searchQuery]);
+
   const rsvpConflictEntries = useMemo(
     () =>
       activeEntries.filter((e) => {
@@ -678,12 +702,12 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
           data-testid="step1-by-athlete-grid"
           className="rounded-xl liquid-glass divide-y divide-ap-frame/15 dark:divide-white/10"
         >
-          {rosterAthletes.length === 0 ? (
+          {visibleStep1Athletes.length === 0 ? (
             <div className="p-8 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
               No athletes match your current filter. Clear search or switch Event Group to All.
             </div>
           ) : (
-            rosterAthletes.map((member) => {
+            visibleStep1Athletes.map((member) => {
               const injured = injuredMemberIds.has(member.membershipId);
               const rsvp = rsvpsByMemberId[member.membershipId];
               const athleteEntries = entriesByAthlete.get(member.membershipId) || [];
@@ -827,6 +851,23 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 </div>
               );
             })
+          )}
+          {!searchQuery.trim() && rosterAthletes.length > STEP1_INITIAL_VISIBLE && (
+            <div className="p-3 flex items-center justify-between gap-2 bg-[#F6F3EC]/60 dark:bg-ap-carbon/60">
+              <span className="font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                Showing {visibleStep1Athletes.length} of {rosterAthletes.length} athletes (conflicts &amp; entered pinned first)
+              </span>
+              <button
+                type="button"
+                data-testid="step1-show-all-athletes-btn"
+                onClick={() => setShowAllStep1Athletes((prev) => !prev)}
+                className="min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
+              >
+                {showAllStep1Athletes
+                  ? `Show first ${STEP1_INITIAL_VISIBLE}`
+                  : `Show all ${rosterAthletes.length} athletes`}
+              </button>
+            </div>
           )}
         </div>
       ) : (

@@ -56,6 +56,7 @@ export interface CoachTeamHubViewProps {
   subView: TeamHubSubView;
   onSelectSubView: (view: TeamHubSubView) => void;
   activeInjuryBadgeCount: number;
+  flaggedTriageCount?: number;
   todayIso: string;
   activeTeam: TeamSummaryWithRole | null;
   myTeams: TeamSummaryWithRole[];
@@ -94,6 +95,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   subView,
   onSelectSubView,
   activeInjuryBadgeCount,
+  flaggedTriageCount,
   todayIso,
   activeTeam,
   myTeams,
@@ -225,28 +227,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
 
   const readinessAttentionCount = useMemo(
     () =>
-      scopedConnectedAthletes.filter(
-        (ath) =>
-          ath.teamMemberStatus === 'INJURED' ||
-          (ath.sessionCheckIns || []).some(
-            (c) => c.painFlag && String(c.date || '').slice(0, 10) === todayIso
-          )
-      ).length,
-    [scopedConnectedAthletes, todayIso]
+      typeof flaggedTriageCount === 'number'
+        ? flaggedTriageCount
+        : scopedConnectedAthletes.filter(
+            (ath) =>
+              ath.teamMemberStatus === 'INJURED' ||
+              (ath.sessionCheckIns || []).some(
+                (c) => c.painFlag && String(c.date || '').slice(0, 10) === todayIso
+              )
+          ).length,
+    [flaggedTriageCount, scopedConnectedAthletes, todayIso]
   );
-
-  const quickDossierPreview = useMemo(() => {
-    const flagged: ConnectedAthleteRecord[] = [];
-    const standard: ConnectedAthleteRecord[] = [];
-    for (const ath of scopedConnectedAthletes) {
-      const hasFlag =
-        ath.teamMemberStatus === 'INJURED' ||
-        (ath.sessionCheckIns || []).some((c) => c.painFlag);
-      if (hasFlag) flagged.push(ath);
-      else standard.push(ath);
-    }
-    return [...flagged, ...standard].slice(0, 8);
-  }, [scopedConnectedAthletes]);
 
   const activeAthleteCount = useMemo(
     () =>
@@ -277,23 +268,40 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     [activeTeam?.memberships]
   );
 
-  const pendingParentLinks = useMemo(
-    () =>
-      canApproveParentLinks
-        ? (activeTeam?.memberships || []).filter(
-            (m) =>
-              m.role === 'PARENT_FOLLOWER' &&
-              m.status !== 'REVOKED' &&
-              Boolean(m.pendingChildName)
-          )
-        : [],
-    [canApproveParentLinks, activeTeam?.memberships]
-  );
+  const pendingParentLinks = useMemo(() => {
+    if (!canApproveParentLinks) return [];
+    const rows: Array<{
+      parent: (typeof rosterAthleteMembers)[number];
+      requestedChildName: string;
+      requestKey: string;
+      requestIndex: number;
+    }> = [];
+    for (const m of activeTeam?.memberships || []) {
+      if (m.role !== 'PARENT_FOLLOWER' || m.status === 'REVOKED') continue;
+      const names =
+        Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0
+          ? m.pendingChildNames
+          : m.pendingChildName
+            ? [m.pendingChildName]
+            : [];
+      names.forEach((childName, idx) => {
+        const clean = childName.trim();
+        if (!clean) return;
+        rows.push({
+          parent: m,
+          requestedChildName: clean,
+          requestKey: idx === 0 ? m.membershipId : `${m.membershipId}::${idx}`,
+          requestIndex: idx,
+        });
+      });
+    }
+    return rows;
+  }, [canApproveParentLinks, activeTeam?.memberships]);
 
   const resolveSuggestedAthleteId = useCallback(
-    (parentMembershipId: string, pendingName?: string): string => {
-      if (selectedAthleteByParent[parentMembershipId]) {
-        return selectedAthleteByParent[parentMembershipId];
+    (requestKey: string, pendingName?: string): string => {
+      if (selectedAthleteByParent[requestKey]) {
+        return selectedAthleteByParent[requestKey];
       }
       const clean = String(pendingName || '').trim().toLowerCase();
       if (clean) {
@@ -311,19 +319,36 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     [selectedAthleteByParent, rosterAthleteMembers]
   );
 
-  const handleRejectParentLink = async (parentMembershipId: string) => {
+  const handleRejectParentLink = async (
+    parentMembershipId: string,
+    requestedChildName: string,
+    requestKey: string
+  ) => {
     if (!activeTeam) return;
-    setApprovingParentId(parentMembershipId);
+    setApprovingParentId(requestKey);
     setParentLinkError(null);
     try {
       if (isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_')) {
         const updatedTeam: TeamSummaryWithRole = {
           ...activeTeam,
-          memberships: activeTeam.memberships.map((m) =>
-            m.membershipId === parentMembershipId
-              ? { ...m, pendingChildName: undefined, status: 'REVOKED' as const }
-              : m
-          ),
+          memberships: activeTeam.memberships.map((m) => {
+            if (m.membershipId !== parentMembershipId) return m;
+            const prevNames =
+              Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0
+                ? m.pendingChildNames
+                : m.pendingChildName
+                  ? [m.pendingChildName]
+                  : [];
+            const remaining = prevNames.filter(
+              (n) => n.trim().toLowerCase() !== requestedChildName.trim().toLowerCase()
+            );
+            return {
+              ...m,
+              pendingChildNames: remaining.length > 0 ? remaining : undefined,
+              pendingChildName: remaining[0],
+              ...(remaining.length === 0 ? { status: 'REVOKED' as const } : {}),
+            };
+          }),
         };
         onTeamsUpdated(
           myTeams.map((t) => (t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t)),
@@ -334,7 +359,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           activeTeam.brand.teamId,
           parentMembershipId,
           '',
-          'REJECT'
+          'REJECT',
+          requestedChildName
         );
         if (res.teams && res.teams.length > 0) {
           onTeamsUpdated(res.teams, res.team?.brand.teamId || activeTeam.brand.teamId);
@@ -354,9 +380,14 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     }
   };
 
-  const handleApproveParentLink = async (parentMembershipId: string, athleteMembershipId: string) => {
+  const handleApproveParentLink = async (
+    parentMembershipId: string,
+    athleteMembershipId: string,
+    requestedChildName: string,
+    requestKey: string
+  ) => {
     if (!activeTeam || !athleteMembershipId) return;
-    setApprovingParentId(parentMembershipId);
+    setApprovingParentId(requestKey);
     setParentLinkError(null);
     try {
       if (isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_')) {
@@ -365,7 +396,20 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           ...activeTeam,
           memberships: activeTeam.memberships.map((m) => {
             if (m.membershipId === parentMembershipId) {
-              return { ...m, pendingChildName: undefined };
+              const prevNames =
+                Array.isArray(m.pendingChildNames) && m.pendingChildNames.length > 0
+                  ? m.pendingChildNames
+                  : m.pendingChildName
+                    ? [m.pendingChildName]
+                    : [];
+              const remaining = prevNames.filter(
+                (n) => n.trim().toLowerCase() !== requestedChildName.trim().toLowerCase()
+              );
+              return {
+                ...m,
+                pendingChildNames: remaining.length > 0 ? remaining : undefined,
+                pendingChildName: remaining[0],
+              };
             }
             if (m.membershipId === athleteMembershipId && parentMem?.invitedEmail) {
               const prevGuardians = Array.isArray(m.guardians) ? m.guardians : [];
@@ -398,7 +442,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
         const res = await approveParentChildLinkApi(
           activeTeam.brand.teamId,
           parentMembershipId,
-          athleteMembershipId
+          athleteMembershipId,
+          'APPROVE',
+          requestedChildName
         );
         if (res.teams && res.teams.length > 0) {
           onTeamsUpdated(res.teams, activeTeam.brand.teamId);
@@ -573,15 +619,19 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   </p>
                 )}
                 <div className="space-y-2">
-                  {pendingParentLinks.map((parent) => {
+                  {pendingParentLinks.map(({ parent, requestedChildName, requestKey, requestIndex }) => {
                     const targetAthId = resolveSuggestedAthleteId(
-                      parent.membershipId,
-                      parent.pendingChildName
+                      requestKey,
+                      requestedChildName
                     );
+                    const testIdSuffix =
+                      requestIndex === 0
+                        ? parent.membershipId
+                        : `${parent.membershipId}-${requestIndex}`;
                     return (
                       <div
-                        key={parent.membershipId}
-                        data-testid={`pending-parent-row-${parent.membershipId}`}
+                        key={requestKey}
+                        data-testid={`pending-parent-row-${testIdSuffix}`}
                         className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
@@ -594,17 +644,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                             ) : null}
                           </div>
                           <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                            Requested link to student: <strong>{parent.pendingChildName}</strong>
+                            Requested link to student: <strong>{requestedChildName}</strong>
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <select
-                            aria-label={`Select student for ${parent.invitedName}`}
+                            aria-label={`Select student for ${parent.invitedName} (${requestedChildName})`}
                             value={targetAthId}
                             onChange={(e) =>
                               setSelectedAthleteByParent((prev) => ({
                                 ...prev,
-                                [parent.membershipId]: e.target.value,
+                                [requestKey]: e.target.value,
                               }))
                             }
                             className="min-h-9 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-ap-turf px-2 text-xs font-semibold"
@@ -618,22 +668,33 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                           </select>
                           <button
                             type="button"
-                            data-testid={`approve-parent-link-${parent.membershipId}`}
-                            disabled={!targetAthId || approvingParentId === parent.membershipId}
+                            data-testid={`approve-parent-link-${testIdSuffix}`}
+                            disabled={!targetAthId || approvingParentId === requestKey}
                             onClick={() =>
-                              void handleApproveParentLink(parent.membershipId, targetAthId)
+                              void handleApproveParentLink(
+                                parent.membershipId,
+                                targetAthId,
+                                requestedChildName,
+                                requestKey
+                              )
                             }
                             className="min-h-9 px-3 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer disabled:opacity-50"
                           >
-                            {approvingParentId === parent.membershipId
+                            {approvingParentId === requestKey
                               ? 'Linking…'
                               : 'Approve Link'}
                           </button>
                           <button
                             type="button"
-                            data-testid={`reject-parent-link-${parent.membershipId}`}
-                            disabled={approvingParentId === parent.membershipId}
-                            onClick={() => void handleRejectParentLink(parent.membershipId)}
+                            data-testid={`reject-parent-link-${testIdSuffix}`}
+                            disabled={approvingParentId === requestKey}
+                            onClick={() =>
+                              void handleRejectParentLink(
+                                parent.membershipId,
+                                requestedChildName,
+                                requestKey
+                              )
+                            }
                             className="min-h-9 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50"
                           >
                             Reject
@@ -644,47 +705,6 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                   })}
                 </div>
               </section>
-            )}
-
-            {quickDossierPreview.length > 0 && (
-              <div
-                data-testid="roster-dossier-chips"
-                className="hidden lg:flex flex-wrap items-center gap-1.5 rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-[#F6F3EC]/85 dark:bg-ap-carbon/75 px-3.5 py-2.5"
-              >
-                <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark mr-1">
-                  Quick Dossier:
-                </span>
-                {quickDossierPreview.map((ath) => {
-                  const isPinned = pinnedAthleteId === ath.id;
-                  const hasFlag =
-                    ath.teamMemberStatus === 'INJURED' ||
-                    (ath.sessionCheckIns || []).some((c) => c.painFlag);
-                  return (
-                    <button
-                      key={ath.id}
-                      type="button"
-                      data-testid={`roster-hover-chip-${ath.id}`}
-                      aria-pressed={isPinned}
-                      onMouseEnter={() => scheduleHoverAthlete(ath.id)}
-                      onFocus={() => scheduleHoverAthlete(ath.id)}
-                      onClick={() => handleTogglePin(ath.id)}
-                      className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                        isPinned
-                          ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413] font-semibold'
-                          : 'bg-white dark:bg-ap-turf border border-ap-frame/15 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]/50'
-                      }`}
-                    >
-                      {hasFlag && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#B83A24] shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{ath.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
             )}
 
             <WorkspaceErrorBoundary fallbackTitle="Team Roster" restoreTab="coach">

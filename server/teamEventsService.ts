@@ -412,6 +412,19 @@ export async function upsertTeamEvent(params: {
         .map((m) => m.invitedName)
     : [];
 
+  if (
+    hasPublicAlbum &&
+    photoReleaseOptOutNames.length > 0 &&
+    doc.brand.requirePhotoOptOutAlbumAttestation &&
+    !params.input.photoOptOutAttested
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      error: `FERPA Photo Attestation required before linking a public album: confirm that photo opt-out student(s) (${photoReleaseOptOutNames.slice(0, 5).join(', ')}) are excluded.`,
+    };
+  }
+
   const targetEventGroups: CoachEventGroup[] = Array.isArray(params.input.targetEventGroups)
     ? sanitizeTargetEventGroups(
         params.input.targetEventGroups.map((g) => String(g))

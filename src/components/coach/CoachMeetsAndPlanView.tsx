@@ -759,7 +759,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           </button>
         </div>
 
-        {!isXcOnlyTeam && (
+        {!isXcOnlyTeam && !hasAssignedScope && (
           <div className="flex items-center gap-2 pb-1.5 text-xs">
             <label
               htmlFor="meets-event-group-scope"

@@ -382,10 +382,10 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     gradYear: 2028,
     birthMonthYear: '2010-04',
     thresholdPaceSecsPerKm: 232,
-    raceEventLabel: '5000m',
-    raceDistanceMeters: 5000,
-    fatTimeSecs: 1068.9,
-    displayFatTime: '17:48.90',
+    raceEventLabel: '110mH',
+    raceDistanceMeters: 110,
+    fatTimeSecs: 15.12,
+    displayFatTime: '15.12',
     vdot: 57.5,
     ctl: 44,
     atl: 43,
@@ -404,10 +404,10 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     gradYear: 2028,
     birthMonthYear: '2010-09',
     thresholdPaceSecsPerKm: 252,
-    raceEventLabel: '1600m',
-    raceDistanceMeters: 1600,
-    fatTimeSecs: 332.1,
-    displayFatTime: '5:32.10',
+    raceEventLabel: 'LJ',
+    raceDistanceMeters: 400,
+    fatTimeSecs: 60.0,
+    displayFatTime: "19' 4\"",
     vdot: 50.8,
     ctl: 41,
     atl: 40,
@@ -426,10 +426,10 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     gradYear: 2027,
     birthMonthYear: '2009-07',
     thresholdPaceSecsPerKm: 226,
-    raceEventLabel: '800m',
-    raceDistanceMeters: 800,
-    fatTimeSecs: 117.85,
-    displayFatTime: '1:57.85',
+    raceEventLabel: '200m',
+    raceDistanceMeters: 200,
+    fatTimeSecs: 22.14,
+    displayFatTime: '22.14',
     vdot: 60.4,
     ctl: 46,
     atl: 45,
@@ -448,10 +448,10 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     gradYear: 2026,
     birthMonthYear: '2008-12',
     thresholdPaceSecsPerKm: 248,
-    raceEventLabel: '800m',
-    raceDistanceMeters: 800,
-    fatTimeSecs: 138.6,
-    displayFatTime: '2:18.60',
+    raceEventLabel: 'PV',
+    raceDistanceMeters: 400,
+    fatTimeSecs: 64.0,
+    displayFatTime: "12' 6\"",
     vdot: 52.3,
     ctl: 45,
     atl: 44,
@@ -470,10 +470,10 @@ const DEMO_COACH_ATHLETE_SPECS: DemoCoachAthleteSpec[] = [
     gradYear: 2029,
     birthMonthYear: '2011-02',
     thresholdPaceSecsPerKm: 256,
-    raceEventLabel: '5000m',
-    raceDistanceMeters: 5000,
-    fatTimeSecs: 1162.4,
-    displayFatTime: '19:22.40',
+    raceEventLabel: 'SP',
+    raceDistanceMeters: 400,
+    fatTimeSecs: 58.0,
+    displayFatTime: "48' 6\"",
     vdot: 52.0,
     ctl: 38,
     atl: 36,
@@ -1160,6 +1160,16 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
     },
   ];
 
+  const buildLocalDaytimeIso = (hour24: number, minute: number): string => {
+    const parts = String(todayIso || '').split('-').map(Number);
+    const [y, m, d] = parts;
+    const dt =
+      parts.length >= 3 && Number.isFinite(y) && y >= 2000 && Number.isFinite(m) && Number.isFinite(d)
+        ? new Date(y, m - 1, d, hour24, minute, 0)
+        : new Date(2026, 3, 12, hour24, minute, 0);
+    return Number.isNaN(dt.getTime()) ? new Date(2026, 3, 12, hour24, minute, 0).toISOString() : dt.toISOString();
+  };
+
   const guardianSafetyAlerts: GuardianSafetyAlertRecord[] = [
     {
       id: 'demo-alert-maya-shin',
@@ -1174,7 +1184,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       painLocation: 'SHIN',
       guardianEmailMasked: 'g***@family.example.org',
       deliveryStatus: 'SENT',
-      createdAt: `${todayIso}T07:42:00Z`,
+      createdAt: buildLocalDaytimeIso(14, 15),
     },
   ];
 
@@ -1189,7 +1199,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       senderName: 'Coach Morales',
       senderRole: 'HEAD_COACH',
       body: 'Track practice starts 3:15 PM sharp today. Bring training flats AND spikes for curve exchanges.',
-      createdAt: `${todayIso}T09:00:00Z`,
+      createdAt: buildLocalDaytimeIso(14, 45),
       guardianCcApplied: true,
       secondAdultVisible: true,
       acknowledgedByMembershipIds: ['demo-mem-ath-01', 'demo-mem-ath-02'],
@@ -1205,7 +1215,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       senderName: 'Coach Morales',
       senderRole: 'HEAD_COACH',
       body: 'Sprints & 4x100m crew: blind handoff tape marks at 18 steps in Lane 4 today.',
-      createdAt: `${todayIso}T09:15:00Z`,
+      createdAt: buildLocalDaytimeIso(15, 0),
       guardianCcApplied: true,
       secondAdultVisible: true,
       acknowledgedByMembershipIds: ['demo-mem-coach'],
@@ -1219,8 +1229,8 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       senderMembershipId: 'demo-mem-coach',
       senderName: 'Coach Morales',
       senderRole: 'HEAD_COACH',
-      body: 'Staff note: Maya Chen flagged mild right shin tightness this morning; cap her on grass tempo today.',
-      createdAt: `${todayIso}T09:20:00Z`,
+      body: 'Staff note: Maya Chen flagged mild right shin tightness this afternoon; cap her on grass tempo today.',
+      createdAt: buildLocalDaytimeIso(15, 10),
       guardianCcApplied: false,
       secondAdultVisible: true,
       acknowledgedByMembershipIds: ['demo-mem-coach'],
@@ -1237,7 +1247,7 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
       senderName: 'Coach Morales',
       senderRole: 'HEAD_COACH',
       body: 'Saw your shin soreness note — switch to pool/bike flush today. Guardian CC included.',
-      createdAt: `${todayIso}T09:25:00Z`,
+      createdAt: buildLocalDaytimeIso(15, 15),
       guardianCcApplied: true,
       secondAdultVisible: true,
       acknowledgedByMembershipIds: ['demo-mem-coach'],

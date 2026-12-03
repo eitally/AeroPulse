@@ -5,10 +5,15 @@ import {
   ChevronRight,
   Copy,
   Download,
+  FileText,
   Lock,
   Send,
   ShieldCheck,
 } from '../icons/PhosphorIcons';
+import {
+  memberHasEmergencyIce,
+  openEmergencyIceBinderPrintWindow,
+} from '../../utils/emergencyIceBinderHelper';
 import { TeamRosterMemberModal } from './TeamRosterMemberModal';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
@@ -35,6 +40,45 @@ function sanitizeCsvCell(raw: unknown): string {
   const text = String(raw ?? '').replace(/[\r\n]+/g, ' ').trim();
   const guarded = /^[=+\-@\t]/.test(text) ? `'${text}` : text;
   return `"${guarded.replace(/"/g, '""')}"`;
+}
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  TEAM_CREATED: 'Team Created',
+  TEAM_BRANDING_UPDATED: 'School Settings Updated',
+  GUARDIAN_SAFETY_ALERT_SENT: 'Safety Alert Sent (Guardian CC)',
+  PARENT_CHILD_LINK_APPROVED: 'Parent-Student Link Approved',
+  PARENT_CHILD_LINK_REJECTED: 'Parent-Student Link Rejected',
+  PARENT_CHILD_LINK_REQUESTED: 'Sibling Link Requested',
+  PARENT_JOINED_VIA_CODE: 'Parent Joined via Team Code',
+  PARENT_CONSENT_ACKNOWLEDGED: 'Parent Consent Verified',
+  MEMBER_ROLE_UPDATED: 'Staff / Member Role Updated',
+  MEMBER_STATUS_UPDATED: 'Roster Status Updated',
+  MEMBER_REMOVED: 'Member Removed',
+  ORG_ADMIN_TEAM_ACTION: 'AD / Org Admin Break-Glass Action',
+  MESSAGE_FLAGGED: 'Message Flagged for Review',
+  MESSAGE_BLOCKED_UNCCD: 'Minor Message Blocked (Missing Guardian CC)',
+  CLASS_GRADUATED: 'Graduating Class Moved to Alumni',
+  PHOTO_RELEASE_UPDATED: 'FERPA Photo Release Updated',
+};
+
+function formatAuditActionLabel(action: string): string {
+  if (AUDIT_ACTION_LABELS[action]) return AUDIT_ACTION_LABELS[action];
+  return action
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function summarizeAuditMetadata(meta?: Record<string, unknown>): string {
+  if (!meta || Object.keys(meta).length === 0) return 'Recorded';
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(meta)) {
+    if (v === undefined || v === null || v === '') continue;
+    const label = k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim();
+    parts.push(`${label}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)}`);
+    if (parts.length >= 4) break;
+  }
+  return parts.length > 0 ? parts.join(' · ') : 'Recorded';
 }
 
 const ROSTER_PAGE_SIZE = 20;
@@ -88,11 +132,17 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   const [auditEntries, setAuditEntries] = useState<TeamAuditLogEntry[]>([]);
   const [isLoadingAuditLog, setIsLoadingAuditLog] = useState(false);
   const [auditLogError, setAuditLogError] = useState<string | null>(null);
+  const [auditCategoryFilter, setAuditCategoryFilter] = useState<
+    'ALL' | 'SAFEGUARDING' | 'ALERTS' | 'GOVERNANCE'
+  >('ALL');
+  const [auditSearchQuery, setAuditSearchQuery] = useState('');
   const [copyingParentLinkId, setCopyingParentLinkId] = useState<string | null>(null);
   const [rosterSearchQuery, setRosterSearchQuery] = useState('');
   const [rosterEventFilter, setRosterEventFilter] = useState<string>('ALL');
   const [rosterPodFilter, setRosterPodFilter] = useState<string>('ALL');
   const [rosterAwaitingParentOnly, setRosterAwaitingParentOnly] = useState(false);
+  const [rosterMissingIceOnly, setRosterMissingIceOnly] = useState(false);
+  const [rosterPhotoOptOutOnly, setRosterPhotoOptOutOnly] = useState(false);
   const [includeStaffRows, setIncludeStaffRows] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllMembers, setShowAllMembers] = useState(false);
@@ -201,6 +251,8 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
     rosterEventFilter,
     rosterPodFilter,
     rosterAwaitingParentOnly,
+    rosterMissingIceOnly,
+    rosterPhotoOptOutOnly,
     includeStaffRows,
   ]);
 
@@ -357,6 +409,88 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
       m.parentConsentStatus !== 'ACKNOWLEDGED' &&
       m.status !== 'REVOKED'
   ).length;
+  const missingIceCount = activeTeam.memberships.filter(
+    (m) =>
+      m.role === 'ATHLETE' &&
+      m.status !== 'REVOKED' &&
+      m.status !== 'ALUMNI' &&
+      !memberHasEmergencyIce(m)
+  ).length;
+  const photoOptOutCount = activeTeam.memberships.filter(
+    (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && Boolean(m.photoReleaseOptOut)
+  ).length;
+
+  const memberNameLookup = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of activeTeam.memberships) {
+      const roleSuffix = m.role === 'ATHLETE' ? '' : ` (${m.role.replace(/_/g, ' ')})`;
+      map.set(m.membershipId, `${m.invitedName}${roleSuffix}`);
+      if (m.userSid) {
+        map.set(m.userSid, `${m.invitedName}${roleSuffix}`);
+      }
+    }
+    return map;
+  }, [activeTeam.memberships]);
+
+  const filteredAuditEntries = useMemo(() => {
+    const q = auditSearchQuery.trim().toLowerCase();
+    return auditEntries.filter((ev) => {
+      const actionUpper = ev.action.toUpperCase();
+      if (auditCategoryFilter === 'SAFEGUARDING') {
+        if (!/(PARENT|CONSENT|PHOTO|SAFE|MINOR|GUARDIAN|COPPA|FERPA)/.test(actionUpper)) {
+          return false;
+        }
+      } else if (auditCategoryFilter === 'ALERTS') {
+        if (!/(ALERT|FLAG|BLOCK|INJURY|MSG|MESSAGE)/.test(actionUpper)) {
+          return false;
+        }
+      } else if (auditCategoryFilter === 'GOVERNANCE') {
+        if (!/(ROLE|STATUS|TEAM|ADMIN|GRADUAT|REMOV|BRAND)/.test(actionUpper)) {
+          return false;
+        }
+      }
+      if (q) {
+        const actorName = memberNameLookup.get(ev.actorSid) || ev.actorSid || '';
+        const targetName = ev.targetId ? memberNameLookup.get(ev.targetId) || ev.targetId : '';
+        const hay = `${formatAuditActionLabel(ev.action)} ${ev.action} ${actorName} ${targetName} ${summarizeAuditMetadata(ev.metadata)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [auditEntries, auditCategoryFilter, auditSearchQuery, memberNameLookup]);
+
+  const handleExportAuditLogCsv = () => {
+    const header = ['TimestampUTC', 'Action', 'ActionCode', 'Actor', 'Target', 'Details'].join(',');
+    const rows = filteredAuditEntries.map((ev) =>
+      [
+        sanitizeCsvCell(ev.createdAt),
+        sanitizeCsvCell(formatAuditActionLabel(ev.action)),
+        sanitizeCsvCell(ev.action),
+        sanitizeCsvCell(memberNameLookup.get(ev.actorSid) || ev.actorSid || 'System'),
+        sanitizeCsvCell(
+          ev.targetId ? memberNameLookup.get(ev.targetId) || ev.targetId : ''
+        ),
+        sanitizeCsvCell(summarizeAuditMetadata(ev.metadata)),
+      ].join(',')
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeTeam.brand.slug || 'team'}-audit-log.csv`;
+    document.body?.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // ignore revoke failures
+      }
+    }, 1000);
+  };
+
   const cleanSearch = rosterSearchQuery.trim().toLowerCase();
   const baseMemberPool =
     athleteCount > 0 && !includeStaffRows
@@ -372,6 +506,23 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
         m.parentConsentStatus !== 'ACKNOWLEDGED' &&
         m.status !== 'REVOKED'
       )
+    ) {
+      return false;
+    }
+    if (
+      rosterMissingIceOnly &&
+      !(
+        m.role === 'ATHLETE' &&
+        m.status !== 'REVOKED' &&
+        m.status !== 'ALUMNI' &&
+        !memberHasEmergencyIce(m)
+      )
+    ) {
+      return false;
+    }
+    if (
+      rosterPhotoOptOutOnly &&
+      !(m.role === 'ATHLETE' && m.status !== 'REVOKED' && Boolean(m.photoReleaseOptOut))
     ) {
       return false;
     }
@@ -488,15 +639,58 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               {awaitingParentCount} awaiting parent
             </button>
           )}
+          {isActiveTeamCoach && missingIceCount > 0 && (
+            <button
+              type="button"
+              data-testid="roster-missing-ice-pill"
+              onClick={() => setRosterMissingIceOnly((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold cursor-pointer ${
+                rosterMissingIceOnly ? 'ap-nav-volt-active' : 'ap-status-strained'
+              }`}
+            >
+              {missingIceCount} missing ICE
+            </button>
+          )}
+          {isActiveTeamCoach && photoOptOutCount > 0 && (
+            <button
+              type="button"
+              data-testid="roster-photo-optout-pill"
+              onClick={() => setRosterPhotoOptOutOnly((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold cursor-pointer ${
+                rosterPhotoOptOutOnly ? 'ap-nav-volt-active' : 'ap-status-info'
+              }`}
+            >
+              {photoOptOutCount} photo opt-out
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isActiveTeamCoach && athleteCount > 0 && (
+            <button
+              type="button"
+              data-testid="roster-print-ice-binder-btn"
+              onClick={() => {
+                const opened = openEmergencyIceBinderPrintWindow(activeTeam);
+                if (!opened) {
+                  onBannerMessage({
+                    tone: 'error',
+                    text: 'Allow pop-ups to print the Emergency ICE Binder.',
+                  });
+                }
+              }}
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 ap-text-brand" />
+              <span>Print ICE Binder</span>
+            </button>
+          )}
           {isActiveTeamCoach && filteredMemberships.length > 0 && (
             <button
               type="button"
               data-testid="roster-export-csv-btn"
               onClick={handleExportRosterCsv}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 ap-text-brand" />
               <span>Export Roster CSV</span>
@@ -546,16 +740,60 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
       {showAuditLog && canManageGovernance && (
         <div
           data-testid="team-audit-log-panel"
-          className="px-5 py-3 border-b border-stone-200 dark:border-slate-800 bg-stone-50/90 dark:bg-ap-carbon space-y-2 text-xs"
+          className="px-4 sm:px-5 py-3.5 border-b border-stone-200 dark:border-slate-800 bg-stone-50/90 dark:bg-ap-carbon space-y-2.5 text-xs"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 ap-text-brand" />
-              <span>Immutable Governance &amp; Compliance Audit Log</span>
+              <span>Governance &amp; Compliance Audit Log</span>
+              <span className="text-2xs font-mono font-normal text-slate-500">
+                ({filteredAuditEntries.length} of {auditEntries.length})
+              </span>
             </span>
-            <span className="text-2xs font-mono text-slate-500">
-              {auditEntries.length} events
-            </span>
+            {filteredAuditEntries.length > 0 && (
+              <button
+                type="button"
+                data-testid="audit-log-export-csv-btn"
+                onClick={handleExportAuditLogCsv}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Export Audit CSV</span>
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              data-testid="audit-log-filter-input"
+              aria-label="Filter audit log"
+              value={auditSearchQuery}
+              onChange={(e) => setAuditSearchQuery(e.target.value)}
+              placeholder="Search actor, student, or action..."
+              className="flex-1 min-w-[180px] min-h-[34px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs text-slate-900 dark:text-slate-100"
+            />
+            {(
+              [
+                { id: 'ALL', label: 'All' },
+                { id: 'SAFEGUARDING', label: 'Safeguarding & Links' },
+                { id: 'ALERTS', label: 'Flagged & Alerts' },
+                { id: 'GOVERNANCE', label: 'Governance & Roles' },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                data-testid={`audit-filter-${cat.id.toLowerCase()}`}
+                onClick={() => setAuditCategoryFilter(cat.id)}
+                className={`min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
+                  auditCategoryFilter === cat.id
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                    : 'ap-card-inset text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
           {isLoadingAuditLog && (
             <p className="text-2xs font-mono text-slate-500">Loading audit trail…</p>
@@ -565,30 +803,55 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               {auditLogError}
             </p>
           )}
-          {!isLoadingAuditLog && !auditLogError && auditEntries.length === 0 && (
+          {!isLoadingAuditLog && !auditLogError && filteredAuditEntries.length === 0 && (
             <p className="text-2xs font-mono text-slate-500">
-              No governance events recorded for this team yet.
+              {auditEntries.length === 0
+                ? 'No governance events recorded for this team yet.'
+                : 'No audit entries matched your current filter.'}
             </p>
           )}
-          {auditEntries.length > 0 && (
-            <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
-              {auditEntries.map((ev) => (
-                <div
-                  key={ev.eventId}
-                  className="rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-ap-turf px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-2xs"
-                >
-                  <span className="font-bold text-ap-cobalt dark:text-ap-volt">
-                    {ev.action}
-                  </span>
-                  <span className="text-slate-600 dark:text-slate-300 truncate max-w-[320px]">
-                    {ev.targetId ? `Target: ${ev.targetId} · ` : ''}
-                    {Object.keys(ev.metadata || {}).length > 0
-                      ? JSON.stringify(ev.metadata)
-                      : 'Recorded'}
-                  </span>
-                  <span className="text-slate-500">{ev.createdAt.slice(0, 19).replace('T', ' ')}Z</span>
-                </div>
-              ))}
+          {filteredAuditEntries.length > 0 && (
+            <div className="max-h-60 overflow-y-auto rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-ap-turf">
+              <table className="w-full text-left text-2xs border-collapse">
+                <thead className="bg-stone-100/90 dark:bg-ap-carbon/90 font-mono uppercase text-slate-600 dark:text-slate-400 sticky top-0">
+                  <tr>
+                    <th className="py-1.5 px-2.5">Event</th>
+                    <th className="py-1.5 px-2.5">Actor</th>
+                    <th className="py-1.5 px-2.5">Subject &amp; Details</th>
+                    <th className="py-1.5 px-2.5 text-right">Time (UTC)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200/70 dark:divide-slate-800">
+                  {filteredAuditEntries.map((ev) => {
+                    const actorLabel = memberNameLookup.get(ev.actorSid) || ev.actorSid || 'System';
+                    const targetLabel = ev.targetId
+                      ? memberNameLookup.get(ev.targetId) || ev.targetId
+                      : '';
+                    return (
+                      <tr key={ev.eventId} className="hover:bg-stone-50/80 dark:hover:bg-white/[0.02]">
+                        <td className="py-1.5 px-2.5 whitespace-nowrap">
+                          <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                            {formatAuditActionLabel(ev.action)}
+                          </div>
+                          <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                            {ev.action}
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-2.5 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                          {actorLabel}
+                        </td>
+                        <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300">
+                          {targetLabel ? <strong className="mr-1.5">{targetLabel}</strong> : null}
+                          <span>{summarizeAuditMetadata(ev.metadata)}</span>
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono tabular-nums text-slate-500 text-right whitespace-nowrap">
+                          {ev.createdAt.slice(0, 19).replace('T', ' ')}Z
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
@@ -712,20 +975,17 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         >
                           {m.invitedName}
                         </button>
-                        <span
-                          className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
-                            m.status === 'ACTIVE'
-                              ? 'ap-status-prime'
-                              : m.status === 'OPENED' || m.status === 'ALUMNI'
+                        {m.status !== 'ACTIVE' && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
+                              m.status === 'OPENED' || m.status === 'ALUMNI'
                                 ? 'ap-status-info'
                                 : m.status === 'INJURED'
                                   ? 'ap-status-strained'
                                   : 'ap-status-caution'
-                          }`}
-                        >
-                          {m.status === 'ACTIVE'
-                            ? 'Joined'
-                            : m.status === 'OPENED'
+                            }`}
+                          >
+                            {m.status === 'OPENED'
                               ? 'Opened'
                               : m.status === 'INJURED'
                                 ? 'Injured'
@@ -734,7 +994,8 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                                   : m.status === 'ALUMNI'
                                     ? 'Alumni'
                                     : 'Invited'}
-                        </span>
+                          </span>
+                        )}
                         {m.isMinorU18 && (
                           <span
                             className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-prime"
@@ -850,7 +1111,9 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               <th className="py-2.5 px-4">Member</th>
               <th className="py-2.5 px-3">Event Group &amp; Squad</th>
               <th className="py-2.5 px-3">Status</th>
-              <th className="py-2.5 px-3">Readiness / Seed</th>
+              <th className="py-2.5 px-3">
+                {complexityTier === 'PRO' ? 'Readiness / Seed' : 'Seed / Mark'}
+              </th>
               <th className="py-2.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
@@ -967,20 +1230,21 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                   </td>
 
                   <td className="py-2 px-3">
-                    <span
-                      className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
-                        m.status === "ACTIVE"
-                          ? "ap-status-prime"
-                          : m.status === "OPENED" || m.status === "ALUMNI"
+                    {m.status === "ACTIVE" ? (
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        Active
+                      </span>
+                    ) : (
+                      <span
+                        className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
+                          m.status === "OPENED" || m.status === "ALUMNI"
                             ? "ap-status-info"
                             : m.status === "INJURED"
                               ? "ap-status-strained"
                               : "ap-status-caution"
-                      }`}
-                    >
-                      {m.status === "ACTIVE"
-                        ? "Joined"
-                        : m.status === "OPENED"
+                        }`}
+                      >
+                        {m.status === "OPENED"
                           ? "Opened"
                           : m.status === "INJURED"
                             ? "Injured"
@@ -989,18 +1253,23 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                               : m.status === "ALUMNI"
                                 ? "Alumni"
                                 : "Invited"}
-                    </span>
+                      </span>
+                    )}
                   </td>
 
                   <td className="py-2 px-3 font-mono text-2xs">
-                    {m.liveSnapshot ? (
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                    {complexityTier === "PRO" && m.liveSnapshot ? (
+                      <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
                         {m.liveSnapshot.verdictLabel}
-                        {complexityTier === "PRO" ? ` · CTL ${Math.round(m.liveSnapshot.ctl)}` : ""}
+                        {` · CTL ${Math.round(m.liveSnapshot.ctl)}`}
+                      </span>
+                    ) : m.seedMarkOrFtp ? (
+                      <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                        {m.seedMarkOrFtp}
                       </span>
                     ) : (
                       <span className="text-slate-500">
-                        {m.seedMarkOrFtp ? `Seed: ${m.seedMarkOrFtp}` : "Pending"}
+                        {m.liveSnapshot?.verdictLabel || "No seed"}
                       </span>
                     )}
                   </td>

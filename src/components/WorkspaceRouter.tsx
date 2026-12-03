@@ -269,8 +269,10 @@ export const WorkspaceRouter: React.FC = () => {
             activeTab={activeTab}
             setActiveTab={setActiveTab}
             activeTeam={activeTeam}
+            myTeams={myTeams}
             isSampleDemoMode={isSampleDemoMode}
             selfName={primaryAthleteDisplayName}
+            onTeamsUpdated={onTeamsUpdated}
             onOpenTeamMessages={onOpenTeamMessages}
           />
         )}
