@@ -373,11 +373,14 @@ export function evaluateOrthopedicInterference(
     ? Math.max(30, Math.round(scheduledRun.plannedDurationSecs / 60))
     : 45;
   const suggestedBikeDurationMins = Math.round((baseRunMins * 1.25) / 5) * 5;
-  const suggestedBikeTss = scheduledRun?.plannedLoad
-    ? Math.round(scheduledRun.plannedLoad * 0.95)
-    : Math.round(suggestedBikeDurationMins * 0.82);
-
   const z2DurationMins = Math.max(20, suggestedBikeDurationMins - 20);
+  // Compute physiologically accurate TSS directly from the prescribed Z2 spin steps (10m @ 0.61 IF + z2 @ 0.73 IF + 10m @ 0.55 IF)
+  const computedBikeTss = Math.round(
+    (10 / 60) * 0.61 * 0.61 * 100 +
+      (z2DurationMins / 60) * 0.73 * 0.73 * 100 +
+      (10 / 60) * 0.55 * 0.55 * 100
+  );
+  const suggestedBikeTss = Math.max(28, computedBikeTss);
   const suggestedBikeWorkoutSyntax = `Warmup\n- 10m 55%-68% 90rpm\n\nMain Set\n- ${z2DurationMins}m 70%-76% 92rpm\n\nCooldown\n- 10m 50%-60% 85rpm`;
 
   let riskTier: OrthopedicLoadSummary['riskTier'] = 'OPTIMAL';

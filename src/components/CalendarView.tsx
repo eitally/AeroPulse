@@ -712,13 +712,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             : weeksOut <= 6
               ? 'Specific Build'
               : 'Aerobic Base';
-      const pct = Math.min(
-        98,
-        Math.max(20, Math.round((aRace.currentValue / Math.max(1, aRace.targetValue)) * 100))
-      );
       const isPaceGoal =
         /pace|sec\/km|s\/km|min\/mi|min\/km/i.test(aRace.unit || '') ||
         /pace/i.test(aRace.title || '');
+      const rawProgressRatio = isPaceGoal
+        ? aRace.targetValue / Math.max(1, aRace.currentValue)
+        : aRace.currentValue / Math.max(1, aRace.targetValue);
+      const pct = Math.min(98, Math.max(20, Math.round(rawProgressRatio * 100)));
       const currentStr = isPaceGoal
         ? formatPaceWithUnit(aRace.currentValue, distanceUnit)
         : `${aRace.currentValue} ${aRace.unit}`;
@@ -752,7 +752,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       targetStr: nextFtp > 0 ? `${nextFtp}W (+5%)` : 'Set Target in Progress',
       pct: 0,
     };
-  }, [targetGoals, athleteProfile, athleteFtp, distanceUnit]);
+  }, [targetGoals, athleteProfile, athleteFtp, distanceUnit, selectedSport]);
 
   return (
     <div className="space-y-3">
@@ -1399,30 +1399,30 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                         {/* Per-Sport Time / Dist / Load Table */}
                         {week.bySport.length > 0 && (
                           <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
-                            <div className="grid grid-cols-12 gap-1 text-2xs text-slate-600 dark:text-slate-400 pb-1 font-medium">
-                              <span className="col-span-2" />
-                              <span className="col-span-4 text-right">Time</span>
-                              <span className="col-span-3 text-right">Dist</span>
-                              <span className="col-span-3 text-right">Load</span>
+                            <div className="grid grid-cols-[14px_1fr_auto_auto] gap-x-1.5 text-[10px] text-ap-muted dark:text-ap-muted-dark pb-1 font-medium">
+                              <span />
+                              <span className="text-right">Time</span>
+                              <span className="text-right">Dist</span>
+                              <span className="text-right">Load</span>
                             </div>
-                            <div className="space-y-1 font-mono tabular-nums text-2xs">
+                            <div className="space-y-1 font-mono tabular-nums text-[11px]">
                               {week.bySport.map((row) => (
                                 <div
                                   key={row.sport}
-                                  className="grid grid-cols-12 gap-1 items-center text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                                  className="grid grid-cols-[14px_1fr_auto_auto] gap-x-1.5 items-center text-ap-ink dark:text-ap-chalk whitespace-nowrap"
                                 >
-                                  <span className="col-span-2 text-[#0284C7] dark:text-sky-400 flex items-center">
+                                  <span className="text-[#0284C7] dark:text-sky-400 flex items-center">
                                     {getSportIcon(row.sport, 'w-3 h-3')}
                                   </span>
-                                  <span className="col-span-4 text-right font-medium truncate">
+                                  <span className="text-right font-medium">
                                     {formatCompactDuration(row.timeSecs)}
                                   </span>
-                                  <span className="col-span-3 text-right text-slate-600 dark:text-slate-300 truncate">
+                                  <span className="text-right text-ap-muted dark:text-ap-muted-dark">
                                     {row.distanceMeters > 100
                                       ? formatDistance(row.distanceMeters, distanceUnit, 0)
                                       : '-'}
                                   </span>
-                                  <span className="col-span-3 text-right font-semibold truncate">
+                                  <span className="text-right font-semibold">
                                     {row.load}
                                   </span>
                                 </div>
@@ -1931,11 +1931,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       setDraggingEventId(null);
                                       setDragOverDateStr(null);
                                     }}
-                                    className={`rounded-lg border border-dashed border-blue-500/60 bg-blue-500/5 dark:bg-blue-500/10 overflow-hidden flex flex-col ${
+                                    className={`rounded-lg border border-dashed border-ap-ink/25 dark:border-ap-chalk/25 bg-[#EDE9DF]/70 dark:bg-ap-turf/90 overflow-hidden flex flex-col ${
                                       onUpdatePlannedEvent ? 'cursor-grab active:cursor-grabbing' : ''
                                     } ${draggingEventId === ev.id ? 'opacity-50' : ''}`}
                                   >
-                                    {/* Top Intervals.icu Effort Stripe along Planned Card Header */}
+                                    {/* Top Effort Stripe along Planned Card Header */}
                                     <div className="h-[4px] w-full flex">
                                       {evStripe.steps.map((s, i) => (
                                         <div
@@ -1952,7 +1952,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     <div className="p-2 space-y-1.5">
                                       <div className="flex items-start justify-between gap-1">
                                         <div className="min-w-0">
-                                          <div className="flex items-center gap-1 text-2xs font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-semibold">
+                                          <div className="flex items-center gap-1 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                                             <span>Planned · {ev.sportCategory}</span>
                                             <span
                                               className={`px-1 rounded-xs text-2xs font-bold bg-white/85 dark:bg-[#0B110E]/80 border border-slate-300/70 dark:border-white/15 ${evStripe.dominantZone.inkClass}`}

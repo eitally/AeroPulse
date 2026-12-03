@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "./icons/PhosphorIcons";
 import {
+  AthleteProfile,
   DistanceUnit,
   EnvironmentFilter,
   UnifiedActivity,
@@ -24,6 +25,7 @@ interface PhysiologicalTrendsViewProps {
   envFilter?: EnvironmentFilter;
   distanceUnit?: DistanceUnit;
   athleteWeightKg: number;
+  primarySport?: AthleteProfile['primarySport'];
   safeSportHideWeight?: boolean;
   onOpenCoachWithPrompt: (prompt: string) => void;
 }
@@ -143,6 +145,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   envFilter = 'COMBINED',
   distanceUnit = 'mi',
   athleteWeightKg,
+  primarySport = 'Running',
   safeSportHideWeight = false,
   onOpenCoachWithPrompt,
 }) => {
@@ -153,11 +156,10 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
     [hideWeight]
   );
   const [trendSpan, setTrendSpan] = useState<TrendSpan>('1Y');
-  // Default to just 2 clean, complementary series so the chart is immediately legible and uncluttered
-  const [selectedMetrics, setSelectedMetrics] = useState<TrendMetricKey[]>([
-    'vo2Max',
-    'rideEftp',
-  ]);
+  // Sport-adaptive default trend series: Runners lead with VO2max + Run eFTP/Efficiency; Cyclists lead with VO2max + Bike eFTP
+  const [selectedMetrics, setSelectedMetrics] = useState<TrendMetricKey[]>(() =>
+    primarySport === 'Cycling' ? ['vo2Max', 'rideEftp'] : ['vo2Max', 'runEftp']
+  );
   const effectiveSelectedMetrics = useMemo(() => {
     if (!hideWeight) return selectedMetrics;
     const filtered = selectedMetrics.filter((k) => k !== 'wPerKg');
@@ -217,7 +219,10 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
     let lastEf: number | null = null;
 
     const dailyClean = source.map((w) => {
-      const vo2 = w.vo2MaxCycling || w.vo2MaxRunning || 0;
+      const vo2 =
+        primarySport === 'Cycling'
+          ? w.vo2MaxCycling || w.vo2MaxRunning || 0
+          : w.vo2MaxRunning || w.vo2MaxCycling || 0;
       if (vo2 > 25) lastVo2 = vo2;
       if (w.rideEftp && w.rideEftp > 60) lastRideEftp = Math.round(w.rideEftp);
       if (w.runEftp && w.runEftp > 80) lastRunEftp = Math.round(w.runEftp);
@@ -269,7 +274,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
       sampled.push(dailyClean[dailyClean.length - 1]);
     }
     return sampled;
-  }, [wellnessDays, activities, envFilter, trendSpan, athleteWeightKg]);
+  }, [wellnessDays, activities, envFilter, trendSpan, athleteWeightKg, primarySport]);
 
   // Multi-year season breakdown
   const yearlyComparison = useMemo(() => {
@@ -623,7 +628,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
               className="ap-btn-pine text-xs font-semibold cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Coach Trend Audit</span>
+              <span>AI Trend Audit</span>
             </button>
           </div>
         </div>

@@ -113,7 +113,19 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
   onOpenDataSources,
 }) => {
   const [showAdvancedZonesForStudent, setShowAdvancedZonesForStudent] = useState(false);
-  const [hrTab, setHrTab] = useState<'CYCLING' | 'RUNNING' | 'SWIMMING'>('CYCLING');
+  const [primarySport, setPrimarySport] = useState<AthleteProfile['primarySport']>(
+    athleteProfile.primarySport || 'Running'
+  );
+  const [zoneTableTab, setZoneTableTab] = useState<'RUNNING_PACE' | 'CYCLING_POWER'>(() =>
+    athleteProfile.primarySport === 'Cycling' ? 'CYCLING_POWER' : 'RUNNING_PACE'
+  );
+  const [hrTab, setHrTab] = useState<'CYCLING' | 'RUNNING' | 'SWIMMING'>(() =>
+    athleteProfile.primarySport === 'Cycling'
+      ? 'CYCLING'
+      : athleteProfile.primarySport === 'Swimming'
+        ? 'SWIMMING'
+        : 'RUNNING'
+  );
   const [sportFieldsFilter, setSportFieldsFilter] = useState<
     'ALL' | 'RUNNING' | 'CYCLING' | 'SWIMMING'
   >('ALL');
@@ -285,6 +297,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
     const updated = buildCompleteAthleteProfile(
       {
         ...athleteProfile,
+        primarySport,
         weightKg,
         restingHr,
         vo2MaxCycling,
@@ -381,66 +394,96 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
         className="w-full max-w-5xl rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-700/80 p-5 sm:p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-wider ap-text-brand font-semibold">
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Athlete Profile &amp; Sport Zones</span>
-              <span className="px-2 py-0.5 rounded-md ap-status-prime text-2xs">
-                {athleteProfile.source === 'CUSTOM_OVERRIDE'
-                  ? 'Custom Seed Calibrated'
-                  : athleteProfile.source === 'INTERVALS_GARMIN'
-                    ? 'Synced Profile'
-                    : 'Calibrated Baseline'}
-              </span>
-            </div>
-            <h2
-              id="thresh-athlete-profile-title"
-              className="text-xl font-bold text-slate-900 dark:text-slate-100"
-            >
-              {athleteProfile.name} · Pace, FTP &amp; Sport Zone Calibration
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Directly powers your adapted workout prescriptions, calendar effort zones, power curves, and zone distribution analysis.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-            {onOpenOfficialRaceModal &&
-              athleteProfile.primarySport !== 'Cycling' &&
-              athleteProfile.primarySport !== 'Swimming' && (
-                <button
-                  type="button"
-                  data-testid="profile-import-tfrrs-prs-btn"
-                  onClick={onOpenOfficialRaceModal}
-                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl ap-btn-secondary px-3 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+        {/* Modal Header — × pinned top-right, zero stacked eyebrow */}
+        <div className="space-y-3 border-b border-[var(--ap-card-border)] pb-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="thresh-athlete-profile-title"
+                  className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk"
                 >
-                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Import TFRRS / Athletic.net PRs</span>
-                </button>
-              )}
-            <button
-              type="button"
-              onClick={handlePullFromRemote}
-              disabled={isSyncingProfile}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl ap-btn-primary disabled:opacity-60 px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingProfile ? 'animate-spin' : ''}`} />
-              <span>
-                {isSyncingProfile
-                  ? 'Syncing Profile & Zones...'
-                  : 'Sync Latest Profile & Zones'}
-              </span>
-            </button>
+                  {athleteProfile.name} · Pace, FTP &amp; Sport Zones
+                </h2>
+                <span className="px-2 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold">
+                  {athleteProfile.source === 'CUSTOM_OVERRIDE'
+                    ? 'Custom Calibrated'
+                    : athleteProfile.source === 'INTERVALS_GARMIN'
+                      ? 'Synced Profile'
+                      : 'Calibrated Baseline'}
+                </span>
+              </div>
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                Directly powers your daily workout targets, calendar effort zones, pace/power curves, and race predictions.
+              </p>
+            </div>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-ap-muted dark:text-ap-muted-dark hover:bg-[#EDE9DF] dark:hover:bg-ap-turf transition-colors cursor-pointer shrink-0"
               aria-label="Close Athlete Profile modal"
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor={`${fieldId}-primary-sport`}
+                className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
+              >
+                Primary Sport:
+              </label>
+              <select
+                id={`${fieldId}-primary-sport`}
+                data-testid="profile-primary-sport-select"
+                value={primarySport}
+                onChange={(e) => {
+                  const next = e.target.value as AthleteProfile['primarySport'];
+                  setPrimarySport(next);
+                  setZoneTableTab(next === 'Cycling' ? 'CYCLING_POWER' : 'RUNNING_PACE');
+                  setHrTab(next === 'Cycling' ? 'CYCLING' : next === 'Swimming' ? 'SWIMMING' : 'RUNNING');
+                }}
+                className="min-h-[36px] rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              >
+                <option value="Running">Running (Road / Track / XC)</option>
+                <option value="Cycling">Cycling (Road / Gravel / Trainer)</option>
+                <option value="Triathlon">Triathlon (Swim / Bike / Run)</option>
+                <option value="Hybrid">Hybrid (Run + Bike Cross-Train)</option>
+                <option value="Swimming">Swimming</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenOfficialRaceModal &&
+                Boolean(activeTeam) &&
+                primarySport !== 'Cycling' &&
+                primarySport !== 'Swimming' && (
+                  <button
+                    type="button"
+                    data-testid="profile-import-tfrrs-prs-btn"
+                    onClick={onOpenOfficialRaceModal}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg ap-btn-secondary px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Import TFRRS / Athletic.net PRs</span>
+                  </button>
+                )}
+              <button
+                type="button"
+                onClick={handlePullFromRemote}
+                disabled={isSyncingProfile}
+                className="min-h-[36px] inline-flex items-center gap-2 rounded-lg ap-btn-primary disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncingProfile ? 'animate-spin' : ''}`} />
+                <span>
+                  {isSyncingProfile
+                    ? 'Syncing Profile & Zones...'
+                    : 'Sync Latest Profile & Zones'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -921,10 +964,10 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               </div>
             )}
 
-            <div className="flex items-end">
+            <div className="col-span-full flex justify-end pt-1">
               <button
                 type="submit"
-                className="w-full min-h-[44px] rounded-xl ap-btn-primary font-semibold text-xs cursor-pointer"
+                className="min-h-[40px] px-5 rounded-lg ap-btn-primary font-semibold text-xs whitespace-nowrap cursor-pointer"
               >
                 Save &amp; Apply Zones
               </button>
@@ -978,8 +1021,12 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 data-testid="profile-birth-month-input"
                 type="month"
                 value={birthMonthYear}
-                onChange={(e) => setBirthMonthYear(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                disabled={isMinorAgeLocked && Boolean(athleteProfile.birthMonthYear)}
+                onChange={(e) => {
+                  if (isMinorAgeLocked && athleteProfile.birthMonthYear) return;
+                  setBirthMonthYear(e.target.value);
+                }}
+                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -1050,27 +1097,111 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
 
         {/* Side-by-Side 7-Zone Power & 7-Zone Heart Rate Tables */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Left: 7-Zone Cycling Power Table (Outdoor Watts, Indoor Watts, W/kg) */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 p-4 space-y-3">
-            <div className="flex items-center justify-between">
+          {/* Left: Sport-Adaptive 7-Zone Table (Running Pace + 400m/1K Oval Splits OR Cycling 7-Zone Power) */}
+          <div className="rounded-xl border border-[var(--ap-card-border)] bg-white dark:bg-ap-carbon p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Cycling 7-Zone Power Table
+                <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                  {zoneTableTab === 'RUNNING_PACE'
+                    ? 'Running Pace & 400m Track Splits'
+                    : 'Cycling 7-Zone Power Table'}
                 </h3>
-                <p className="text-2xs text-slate-500 dark:text-slate-400">
-                  Calibrated for Outdoor ({ftp}W) &amp; Virtual/Indoor ({indoorFtp}W)
-                  {effectiveSafeSportHideWeight || safeWeightForWkg <= 0
-                    ? ' · Safe-Sport Mode'
-                    : ` @ ${distanceUnit === 'mi' ? `${weightLbs} lbs` : `${weightKg.toFixed(1)} kg`}`}
+                <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  {zoneTableTab === 'RUNNING_PACE'
+                    ? `Calibrated to LT2 ${formatPaceSecsForInput(thresholdPaceSecsPerKm, distanceUnit)}/${distanceUnit} · Oval 400m & 1000m checkpoints`
+                    : `Calibrated for Outdoor (${ftp}W) & Virtual/Indoor (${indoorFtp}W)`}
                 </p>
               </div>
-              <span className="text-2xs font-mono px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-sky-300 font-semibold">
-                {effectiveSafeSportHideWeight || safeWeightForWkg <= 0
-                  ? 'Safe-Sport'
-                  : `${outdoorWkg} W/kg`}
-              </span>
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setZoneTableTab('RUNNING_PACE')}
+                  className={`px-2 py-1 rounded-md cursor-pointer ${
+                    zoneTableTab === 'RUNNING_PACE'
+                      ? 'ap-nav-volt-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
+                  }`}
+                >
+                  Run Pace
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoneTableTab('CYCLING_POWER')}
+                  className={`px-2 py-1 rounded-md cursor-pointer ${
+                    zoneTableTab === 'CYCLING_POWER'
+                      ? 'ap-nav-volt-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
+                  }`}
+                >
+                  Bike Power
+                </button>
+              </div>
             </div>
 
+            {zoneTableTab === 'RUNNING_PACE' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--ap-card-border)] text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                      <th className="py-1.5 pr-2">Zone</th>
+                      <th className="py-1.5 px-2 text-right">Pace (/{distanceUnit})</th>
+                      <th className="py-1.5 px-2 text-right">400m Split</th>
+                      <th className="py-1.5 pl-2 text-right">1000m Split</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ap-inset-border)] font-mono tabular-nums text-2xs">
+                    {[
+                      { code: 'Z1', name: 'Easy / Recovery', factor: 1.24, color: '#64748B' },
+                      { code: 'Z2', name: 'Aerobic Base', factor: 1.14, color: '#10B981' },
+                      { code: 'Z3', name: 'Marathon / Sub-T', factor: 1.05, color: '#0EA5E9' },
+                      { code: 'Z4', name: 'Lactate Threshold (LT2)', factor: 1.0, color: '#F59E0B' },
+                      { code: 'CV', name: 'Critical Velocity (30m)', factor: 0.96, color: '#EA580C' },
+                      { code: 'Z5', name: 'VO2max Intervals', factor: 0.91, color: '#E11D48' },
+                      { code: 'R', name: 'Repetition / Mile Speed', factor: 0.85, color: '#7C3AED' },
+                    ].map((rz) => {
+                      const secsKm = Math.round(Math.max(150, thresholdPaceSecsPerKm || 230) * rz.factor);
+                      const split400 = (secsKm / 1000) * 400;
+                      const mins400 = Math.floor(split400 / 60);
+                      const rem400 = split400 % 60;
+                      const split400Str =
+                        mins400 > 0
+                          ? `${mins400}:${rem400.toFixed(1).padStart(4, '0')}`
+                          : `${split400.toFixed(1)}s`;
+                      const mins1k = Math.floor(secsKm / 60);
+                      const rem1k = secsKm % 60;
+                      const split1kStr = `${mins1k}:${String(rem1k).padStart(2, '0')}`;
+                      return (
+                        <tr key={rz.code} className="hover:bg-[#EDE9DF]/50 dark:hover:bg-ap-turf/60">
+                          <td className="py-2 pr-2 font-sans">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: rz.color }}
+                              />
+                              <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
+                                {rz.code}
+                              </span>
+                              <span className="text-ap-muted dark:text-ap-muted-dark truncate">
+                                {rz.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2 px-2 text-right font-bold text-ap-ink dark:text-ap-chalk">
+                            {formatPaceSecsForInput(secsKm, distanceUnit)}/{distanceUnit}
+                          </td>
+                          <td className="py-2 px-2 text-right text-ap-ink dark:text-ap-chalk">
+                            {split400Str}
+                          </td>
+                          <td className="py-2 pl-2 text-right text-ap-muted dark:text-ap-muted-dark">
+                            {split1kStr}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1128,6 +1259,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
 
           {/* Right: Sport Heart Rate & Swim CSS Table */}

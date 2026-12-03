@@ -37,10 +37,12 @@ export interface SlidingWindowPeak {
  */
 export function computeSlidingWindowPeaks(
   stream: number[],
-  durationsSecs: number[] = CANONICAL_MMP_DURATIONS.map((d) => d.secs)
+  durationsSecs: number[] = CANONICAL_MMP_DURATIONS.map((d) => d.secs),
+  sampleStepSecs = 1
 ): SlidingWindowPeak[] {
   const n = stream.length;
   if (n === 0) return [];
+  const step = Number.isFinite(sampleStepSecs) && sampleStepSecs > 0 ? sampleStepSecs : 1;
 
   const prefix = new Float64Array(n + 1);
   for (let i = 0; i < n; i++) {
@@ -50,22 +52,23 @@ export function computeSlidingWindowPeaks(
 
   const out: SlidingWindowPeak[] = [];
   for (const dur of durationsSecs) {
-    if (dur <= 0 || dur > n) continue;
+    const windowSamples = Math.max(1, Math.round(dur / step));
+    if (dur <= 0 || windowSamples > n) continue;
     let maxSum = -1;
     let bestStart = 0;
-    for (let end = dur; end <= n; end++) {
-      const sum = prefix[end] - prefix[end - dur];
+    for (let end = windowSamples; end <= n; end++) {
+      const sum = prefix[end] - prefix[end - windowSamples];
       if (sum > maxSum) {
         maxSum = sum;
-        bestStart = end - dur;
+        bestStart = end - windowSamples;
       }
     }
-    const avg = maxSum / dur;
+    const avg = maxSum / windowSamples;
     if (avg > 0) {
       out.push({
         durationSecs: dur,
         bestValue: avg,
-        startSecondOffset: bestStart,
+        startSecondOffset: Math.round(bestStart * step),
       });
     }
   }
@@ -212,13 +215,25 @@ export function buildEmpiricalMmpSummary(
   for (const act of activities) {
     const bundle = streamMap.get(act.id) || act.streams;
     if (bundle) {
+      const bundleTime = Array.isArray(bundle.time) ? bundle.time : [];
+      const inferredStepSecs =
+        bundleTime.length >= 2 &&
+        Number.isFinite(bundleTime[bundleTime.length - 1]) &&
+        Number.isFinite(bundleTime[0]) &&
+        bundleTime[bundleTime.length - 1] > bundleTime[0]
+          ? Math.max(
+              1,
+              Math.round((bundleTime[bundleTime.length - 1] - bundleTime[0]) / (bundleTime.length - 1))
+            )
+          : 1;
+
       if (
         act.sportCategory === 'Cycling' &&
         Array.isArray(bundle.watts) &&
         bundle.watts.some((w: number) => w > 0)
       ) {
         scannedPowerStreamsCount++;
-        const peaks = computeSlidingWindowPeaks(bundle.watts, durations);
+        const peaks = computeSlidingWindowPeaks(bundle.watts, durations, inferredStepSecs);
         for (const pk of peaks) {
           const watts = Math.round(pk.bestValue);
           const prev = bestPowerByDur.get(pk.durationSecs);
@@ -243,7 +258,7 @@ export function buildEmpiricalMmpSummary(
           bundle.altitude,
           bundle.distance
         );
-        const peaks = computeSlidingWindowPeaks(gapVelocityMps, durations);
+        const peaks = computeSlidingWindowPeaks(gapVelocityMps, durations, inferredStepSecs);
         for (const pk of peaks) {
           if (pk.bestValue < 1.2 || pk.bestValue > 10.5) continue;
           const gapSecsPerKm = Math.round((1000 / pk.bestValue) * 10) / 10;
@@ -315,12 +330,30 @@ export function buildEmpiricalMmpSummary(
   }));
   const fittedSpeed = fitCriticalSpeedModel(paceFitSamples);
 
-  const fallbackCsMps =
-    fittedSpeed?.csMps ??
-    (athleteProfile && athleteProfile.thresholdPaceSecsPerKm > 0
-      ? Math.round((1000 / athleteProfile.thresholdPaceSecsPerKm) * 1000) / 1000
-      : null);
-  const fallbackDPrime = fittedSpeed?.dPrimeMeters ?? (fallbackCsMps ? 210 : null);
+  // Physiological sanity invariant: Critical Speed (heavy/severe boundary ~30-40m) MUST sit at or faster than LT2 (~60m).
+  // When sparse/submaximal training runs pull OLS CS slower than calibrated LT2, anchor cleanly to LT2 * 0.96.
+  const profileLt2Pace =
+    athleteProfile && athleteProfile.thresholdPaceSecsPerKm > 0
+      ? athleteProfile.thresholdPaceSecsPerKm
+      : null;
+  const empiricalCsIsImplausiblySlow = Boolean(
+    fittedSpeed && profileLt2Pace && fittedSpeed.criticalPaceSecsPerKm > profileLt2Pace * 1.02
+  );
+  const anchoredCriticalPace =
+    !empiricalCsIsImplausiblySlow && fittedSpeed
+      ? fittedSpeed.criticalPaceSecsPerKm
+      : profileLt2Pace
+        ? Math.round(profileLt2Pace * 0.96 * 10) / 10
+        : fittedSpeed?.criticalPaceSecsPerKm ?? null;
+  const fallbackCsMps = anchoredCriticalPace
+    ? Math.round((1000 / anchoredCriticalPace) * 1000) / 1000
+    : null;
+  const fallbackDPrime =
+    !empiricalCsIsImplausiblySlow && fittedSpeed?.dPrimeMeters
+      ? fittedSpeed.dPrimeMeters
+      : fallbackCsMps
+        ? 210
+        : null;
 
   const points: EmpiricalMmpPoint[] = CANONICAL_MMP_DURATIONS.map(({ secs, label }) => {
     const empP = bestPowerByDur.get(secs);
@@ -362,8 +395,6 @@ export function buildEmpiricalMmpSummary(
     pMaxWatts: fallbackPMax,
     criticalSpeedMps: fallbackCsMps,
     dPrimeMeters: fallbackDPrime,
-    criticalPaceSecsPerKm:
-      fittedSpeed?.criticalPaceSecsPerKm ??
-      (fallbackCsMps ? Math.round((1000 / fallbackCsMps) * 10) / 10 : null),
+    criticalPaceSecsPerKm: anchoredCriticalPace,
   };
 }

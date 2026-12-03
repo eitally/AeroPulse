@@ -25,9 +25,9 @@ import {
 } from '../types';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { GhostDiffSkyline } from './charts/MicroGraphics';
-import { downloadGarminFitWorkoutFile } from '../utils/fitWorkoutEncoder';
 import {
   type WearablePushTarget,
+  exportWorkoutAsFit,
   pushWorkoutToWearable,
 } from '../utils/workoutExportActions';
 import {
@@ -205,6 +205,12 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
   }, [inferredSport, hasManualSport, controlledSportMode]);
 
   const sportMode = controlledSportMode ?? internalSportMode;
+  useEffect(() => {
+    if (sportMode === 'Cycling' && selectedMode === 'BONE_STRESS_STOP') {
+      setSelectedMode('AUTO');
+    }
+  }, [sportMode, selectedMode]);
+
   const handleSelectSportMode = (nextSport: 'Cycling' | 'Running') => {
     setHasManualSport(true);
     if (onSportModeChange) {
@@ -708,17 +714,22 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
       badgeLabel = 'Optimal Readiness · +5% Progressive Overload';
       badgeTone =
         'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
-      rationale = `Your overnight HRV (${recentHrvDay.hrvRMSSD} ms) is above baseline, Sleep Score is ${recentSleepDay.sleepScore}, and last workout decoupling was ${lastDecouplingPct}% (<5%). Work intervals are nudged +3% FTP (${Math.round(activeFtp * 1.03)}W ceiling) with an added progression repeat to capitalize on supercompensation.`;
+      const decouplingNote =
+        lastDecouplingPct !== null
+          ? `and last workout decoupling was ${lastDecouplingPct}% (<5%)`
+          : 'and aerobic drift is well controlled';
+      rationale = `Your overnight HRV (${recentHrvDay.hrvRMSSD} ms) is above baseline, Sleep Score is ${recentSleepDay.sleepScore}, ${decouplingNote}. Work intervals are nudged +3% FTP (${Math.round(activeFtp * 1.03)}W ceiling) to capitalize on supercompensation.`;
 
+      const hasHighWorkStep = baselineWorkout.steps.some((s) => s.pctFtp >= 88);
       morphedLines = baselineWorkout.steps.map((s) => {
-        if (s.pctFtp >= 88) {
+        if (s.pctFtp >= 88 || (!hasHighWorkStep && s.pctFtp >= 65)) {
           const boostedPct = Math.min(122, s.pctFtp + 3);
           const cleanLabel = s.label
             .replace(/\d{2,3}\s*%/, `${boostedPct}%`)
             .replace(/^\d+\s*(m|min|mins)\s*/i, '');
           return {
-            line: `- ${s.durationMins + 1}m ${boostedPct}% FTP ${cleanLabel.replace(/^\d+%\s*FTP\s*/i, '')}`,
-            diffBadge: `+3% FTP · +1m`,
+            line: `- ${s.durationMins + (hasHighWorkStep ? 1 : 3)}m ${boostedPct}% FTP ${cleanLabel.replace(/^\d+%\s*FTP\s*/i, '')}`,
+            diffBadge: `+3% FTP · +${hasHighWorkStep ? 1 : 3}m`,
           };
         }
         return { line: `- ${s.label}` };
@@ -937,29 +948,15 @@ ${dataLines.join('\n')}
   };
 
   const handleDownloadFit = () => {
-    downloadGarminFitWorkoutFile(
-      {
-        name: morphedWorkout.title,
-        sport: sportMode,
-        steps: morphedWorkout.steps.map((s, idx) => ({
-          label: s.label,
-          durationSecs: s.durationMins * 60,
-          targetMinWatts: Math.max(40, s.targetWatts - 10),
-          targetMaxWatts: s.targetWatts + 10,
-          targetMinHrBpm: Math.max(90, s.hrCeilingBpm - 12),
-          targetMaxHrBpm: s.hrCeilingBpm,
-          intensity:
-            idx === 0
-              ? 'warmup'
-              : idx === morphedWorkout.steps.length - 1 && morphedWorkout.steps.length > 1
-                ? 'cooldown'
-                : s.pctFtp <= 60
-                  ? 'rest'
-                  : 'active',
-        })),
-      },
-      todayIso
-    );
+    exportWorkoutAsFit({
+      name: morphedWorkout.title,
+      sport: sportMode,
+      workoutSyntax: morphedWorkout.syntax,
+      ftpWatts: activeFtp,
+      lthrBpm: sportMode === 'Running' ? athleteProfile.runLthr || athleteProfile.lthr : athleteProfile.lthr,
+      thresholdPaceSecsPerKm: athleteProfile.thresholdPaceSecsPerKm,
+      dateIso: todayIso,
+    });
   };
 
   const handlePushToWatch = async (target: WearablePushTarget) => {
@@ -990,14 +987,14 @@ ${dataLines.join('\n')}
   };
 
   return (
-    <section className="relative rounded-2xl liquid-glass overflow-hidden">
-      {/* Signature 4px MeetReady Volt Top Rail */}
-      <div className="absolute top-0 left-0 right-0 h-[4px] ap-brand-hairline pointer-events-none" />
+    <section className="relative rounded-xl liquid-glass overflow-hidden">
+      {/* Signature 3px MeetReady Top Rail */}
+      <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
 
       {/* Top Bar: Collapsible Summary Header */}
       <div
-        className={`relative px-4 sm:px-5 py-3 bg-[#EDF4EF]/80 dark:bg-[#0D1711]/85 ${
-          isExpanded ? 'border-b border-emerald-900/15 dark:border-[#254431]' : ''
+        className={`relative px-4 sm:px-5 py-3 bg-[#FAF8F4] dark:bg-ap-carbon ${
+          isExpanded ? 'border-b border-[var(--ap-card-border)]' : ''
         } flex flex-wrap items-center justify-between gap-3`}
       >
         <div className="flex flex-wrap items-center gap-2 select-none">

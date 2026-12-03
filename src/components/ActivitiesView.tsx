@@ -688,8 +688,8 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             {/* Consolidated + Import & Actions Dropdown Menu */}
             <div className="relative">
               <details ref={importMenuDetailsRef} className="group">
-                <summary className="list-none cursor-pointer min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/35 text-xs font-bold text-blue-700 dark:text-sky-300 transition-colors whitespace-nowrap select-none">
-                  <Upload className="w-3.5 h-3.5 text-blue-500" />
+                <summary className="list-none cursor-pointer min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold transition-colors whitespace-nowrap select-none">
+                  <Upload className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt" />
                   <span>{isWorkerProcessing ? 'Parsing...' : '+ Import ▾'}</span>
                 </summary>
                 <div className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-2xl liquid-glass border border-slate-300/80 dark:border-white/15 shadow-2xl p-2 z-40 space-y-1 text-xs">

@@ -167,26 +167,25 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
   }, [status.stravaSyncPolicy?.window, status.stravaSyncPolicy?.importProfileAndGear]);
 
   useEffect(() => {
-    if (status.stravaClientId && !stravaClientId) {
-      setStravaClientId(status.stravaClientId);
+    if (!isOpen) return;
+    if (status.stravaClientId) {
+      setStravaClientId((prev) => prev || status.stravaClientId || '');
     }
-    if (status.intervalsAthleteId && athleteId === '0') {
-      setAthleteId(status.intervalsAthleteId);
+    if (status.intervalsAthleteId) {
+      setAthleteId((prev) => (prev === '0' || !prev ? status.intervalsAthleteId || '0' : prev));
     }
     if (status.mapTileProvider) {
       setMapTileProvider(status.mapTileProvider);
     }
-    if (status.mapTileApiKey && !mapTileApiKey) {
-      setMapTileApiKey(status.mapTileApiKey);
+    if (status.mapTileApiKey) {
+      setMapTileApiKey((prev) => prev || status.mapTileApiKey || '');
     }
   }, [
+    isOpen,
     status.stravaClientId,
     status.intervalsAthleteId,
     status.mapTileProvider,
     status.mapTileApiKey,
-    stravaClientId,
-    athleteId,
-    mapTileApiKey,
   ]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -288,9 +287,8 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
       if (stravaClientId.trim()) {
         localStorage.setItem('aeropulse_strava_client_id', stravaClientId.trim());
       }
-      if (stravaClientSecret.trim()) {
-        localStorage.setItem('aeropulse_strava_client_secret', stravaClientSecret.trim());
-      }
+      // Security: never persist Strava client secrets in plaintext localStorage (sent securely to encrypted server vault only)
+      localStorage.removeItem('aeropulse_strava_client_secret');
     } catch {
       // ignore
     }
@@ -399,7 +397,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               id="thresh-data-sources-title"
               className="text-lg font-bold text-slate-900 dark:text-slate-100"
             >
-              Identity, Sync Window &amp; Optional Add-Ons
+              Connect Your Watch &amp; Training Apps
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
               {totalWorkouts > 0
@@ -940,7 +938,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3b. WAHOO CLOUD API (ELEMNT, KICKR & MULTI-SPORT SYNC) */}
           <details
             open={status.wahooConnected}
-            className="group rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 p-4 transition-all"
+            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">
@@ -1048,7 +1046,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3c. POLAR ACCESSLINK (GRIT, VANTAGE, PACER & RUNNING DYNAMICS) */}
           <details
             open={status.polarConnected}
-            className="group rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 p-4 transition-all"
+            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">
@@ -1128,7 +1126,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3d. COROS OPEN API (PACE, APEX, VERTIX & DURA) */}
           <details
             open={status.corosConnected}
-            className="group rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 p-4 transition-all"
+            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">

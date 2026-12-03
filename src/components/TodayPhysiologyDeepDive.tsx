@@ -241,6 +241,14 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     });
   }, [durabilitySport, activities, streamMap, athleteProfile]);
 
+  const hasRunningActivities = useMemo(
+    () => activities.some((a) => a.sportCategory === 'Running'),
+    [activities]
+  );
+  const showRunningRacePredictor =
+    hasRunningActivities ||
+    athleteProfile.primarySport !== 'Cycling';
+
   const hasCyclingActivities = useMemo(
     () => activities.some((a) => a.sportCategory === 'Cycling'),
     [activities]
@@ -301,7 +309,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     }
 
     const events = [
-      { label: '1 Mile', meters: 1609.34, factor: 0.89 },
+      { label: '800m Track', meters: 800, factor: 0.775 },
+      { label: '1500m Track', meters: 1500, factor: 0.86 },
+      { label: '1 Mile', meters: 1609.34, factor: 0.875 },
+      { label: '3000m Track', meters: 3000, factor: 0.915 },
       { label: '5K Road', meters: 5000, factor: 0.952 },
       { label: '10K Road', meters: 10000, factor: 0.995 },
       { label: 'Half Marathon', meters: 21097.5, factor: 1.045 },
@@ -658,6 +669,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
               </button>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
+                {showRunningRacePredictor && (
                 <section
                   className={`${
                     showCyclingFtpTrajectory ? 'lg:col-span-6' : 'lg:col-span-12'
@@ -675,9 +687,12 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-2xs font-mono font-semibold text-slate-600 dark:text-slate-300 shrink-0">
                       <span>
-                        {raceAndFtpPredictions.events[1]?.totalSecs > 0
-                          ? `5K ${formatDuration(raceAndFtpPredictions.events[1].totalSecs)}`
-                          : 'Predict'}
+                        {(() => {
+                          const fiveK = raceAndFtpPredictions.events.find((e) => e.label.startsWith('5K'));
+                          return fiveK && fiveK.totalSecs > 0
+                            ? `5K ${formatDuration(fiveK.totalSecs)}`
+                            : 'Predict';
+                        })()}
                       </span>
                       {isMobileRacePredictorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </span>
@@ -734,9 +749,14 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     )}
                   </div>
                 </section>
+                )}
 
                 {showCyclingFtpTrajectory && (
-                  <section className="lg:col-span-6 rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3">
+                  <section
+                    className={`${
+                      showRunningRacePredictor ? 'lg:col-span-6' : 'lg:col-span-12'
+                    } rounded-2xl liquid-glass-subtle p-3.5 sm:p-5 space-y-3`}
+                  >
                     <button
                       type="button"
                       aria-expanded={isMobileFtpTrajectoryOpen}
@@ -1247,6 +1267,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   activities={activities}
                   wellnessDays={wellnessDays}
                   athleteWeightKg={athleteWeightKg}
+                  primarySport={athleteProfile?.primarySport}
                   safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
                   distanceUnit={distanceUnit}
                   onOpenCoachWithPrompt={onOpenCoachWithPrompt}

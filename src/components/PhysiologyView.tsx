@@ -236,7 +236,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
       const runningIndoorPaceSecsKm =
         bestInRunPace > 0 && bestInRunPace < 900
           ? Math.round(bestInRunPace * d.runFactor)
-          : runningOutdoorPaceSecsKm;
+          : 0;
       const modeledBestPace =
         runningOutdoorPaceSecsKm > 0 && runningIndoorPaceSecsKm > 0
           ? Math.min(runningOutdoorPaceSecsKm, runningIndoorPaceSecsKm)
@@ -259,6 +259,26 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         runningSeasonBestPaceSecsKm,
       };
     });
+
+    // Enforce strict monotonic pace & power envelopes across increasing durations (5s -> 2h)
+    for (let i = pts.length - 2; i >= 0; i--) {
+      if (
+        pts[i + 1].runningSeasonBestPaceSecsKm > 0 &&
+        (pts[i].runningSeasonBestPaceSecsKm === 0 ||
+          pts[i].runningSeasonBestPaceSecsKm > pts[i + 1].runningSeasonBestPaceSecsKm)
+      ) {
+        pts[i] = {
+          ...pts[i],
+          runningSeasonBestPaceSecsKm: pts[i + 1].runningSeasonBestPaceSecsKm,
+        };
+      }
+      if (pts[i].cyclingSeasonBestWatts < pts[i + 1].cyclingSeasonBestWatts) {
+        pts[i] = {
+          ...pts[i],
+          cyclingSeasonBestWatts: pts[i + 1].cyclingSeasonBestWatts,
+        };
+      }
+    }
 
     return {
       calibratedCurves: pts,
@@ -287,8 +307,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 Peak Power &amp; Pace Duration Curves
               </h2>
-              <span className="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/25 text-2xs font-mono font-semibold text-blue-600 dark:text-sky-300">
-                CP · W&apos; · Pmax
+              <span className="ap-lane-badge">
+                {curveDiscipline === 'Cycling' ? "CP · W' · Pmax" : "CS · D' · Pace PRs"}
               </span>
               <ChartInfoTooltip
                 title="Critical Power (CP) & Pace Duration Curve (5s – 2hr)"
@@ -593,12 +613,15 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             const toY = (secs: number) =>
               plotBottom - ((maxSecs - Math.min(maxSecs, Math.max(minSecs, secs))) / (maxSecs - minSecs)) * plotH;
 
+            const hasAnyIndoorRun = calibratedCurves.some((c) => c.runningIndoorPaceSecsKm > 0);
             const outPts = calibratedCurves
               .map((c, i) => `${xForIdx(i)},${toY(c.runningOutdoorPaceSecsKm)}`)
               .join(' ');
-            const inPts = calibratedCurves
-              .map((c, i) => `${xForIdx(i)},${toY(c.runningIndoorPaceSecsKm)}`)
-              .join(' ');
+            const inPts = hasAnyIndoorRun
+              ? calibratedCurves
+                  .map((c, i) => `${xForIdx(i)},${toY(c.runningIndoorPaceSecsKm)}`)
+                  .join(' ')
+              : '';
             const bestPts = calibratedCurves
               .map((c, i) => `${xForIdx(i)},${toY(c.runningSeasonBestPaceSecsKm)}`)
               .join(' ');
@@ -653,7 +676,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   strokeDasharray="5 3"
                   points={bestPts}
                 />
-                <polyline fill="none" stroke="#10B981" strokeWidth="2.25" points={inPts} />
+                {hasAnyIndoorRun && (
+                  <polyline fill="none" stroke="#10B981" strokeWidth="2.25" points={inPts} />
+                )}
                 <polyline fill="none" stroke="#3B82F6" strokeWidth="2.5" points={outPts} />
 
                 {calibratedCurves.map((c, i) => {
@@ -666,12 +691,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         r={4.5}
                         fill="#3B82F6"
                       />
-                      <circle
-                        cx={x}
-                        cy={toY(c.runningIndoorPaceSecsKm)}
-                        r={4}
-                        fill="#10B981"
-                      />
+                      {hasAnyIndoorRun && c.runningIndoorPaceSecsKm > 0 && (
+                        <circle
+                          cx={x}
+                          cy={toY(c.runningIndoorPaceSecsKm)}
+                          r={4}
+                          fill="#10B981"
+                        />
+                      )}
                       <text
                         x={x}
                         y={plotBottom + 16}
@@ -758,26 +785,33 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   );
                 }
 
-                const rawDiffSecs = pt.runningIndoorPaceSecsKm - pt.runningOutdoorPaceSecsKm;
+                const hasIndoorRun = pt.runningIndoorPaceSecsKm > 0;
+                const rawDiffSecs = hasIndoorRun
+                  ? pt.runningIndoorPaceSecsKm - pt.runningOutdoorPaceSecsKm
+                  : 0;
                 const diffSecs =
                   distanceUnit === 'mi' ? Math.round(rawDiffSecs * 1.609344) : rawDiffSecs;
                 return (
-                  <tr key={pt.durationLabel} className="hover:bg-slate-50 dark:hover:bg-slate-900/50">
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+                  <tr key={pt.durationLabel} className="hover:bg-[#EDE9DF]/50 dark:hover:bg-ap-turf/60">
+                    <td className="py-3 px-4 font-bold text-ap-ink dark:text-ap-chalk">
                       {pt.durationLabel}
                     </td>
-                    <td className="py-3 px-4 text-right text-blue-600 dark:text-blue-400 font-semibold">
+                    <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                       {formatPace(pt.runningOutdoorPaceSecsKm, distanceUnit)}
                     </td>
-                    <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
-                      {formatPace(pt.runningIndoorPaceSecsKm, distanceUnit)}
+                    <td className="py-3 px-4 text-right text-emerald-700 dark:text-emerald-400 font-semibold">
+                      {hasIndoorRun ? formatPace(pt.runningIndoorPaceSecsKm, distanceUnit) : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">
-                      {diffSecs >= 0
-                        ? `-${diffSecs}s/${distanceUnit} faster Outdoor`
-                        : `${Math.abs(diffSecs)}s/${distanceUnit} faster Treadmill`}
+                    <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
+                      {!hasIndoorRun
+                        ? 'No indoor runs yet'
+                        : diffSecs === 0
+                          ? `Even (0s/${distanceUnit})`
+                          : diffSecs > 0
+                            ? `-${diffSecs}s/${distanceUnit} faster Outdoor`
+                            : `${Math.abs(diffSecs)}s/${distanceUnit} faster Treadmill`}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-900 dark:text-slate-100 font-semibold">
+                    <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                       {formatPace(pt.runningSeasonBestPaceSecsKm, distanceUnit)}
                     </td>
                   </tr>

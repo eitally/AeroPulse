@@ -2164,6 +2164,14 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
     const hrvVal = Math.round(hrvBase + 4 * Math.sin(offset * 0.55) - (dailyLoad > 85 ? 3 : 0));
     const sleepScore = Math.round(82 + 5 * Math.cos(offset * 0.45));
 
+    const progressFrac = Math.max(0, Math.min(1, (offset + 44) / 44));
+    const progHrvBase = Math.round(67 + 4 * progressFrac);
+    const progVo2Bike = Number((59.6 + 1.4 * progressFrac).toFixed(1));
+    const progVo2Run = Number((61.4 + 1.6 * progressFrac).toFixed(1));
+    const progRideEftp = Math.round(279 + 9 * progressFrac);
+    const progRunEftp = Math.round(289 + 9 * progressFrac);
+    const progWeightKg = Number((66.9 - 0.4 * progressFrac).toFixed(1));
+
     wellnessDays.push({
       date: dateIso,
       ctl: Number(ctl.toFixed(1)),
@@ -2172,20 +2180,20 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       loadRatio: Number((atl / Math.max(1, ctl)).toFixed(2)),
       rampRate: Number((ctl - prev7Ctl).toFixed(1)),
       hrvRMSSD: hrvVal,
-      hrvBaseline7d: hrvBase,
+      hrvBaseline7d: progHrvBase,
       hrvNormalBandLow: 63,
       hrvNormalBandHigh: 79,
       hrvStatus: 'Balanced',
-      restingHR: Math.round(48 + (dailyLoad > 85 ? 2 : 0)),
+      restingHR: Math.round(49 - progressFrac + (dailyLoad > 85 ? 1 : 0)),
       sleepSecs: Math.round((7.6 + 0.35 * Math.cos(offset * 0.5)) * 3600),
       sleepScore,
-      weightKg: 66.5,
-      vo2MaxCycling: 61,
-      vo2MaxRunning: 63,
-      rideEftp: 288,
+      weightKg: progWeightKg,
+      vo2MaxCycling: progVo2Bike,
+      vo2MaxRunning: progVo2Run,
+      rideEftp: progRideEftp,
       rideWPrime: 21400,
       ridePMax: 1040,
-      runEftp: 298,
+      runEftp: progRunEftp,
       garminTrainingStatus: 'Productive',
       readinessStatus: tsb < -22 ? 'Caution' : 'Optimal',
       dailyLoad,
@@ -2213,7 +2221,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       name: 'Easy Aerobic Recovery Spin (Zero-Impact)',
       sportCategory: 'Cycling',
       environmentPreference: 'OUTDOOR',
-      description: 'Relaxed 40-minute conversational recovery run plus 4 × 100m strides.',
+      description: 'Relaxed 60-minute high-cadence Z2 aerobic spin (90–95 rpm) with zero tibial impact.',
       plannedLoad: 44,
       plannedDurationSecs: 3600,
       targetZoneSummary: 'Z2 Aerobic Base',

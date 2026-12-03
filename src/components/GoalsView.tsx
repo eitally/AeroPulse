@@ -887,6 +887,31 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               </button>
             )}
 
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('plans-race-simulator')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Gauge className="w-3.5 h-3.5 ap-text-brand" />
+              <span>Race &amp; Fueling Simulator</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('plans-gear-closet')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <span>Gear Closet</span>
+            </button>
+
             {onOpenOfficialRaceModal && (
               <button
                 type="button"
@@ -1358,7 +1383,8 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 </button>
               </div>
 
-              {/* COACH-02: Rolling 1-2W vs Full Block Cadence & Team / Event-Group Targeting */}
+              {/* COACH-02: Rolling 1-2W vs Full Block Cadence & Team / Event-Group Targeting (Hidden in solo Personal Mode) */}
+              {(Boolean(activeTeam) || connectedRoster.length > 0) && (
               <div
                 data-testid="plan-builder-publish-bar"
                 className="rounded-xl ap-card-inset p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
@@ -1447,6 +1473,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   )}
                 </div>
               </div>
+              )}
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Left 6 Cols: Mesocycle Progression Strip */}
@@ -2049,17 +2076,19 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           SHOE & TRACK SPIKE CLOSET
          ========================================================================== */}
-      <ShoeSpikeClosetSection
-        gearItems={gearItems}
-        activities={activities}
-        distanceUnit={distanceUnit}
-        onSaveGearItems={onSaveGearItems || (() => {})}
-      />
+      <div id="plans-gear-closet">
+        <ShoeSpikeClosetSection
+          gearItems={gearItems}
+          activities={activities}
+          distanceUnit={distanceUnit}
+          onSaveGearItems={onSaveGearItems || (() => {})}
+        />
+      </div>
 
       {/* ==========================================================================
           UNIT-AWARE RACE PHYSICS & FUELING SIMULATOR
          ========================================================================== */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-4">
+      <section id="plans-race-simulator" className="rounded-xl liquid-glass p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
