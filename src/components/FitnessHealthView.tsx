@@ -103,6 +103,7 @@ interface FitnessHealthViewProps {
   onTeamsUpdated?: (teams: TeamSummaryWithRole[], activeId?: string) => void;
   distanceUnit?: DistanceUnit;
   plainLanguageMode?: boolean;
+  onTogglePlainLanguage?: () => void;
   selfName?: string;
   selfProfile?: AthleteProfile;
   selfWellnessDays?: UnifiedWellnessDay[];
@@ -200,6 +201,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
   onTeamsUpdated,
   distanceUnit = 'mi',
   plainLanguageMode = false,
+  onTogglePlainLanguage,
   onSelectActivity,
   onSyncMorphedToCalendar,
   onOpenAthleteProfileModal,
@@ -1081,6 +1083,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
         gearItems={gearItems}
         distanceUnit={distanceUnit}
         plainLanguageMode={plainLanguageMode}
+        onTogglePlainLanguage={onTogglePlainLanguage}
         todayCompliance={todayCompliance}
         orthopedicSummary={orthopedicSummary}
         studentGuardrail={studentGuardrail}

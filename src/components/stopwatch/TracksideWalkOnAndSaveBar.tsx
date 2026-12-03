@@ -35,6 +35,8 @@ export interface TracksideWalkOnAndSaveBarProps {
   setIncludeSelfRunner: React.Dispatch<React.SetStateAction<boolean>>;
   walkOnName: string;
   setWalkOnName: React.Dispatch<React.SetStateAction<string>>;
+  walkOnVdot?: string;
+  setWalkOnVdot?: React.Dispatch<React.SetStateAction<string>>;
   copiedCsv: boolean;
   totalSplitCount: number;
   includeWarmupCooldown: boolean;
@@ -83,6 +85,8 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
   setIncludeSelfRunner,
   walkOnName,
   setWalkOnName,
+  walkOnVdot,
+  setWalkOnVdot,
   copiedCsv,
   totalSplitCount,
   includeWarmupCooldown,
@@ -131,8 +135,21 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
               onChange={(e) => setWalkOnName(e.target.value)}
               placeholder="Add walk-on runner name..."
               aria-label="Walk-On Runner Name"
-              className="w-56 sm:w-60 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+              className="w-48 sm:w-56 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
             />
+            {setWalkOnVdot && (
+              <input
+                type="number"
+                min={25}
+                max={85}
+                value={walkOnVdot ?? ''}
+                onChange={(e) => setWalkOnVdot(e.target.value)}
+                placeholder="VDOT"
+                aria-label="Walk-On Runner VDOT"
+                title="Optional VDOT / fitness level for pod pace targets (25-85)"
+                className="w-20 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+              />
+            )}
             <button
               type="submit"
               className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-xl ap-card-inset hover:border-[#28573B] text-xs font-semibold text-slate-900 dark:text-white cursor-pointer"

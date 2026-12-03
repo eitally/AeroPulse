@@ -1,6 +1,7 @@
 /**
- * Plain-Language terminology rewrites for Today & Readiness views (RT-24).
- * Underlying physiological formulas stay preserved inside Info tooltips.
+ * Plain-Language & Pro-Lab terminology helpers for Today, Readiness, and Progress views.
+ * Keeps underlying sports science intact while letting everyday runners toggle to
+ * "Plain Conclusion + Real Number" labels with one tap.
  */
 
 export function formatVerdictLabel(rawLabel: string, plainLanguage: boolean): string {
@@ -9,7 +10,22 @@ export function formatVerdictLabel(rawLabel: string, plainLanguage: boolean): st
     return 'Too Much Medium-Hard Effort';
   }
   if (/neuromuscular shortfall/i.test(rawLabel)) {
-    return 'Needs Fast Strides / Speed Work';
+    return 'Needs Fast Strides / Speed';
+  }
+  if (/overreaching/i.test(rawLabel)) {
+    return 'High Fatigue — Back Off';
+  }
+  if (/productive/i.test(rawLabel)) {
+    return 'Building Fitness';
+  }
+  if (/peaking/i.test(rawLabel)) {
+    return 'Race-Ready Taper';
+  }
+  if (/recovery/i.test(rawLabel)) {
+    return 'Fresh & Rested';
+  }
+  if (/maintaining/i.test(rawLabel)) {
+    return 'Holding Fitness Steady';
   }
   return rawLabel;
 }
@@ -30,6 +46,31 @@ export function formatOrthoChannelLabel(
   if (channel === 1) return '1. Heart & Lungs Load (7d)';
   if (channel === 2) return '2. Leg & Joint Impact · Running (7d)';
   return '3. Leg Muscle Force · Cycling (7d)';
+}
+
+export function formatSystemBucketLabel(
+  key: 'LOW_AEROBIC' | 'HIGH_AEROBIC' | 'NEUROMUSCULAR',
+  plainLanguage: boolean
+): string {
+  if (!plainLanguage) {
+    if (key === 'LOW_AEROBIC') return 'Low Aerobic';
+    if (key === 'HIGH_AEROBIC') return 'High Aerobic';
+    return 'Neuromuscular';
+  }
+  if (key === 'LOW_AEROBIC') return 'Easy Endurance (Z1–Z2)';
+  if (key === 'HIGH_AEROBIC') return 'Tempo & Threshold (Z3–Z4)';
+  return 'Speed & VO2 (Z5+)';
+}
+
+export function formatReadinessMetricLabel(
+  metric: 'CTL' | 'ATL' | 'TSB' | 'ACWR',
+  plainLanguage: boolean
+): string {
+  if (!plainLanguage) return metric;
+  if (metric === 'CTL') return 'Fitness';
+  if (metric === 'ATL') return 'Fatigue';
+  if (metric === 'TSB') return 'Freshness';
+  return 'Load Ratio';
 }
 
 export function formatMorphRunLabel(mins: number, plainLanguage: boolean): string {

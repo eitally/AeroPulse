@@ -217,6 +217,10 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
   const [onlyOnTrack, setOnlyOnTrack] = useState<boolean>(false);
   const [showPinStrip, setShowPinStrip] = useState<boolean>(false);
   const [walkOnName, setWalkOnName] = useState<string>('');
+  const [walkOnVdot, setWalkOnVdot] = useState<string>(() => {
+    const lt = selfProfile?.thresholdPaceSecsPerKm;
+    return lt && lt >= 150 && lt <= 480 ? String(Math.round(Math.max(30, Math.min(82, 134 - lt * 0.31)))) : '50';
+  });
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [copiedCsv, setCopiedCsv] = useState<boolean>(false);
   const [includeWarmupCooldown, setIncludeWarmupCooldown] = useState<boolean>(false);
@@ -521,7 +525,8 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
     e.preventDefault();
     const cleanName = walkOnName.trim();
     if (!cleanName) return;
-    const numericVdot = 50;
+    const parsedVdot = Number(walkOnVdot);
+    const numericVdot = Number.isFinite(parsedVdot) && parsedVdot >= 25 && parsedVdot <= 85 ? Math.round(parsedVdot) : 50;
     const walkOn: VdotPodRosterInput = {
       id: `walkon-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: cleanName,
@@ -1094,6 +1099,8 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         setIncludeSelfRunner={setIncludeSelfRunner}
         walkOnName={walkOnName}
         setWalkOnName={setWalkOnName}
+        walkOnVdot={walkOnVdot}
+        setWalkOnVdot={setWalkOnVdot}
         copiedCsv={copiedCsv}
         totalSplitCount={totalSplitCount}
         includeWarmupCooldown={includeWarmupCooldown}

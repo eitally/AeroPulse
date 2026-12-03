@@ -25,8 +25,10 @@ import { formatDistance, formatDuration } from '../utils/formatters';
 import {
   formatOneHzHint,
   formatOptimalTunnelLabel,
+  formatSystemBucketLabel,
   formatVerdictLabel,
 } from '../utils/plainLanguage';
+import { TodayConditionsPacingStrip } from './today/TodayConditionsPacingStrip';
 import { QuickRunLoggerCard } from './QuickRunLoggerCard';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
@@ -81,6 +83,7 @@ interface CircadianFirstTouchHeroProps {
   gearItems?: AthleteGearItem[];
   distanceUnit: DistanceUnit;
   plainLanguageMode?: boolean;
+  onTogglePlainLanguage?: () => void;
   todayCompliance?: PlannedWorkoutCompliance | null;
   orthopedicSummary?: OrthopedicLoadSummary | null;
   studentGuardrail?: StudentAthleteGuardrailResult | null;
@@ -125,9 +128,10 @@ const TONE_BADGE_CLASSES = {
 } as const;
 const toneBadgeClass = (tone: keyof typeof TONE_BADGE_CLASSES): string => TONE_BADGE_CLASSES[tone];
 
-const LoadFocusGaugeRow: React.FC<{ bucket: LoadFocusBucketSummary }> = ({
-  bucket,
-}) => {
+const LoadFocusGaugeRow: React.FC<{
+  bucket: LoadFocusBucketSummary;
+  plainLanguageMode?: boolean;
+}> = ({ bucket, plainLanguageMode = false }) => {
   const clampedPct = Math.min(100, Math.max(0, bucket.sharePct));
 
   return (
@@ -139,7 +143,7 @@ const LoadFocusGaugeRow: React.FC<{ bucket: LoadFocusBucketSummary }> = ({
             style={{ backgroundColor: bucket.colorHex }}
           />
           <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-            {bucket.label}
+            {formatSystemBucketLabel(bucket.key, plainLanguageMode)}
           </span>
           <span className="text-2xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
             {bucket.zoneSubtitle}
@@ -227,6 +231,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   gearItems = [],
   distanceUnit,
   plainLanguageMode = false,
+  onTogglePlainLanguage,
   todayCompliance,
   orthopedicSummary = null,
   studentGuardrail = null,
@@ -670,9 +675,21 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               </button>
             );
           })()}
+          {onTogglePlainLanguage && (
+            <button
+              type="button"
+              data-testid="today-plain-pro-toggle"
+              aria-pressed={plainLanguageMode}
+              onClick={onTogglePlainLanguage}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg liquid-capsule-track text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              title="Switch between Plain English and Pro Sports-Science terminology"
+            >
+              {plainLanguageMode ? 'Plain ✓ · Pro' : 'Pro ✓ · Plain'}
+            </button>
+          )}
         </div>
 
-        {/* Tri-Modal Circadian Switcher: Morning Brief | Post-Session | Tonight */}
+        {/* Tri-Modal Circadian Switcher */}
         <div className="flex items-center gap-2">
           <div className="p-1 rounded-xl liquid-capsule-track inline-flex items-center text-xs">
             <button
@@ -877,7 +894,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 <span className="text-2xs opacity-85">Dashed Box = Target</span>
               </div>
               {productivity.buckets.map((bucket) => (
-                <LoadFocusGaugeRow key={bucket.key} bucket={bucket} />
+                <LoadFocusGaugeRow key={bucket.key} bucket={bucket} plainLanguageMode={plainLanguageMode} />
               ))}
             </div>
 
@@ -1388,6 +1405,14 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </button>
               )}
             </div>
+
+            {previewSport === 'Running' && athleteProfile && (
+              <TodayConditionsPacingStrip
+                baseThresholdPaceSecsPerKm={athleteProfile.thresholdPaceSecsPerKm || 228}
+                distanceUnit={distanceUnit}
+                plainLanguageMode={plainLanguageMode}
+              />
+            )}
 
             <div className="space-y-2 pt-1">
               <div className="flex flex-wrap items-center gap-2">

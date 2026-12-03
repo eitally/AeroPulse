@@ -540,7 +540,26 @@ function buildGapFillingPrescription(params: {
     };
   }
 
-  // 2. Neuromuscular Shortfall when Autonomics are Prime/Balanced
+  // 2. Low Aerobic Shortfall or Polarization Deficit (Grey-Zone Heavy) — takes priority over Neuromuscular
+  // so athletes flagged with Polarization Deficit receive a disciplined Z2 base session rather than speed bursts.
+  if (verdict === 'POLARIZATION_DEFICIT' || lowBucket.status === 'SHORTFALL') {
+    const needed = Math.max(25, Math.abs(lowBucket.deltaPtsToTarget));
+    return {
+      primaryDeficit: 'LOW_AEROBIC',
+      focusBadge: `Low Aerobic Gap (${lowBucket.sharePct}% vs 65–78%)`,
+      headline: `Rebalance polarization with disciplined Z2 base (+${needed} Low Aer pts)`,
+      rationale: `High Aerobic load is ${highBucket.sharePct}% over the past 7 days while Low Aerobic Z1–Z2 sits at ${lowBucket.sharePct}%. A strictly capped Z2 endurance session (HR ≤${z2MaxBpm} bpm) expands mitochondrial density and clears residual threshold fatigue.`,
+      recommendedSport: primarySport === 'Running' ? 'Running' : 'Cycling',
+      recommendedTitleCycling: '75m Polarized Z2 Mitochondrial Endurance',
+      recommendedTitleRunning: '55m Polarized Z2 Aerobic Foundation Run',
+      recommendedDurationMins: primarySport === 'Running' ? 55 : 75,
+      recommendedTss: 56,
+      workoutSyntaxCycling: `- 12m 56% FTP Progressive Warmup\n- 53m 68% FTP Disciplined Z2 Base\n- 10m 54% FTP Cooldown`,
+      workoutSyntaxRunning: `- 10m 76% Pace (${runEasyPace}) Easy Warmup\n- 38m 82% Pace (${runZ2Pace} · ≤${z2MaxBpm} bpm) Conversational Z2 Base\n- 7m 74% Pace (${runEasyPace}) Cooldown`,
+    };
+  }
+
+  // 3. Neuromuscular Shortfall when Autonomics are Prime/Balanced
   if (
     neuroBucket.status === 'SHORTFALL' &&
     (autonomicState === 'PRIME' || autonomicState === 'BALANCED')
@@ -558,24 +577,6 @@ function buildGapFillingPrescription(params: {
       recommendedTss: 58,
       workoutSyntaxCycling: `- 15m 62% FTP Z2 Warmup\n- 1m 145% FTP Neuromuscular Surge 1\n- 4m 64% FTP Z2 Float\n- 1m 145% FTP Neuromuscular Surge 2\n- 4m 64% FTP Z2 Float\n- 1m 150% FTP Neuromuscular Surge 3\n- 4m 64% FTP Z2 Float\n- 25m 68% FTP Steady Z2 Base\n- 10m 54% FTP Cooldown`,
       workoutSyntaxRunning: `- 15m 80% Pace (${runZ2Pace}) Easy Z2 Warmup\n- 1m 118% Pace (${runStridePace}) Crisp Track/Hill Stride Set 1\n- 3m 76% Pace (${runEasyPace}) Float Jog\n- 1m 118% Pace (${runStridePace}) Crisp Track/Hill Stride Set 2\n- 3m 76% Pace (${runEasyPace}) Float Jog\n- 1m 120% Pace (${runStridePace}) Crisp Track/Hill Stride Set 3\n- 18m 82% Pace (${runZ2Pace} · ≤${z2MaxBpm} bpm) Steady Z2 Run\n- 8m 74% Pace (${runEasyPace}) Cooldown`,
-    };
-  }
-
-  // 3. Low Aerobic Shortfall or Polarization Deficit (Grey-Zone Heavy)
-  if (lowBucket.status === 'SHORTFALL' || verdict === 'POLARIZATION_DEFICIT') {
-    const needed = Math.max(25, Math.abs(lowBucket.deltaPtsToTarget));
-    return {
-      primaryDeficit: 'LOW_AEROBIC',
-      focusBadge: `Low Aerobic Gap (${lowBucket.sharePct}% vs 65–78%)`,
-      headline: `Rebalance polarization with disciplined Z2 base (+${needed} Low Aer pts)`,
-      rationale: `High Aerobic load is ${highBucket.sharePct}% over the past 7 days while Low Aerobic Z1–Z2 sits at ${lowBucket.sharePct}%. A strictly capped Z2 endurance session (HR ≤${z2MaxBpm} bpm) expands mitochondrial density and clears residual threshold fatigue.`,
-      recommendedSport: primarySport === 'Running' ? 'Running' : 'Cycling',
-      recommendedTitleCycling: '75m Polarized Z2 Mitochondrial Endurance',
-      recommendedTitleRunning: '55m Polarized Z2 Aerobic Foundation Run',
-      recommendedDurationMins: primarySport === 'Running' ? 55 : 75,
-      recommendedTss: 56,
-      workoutSyntaxCycling: `- 12m 56% FTP Progressive Warmup\n- 53m 68% FTP Disciplined Z2 Base\n- 10m 54% FTP Cooldown`,
-      workoutSyntaxRunning: `- 10m 76% Pace (${runEasyPace}) Easy Warmup\n- 38m 82% Pace (${runZ2Pace} · ≤${z2MaxBpm} bpm) Conversational Z2 Base\n- 7m 74% Pace (${runEasyPace}) Cooldown`,
     };
   }
 

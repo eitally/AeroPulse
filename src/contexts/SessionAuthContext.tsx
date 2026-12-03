@@ -28,6 +28,7 @@ export interface SessionAuthContextValue {
   isSchoolAthleteMode?: boolean;
   onSwitchToAnalyticsView?: () => void;
   plainLanguageMode: boolean;
+  onTogglePlainLanguage?: () => void;
   distanceUnit: DistanceUnit;
   resendConfigured: boolean;
   onConnectIntervals: (athleteId: string, apiKey: string) => Promise<void>;

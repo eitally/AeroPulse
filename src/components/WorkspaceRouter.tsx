@@ -74,6 +74,7 @@ export const WorkspaceRouter: React.FC = () => {
     isSchoolAthleteMode = false,
     onSwitchToAnalyticsView,
     plainLanguageMode,
+    onTogglePlainLanguage,
     stravaSyncWindow,
   } = useSessionAuth();
   const {
@@ -326,6 +327,7 @@ export const WorkspaceRouter: React.FC = () => {
             onTeamsUpdated={onTeamsUpdated}
             distanceUnit={distanceUnit}
             plainLanguageMode={plainLanguageMode}
+            onTogglePlainLanguage={onTogglePlainLanguage}
             sessionCheckIns={effectiveSessionCheckIns}
             onRecordSessionCheckIn={(input, swap) => onRecordSessionCheckIn?.(input, swap)}
             selfName={primaryAthleteDisplayName}

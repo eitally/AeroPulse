@@ -197,11 +197,10 @@ function inferTrackStructure(params: TrackReadinessMorphParams): {
   }
 
   const combinedText = `${params.baselineTitle}\n${params.baselineSyntax}`;
-  const repeatRegex = combinedText.match(/(\d+)\s*[xX×]\s*(\d+)\s*m\b/);
-  const ast = parseStructuredTrackWorkout(
-    params.baselineSyntax,
-    params.athleteProfile.thresholdPaceSecsPerKm || 250
-  );
+  // Only match >=100m track distances (e.g. 400m, 800m, 1600m) — never confuse minute tempos like "4 x 6m" with 6 meters!
+  const repeatRegex = combinedText.match(/(\d+)\s*[xX×]\s*(\d{3,4})\s*m\b/);
+  const thresholdPace = params.athleteProfile.thresholdPaceSecsPerKm || 250;
+  const ast = parseStructuredTrackWorkout(params.baselineSyntax, thresholdPace);
 
   let repCount = repeatRegex ? Number(repeatRegex[1]) : 6;
   let repDistanceMeters = repeatRegex ? snapToOvalRepDistance(Number(repeatRegex[2])) : 800;
@@ -219,6 +218,10 @@ function inferTrackStructure(params: TrackReadinessMorphParams): {
       if (workStep) {
         if (workStep.distanceMeters && workStep.distanceMeters >= 150) {
           repDistanceMeters = snapToOvalRepDistance(workStep.distanceMeters);
+        } else if (!repeatRegex && workStep.durationSecs >= 90) {
+          const paceFactor = Math.max(0.7, (workStep.intensityPct || 98) / 100);
+          const estMeters = Math.round((workStep.durationSecs / (thresholdPace / paceFactor)) * 1000);
+          repDistanceMeters = snapToOvalRepDistance(Math.min(3200, Math.max(400, estMeters)));
         }
         workIntensityPct = workStep.intensityPct || workIntensityPct;
       }

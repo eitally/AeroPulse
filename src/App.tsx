@@ -1409,6 +1409,7 @@ export default function App() {
         setActiveTab('fitness');
       },
       plainLanguageMode,
+      onTogglePlainLanguage: handleTogglePlainLanguage,
       distanceUnit,
       resendConfigured,
       onConnectIntervals: handleConnectIntervals,
@@ -1460,6 +1461,7 @@ export default function App() {
       isSchoolAthleteMode,
       setPreferProAnalyticsView,
       plainLanguageMode,
+      handleTogglePlainLanguage,
       distanceUnit,
       resendConfigured,
       handleConnectIntervals,
