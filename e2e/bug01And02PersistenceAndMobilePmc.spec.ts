@@ -306,6 +306,11 @@ test.describe('BUG-01 & BUG-02: Strava Deployment Persistence & Mobile Portrait/
       localStorage.setItem('thresh_theme_dark', '1');
     });
 
+    const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
+    await expect(expandPmcBtn).toBeVisible({ timeout: 15000 });
+    await expandPmcBtn.scrollIntoViewIfNeeded();
+    await expandPmcBtn.click();
+
     const wrapper = page.getByTestId('pmc-uplot-wrapper');
     await wrapper.scrollIntoViewIfNeeded();
     await expect(wrapper).toBeVisible({ timeout: 10000 });

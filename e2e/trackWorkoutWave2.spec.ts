@@ -99,9 +99,10 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
 
       // 2. Today Workspace -> Running ReadinessMorphingCard + Ortho Spike Tile + PHV & Safe-Sport Watch
       await enterSampleDemoMode(page);
-      const customizeBtn = page.getByRole('button', { name: /Customize & Export/i }).first();
-      await expect(customizeBtn).toBeVisible({ timeout: 15000 });
-      await customizeBtn.click();
+      const moreBtn = page.getByTestId('today-more-options-btn');
+      await expect(moreBtn).toBeVisible({ timeout: 15000 });
+      await moreBtn.click();
+      await page.getByTestId('today-open-workbench-btn').click();
 
       const morphCard = page
         .locator('section')
@@ -122,6 +123,10 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
       expect(await morphCard.innerText()).not.toMatch(/%\s*FTP/i);
 
       // 3. Fitness & Health Drawers: Spiked-Meter Budget + PHV Selectors + Safe-Sport Watch
+      const toggleToolsBtn = page.getByTestId('toggle-guardrails-tools');
+      if ((await toggleToolsBtn.getAttribute('aria-expanded')) !== 'true') {
+        await toggleToolsBtn.click();
+      }
       const spikeBudgetTile = page.getByTestId('ortho-spike-budget-tile');
       if (!(await spikeBudgetTile.isVisible())) {
         await page.getByRole('button', { name: /Impact & Run\/Bike Load/i }).click();
@@ -187,10 +192,11 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
 
       // Navigate to Today and check ReadinessMorphingCard + PHV controls >= 44px
       await enterSampleDemoMode(page);
-      const customizeBtn = page.getByRole('button', { name: /Customize & Export/i }).first();
-      await expect(customizeBtn).toBeVisible({ timeout: 15000 });
-      await customizeBtn.scrollIntoViewIfNeeded();
-      await customizeBtn.click();
+      const moreBtn = page.getByTestId('today-more-options-btn');
+      await expect(moreBtn).toBeVisible({ timeout: 15000 });
+      await moreBtn.scrollIntoViewIfNeeded();
+      await moreBtn.click();
+      await page.getByTestId('today-open-workbench-btn').click();
 
       const morphCard = page
         .locator('section')
@@ -202,6 +208,11 @@ test.describe('THRESH Wave 2 Track Physics, Safety & Morphing E2E (TRK-05..07, T
       await boneStopBtn.scrollIntoViewIfNeeded();
       expect((await boneStopBtn.boundingBox())?.height || 0).toBeGreaterThanOrEqual(44);
 
+      const toggleToolsBtn = page.getByTestId('toggle-guardrails-tools');
+      await toggleToolsBtn.scrollIntoViewIfNeeded();
+      if ((await toggleToolsBtn.getAttribute('aria-expanded')) !== 'true') {
+        await toggleToolsBtn.click();
+      }
       const sorenessPill = page.getByRole('button', { name: /Soreness & Cross-Training/i });
       await sorenessPill.scrollIntoViewIfNeeded();
       await sorenessPill.click();

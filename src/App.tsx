@@ -45,6 +45,10 @@ import {
 } from './utils/telemetryStorage';
 
 import { CockpitHeader } from './components/CockpitHeader';
+import {
+  OnboardingTooltipTour,
+  resetOnboardingTourSeen,
+} from './components/ui/OnboardingTooltipTour';
 import { CockpitStageBanners } from './components/CockpitStageBanners';
 import { WorkspaceRouter } from './components/WorkspaceRouter';
 import { CockpitFooter } from './components/CockpitFooter';
@@ -337,6 +341,7 @@ export default function App() {
     return buildInitialConnectedAthletes();
   });
   const [isSyncingProfile, setIsSyncingProfile] = useState<boolean>(false);
+  const [tourReplayToken, setTourReplayToken] = useState<number>(0);
   const [benchmarkSegments] = useState<BenchmarkSegmentHistory[]>([]);
   const [selectedActivity, setSelectedActivity] = useState<UnifiedActivity | null>(null);
   const [idbSavedAt, setIdbSavedAt] = useState<string | null>(null);
@@ -763,6 +768,7 @@ export default function App() {
     handleImportSingleParsedActivity,
     handleImportMultipleParsedActivities,
   } = useAthleteProfileAndGoals({
+    hasEnteredWorkspace,
     isSampleDemoMode,
     activeConnectedAthlete,
     triggerReadOnlyAlert,
@@ -957,6 +963,7 @@ export default function App() {
     distanceUnit,
     effectivePlannedEvents,
     effectiveTargetGoals,
+    sessionCheckIns: effectiveSessionCheckIns,
   });
 
   const closeAllGlobalModals = useCallback(() => {
@@ -1667,6 +1674,10 @@ export default function App() {
           effectiveAthleteProfile={effectiveAthleteProfile}
           onOpenProfileModal={handleOpenProfileModal}
           onOpenGuide={handleOpenMetricsGuideModal}
+          onReplayQuickTour={() => {
+            resetOnboardingTourSeen();
+            setTourReplayToken((t) => t + 1);
+          }}
           distanceUnit={distanceUnit}
           setDistanceUnit={setDistanceUnit}
           isSampleDemoMode={isSampleDemoMode}
@@ -1784,6 +1795,12 @@ export default function App() {
             )}
           </div>
         </div>
+
+        <OnboardingTooltipTour
+          role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : 'ATHLETE'}
+          isDemoMode={isSampleDemoMode}
+          forceOpenToken={tourReplayToken}
+        />
 
         <MobileDock
           activeTab={activeTab}

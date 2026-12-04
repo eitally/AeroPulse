@@ -62,8 +62,8 @@ test.describe('Plan Builder First-Click Resilience & Deploy Chunk-Skew Recovery'
       await page.locator(navSelector).getByRole('link', { name: 'Plans' }).click();
     }
 
-    // Wait for guarded reload & tab restoration back onto Plan Builder without blanking out
-    await expect(page.getByRole('heading', { name: 'Plan Builder', level: 1 })).toBeVisible({
+    // Wait for guarded reload & tab restoration back onto Plans without blanking out
+    await expect(page.getByRole('heading', { name: /^Plans$|Training Plans|Plan Builder/i, level: 1 })).toBeVisible({
       timeout: 20000,
     });
     expect(page.url()).not.toContain('aeropulse-eta.vercel.app');

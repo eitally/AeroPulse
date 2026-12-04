@@ -23,17 +23,16 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
+    await page.getByTestId('today-tab-post-session').click();
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible({ timeout: 15000 });
 
-    // Athlete keeps Pro analytics intact + gains T&F pain chips & Watch-less button
-    await expect(page.getByText(/Systemic CTL\s+\d+/)).toBeVisible();
+    // Athlete check-in exposes T&F pain chips & 1-10 dot-rail RPE inside Today Post-Session
     await page.getByTestId('checkin-toggle-pain').click();
     await expect(page.getByTestId('checkin-pain-QUAD')).toBeVisible();
     await expect(page.getByTestId('checkin-pain-SHOULDER')).toBeVisible();
     await page.getByTestId('checkin-toggle-pain').click();
 
-    await expect(page.getByTestId('watchless-did-workout-btn')).toBeVisible();
-    await page.getByTestId('watchless-did-workout-btn').click();
+    await page.getByTestId('checkin-rpe-6').click();
     await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toBeVisible({ timeout: 10000 });
 
@@ -96,11 +95,12 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    const watchlessBtn = page.getByTestId('watchless-did-workout-btn');
-    await expect(watchlessBtn).toBeVisible({ timeout: 15000 });
-    const watchlessBox = await watchlessBtn.boundingBox();
-    expect(watchlessBox).not.toBeNull();
-    expect(watchlessBox!.height).toBeGreaterThanOrEqual(44);
+    await page.getByTestId('today-tab-post-session').click();
+    const rpeDotBtn = page.getByTestId('checkin-rpe-6');
+    await expect(rpeDotBtn).toBeVisible({ timeout: 15000 });
+    const rpeDotBox = await rpeDotBtn.boundingBox();
+    expect(rpeDotBox).not.toBeNull();
+    expect(rpeDotBox!.height).toBeGreaterThanOrEqual(44);
 
     await page.getByTestId('toggle-coach-workspace').click();
     await page.getByTestId('mobile-dock-coach-desk').click();

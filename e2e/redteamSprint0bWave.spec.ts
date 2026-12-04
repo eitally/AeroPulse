@@ -275,33 +275,31 @@ test.describe('Sprint 0 Wave 0B — RT-10, RT-11, RT-13, RT-15 & RT-26 E2E', () 
     await page.goto('/?demo=1');
     const readinessBadge = page.getByTestId('morning-readiness-state-badge');
     await expect(readinessBadge).toBeVisible({ timeout: 15000 });
-    await expect(readinessBadge).toContainText(/Impact Guardrail/i);
+    await expect(readinessBadge).toContainText(/High Impact|Impact Guardrail/i);
     await expect(readinessBadge).not.toContainText(/PRIME/i);
 
     await expect(page.getByTestId('readiness-guardrail-reconciliation')).toBeVisible();
 
+    const toggleToolsBtn = page.getByTestId('toggle-guardrails-tools');
+    await expect(toggleToolsBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggleToolsBtn).toContainText('Open Tools');
+
+    await toggleToolsBtn.click();
+    await expect(toggleToolsBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggleToolsBtn).toContainText('Hide Tools');
+
     const systemicCtlBadge = page.getByText(/Systemic CTL\s+\d+(?:\.\d+)?/);
+    await page.getByRole('button', { name: /Impact & Run\/Bike Load/i }).click();
     await expect(systemicCtlBadge).toBeVisible({ timeout: 10000 });
     const systemicText = await systemicCtlBadge.innerText();
     const ctlMatch = systemicText.match(/Systemic CTL\s+(\d+(?:\.\d+)?)/);
     expect(ctlMatch).not.toBeNull();
     expect(Number(ctlMatch![1])).toBeGreaterThan(30);
 
-    const toggleToolsBtn = page.getByTestId('toggle-guardrails-tools');
-    await expect(toggleToolsBtn).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggleToolsBtn).toContainText('Hide Tools');
-
     await toggleToolsBtn.click();
     await expect(toggleToolsBtn).toHaveAttribute('aria-expanded', 'false');
     await expect(toggleToolsBtn).toContainText('Open Tools');
     await expect(systemicCtlBadge).toHaveCount(0);
-
-    await toggleToolsBtn.click();
-    await expect(toggleToolsBtn).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggleToolsBtn).toContainText('Hide Tools');
-
-    await page.getByRole('button', { name: /Impact & Run\/Bike Load/i }).click();
-    await expect(systemicCtlBadge).toBeVisible({ timeout: 10000 });
 
     expect(pageErrors).toEqual([]);
   });

@@ -404,24 +404,19 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       {
         id: 'c1-2',
         chapterId: 'ch1-quickstart',
-        badge: 'PILLAR 2 · ADAPTIVE TRACK & XC LOAD',
+        badge: 'PILLAR 2 · TODAY PLAN & POST-SESSION',
         badgeColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
-        title: 'Closed-Loop Daily Readiness & Shin/Impact Workout Morphing',
+        title: '2-Tab Today View, Drag-and-Drop Workout Editor & Strava-Style Post-Session',
         summary:
-          'Static plans break when shin soreness, poor sleep, or exam stress hits. MeetReady evaluates morning HRV, RHR, TSB, and orthopedic impact load to morph today’s track session in one click.',
+          'Today opens straight to Post-Session after you complete a workout, and gives you an editable visual block workout + Morning Readiness dual-ring baseline before you train.',
         bullets: [
-          'Green (Optimal): Preserves full VO2max track intervals, VDOT reps, or threshold prescription.',
-          'Amber (Modulated -15% Load): Downshifts fast track repeats into controlled Threshold Cruise or Tempo.',
-          'Red (Strain / BSI Guard): Converts high-impact running days into 45m Z1/Z2 pool, aqua-jog, or stationary bike cross-training.',
+          'Plan Tab: Leads with your prescribed workout, live 400m/800m/mile target splits, graphical drag-and-drop Workout Editor with per-zone custom paces, direct Send to Watch (.FIT), and an optional low-impact bike alternative when leg impact is elevated.',
+          'Post-Session Tab: Square interactive GPS map, HR/Pace/Power zones, PR-sorted Segments, 1–10 tactile dot-rail RPE & Legs check-in, multi-session Brick detection, and 1-tap Shareable Run Cards.',
+          'Morning Readiness: Dual concentric rings (Recovery /100 + Run Impact vs. 0.8–1.2× normal), Starter Volt High Impact badge, scrollable 7D/30D Volume spline with day dots, and expanded 7-Day Load & Zones.',
         ],
-        formulaOrSyntax: '- 15m Easy Warmup\n- 4x1000m @ T-Pace (60s jog)\n- 10m Easy Cooldown',
-        ctaLabel: 'Try It Live: Launch Gemini AI Coach →',
-        onAction: () =>
-          triggerAndClose(() =>
-            onOpenAICoach(
-              'Analyze my current CTL, ATL, TSB, and 7-day HRV trend and recommend today’s optimal workout.'
-            )
-          ),
+        formulaOrSyntax: '- 12m Warm-up · 3× 8m Threshold Z4 (custom pace) · 8m Cool-down',
+        ctaLabel: 'Try It Live: Open Today View →',
+        onAction: () => triggerAndClose(() => onNavigateTab('fitness')),
       },
       {
         id: 'c1-3',
@@ -444,15 +439,15 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       {
         id: 'c2-1',
         chapterId: 'ch2-sync',
-        badge: 'STEP 1 & 2 · SCHOOL IDENTITY + SYNC CHOICE',
+        badge: 'STEP 1 & 2 · ATHLETIC.NET + STRAVA + AUTO-SYNC',
         badgeColor: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/25',
-        title: 'Flexible Sign-In, Explicit Sync Window & Optional Sleep/HRV Add-Ons',
+        title: 'Athletic.net PR Import, Strava Sync & Silent Background Auto-Sync',
         summary:
-          'Google, Passkey, Email, or optional Strava handle your MeetReady identity across every device. Student-athletes can time watchlessly without a wearable, or explicitly choose what imports.',
+          'Import historical track/XC marks straight from Athletic.net or TFRRS during Step 2 onboarding, connect Strava or optional watches, and let MeetReady sync silently in the background.',
         bullets: [
-          'Choose Last 90 Days (Recommended), Last 6 Months, Full Archive, or Identity Only (0 workouts imported).',
-          'Optional Hardware Connections: Garmin Connect, Polar AccessLink, Intervals.icu, and Wahoo supply HRV, sleep & cross-train telemetry when desired.',
-          'Smart ±5-minute multi-source deduplicator merges workouts without double-counting TSS while enforcing SafeSport/FERPA consent rules.',
+          'Athletic.net / TFRRS Import: Paste your profile URL (or copy-paste results table) in Step 2 to hydrate historical PRs and auto-calibrate VDOT training paces immediately.',
+          'Silent Background Auto-Sync: Connected data sources automatically refresh on app refocus (2-minute debounce) and every 10 minutes while open—no manual Sync clicks needed.',
+          'Optional Hardware & First-Login Tour: Add Garmin, Polar, Intervals.icu, or Wahoo anytime, and replay the role-specific 3-step tooltip tour from the Account menu.',
         ],
         ctaLabel: 'Try It Live: Open Data Sources & Sync Policy →',
         onAction: () => triggerAndClose(() => onOpenDataSources()),

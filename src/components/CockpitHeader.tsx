@@ -137,6 +137,7 @@ export interface CockpitHeaderProps {
   effectiveAthleteProfile: AthleteProfile;
   onOpenProfileModal: () => void;
   onOpenGuide: () => void;
+  onReplayQuickTour?: () => void;
   distanceUnit: DistanceUnit;
   setDistanceUnit: (unit: DistanceUnit) => void;
   isSampleDemoMode?: boolean;
@@ -198,6 +199,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   effectiveAthleteProfile,
   onOpenProfileModal,
   onOpenGuide,
+  onReplayQuickTour,
   distanceUnit,
   setDistanceUnit,
   isSampleDemoMode = false,
@@ -1254,31 +1256,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       </div>
                     </div>
 
-                    {onTogglePlainLanguage && isIndependentAthleteView && (
-                      <div className="flex items-center justify-between px-2">
-                        <span
-                          className="text-ap-muted dark:text-ap-muted-dark font-medium"
-                          title="Simplify readiness and workload terms on Today"
-                        >
-                          Plain Language Labels
-                        </span>
-                        <button
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={plainLanguageMode}
-                          data-testid="toggle-plain-language"
-                          onClick={onTogglePlainLanguage}
-                          className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg font-mono text-2xs font-semibold transition-all cursor-pointer ${
-                            plainLanguageMode
-                              ? 'ap-nav-volt-active'
-                              : 'liquid-capsule-track text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          {plainLanguageMode ? 'Plain On' : 'Standard'}
-                        </button>
-                      </div>
-                    )}
-
                     {/* Unified Light / Dark / Auto Appearance Control */}
                     {onSelectDaytimePalette && onSelectSundownPolicy && (
                       <div className="px-2 pt-1.5 space-y-2 border-t border-ap-frame/15 dark:border-white/10">
@@ -1452,6 +1429,23 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
                   {/* Section 3: Session & Logout Controls */}
                   <div className="pt-2 border-t border-ap-frame/15 dark:border-white/10 space-y-1">
+                    {onReplayQuickTour && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="replay-quick-tour-btn"
+                        onClick={() => {
+                          setIsAccountMenuOpen(false);
+                          onReplayQuickTour();
+                        }}
+                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-ap-inset dark:hover:bg-ap-turf text-ap-ink dark:text-ap-chalk font-semibold text-xs transition-colors cursor-pointer"
+                      >
+                        <span>Replay Quick Tour</span>
+                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                          Tips
+                        </span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       role="menuitem"

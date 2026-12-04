@@ -298,83 +298,64 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
       : calibratedCurves[3]; // 20 min default
 
   return (
-    <div className="ap-dense-telemetry space-y-6">
-      {/* 1. Critical Power & Running Pace Duration Curves (Outdoor vs. Indoor Smart Trainer / Treadmill) */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Peak Power &amp; Pace Duration Curves
-              </h2>
-              <span className="ap-lane-badge">
-                {curveDiscipline === 'Cycling' ? "CP · W' · Pmax" : "CS · D' · Pace PRs"}
-              </span>
-              <ChartInfoTooltip
-                title="Critical Power (CP) & Pace Duration Curve (5s – 2hr)"
-                subtitle="3-Parameter Bioenergetic Model (Pmax · W' · CP/eFTP)"
-                whatItMeasures="Maps your maximum sustainable output across the three human energy systems: ATP-PCr Neuromuscular Sprint (5s–15s), Anaerobic Glycolytic Capacity W' (1m–5m), and Oxidative Phosphorylation / Lactate Threshold (20m–2h), split by Outdoor vs. Indoor Trainer."
-                benchmarks="Indoor Smart Trainer 20m power is typically within 3–6% of Outdoor Road power; a gap >8% suggests indoor cooling, flywheel inertia, or bike-fit differences."
-                liveStatus={{
-                  label:
-                    curveDiscipline === 'Cycling'
-                      ? hasPowerCalibration
-                        ? `20m Outdoor: ${calibratedCurves[3]?.cyclingOutdoorWatts || 0}W${validWeightKg > 0 ? ` (${((calibratedCurves[3]?.cyclingOutdoorWatts || 0) / validWeightKg).toFixed(2)} W/kg)` : ''} · Trainer: ${calibratedCurves[3]?.cyclingIndoorWatts || 0}W`
-                        : 'Awaiting Power Calibration'
-                      : hasPaceCalibration
-                        ? `20m Outdoor: ${formatPace(calibratedCurves[3]?.runningOutdoorPaceSecsKm || 0, distanceUnit)} · Treadmill: ${formatPace(calibratedCurves[3]?.runningIndoorPaceSecsKm || 0, distanceUnit)}`
-                        : 'Awaiting Pace Calibration',
-                  state:
-                    (curveDiscipline === 'Cycling' ? hasPowerCalibration : hasPaceCalibration)
-                      ? 'optimal'
-                      : 'neutral',
-                  interpretation: `Showing ${curveDiscipline} CP/CS duration model calibrated to your profile and synced workouts.`,
-                }}
-                coachingAction="Use your Indoor Trainer 20m–60m curve for ERG-mode workout prescription, and your Outdoor curve for road/trail pacing."
-              />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Compare peak outputs across Outdoor Road/Trail, Indoor Smart Trainer/Treadmill, and Season Bests
-            </p>
+    <div className="ap-dense-telemetry space-y-4 sm:space-y-6">
+      {/* 1. Speed & Power Duration Curve */}
+      <section className="rounded-none sm:rounded-2xl liquid-glass p-3 sm:p-5 space-y-4 sm:space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
+              Speed &amp; Power Curve
+            </h2>
+            <ChartInfoTooltip
+              title="Critical Power (CP) & Pace Duration Curve (5s – 2hr)"
+              subtitle="3-Parameter Bioenergetic Model (Pmax · W' · CP/eFTP)"
+              whatItMeasures="Maps your maximum sustainable output across sprint (5s–15s), anaerobic reserve (1m–5m), and endurance threshold (20m–2h), split by Outdoor vs. Indoor."
+              benchmarks="Indoor 20m output is typically within 3–6% of Outdoor output."
+              liveStatus={{
+                label:
+                  curveDiscipline === 'Cycling'
+                    ? hasPowerCalibration
+                      ? `20m Outdoor: ${calibratedCurves[3]?.cyclingOutdoorWatts || 0}W`
+                      : 'Awaiting Power Calibration'
+                    : hasPaceCalibration
+                      ? `20m Outdoor: ${formatPace(calibratedCurves[3]?.runningOutdoorPaceSecsKm || 0, distanceUnit)}`
+                      : 'Awaiting Pace Calibration',
+                state:
+                  (curveDiscipline === 'Cycling' ? hasPowerCalibration : hasPaceCalibration)
+                    ? 'optimal'
+                    : 'neutral',
+                interpretation: `Showing ${curveDiscipline} duration curve calibrated to your synced workouts.`,
+              }}
+              coachingAction="Use your 20m–60m curve for threshold workouts and short peaks for race speed."
+            />
           </div>
 
           <div className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track">
-            {(['Cycling', 'Running'] as const).map((disc) => (
+            {(['Running', 'Cycling'] as const).map((disc) => (
               <button
                 key={disc}
                 onClick={() => setCurveDiscipline(disc)}
-                className={`min-h-[34px] px-3.5 py-1 text-xs rounded-lg transition-all whitespace-nowrap ${
+                className={`min-h-[38px] sm:min-h-[34px] px-3.5 py-1 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                   curveDiscipline === disc
-                    ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium'
+                    ? 'liquid-capsule-active text-ap-ink dark:text-white font-semibold'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white font-medium'
                 }`}
               >
                 {disc === 'Cycling'
                   ? validWeightKg > 0
-                    ? 'Cycling Power (W & W/kg)'
-                    : 'Cycling Power (W)'
-                  : `Running Pace (/${distanceUnit})`}
+                    ? 'Cycling (W/kg)'
+                    : 'Cycling (W)'
+                  : `Running (/${distanceUnit})`}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Fitted Critical Power / Critical Speed Bioenergetic KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-2xs font-mono uppercase tracking-wider text-slate-500">
-              1Hz Streams Scanned
-            </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">
-              {curveDiscipline === 'Cycling'
-                ? `${empiricalSummary.scannedPowerStreamsCount} power files`
-                : `${empiricalSummary.scannedPaceStreamsCount} GAP run files`}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-2xs font-mono uppercase tracking-wider text-slate-500">
-              {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
+        {/* Clean 3-Metric Curve Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              {curveDiscipline === 'Cycling' ? 'Threshold Power' : 'Threshold Pace'}
             </div>
             <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-clay dark:text-ap-volt">
               {curveDiscipline === 'Cycling'
@@ -382,20 +363,16 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   ? `${empiricalSummary.criticalPowerWatts} W${validWeightKg > 0 ? ` (${(empiricalSummary.criticalPowerWatts / validWeightKg).toFixed(2)} W/kg)` : ''}`
                   : '—'
                 : empiricalSummary.criticalPaceSecsPerKm
-                  ? `${formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm), distanceUnit)}${
-                      empiricalSummary.criticalSpeedMps
-                        ? ` (${empiricalSummary.criticalSpeedMps.toFixed(2)} m/s)`
-                        : ''
-                    }`
+                  ? formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm), distanceUnit)
                   : '—'}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-2xs font-mono uppercase tracking-wider text-slate-500">
-              {curveDiscipline === 'Cycling' ? "Anaerobic Work (W')" : "Anaerobic Reserve (D')"}
+          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              {curveDiscipline === 'Cycling' ? 'Anaerobic Reserve' : 'Speed Reserve'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-amber-600 dark:text-amber-400">
+            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.wPrimeJoules
                   ? `${(empiricalSummary.wPrimeJoules / 1000).toFixed(1)} kJ`
@@ -406,11 +383,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-2xs font-mono uppercase tracking-wider text-slate-500">
-              {curveDiscipline === 'Cycling' ? 'Neuromuscular Pmax' : '15s Sprint GAP Peak'}
+          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              {curveDiscipline === 'Cycling' ? 'Sprint Peak' : '15s Sprint Peak'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums ap-ink-emerald">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.pMaxWatts
                   ? `${empiricalSummary.pMaxWatts} W`

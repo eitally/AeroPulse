@@ -126,6 +126,27 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
     tone: 'ok' | 'warn';
   } | null>(null);
 
+  // Dedicated mobile 7-day focus strip (starts on the week containing today, with All Weeks toggle)
+  const initialWeekIdx = Math.max(
+    0,
+    calendarWeeks.findIndex((w) => w.days.some((d) => d.dateStr === todayIso))
+  );
+  const [focusedWeekIdx, setFocusedWeekIdx] = useState<number>(initialWeekIdx);
+  const [selectedMobileDate, setSelectedMobileDate] = useState<string | null>(null);
+
+  const safeWeekIdx = Math.min(Math.max(0, focusedWeekIdx), Math.max(0, calendarWeeks.length - 1));
+  const focusedWeek = calendarWeeks[safeWeekIdx] || null;
+  const visibleWeeks = selectedMobileDate && focusedWeek
+    ? [
+        {
+          ...focusedWeek,
+          days: focusedWeek.days.filter((d) => d.dateStr === selectedMobileDate),
+        },
+      ]
+    : focusedWeek
+      ? [focusedWeek]
+      : calendarWeeks;
+
   const emitPushResult = (message: string, pushed: boolean) => {
     if (onWatchPushResult) {
       onWatchPushResult(message, pushed);
@@ -136,6 +157,97 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
 
   return (
     <section className="xl:hidden space-y-3" data-testid="calendar-mobile-agenda">
+      {/* Dedicated Mobile 7-Day Strip (Native Phone Ergonomics) */}
+      {focusedWeek && (
+        <div
+          data-testid="calendar-mobile-week-strip"
+          className="liquid-glass px-3 py-2.5 space-y-2 border-y border-[var(--ap-card-border)]"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Previous week"
+                disabled={safeWeekIdx <= 0}
+                onClick={() => {
+                  setFocusedWeekIdx((i) => Math.max(0, i - 1));
+                  setSelectedMobileDate(null);
+                }}
+                className="ap-btn-secondary !min-h-[34px] w-8 h-8 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
+              >
+                ‹
+              </button>
+              <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
+                W{focusedWeek.isoWeekNum} · {formatDistance(focusedWeek.totalDistanceMeters, distanceUnit, 1)}
+              </span>
+              <button
+                type="button"
+                aria-label="Next week"
+                disabled={safeWeekIdx >= calendarWeeks.length - 1}
+                onClick={() => {
+                  setFocusedWeekIdx((i) => Math.min(calendarWeeks.length - 1, i + 1));
+                  setSelectedMobileDate(null);
+                }}
+                className="ap-btn-secondary !min-h-[34px] w-8 h-8 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
+              >
+                ›
+              </button>
+            </div>
+
+            {selectedMobileDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedMobileDate(null)}
+                className="text-xs font-bold ap-text-brand cursor-pointer min-h-[34px] px-2"
+              >
+                Full Week
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1">
+            {focusedWeek.days.map((day) => {
+              const dt = new Date(`${day.dateStr}T12:00:00`);
+              const dayLetter = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][dt.getDay()] || '';
+              const dayNum = dt.getDate();
+              const isSelected = selectedMobileDate === day.dateStr;
+              const isToday = day.dateStr === todayIso;
+              const hasWork = day.dayActivities.length > 0 || day.dayPlanned.length > 0;
+              return (
+                <button
+                  key={day.dateStr}
+                  type="button"
+                  onClick={() =>
+                    setSelectedMobileDate((prev) => (prev === day.dateStr ? null : day.dateStr))
+                  }
+                  className={`min-h-[52px] rounded-lg flex flex-col items-center justify-center gap-0.5 font-mono transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#D8FF2A] text-[#121413] font-extrabold border border-[#121413]/20'
+                      : isToday
+                        ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
+                        : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                  }`}
+                >
+                  <span className="text-[10px] opacity-75">{dayLetter}</span>
+                  <span className="text-xs font-bold tabular-nums">{dayNum}</span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      day.dayActivities.length > 0
+                        ? 'bg-[#B83A24]'
+                        : day.dayPlanned.length > 0
+                          ? 'bg-[#0D9488]'
+                          : hasWork
+                            ? 'bg-current'
+                            : 'bg-transparent'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {!onWatchPushResult && localPushBanner && (
         <div
           role="status"
@@ -154,7 +266,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
           </button>
         </div>
       )}
-          {calendarWeeks.map((week) => {
+          {visibleWeeks.map((week) => {
             const eow = week.endOfWeekWellness;
             const tsbVal = eow ? Math.round(eow.tsb) : null;
             const activeDays = week.days.filter(

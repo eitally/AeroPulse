@@ -824,20 +824,13 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           PLAN BUILDER TOP CARD (GOAL TRAINING PLAN | SINGLE WORKOUT BUILDER)
          ========================================================================== */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-5 border border-ap-cobalt/25 dark:border-ap-volt/20">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex flex-wrap items-center gap-2.5">
+      <section className="rounded-none sm:rounded-2xl liquid-glass p-3 sm:p-5 space-y-4 sm:space-y-5 border border-ap-cobalt/25 dark:border-ap-volt/20">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ap-card-border)] pb-3.5">
+          <div className="flex items-center gap-2">
             <Target className="w-5 h-5 ap-text-brand shrink-0" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Plan Builder
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
+              Plans
             </h1>
-            <ChartInfoTooltip
-              title="Periodized Plan & Visual Workout Builder"
-              subtitle="15 Goal Plans + Visual Repeat/Warm-Up/Cooldown Workout Studio"
-              whatItMeasures="Creates individualized multi-week periodized training blocks calibrated to your Cycling FTP (or Indoor FTP) and Running Critical Speed/Threshold Pace, with every-4th-week -30% deloads and -50% race-week taper."
-              benchmarks="Polarized 80/20 base blocks allocate >=75% of weekly duration to Z1/Z2 recovery/aerobic work. Time-crunched indoor blocks keep weekdays <=60m."
-              coachingAction="Pick a goal plan or switch to Single Workout Builder for one-off sessions. Preview each session skyline before populating to your Training Calendar."
-            />
           </div>
 
           <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
@@ -852,26 +845,26 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 data-testid="plan-mode-goal-block"
                 aria-pressed={builderMode === 'GOAL_PLAN'}
                 onClick={() => setBuilderMode('GOAL_PLAN')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   builderMode === 'GOAL_PLAN'
                     ? 'ap-nav-volt-active'
-                    : 'text-slate-600 dark:text-slate-300'
+                    : 'text-ap-muted dark:text-ap-muted-dark'
                 }`}
               >
-                Goal Training Plan
+                Goal Plan
               </button>
               <button
                 type="button"
                 data-testid="plan-mode-single-workout"
                 aria-pressed={builderMode === 'SINGLE_WORKOUT'}
                 onClick={() => setBuilderMode('SINGLE_WORKOUT')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   builderMode === 'SINGLE_WORKOUT'
                     ? 'ap-nav-volt-active'
-                    : 'text-slate-600 dark:text-slate-300'
+                    : 'text-ap-muted dark:text-ap-muted-dark'
                 }`}
               >
-                Single Workout Builder
+                Single Workout
               </button>
             </div>
 
@@ -880,57 +873,21 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 type="button"
                 data-testid="goals-back-to-coach-btn"
                 onClick={onBackToCoachWorkspace}
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Coach Workspace</span>
+                <span>Coach Workspace</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() =>
-                document
-                  .getElementById('plans-race-simulator')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Gauge className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Race &amp; Fueling Simulator</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                document
-                  .getElementById('plans-gear-closet')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Gear Closet</span>
-            </button>
 
             {onOpenOfficialRaceModal && (
               <button
                 type="button"
                 onClick={onOpenOfficialRaceModal}
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
-                <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                <span>Log Race</span>
-              </button>
-            )}
-
-            {onSwitchToCalendar && (
-              <button
-                type="button"
-                onClick={onSwitchToCalendar}
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
-              >
-                <CalendarIcon className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Open Calendar</span>
+                <Trophy className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Log Race / PR</span>
               </button>
             )}
           </div>
@@ -1101,23 +1058,50 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {visibleArchetypes.map((arch) => {
                   const active = arch.id === selectedArchetypeId;
+                  const cardImg =
+                    arch.category === 'TRACK'
+                      ? '/media/hero-track.webp'
+                      : arch.category === 'ROAD'
+                        ? '/media/hero-xc.webp'
+                        : arch.category === 'CYCLING'
+                          ? '/media/hero-indoor.webp'
+                          : '/media/hero-championship.webp';
                   return (
                     <button
                       key={arch.id}
                       type="button"
                       onClick={() => handleSelectArchetype(arch)}
-                      className={`text-left rounded-xl p-3.5 border transition-all flex flex-col justify-between space-y-2 cursor-pointer ${
+                      className={`text-left rounded-xl overflow-hidden border transition-all flex flex-col justify-between cursor-pointer ${
                         active
-                          ? 'border-ap-cobalt dark:border-ap-volt bg-ap-cobalt/[0.07] dark:bg-ap-volt/[0.08] shadow-xs'
-                          : 'border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-slate-900/50 hover:border-ap-cobalt/50'
+                          ? 'border-ap-cobalt dark:border-ap-volt bg-ap-cobalt/[0.07] dark:bg-ap-volt/[0.08] ring-1 ring-ap-cobalt/30 dark:ring-ap-volt/40'
+                          : 'border-[var(--ap-card-border)] bg-white dark:bg-ap-carbon hover:border-ap-cobalt/50'
                       }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-emerald-900/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold">
+                      {/* Subtle Documentary Photography Strip (Lazy WebP, Excluded from Precache) */}
+                      <div className="relative h-20 w-full overflow-hidden">
+                        <img
+                          src={cardImg}
+                          alt=""
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#121413]/85 via-[#121413]/35 to-transparent" />
+                        <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#D8FF2A] text-[#121413] font-extrabold">
                             {arch.badge}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-mono font-bold text-[#F6F3EC]">
+                            {arch.defaultWeeks}w
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
+                              {arch.title}
+                            </div>
                             <ArchetypeProgressionSparkline
                               active={active}
                               levels={
@@ -1128,23 +1112,15 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                     : [44, 56, 68, 74, 84, 50]
                               }
                             />
-                            <span className="text-2xs font-mono text-slate-500">
-                              {arch.defaultWeeks}w
-                            </span>
                           </div>
+                          <p className="text-xs text-ap-muted dark:text-ap-muted-dark line-clamp-1">
+                            {arch.subtitle}
+                          </p>
                         </div>
-                        <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {arch.title}
+                        <div className="pt-2 border-t border-[var(--ap-card-border)] flex items-center justify-between text-xs font-mono">
+                          <span className="text-ap-muted dark:text-ap-muted-dark">Focus</span>
+                          <span className="font-bold ap-text-brand">{arch.targetLabel}</span>
                         </div>
-                        <p className="text-2xs text-slate-600 dark:text-slate-300 line-clamp-1 leading-snug">
-                          {arch.subtitle}
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between text-2xs font-mono">
-                        <span className="text-slate-500">Focus:</span>
-                        <span className="font-bold text-ap-cobalt dark:text-ap-volt">
-                          {arch.targetLabel}
-                        </span>
                       </div>
                     </button>
                   );

@@ -757,11 +757,11 @@
             </ul>
           </div>
           <div class="card">
-            <h3>Step 2 · Track Calibration, Spikes &amp; Optional Strava Window</h3>
+            <h3>Step 2 · Athletic.net PR Import, Calibration &amp; Strava Window</h3>
             <ul>
-              <li><strong>Seed Race Mark (VDOT &amp; Critical Speed):</strong> Calibrates VDOT pace pods and Critical Speed immediately from a recent track or XC mark (e.g., <code>4:32 1600m</code>, <code>10:15 3200m</code>, <code>18:45 5K</code>)—plus optional cycling cross-training FTP (e.g., <code>280W 20m</code>).</li>
-              <li><strong>Spikes &amp; Footwear Durability:</strong> Pre-configures Daily Trainers, Racing Flats, and Track Spikes mileage tracking alongside <code>mi / lbs</code> or <code>km / kg</code> display units.</li>
+              <li><strong>Athletic.net &amp; TFRRS Profile Import:</strong> Point to your Athletic.net or TFRRS profile URL (or use the 1-step copy-paste results fallback) to import historical track/XC marks and immediately calibrate VDOT paces and Critical Speed.</li>
               <li><strong>Last 90 Days / 6 Months / Full Archive / Identity Only:</strong> When connecting Strava, pick instant 42-day <code>CTL</code>/<code>ATL</code>/<code>TSB</code> calibration, deep seasonal durability, or Identity Only with zero workout import.</li>
+              <li><strong>Silent Background Auto-Sync &amp; Quick Tour:</strong> Connected sources auto-refresh on refocus (<code>2m</code> debounce) and every <code>10m</code> while active; first-time coaches, athletes, and parents also get a dismissible 3-step inline tooltip tour (replayable from the Account menu).</li>
             </ul>
           </div>
         </div>
@@ -781,28 +781,26 @@
 
       <!-- SECTION 3 -->
       <section id="sec-today" class="doc-section">
-        <h2>3. Circadian Readiness, 3-Channel Orthopedic Strip &amp; Plan vs. Actual Ledger</h2>
+        <h2>3. Today View (<code>Plan | Post-Session</code>), Workout Editor &amp; Morning Readiness</h2>
         <p>
-          The <strong>Today</strong> workspace adapts to your circadian training cycle—presenting your morning readiness brief and daily prescription before training, and transitioning into a <strong>Session Receipt &amp; Compliance Summary</strong> once your workout is logged.
+          The redesigned <strong>Today</strong> workspace uses a stable <code>7 / 5</code> Action-Left / Morning Readiness-Right layout on desktop and full-width edge-to-edge cards on mobile—and <strong>automatically opens <code>Post-Session</code> first</strong> whenever you log or sync a workout today.
         </p>
         <div class="grid-2">
           <div class="card">
-            <h3>3-Channel Orthopedic Load Strip</h3>
-            <p>Decomposes 7-day training strain into three independent biological vectors:</p>
+            <h3>Plan Tab &amp; Drag-and-Drop Workout Editor</h3>
             <ul>
-              <li><strong>Central Autonomic Load:</strong> Cardiorespiratory and HRV stress across all sports.</li>
-              <li><strong>Eccentric Run Impact:</strong> Tibial/Achilles ground-reaction force (<code>Run</code> and <code>Track</code> volume weighted by intensity).</li>
-              <li><strong>Concentric Bike Torque:</strong> Muscular force without osteogenic impact.</li>
+              <li><strong>Prescribed First:</strong> Always leads with today's prescribed session and live target splits (<code>400m</code>, <code>800m</code>, <code>1 mi/km</code>, <code>Easy</code>).</li>
+              <li><strong>Visual Block Editor:</strong> Click <strong>Customize</strong> to drag, reorder, resize, or add blocks (<code>Warm-up</code>, <code>Easy Z2</code>, <code>Tempo Z3</code>, <code>Threshold Z4</code>, <code>VO2 Z5</code>, <code>Sprint</code>, <code>Cool-down</code>) with <strong>per-zone custom pace/watt overrides</strong>.</li>
+              <li><strong>Direct Watch Export &amp; Quiet Alternative:</strong> Click <strong>Send to Watch</strong> to export whatever workout is on screen as <code>.FIT</code>. When run impact is elevated, an optional low-impact bike alternative sits cleanly below the steps.</li>
             </ul>
-            <p style="margin-bottom:0;">When Eccentric Run Impact ACWR exceeds <code>1.28x</code> while Central ACWR remains healthy, MeetReady offers a 1-tap <strong>Zero-Impact Z2 Ride / Pool Swap</strong>.</p>
           </div>
           <div class="card">
-            <h3>Plan vs. Actual Weekly Ledger</h3>
-            <p>Whenever morning HRV drops below your 60-day corridor or TSB plunges below <code>-28</code>, MeetReady computes a 7-day rolling schedule adjustment:</p>
-            <div class="formula-box mono">- Thu: 5x1km VO2max Track (Running · 55m · 82 TSS)
-+ Thu: Modulated Threshold Cruise (Running · 45m · 64 TSS)
-Net Delta: ΔTSS -18 | ΔCTL -0.4 | ΔTSB +2.1</div>
-            <p style="margin-bottom:0;">Click <strong>Commit Adjusted Week to Plan</strong> to update your calendar in one transaction.</p>
+            <h3>Strava-Style Post-Session &amp; Morning Readiness</h3>
+            <ul>
+              <li><strong>Square Map + Zones + Segments:</strong> Side-by-side square Leaflet route map (<code>Dark | Street | Topo | Satellite</code>) and <code>HR | Pace | Power</code> zone breakdown, PR-sorted Segments, multi-session Brick detection, and 1-tap <strong>Shareable Run Card</strong> (<code>1:1</code> / <code>9:16</code>).</li>
+              <li><strong>1–10 Dot-Rail RPE Check-In:</strong> Tap a dot on the 1–10 RPE rail, tag leg feel and notes per workout, and flag whole-day tightness/pain to auto-adjust tomorrow.</li>
+              <li><strong>Morning Readiness Panel:</strong> Labeled dual concentric rings (<code>Recovery /100</code> morning baseline + <code>Run Impact</code> vs. <code>0.8–1.2×</code> normal), Starter Volt <strong>High Impact</strong> badge, scrollable <code>7D | 30D</code> Volume spline with daily dots, and expanded <strong>7-Day Load &amp; Zones</strong>.</li>
+            </ul>
           </div>
         </div>
       </section>

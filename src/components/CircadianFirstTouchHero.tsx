@@ -1,45 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Bike,
-  CalendarCheck,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Download,
-  Footprints,
-  HeartPulse,
-  MapPin,
-  Moon,
-  Sliders,
-  Sparkles,
-  Sun,
-  Timer,
-  TrendingUp,
-  Zap,
-} from './icons/PhosphorIcons';
-import { formatHumanReadableStepLine } from '../utils/workoutParser';
-import { formatDistance, formatDuration } from '../utils/formatters';
-import {
-  formatMorphRunLabel,
-  formatOneHzHint,
-  formatOptimalTunnelLabel,
-  formatVerdictLabel,
-} from '../utils/plainLanguage';
-import { TodayConditionsPacingStrip } from './today/TodayConditionsPacingStrip';
-import { LoadFocusGaugeRow, ReadinessMetricCell } from './today/HeroMetricPrimitives';
-import { ReadinessDualArcDial } from './today/ReadinessDualArcDial';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Timer } from './icons/PhosphorIcons';
 import { QuickRunLoggerCard } from './QuickRunLoggerCard';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
   stageWorkoutInTracksideStopwatch,
 } from '../hooks/useTracksideStopwatch';
 import {
-  BracketedIntervalTape,
-  VitalsCorridorBulletRow,
-} from './charts/MicroGraphics';
+  defaultZonePaceSecsPerKm,
+  formatPacePerUnit,
+  formatTrackSplitFromPacePerKm,
+  parseSyntaxToEditableBlocks,
+  serializeEditableBlocksToSyntax,
+  summarizeBlocksToReadableLines,
+  TodayWorkoutBlockEditor,
+  type EditableWorkoutBlock,
+  type WorkoutBlockTypeId,
+  WORKOUT_BLOCK_TYPES,
+} from './today/TodayWorkoutBlockEditor';
+import { TodayReadinessPanel } from './today/TodayReadinessPanel';
+import { TodayPostSessionCard } from './today/TodayPostSessionCard';
+import { TodayLatestActivityCard } from './today/TodayLatestActivityCard';
 import type {
   AthleteGearItem,
   AthleteProfile,
@@ -53,18 +33,10 @@ import type {
   UnifiedActivity,
   UnifiedWellnessDay,
 } from '../types';
-import { ChartInfoTooltip } from './ChartInfoTooltip';
-import { EveningCloseoutCard } from './today/EveningCloseoutCard';
-import { HeroPostSessionReceiptView } from './today/HeroPostSessionReceiptView';
 import type { WatchlessCompletionInput } from './AthleteSessionCheckInCard';
-import {
-  findMorningContinuityFromLastNight,
-  resolveCircadianHeroMode,
-  type CircadianHeroMode,
-} from '../physiology/eveningHabitEngine';
+import { type CircadianHeroMode } from '../physiology/eveningHabitEngine';
 import {
   formatPracticeTime12h,
-  formatSessionLogisticsLine,
   sortPlannedEventsChronologically,
 } from '../utils/workoutScheduleUtils';
 import type { SafetySwapEventInput } from '../physiology/sessionCheckInAndDigestEngine';
@@ -72,7 +44,6 @@ import {
   evaluateRollingTrainingProductivity,
   evaluateSessionImpactReceipt,
   getLocalDateIso,
-  type LoadFocusBucketSummary,
 } from '../physiology/trainingProductivityEngine';
 
 export type { CircadianHeroMode };
@@ -122,14 +93,6 @@ interface CircadianFirstTouchHeroProps {
   onOpenTracksideStopwatch?: () => void;
 }
 
-const TONE_BADGE_CLASSES = {
-  prime: 'ap-status-prime',
-  info: 'ap-status-info',
-  caution: 'ap-status-caution',
-  strained: 'ap-status-strained',
-} as const;
-const toneBadgeClass = (tone: keyof typeof TONE_BADGE_CLASSES): string => TONE_BADGE_CLASSES[tone];
-
 export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = ({
   wellnessDays,
   activities,
@@ -137,69 +100,61 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   athleteProfile,
   gearItems = [],
   distanceUnit,
-  plainLanguageMode = false,
-  onTogglePlainLanguage,
-  todayCompliance,
   orthopedicSummary = null,
   studentGuardrail = null,
-  isWorkbenchExpanded,
-  onToggleWorkbench,
   rxSport: controlledRxSport,
   onRxSportChange,
   mode: controlledMode,
   onModeChange,
   sessionCheckIns = [],
   onRecordSessionCheckIn,
-  onLogWatchlessCompletion,
-  isDuskMode = false,
-  onToggleDuskMode,
   onSelectActivity,
-  onSyncMorphedToCalendar,
   onOpenAthleteProfileModal,
   onOpenDataSources,
-  onOpenCoachWithPrompt,
   onQuickLogRun,
   onOpenTracksideStopwatch,
+  isWorkbenchExpanded,
+  onToggleWorkbench,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
 
-  const hasCompletedToday = useMemo(
-    () =>
-      activities.some((a) => (a.startDateLocal || '').slice(0, 10) === todayIso),
+  const todayCompletedCount = useMemo(
+    () => activities.filter((a) => (a.startDateLocal || '').slice(0, 10) === todayIso).length,
     [activities, todayIso]
   );
+  const hasCompletedToday = todayCompletedCount > 0;
 
-  const latestCompletedActivity = useMemo(() => {
-    if (hasCompletedToday || activities.length === 0) return null;
+  const latestActivity = useMemo(() => {
+    if (activities.length === 0) return null;
     return (
       [...activities].sort((a, b) =>
         (b.startDateLocal || '').localeCompare(a.startDateLocal || '')
       )[0] || null
     );
-  }, [hasCompletedToday, activities]);
+  }, [activities]);
 
-  const [internalMode, setInternalMode] = useState<CircadianHeroMode>(() =>
-    resolveCircadianHeroMode({ hasCompletedToday })
+  // Default to POST_SESSION whenever a workout already synced today so athletes see workout details immediately
+  const [internalMode, setInternalMode] = useState<'MORNING' | 'POST_SESSION'>(() =>
+    hasCompletedToday ? 'POST_SESSION' : 'MORNING'
   );
-  const mode = controlledMode ?? internalMode;
-  const setMode = (next: CircadianHeroMode) => {
+  const rawMode = controlledMode ?? internalMode;
+  const activeTab: 'MORNING' | 'POST_SESSION' =
+    rawMode === 'POST_SESSION' || rawMode === 'TONIGHT' ? 'POST_SESSION' : 'MORNING';
+
+  const setActiveTab = (next: 'MORNING' | 'POST_SESSION') => {
     setInternalMode(next);
     onModeChange?.(next);
   };
 
-  // Auto-flip into Post-Session Receipt as soon as a workout syncs for today (without overriding explicit Tonight mode)
+  // Auto-open Post-Session immediately when a newly synced workout lands today
+  const prevCompletedCountRef = useRef<number>(todayCompletedCount);
   useEffect(() => {
-    if (controlledMode) return;
-    setInternalMode((prev) => {
-      if (hasCompletedToday) return prev === 'MORNING' ? 'POST_SESSION' : prev;
-      return prev === 'POST_SESSION' ? resolveCircadianHeroMode({ hasCompletedToday: false }) : prev;
-    });
-  }, [hasCompletedToday, controlledMode]);
-
-  const lastNightContinuity = useMemo(
-    () => findMorningContinuityFromLastNight(sessionCheckIns, todayIso),
-    [sessionCheckIns, todayIso]
-  );
+    if (todayCompletedCount > prevCompletedCountRef.current) {
+      setInternalMode('POST_SESSION');
+      onModeChange?.('POST_SESSION');
+    }
+    prevCompletedCountRef.current = todayCompletedCount;
+  }, [todayCompletedCount, onModeChange]);
 
   const productivity = useMemo(
     () =>
@@ -239,11 +194,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     return productivity.efPrimarySport === 'Running' ? 'Running' : 'Cycling';
   }, [plannedEvents, todayIso, athleteProfile?.primarySport, productivity.efPrimarySport]);
 
-  const [internalRxSport, setInternalRxSport] = useState<'Cycling' | 'Running'>(
-    inferredDefaultSport
-  );
+  const [internalRxSport, setInternalRxSport] = useState<'Cycling' | 'Running'>(inferredDefaultSport);
   const [hasManualSportOverride, setHasManualSportOverride] = useState<boolean>(false);
-
   useEffect(() => {
     if (!hasManualSportOverride && controlledRxSport === undefined) {
       setInternalRxSport(inferredDefaultSport);
@@ -253,20 +205,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const rxSport = controlledRxSport ?? internalRxSport;
   const handleSelectRxSport = (nextSport: 'Cycling' | 'Running') => {
     setHasManualSportOverride(true);
-    if (onRxSportChange) {
-      onRxSportChange(nextSport);
-    } else {
-      setInternalRxSport(nextSport);
-    }
+    if (onRxSportChange) onRxSportChange(nextSport);
+    else setInternalRxSport(nextSport);
   };
-  const [isSavingRx, setIsSavingRx] = useState<boolean>(false);
-  const [rxToast, setRxToast] = useState<string | null>(null);
-  const [selectedTodayIdx, setSelectedTodayIdx] = useState<number>(0);
-  const [showAllWorkoutSteps, setShowAllWorkoutSteps] = useState<boolean>(false);
-  const [showEasyAltDrawer, setShowEasyAltDrawer] = useState<boolean>(false);
-  const [guardrailPreviewMode, setGuardrailPreviewMode] = useState<'SCHEDULED' | 'SWAP'>('SCHEDULED');
-  const [isExportingFit, setIsExportingFit] = useState<boolean>(false);
 
+  // Today's scheduled sessions & upcoming look-ahead
   const todayScheduledList = useMemo(
     () =>
       sortPlannedEventsChronologically(
@@ -274,172 +217,137 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
       ),
     [plannedEvents, todayIso]
   );
-
+  const [selectedTodayIdx, setSelectedTodayIdx] = useState<number>(0);
   const todayScheduled = useMemo(() => {
     if (todayScheduledList.length === 0) return null;
     if (selectedTodayIdx > 0 && selectedTodayIdx < todayScheduledList.length) {
       return todayScheduledList[selectedTodayIdx];
     }
-    const sportMatched =
+    return (
       todayScheduledList.find(
         (ev) => ev.sportCategory === rxSport || ev.sportCategory === 'Multisport'
-      ) || todayScheduledList[0];
-    return sportMatched || null;
+      ) || todayScheduledList[0]
+    );
   }, [todayScheduledList, selectedTodayIdx, rxSport]);
 
-  useEffect(() => {
-    setShowAllWorkoutSteps(false);
-    setShowEasyAltDrawer(false);
-    setGuardrailPreviewMode('SCHEDULED');
-  }, [todayScheduled?.id, rxSport]);
+  const upcomingLookAhead = useMemo(() => {
+    return plannedEvents
+      .filter((ev) => (ev.date || '').slice(0, 10) > todayIso)
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+      .slice(0, 2);
+  }, [plannedEvents, todayIso]);
 
-  const todayCombinedPlannedTss = useMemo(
-    () => todayScheduledList.reduce((acc, ev) => acc + (ev.plannedLoad || 0), 0),
-    [todayScheduledList]
-  );
-
-  const activeRxTitle =
-    rxSport === 'Running'
-      ? productivity.gapPrescription.recommendedTitleRunning
-      : productivity.gapPrescription.recommendedTitleCycling;
-  const activeRxSyntax =
-    rxSport === 'Running'
-      ? productivity.gapPrescription.workoutSyntaxRunning
-      : productivity.gapPrescription.workoutSyntaxCycling;
-
+  // Always lead with prescribed workout; only show Easy Bike when athlete explicitly loads the alternative
+  const [loadedBikeAlternative, setLoadedBikeAlternative] = useState<boolean>(false);
   const isBoneStressStop = studentGuardrail?.status === 'BONE_STRESS_STOP';
   const isHighImpactGuardrail =
     orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' || isBoneStressStop;
-  const shouldOfferGuardrailSwap = Boolean(
+  const shouldOfferBikeAlternative = Boolean(
     isHighImpactGuardrail &&
       orthopedicSummary?.canMorphTodayRunToBike &&
       (todayScheduled ? todayScheduled.sportCategory === 'Running' : rxSport === 'Running')
   );
 
-  const handleCommitGuardrailSwap = async () => {
-    if (!onSyncMorphedToCalendar || !orthopedicSummary) return;
-    setIsSavingRx(true);
-    setRxToast(null);
-    try {
-      await onSyncMorphedToCalendar({
-        date: todayIso,
-        name: `Orthopedic Swap: ${orthopedicSummary.suggestedBikeDurationMins}m High-Cadence Z2 Ride`,
-        sportCategory: 'Cycling',
-        environmentPreference: 'FLEXIBLE',
-        plannedDurationSecs: orthopedicSummary.suggestedBikeDurationMins * 60,
-        plannedLoad: orthopedicSummary.suggestedBikeTss,
-        workoutSyntax: orthopedicSummary.suggestedBikeWorkoutSyntax,
-        description:
-          'Cross-modal aerobic-equivalent ride generated by MeetReady Orthopedic Interference Engine (zero tibial/Achilles impact).',
-        replaceExistingDate: true,
-      });
-      setRxToast(
-        `Swapped today to ${orthopedicSummary.suggestedBikeDurationMins}m Zero-Impact Z2 Ride (${orthopedicSummary.suggestedBikeTss} TSS).`
-      );
-      window.setTimeout(() => setRxToast(null), 5000);
-    } finally {
-      setIsSavingRx(false);
-    }
-  };
-
-  const handleCommitGapRx = async () => {
-    if (!onSyncMorphedToCalendar) return;
-    setIsSavingRx(true);
-    setRxToast(null);
-    try {
-      await onSyncMorphedToCalendar({
-        date: todayIso,
-        name: activeRxTitle,
-        sportCategory: rxSport,
-        environmentPreference: 'FLEXIBLE',
-        plannedDurationSecs:
-          productivity.gapPrescription.recommendedDurationMins * 60,
-        plannedLoad: productivity.gapPrescription.recommendedTss,
-        workoutSyntax: activeRxSyntax,
-        description: `${productivity.gapPrescription.rationale} [Auto-tuned by MeetReady 7-Day Rolling Load Focus Engine]`,
-        replaceExistingDate: true,
-      });
-      setRxToast(
-        `Scheduled "${activeRxTitle}" (${productivity.gapPrescription.recommendedTss} TSS) for today.`
-      );
-      window.setTimeout(() => setRxToast(null), 5000);
-    } finally {
-      setIsSavingRx(false);
-    }
-  };
-
-  // Acute Load Tunnel Gauge geometry (scale 0 .. 1.6x chronicWeeklyLoad)
-  const tunnelScaleMax = Math.max(
-    180,
-    Math.round(productivity.chronicWeeklyLoad * 1.6),
-    productivity.acuteLoad7d + 25
-  );
-  const acuteMarkerPct = Math.min(
-    98,
-    Math.max(2, Math.round((productivity.acuteLoad7d / tunnelScaleMax) * 100))
-  );
-  const optStartPct = Math.round(
-    (productivity.optimalLoadMin / tunnelScaleMax) * 100
-  );
-  const optWidthPct = Math.max(
-    8,
-    Math.round(
-      ((productivity.optimalLoadMax - productivity.optimalLoadMin) /
-        tunnelScaleMax) *
-        100
-    )
-  );
-
-  const maxSparkDayLoad = Math.max(45, ...productivity.dailyWindow.map((d) => d.totalLoad));
-  const isShowingSwapPreview = Boolean(
-    shouldOfferGuardrailSwap && orthopedicSummary && guardrailPreviewMode === 'SWAP'
-  );
-  const previewSport: 'Cycling' | 'Running' = isShowingSwapPreview
+  const activeSport: 'Running' | 'Cycling' = loadedBikeAlternative
     ? 'Cycling'
     : todayScheduled?.sportCategory === 'Cycling'
       ? 'Cycling'
       : todayScheduled?.sportCategory === 'Running'
         ? 'Running'
-        : rxSport || 'Running';
-  const previewTitle = isShowingSwapPreview
-    ? `${orthopedicSummary?.suggestedBikeDurationMins || 70}m Zero-Impact Aerobic Ride`
-    : todayScheduled
-      ? todayScheduled.name
-      : activeRxTitle;
-  const previewDurationMins = isShowingSwapPreview
-    ? orthopedicSummary?.suggestedBikeDurationMins || 70
-    : todayScheduled
-      ? Math.round((todayScheduled.plannedDurationSecs || 3600) / 60)
-      : productivity.gapPrescription.recommendedDurationMins;
-  const previewTss = isShowingSwapPreview
-    ? orthopedicSummary?.suggestedBikeTss || 56
-    : todayScheduled
-      ? todayScheduled.plannedLoad
-      : productivity.gapPrescription.recommendedTss;
-  const previewSyntax = isShowingSwapPreview && orthopedicSummary
-    ? orthopedicSummary.suggestedBikeWorkoutSyntax
-    : todayScheduled?.workoutSyntax || activeRxSyntax;
-  const allPreviewLines = previewSyntax.split('\n').filter((line) => line.trim().length > 0);
-  const INITIAL_WORKOUT_PREVIEW_STEPS = 6;
-  const visiblePreviewLines = showAllWorkoutSteps
-    ? allPreviewLines
-    : allPreviewLines.slice(0, INITIAL_WORKOUT_PREVIEW_STEPS);
+        : rxSport;
+
+  const baseTitle = loadedBikeAlternative
+    ? 'Easy Aerobic Bike'
+    : todayScheduled?.name ||
+      (rxSport === 'Running'
+        ? productivity.gapPrescription.recommendedTitleRunning
+        : productivity.gapPrescription.recommendedTitleCycling);
+
+  const baseSyntax = useMemo(() => {
+    if (loadedBikeAlternative && orthopedicSummary) {
+      return orthopedicSummary.suggestedBikeWorkoutSyntax;
+    }
+    if (todayScheduled?.workoutSyntax) return todayScheduled.workoutSyntax;
+    return rxSport === 'Running'
+      ? productivity.gapPrescription.workoutSyntaxRunning
+      : productivity.gapPrescription.workoutSyntaxCycling;
+  }, [loadedBikeAlternative, orthopedicSummary, todayScheduled, rxSport, productivity]);
+
+  // Graphical drag-and-drop workout block editor state
+  const [blocks, setBlocks] = useState<EditableWorkoutBlock[]>(() =>
+    parseSyntaxToEditableBlocks(baseSyntax)
+  );
+  const [zonePaceOverridesKm, setZonePaceOverridesKm] = useState<
+    Partial<Record<WorkoutBlockTypeId, number>>
+  >({});
+  const [zoneWattOverrides, setZoneWattOverrides] = useState<
+    Partial<Record<WorkoutBlockTypeId, number>>
+  >({});
+  const [isCustomizing, setIsCustomizing] = useState<boolean>(false);
+  const [showMoreOptions, setShowMoreOptions] = useState<boolean>(false);
+  const [showQuickLog, setShowQuickLog] = useState<boolean>(false);
+  const [isHotWeather, setIsHotWeather] = useState<boolean>(false);
+  const [isExportingFit, setIsExportingFit] = useState<boolean>(false);
+  const [rxToast, setRxToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBlocks(parseSyntaxToEditableBlocks(baseSyntax));
+  }, [baseSyntax]);
+
+  const conditionsMultiplier = isHotWeather && activeSport === 'Running' ? 1.04 : 1;
+  const thresholdPaceKm = athleteProfile?.thresholdPaceSecsPerKm || 228;
+  const athleteFtp = athleteProfile?.ftp || 250;
+
+  const totalMins = useMemo(
+    () => blocks.reduce((acc, b) => acc + b.mins, 0),
+    [blocks]
+  );
+
+  const readableStepLines = useMemo(
+    () =>
+      summarizeBlocksToReadableLines(
+        blocks,
+        activeSport,
+        distanceUnit,
+        thresholdPaceKm,
+        athleteFtp,
+        zonePaceOverridesKm,
+        zoneWattOverrides,
+        conditionsMultiplier
+      ),
+    [
+      blocks,
+      activeSport,
+      distanceUnit,
+      thresholdPaceKm,
+      athleteFtp,
+      zonePaceOverridesKm,
+      zoneWattOverrides,
+      conditionsMultiplier,
+    ]
+  );
+
+  const primaryWorkZone: WorkoutBlockTypeId = useMemo(() => {
+    const found = blocks.find((b) => ['z4', 'z5', 'z3', 'sprint'].includes(b.type));
+    return found ? found.type : 'z2';
+  }, [blocks]);
+
+  const primaryWorkPaceKm = Math.round(
+    (zonePaceOverridesKm[primaryWorkZone] ?? defaultZonePaceSecsPerKm(primaryWorkZone, thresholdPaceKm)) *
+      conditionsMultiplier
+  );
+  const easyPaceKm = Math.round(
+    (zonePaceOverridesKm.z2 ?? defaultZonePaceSecsPerKm('z2', thresholdPaceKm)) * conditionsMultiplier
+  );
 
   const recommendedShoe = useMemo(() => {
-    if (previewSport !== 'Running') return null;
+    if (activeSport !== 'Running') return null;
     const activeShoes = gearItems.filter((g) => !g.retired && g.type === 'SHOE');
     if (activeShoes.length === 0) return null;
-    const isTempoOrSpeed = /\b(tempo|threshold|interval|vo2|track|repeat|race|speed|800m|400m|1600m)\b/i.test(
-      previewTitle
+    const isSpeed = /\b(tempo|threshold|interval|vo2|track|repeat|race|speed|800m|400m|1600m)\b/i.test(
+      baseTitle
     );
-    if (isHighImpactGuardrail) {
-      return (
-        activeShoes.find((g) => g.footwearClass === 'DAILY_TRAINER') ||
-        activeShoes.find((g) => g.primary) ||
-        activeShoes[0]
-      );
-    }
-    if (isTempoOrSpeed) {
+    if (isSpeed) {
       return (
         activeShoes.find(
           (g) => g.footwearClass === 'CARBON_ROAD_RACER' || g.footwearClass === 'CARBON_SUPER_SPIKE'
@@ -449,34 +357,36 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
       );
     }
     return activeShoes.find((g) => g.primary) || activeShoes[0];
-  }, [gearItems, previewSport, previewTitle, isHighImpactGuardrail]);
+  }, [gearItems, activeSport, baseTitle]);
 
-  const [conditionsMultiplier, setConditionsMultiplier] = useState<number>(1);
-  const [conditionsBadge, setConditionsBadge] = useState<string | null>(null);
-  const effectiveRunThresholdPace = useMemo(() => {
-    const base = athleteProfile?.thresholdPaceSecsPerKm || 228;
-    return Math.round(base * conditionsMultiplier);
-  }, [athleteProfile?.thresholdPaceSecsPerKm, conditionsMultiplier]);
-
-  const handleQuickExportFit = async () => {
-    if (!athleteProfile || isExportingFit) return;
+  const handleSendToWatch = async () => {
+    if (isExportingFit) return;
     setIsExportingFit(true);
     try {
+      const effectiveSyntax = serializeEditableBlocksToSyntax(
+        blocks,
+        activeSport,
+        thresholdPaceKm,
+        athleteFtp,
+        zonePaceOverridesKm,
+        zoneWattOverrides
+      );
       const { exportWorkoutAsFit } = await import('../utils/workoutExportActions');
       const ok = exportWorkoutAsFit({
-        name: previewTitle,
-        sport: previewSport,
-        workoutSyntax: previewSyntax,
-        ftpWatts: athleteProfile.ftp || 250,
-        lthrBpm: athleteProfile.runLthr || athleteProfile.lthr,
-        thresholdPaceSecsPerKm: previewSport === 'Running' ? effectiveRunThresholdPace : athleteProfile.thresholdPaceSecsPerKm,
+        name: baseTitle,
+        sport: activeSport,
+        workoutSyntax: effectiveSyntax,
+        ftpWatts: athleteFtp,
+        lthrBpm: athleteProfile?.runLthr || athleteProfile?.lthr || 170,
+        thresholdPaceSecsPerKm: Math.round(thresholdPaceKm * conditionsMultiplier),
         dateIso: todayIso,
       });
       setRxToast(
         ok
-          ? `Downloaded ${previewSport === 'Running' ? 'pace-targeted' : 'power-targeted'} Garmin .FIT for "${previewTitle}".`
-          : 'Unable to build .FIT file for this workout.'
+          ? `Sent "${baseTitle}" (${totalMins}m) to watch (.FIT).`
+          : 'Unable to build .FIT workout file.'
       );
+      window.setTimeout(() => setRxToast(null), 4500);
     } catch {
       setRxToast('Unable to export .FIT file right now.');
     } finally {
@@ -484,1124 +394,465 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     }
   };
 
-  const renderCustomizeExportBtn = (primary: boolean) => (
-    <button
-      type="button"
-      aria-expanded={isWorkbenchExpanded}
-      onClick={onToggleWorkbench}
-      className={
-        primary
-          ? 'ap-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 flex-1 justify-center cursor-pointer'
-          : 'ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer'
-      }
-      title="Open full Skyline Interval Workbench, Garmin Push & .FIT/.ZWO Export"
-    >
-      <Sliders className="w-3.5 h-3.5" />
-      <span>{isWorkbenchExpanded ? 'Compact Workout' : 'Customize & Export'}</span>
-      {isWorkbenchExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-    </button>
-  );
+  const formatShortDay = (iso: string): string => {
+    const dt = new Date(`${iso.slice(0, 10)}T12:00:00`);
+    if (Number.isNaN(dt.getTime())) return iso.slice(5);
+    return dt.toLocaleDateString('en-US', { weekday: 'short' });
+  };
 
   return (
-    <section className="relative rounded-xl liquid-glass overflow-hidden">
-      {/* Signature 3px MeetReady Top Rail */}
-      <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
+    <div className="space-y-4">
+      {/* Main Unified Hero Container */}
+      <section className="relative rounded-none sm:rounded-xl liquid-glass overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
 
-      {/* Top Circadian Header Bar — Canonical Warm Chalk / Matte Carbon */}
-      <div className="relative px-4 sm:px-5 py-3 border-b border-[var(--ap-card-border)] bg-[#FAF8F4] dark:bg-ap-carbon flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            {mode === 'TONIGHT'
-              ? 'Tonight Closeout & Tomorrow Lock-In'
-              : mode === 'MORNING'
-                ? 'Today’s Readiness & Prescription'
-                : 'Today’s Session Receipt'}
+        {/* Ultra-Clean Header: Title + 2-Tab Switcher (Plan | Post-Session) */}
+        <div className="relative px-3 sm:px-5 py-3 border-b border-[var(--ap-card-border)] bg-[#FAF8F4] dark:bg-ap-carbon flex items-center justify-between gap-3">
+          <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
+            Today
           </h1>
-          {mode === 'TONIGHT' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-2xs font-mono font-semibold uppercase tracking-wider bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt">
-              <Moon className="w-3.5 h-3.5" />
-              <span>Bedtime Ritual · {todayIso}</span>
-            </span>
-          ) : mode === 'MORNING' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-2xs font-mono font-semibold uppercase tracking-wider bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt">
-              <Sun className="w-3.5 h-3.5" />
-              <span>7d Rolling</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ap-status-prime text-2xs font-mono font-bold uppercase tracking-wide">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>
-                {sessionReceipt?.isTodaySession
-                  ? `Session Complete · ${todayIso}`
-                  : `Latest Session Receipt · ${sessionReceipt?.sessionDateIso || todayIso}`}
-              </span>
-            </span>
-          )}
 
-          {mode === 'POST_SESSION' &&
-            sessionReceipt?.isTodaySession &&
-            todayCompliance &&
-            todayCompliance.matchedActivityId && (
-              <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-semibold ap-status-info">
-                {todayCompliance.summaryLabel}
-              </span>
-            )}
-
-          {athleteProfile && onOpenAthleteProfileModal && (() => {
-            const pacePerUnitSecs =
-              athleteProfile.thresholdPaceSecsPerKm > 0
-                ? distanceUnit === 'mi'
-                  ? athleteProfile.thresholdPaceSecsPerKm * 1.609344
-                  : athleteProfile.thresholdPaceSecsPerKm
-                : 0;
-            const paceWholeSecs = Math.round(pacePerUnitSecs);
-            const paceFormatted =
-              paceWholeSecs > 0
-                ? `${Math.floor(paceWholeSecs / 60)}:${String(paceWholeSecs % 60).padStart(2, '0')}/${distanceUnit}`
-                : null;
-            return (
-              <button
-                type="button"
-                onClick={onOpenAthleteProfileModal}
-                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg liquid-capsule-track text-2xs font-mono tabular-nums text-slate-600 dark:text-slate-300 hover:text-[#166534] dark:hover:text-ap-volt transition-colors cursor-pointer"
-                title="Inspect or update Strava / Garmin / Intervals thresholds & HR zones"
-              >
-                {rxSport === 'Running' ? (
-                  <>
-                    {paceFormatted && (
-                      <>
-                        <span>LT2 {paceFormatted}</span>
-                        <span className="opacity-40">·</span>
-                      </>
-                    )}
-                    <span>
-                      LTHR {athleteProfile.runLthr > 0 ? athleteProfile.runLthr : athleteProfile.lthr}{' '}
-                      bpm
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span>FTP {athleteProfile.ftp}W</span>
-                    <span className="opacity-40">·</span>
-                    <span>LTHR {athleteProfile.lthr} bpm</span>
-                  </>
-                )}
-              </button>
-            );
-          })()}
-          {onTogglePlainLanguage && (
+          <div
+            role="tablist"
+            aria-label="Today workspace view"
+            className="p-1 rounded-xl liquid-capsule-track inline-flex items-center text-xs"
+          >
             <button
               type="button"
-              data-testid="today-plain-pro-toggle"
-              aria-pressed={plainLanguageMode}
-              onClick={onTogglePlainLanguage}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg liquid-capsule-track text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
-              title="Switch between Plain English and Pro Sports-Science terminology"
-            >
-              {plainLanguageMode ? 'Plain ✓ · Pro' : 'Pro ✓ · Plain'}
-            </button>
-          )}
-        </div>
-
-        {/* Tri-Modal Circadian Switcher */}
-        <div className="flex items-center gap-2">
-          <div className="p-1 rounded-xl liquid-capsule-track inline-flex items-center text-xs">
-            <button
-              type="button"
-              aria-pressed={mode === 'MORNING'}
-              onClick={() => setMode('MORNING')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-all cursor-pointer ${
-                mode === 'MORNING'
-                  ? 'liquid-capsule-active text-ap-ink dark:text-[#ECF2EE]'
+              role="tab"
+              data-testid="today-tab-plan"
+              aria-selected={activeTab === 'MORNING'}
+              onClick={() => setActiveTab('MORNING')}
+              className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === 'MORNING'
+                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
                   : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
               }`}
             >
-              <Sun className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
-              <span>Morning Brief</span>
+              Plan
             </button>
             <button
               type="button"
-              aria-pressed={mode === 'POST_SESSION'}
-              onClick={() => setMode('POST_SESSION')}
-              disabled={!sessionReceipt}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-all ${
-                !sessionReceipt
-                  ? 'opacity-40 cursor-not-allowed text-ap-muted dark:text-ap-muted-dark'
-                  : mode === 'POST_SESSION'
-                    ? 'liquid-capsule-active text-ap-ink dark:text-[#ECF2EE] cursor-pointer'
-                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer'
+              role="tab"
+              data-testid="today-tab-post-session"
+              aria-selected={activeTab === 'POST_SESSION'}
+              onClick={() => setActiveTab('POST_SESSION')}
+              className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-all cursor-pointer ${
+                activeTab === 'POST_SESSION'
+                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
+                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
               }`}
             >
-              <Zap className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
               <span>Post-Session</span>
               {hasCompletedToday && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
               )}
-            </button>
-            <button
-              type="button"
-              data-testid="circadian-mode-tonight"
-              aria-pressed={mode === 'TONIGHT'}
-              onClick={() => setMode('TONIGHT')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-all cursor-pointer ${
-                mode === 'TONIGHT'
-                  ? 'liquid-capsule-active text-ap-ink dark:text-[#ECF2EE]'
-                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
-              <span>Tonight</span>
             </button>
           </div>
         </div>
-      </div>
 
-      {/* ==========================================================================
-          MODE C: TONIGHT CLOSEOUT & TOMORROW LOCK-IN (15s Bedtime Ritual)
-         ========================================================================== */}
-      {mode === 'TONIGHT' ? (
-        <EveningCloseoutCard
-          todayIso={todayIso}
-          activities={activities}
-          plannedEvents={plannedEvents}
-          latestWellness={wellnessDays.length > 0 ? wellnessDays[wellnessDays.length - 1] : null}
-          distanceUnit={distanceUnit}
-          safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
-          sessionCheckIns={sessionCheckIns}
-          onRecordCheckIn={onRecordSessionCheckIn || (() => {})}
-          onLogWatchlessCompletion={onLogWatchlessCompletion}
-          isDuskMode={isDuskMode}
-          onToggleDuskMode={onToggleDuskMode || (() => {})}
-        />
-      ) : mode === 'MORNING' || !sessionReceipt ? (
-        <div className="p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* Mobile-Only Compact Dual-Arc Readiness Hero Strip — Apple Health / WHOOP glanceability above the 844px fold */}
-          <div className="lg:hidden order-0 rounded-xl ap-card-inset px-3 py-2 flex items-center gap-3 text-2xs font-mono tabular-nums">
-            <ReadinessDualArcDial
-              readinessScore={productivity.readinessScore}
-              isCalibrating={productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0}
-              impactAcwr={orthopedicSummary?.impactAcwr ?? null}
-              size="sm"
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="text-xs font-sans font-extrabold text-ap-ink dark:text-ap-chalk">
-                  Morning Readiness
-                </h2>
-                <span className={`px-1.5 py-0.5 rounded-md font-bold uppercase ${isHighImpactGuardrail ? 'ap-status-caution' : 'ap-status-prime'}`}>
-                  {isHighImpactGuardrail ? 'Impact Guardrail' : productivity.autonomicState}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ap-muted dark:text-ap-muted-dark">
-                {orthopedicSummary && orthopedicSummary.impactAcwr > 0 && (
-                  <span className="font-bold text-ap-clay dark:text-[#FF7A63]">
-                    Legs {orthopedicSummary.impactAcwr.toFixed(2)}x
-                  </span>
-                )}
-                {productivity.hrvLatestMs > 0 && <span>· HRV {productivity.hrvLatestMs}ms</span>}
-                {productivity.sleepScoreLatest > 0 && <span>· Sleep {productivity.sleepScoreLatest}</span>}
-                <span>· Form {productivity.tsb >= 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}</span>
-              </div>
-            </div>
-          </div>
+        {/* Fixed 7 / 5 Grid Across Both Modes (Action Left, Body Readiness Right) */}
+        <div className="p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+          {/* LEFT STAGE (7 Cols): Plan OR Strava-Style Post-Session & Check-In */}
+          <div className="lg:col-span-7">
+            {activeTab === 'POST_SESSION' ? (
+              <TodayPostSessionCard
+                todayIso={todayIso}
+                activities={activities}
+                plannedEvents={plannedEvents}
+                sessionReceipt={sessionReceipt}
+                athleteProfile={athleteProfile}
+                distanceUnit={distanceUnit}
+                sessionCheckIns={sessionCheckIns}
+                onRecordSessionCheckIn={onRecordSessionCheckIn}
+                onSelectActivity={onSelectActivity}
+              />
+            ) : (
+              <div
+                data-testid="today-plan-card"
+                className="rounded-xl liquid-glass-subtle p-4 sm:p-5 flex flex-col justify-between gap-4 h-full"
+              >
+                <div className="space-y-3.5">
+                  {/* Prescribed-First Title + Concise Metadata */}
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <h2 className="text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk leading-snug">
+                        {baseTitle}
+                      </h2>
+                      <div className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                        {totalMins} min · {activeSport === 'Cycling' ? 'Cycling' : 'Run'}
+                        {recommendedShoe && activeSport === 'Running'
+                          ? ` · ${recommendedShoe.name} (${Math.round(
+                              distanceUnit === 'mi'
+                                ? recommendedShoe.distanceMeters / 1609.344
+                                : recommendedShoe.distanceMeters / 1000
+                            )}/${Math.round(
+                              distanceUnit === 'mi'
+                                ? recommendedShoe.maxRecommendedMeters / 1609.344
+                                : recommendedShoe.maxRecommendedMeters / 1000
+                            )} ${distanceUnit})`
+                          : ''}
+                      </div>
+                    </div>
 
-          {/* CARD 1 (5 Cols): 7-Day Rolling Training Productivity & 3-System Load Focus */}
-          <div className="order-3 lg:order-1 lg:col-span-5 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col space-y-3">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wide ${toneBadgeClass(
-                      productivity.verdictTone
-                    )}`}
-                  >
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
-                    <span>{formatVerdictLabel(productivity.verdictLabel, plainLanguageMode)}</span>
-                  </span>
-                  <ChartInfoTooltip
-                    title="7-Day Rolling Training Productivity & Load Focus"
-                    subtitle="Transparent Ramp Corridor + 3-System Zone Strain + Sport-Matched EF"
-                    whatItMeasures="Synthesizes your rolling 7-day acute load against your 42-day chronic tunnel (0.80x–1.25x), partitions time-in-zone across Low Aerobic (Z1–Z2), High Aerobic (Z3–Z4), and Neuromuscular/VO2 (Z5–Z7), and checks sport-matched Aerobic Efficiency (Output/HR) + overnight HRV absorption."
-                    benchmarks="Optimal Polarization Corridor: 65–78% Low Aerobic, 15–25% High Aerobic, 6–14% Neuromuscular/Anaerobic, with weekly CTL ramp between +1.0 and +5.5 pts/wk."
-                    liveStatus={{
-                      label: `${productivity.verdictLabel} · ${productivity.acuteLoad7d} TSS (${productivity.acwr.toFixed(2)}x ACWR)`,
-                      state:
-                        productivity.verdictTone === 'prime'
-                          ? 'optimal'
-                          : productivity.verdictTone === 'strained' ||
-                              productivity.verdictTone === 'caution'
-                            ? 'warning'
-                            : 'neutral',
-                      interpretation: productivity.headlineWhy,
-                    }}
-                    coachingAction={productivity.actionCallout}
-                  />
-                </div>
+                    {loadedBikeAlternative && (
+                      <button
+                        type="button"
+                        onClick={() => setLoadedBikeAlternative(false)}
+                        className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+                      >
+                        ← Prescribed Run
+                      </button>
+                    )}
+                  </div>
 
-                <div className="flex items-center gap-1.5 font-mono text-2xs tabular-nums">
-                  <span className="px-2 py-0.5 rounded-md liquid-capsule-track text-slate-700 dark:text-slate-200 font-semibold">
-                    {productivity.ctlRamp7d >= 0
-                      ? `+${productivity.ctlRamp7d}`
-                      : productivity.ctlRamp7d}{' '}
-                    CTL/wk
-                  </span>
-                  {productivity.efDeltaPct !== null && (
-                    <span
-                      className={`px-2 py-0.5 rounded-md font-semibold ${
-                        productivity.efDeltaPct >= 0
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                      }`}
-                      title={`7-day vs 28-day ${productivity.efPrimarySport} Aerobic Efficiency Factor`}
+                  {/* Double-Day Switcher if Multiple Sessions Scheduled Today */}
+                  {todayScheduledList.length > 1 && !loadedBikeAlternative && (
+                    <div
+                      data-testid="hero-double-day-switcher"
+                      className="flex flex-wrap items-center gap-1.5"
                     >
-                      EF{' '}
-                      {productivity.efDeltaPct >= 0
-                        ? `+${productivity.efDeltaPct}%`
-                        : `${productivity.efDeltaPct}%`}
-                    </span>
+                      {todayScheduledList.map((ev, idx) => {
+                        const active = todayScheduled?.id === ev.id;
+                        const slotTag =
+                          ev.sessionSlot && ev.sessionSlot !== 'SINGLE'
+                            ? ev.sessionSlot
+                            : formatPracticeTime12h(ev.scheduledTime) || `#${idx + 1}`;
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => setSelectedTodayIdx(idx)}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-mono font-semibold truncate max-w-[200px] cursor-pointer ${
+                              active
+                                ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                                : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                            }`}
+                          >
+                            {slotTag} · {ev.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Graphical Drag-and-Drop Workout Skyline & Editor */}
+                  <TodayWorkoutBlockEditor
+                    blocks={blocks}
+                    onChangeBlocks={setBlocks}
+                    sport={activeSport}
+                    distanceUnit={distanceUnit}
+                    thresholdPaceSecsPerKm={thresholdPaceKm}
+                    ftp={athleteFtp}
+                    conditionsMultiplier={conditionsMultiplier}
+                    zonePaceOverridesKm={zonePaceOverridesKm}
+                    onChangeZonePaceOverridesKm={setZonePaceOverridesKm}
+                    zoneWattOverrides={zoneWattOverrides}
+                    onChangeZoneWattOverrides={setZoneWattOverrides}
+                    isEditing={isCustomizing}
+                    onReset={() => {
+                      setBlocks(parseSyntaxToEditableBlocks(baseSyntax));
+                      setZonePaceOverridesKm({});
+                      setZoneWattOverrides({});
+                    }}
+                  />
+
+                  {/* Readable Step Summary (when not editing) */}
+                  {!isCustomizing && (
+                    <ul className="divide-y divide-[var(--ap-card-border)] text-xs">
+                      {readableStepLines.slice(0, 6).map((line, i) => (
+                        <li key={i} className="py-1.5 flex items-baseline gap-2.5">
+                          <span className="font-mono font-bold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-ap-ink dark:text-ap-chalk">{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Live Target Splits (Balances Card Height with High Trackside Utility) */}
+                  {activeSport === 'Running' && (
+                    <div
+                      data-testid="today-target-splits"
+                      className="rounded-xl ap-card-inset p-3 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                          Target Splits ({WORKOUT_BLOCK_TYPES[primaryWorkZone].label})
+                        </span>
+                        <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
+                          {isHotWeather ? '84°F (+4%)' : 'Optimal'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2 font-mono tabular-nums">
+                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                            400m
+                          </div>
+                          <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                            {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
+                          </div>
+                        </div>
+                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                            800m
+                          </div>
+                          <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                            {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 800)}
+                          </div>
+                        </div>
+                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                            {distanceUnit === 'mi' ? '1 mi' : '1 km'}
+                          </div>
+                          <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                            {formatPacePerUnit(
+                              distanceUnit === 'mi'
+                                ? primaryWorkPaceKm * 1.609344
+                                : primaryWorkPaceKm,
+                              distanceUnit
+                            ).replace(`/${distanceUnit}`, '')}
+                          </div>
+                        </div>
+                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                            Easy
+                          </div>
+                          <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                            {formatPacePerUnit(
+                              distanceUnit === 'mi' ? easyPaceKm * 1.609344 : easyPaceKm,
+                              distanceUnit
+                            ).replace(`/${distanceUnit}`, '')}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Suggested Bike Alternative Placed BELOW Prescribed Workout (No "zero-impact bike" copy!) */}
+                  {shouldOfferBikeAlternative && !loadedBikeAlternative && orthopedicSummary && (
+                    <div
+                      data-testid="today-suggested-alternative"
+                      className="rounded-xl ap-card-inset px-3 py-2.5 flex items-center justify-between gap-2 text-xs border-l-[3px] border-l-[#D8FF2A]"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-1.5 py-0.5 rounded font-mono font-extrabold uppercase bg-[#D8FF2A] text-[#121413]">
+                          Alternative
+                        </span>
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                          {orthopedicSummary.suggestedBikeDurationMins}m Easy Bike
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="hero-load-bike-alt-btn"
+                        onClick={() => setLoadedBikeAlternative(true)}
+                        className="ap-btn-secondary !min-h-[34px] px-3 py-1 text-xs font-bold cursor-pointer"
+                      >
+                        Load
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Compact Up-Next Look-Ahead */}
+                  {upcomingLookAhead.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark px-1">
+                      {upcomingLookAhead.map((ev) => (
+                        <span key={ev.id} className="truncate">
+                          <strong className="text-ap-ink dark:text-ap-chalk">
+                            {formatShortDay(ev.date)}:
+                          </strong>{' '}
+                          {ev.name}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-              </div>
 
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {productivity.headlineWhy}
-              </p>
-              {lastNightContinuity && (
-                <div className="rounded-lg ap-card-inset px-2.5 py-1.5 text-2xs font-mono text-slate-700 dark:text-slate-200">
-                  Last night: RPE {lastNightContinuity.rpe}/10
-                  {lastNightContinuity.legFeel ? ` · Legs ${lastNightContinuity.legFeel}` : ''}
-                  {lastNightContinuity.autoSwappedToRecovery
-                    ? ' · Tomorrow auto-morphed to recovery'
-                    : lastNightContinuity.sleepTargetHours
-                      ? ` · Sleep target ${lastNightContinuity.sleepTargetHours}h`
-                      : ''}
-                </div>
-              )}
-
-              {/* 7-Day Acute Load Tunnel Bar */}
-              <div className="pt-0.5 space-y-1">
-                <div className="flex items-center justify-between text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                  <span>
-                    7d Acute Load:{' '}
-                    <strong className="text-slate-900 dark:text-white">
-                      {productivity.acuteLoad7d} TSS
-                    </strong>{' '}
-                    ({productivity.acwr.toFixed(2)}x)
-                  </span>
-                  <span>
-                    {formatOptimalTunnelLabel(plainLanguageMode)}: {productivity.optimalLoadMin}–
-                    {productivity.optimalLoadMax}
-                  </span>
-                </div>
-                <div className="relative h-2 rounded-full bg-slate-200/85 dark:bg-slate-800/90 overflow-hidden">
-                  <div
-                    className="absolute top-0 bottom-0 bg-emerald-500/22 dark:bg-emerald-400/20 border-x border-emerald-600/50 dark:border-emerald-400/50"
-                    style={{
-                      left: `${optStartPct}%`,
-                      width: `${optWidthPct}%`,
-                    }}
-                  />
-                  <div
-                    className="absolute top-0 bottom-0 w-2 rounded-full bg-slate-900 dark:bg-white shadow-xs"
-                    style={{ left: `calc(${acuteMarkerPct}% - 4px)` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 3-System Load Focus Bars with Dashed Target Boxes */}
-            <div className="space-y-2.5 pt-1 border-t border-ap-cobalt/12 dark:border-white/10">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                <span>7-Day Load Focus Mix</span>
-                <span className="text-2xs opacity-85">Dashed Box = Target</span>
-              </div>
-              {productivity.buckets.map((bucket) => (
-                <LoadFocusGaugeRow key={bucket.key} bucket={bucket} plainLanguageMode={plainLanguageMode} />
-              ))}
-            </div>
-
-            {/* Mini 7-Day Daily Stacked Bar Strip */}
-            <div className="pt-2 border-t border-ap-cobalt/12 dark:border-white/10">
-              <div className="grid grid-cols-7 gap-1.5 items-end h-11">
-                {productivity.dailyWindow.map((day) => {
-                  const lowH = Math.round((day.lowAerobicLoad / maxSparkDayLoad) * 28);
-                  const highH = Math.round((day.highAerobicLoad / maxSparkDayLoad) * 28);
-                  const neuroH = Math.round((day.neuromuscularLoad / maxSparkDayLoad) * 28);
-                  return (
-                    <div
-                      key={day.date}
-                      className="flex flex-col items-center gap-1"
-                      title={`${day.date}: ${day.totalLoad} TSS (Low ${day.lowAerobicLoad} · High ${day.highAerobicLoad} · Neuro ${day.neuromuscularLoad})`}
+                {/* Clean Action Footer: Direct Send to Watch + Customize + Log + More */}
+                <div className="space-y-2.5 pt-2 border-t border-[var(--ap-card-border)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="hero-quick-fit-export-btn"
+                      disabled={isExportingFit}
+                      onClick={() => void handleSendToWatch()}
+                      className="ap-btn-primary px-4 py-2 text-xs font-bold flex-1 min-w-[140px] cursor-pointer"
                     >
-                      <div className="w-full max-w-[24px] h-7 flex flex-col-reverse rounded-xs overflow-hidden bg-slate-200/55 dark:bg-slate-800/60">
-                        {day.totalLoad > 0 && (
-                          <>
-                            <div style={{ height: `${Math.max(lowH > 0 ? 2 : 0, lowH)}px`, backgroundColor: '#0D9488' }} />
-                            <div style={{ height: `${Math.max(highH > 0 ? 2 : 0, highH)}px`, backgroundColor: '#EA580C' }} />
-                            <div style={{ height: `${Math.max(neuroH > 0 ? 2 : 0, neuroH)}px`, backgroundColor: '#7C3AED' }} />
-                          </>
+                      {isExportingFit ? 'Building…' : 'Send to Watch'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hero-customize-workout-btn"
+                      aria-expanded={isCustomizing}
+                      onClick={() => {
+                        setIsCustomizing((prev) => !prev);
+                        setShowMoreOptions(false);
+                        setShowQuickLog(false);
+                      }}
+                      className={`!min-h-[44px] sm:!min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        isCustomizing
+                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                          : 'ap-btn-secondary'
+                      }`}
+                    >
+                      {isCustomizing ? 'Done' : 'Customize'}
+                    </button>
+                    {onQuickLogRun && athleteProfile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowQuickLog((prev) => !prev);
+                          setShowMoreOptions(false);
+                        }}
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold cursor-pointer"
+                      >
+                        Log
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="today-more-options-btn"
+                      aria-expanded={showMoreOptions}
+                      onClick={() => {
+                        setShowMoreOptions((prev) => !prev);
+                        setShowQuickLog(false);
+                      }}
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-2.5 py-2 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>More</span>
+                      {showMoreOptions ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+
+                  {showQuickLog && onQuickLogRun && athleteProfile && (
+                    <QuickRunLoggerCard
+                      compact
+                      distanceUnit={distanceUnit}
+                      athleteProfile={athleteProfile}
+                      onSaveRun={(act) => {
+                        onQuickLogRun(act);
+                        setShowQuickLog(false);
+                      }}
+                    />
+                  )}
+
+                  {showMoreOptions && (
+                    <div className="rounded-xl ap-card-inset p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setIsHotWeather(false)}
+                          className={`px-2.5 py-1 rounded-md font-mono font-semibold cursor-pointer ${
+                            !isHotWeather
+                              ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                              : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-[var(--ap-card-border)]'
+                          }`}
+                        >
+                          64°F
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsHotWeather(true)}
+                          className={`px-2.5 py-1 rounded-md font-mono font-semibold cursor-pointer ${
+                            isHotWeather
+                              ? 'bg-[#B83A24] text-white'
+                              : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-[var(--ap-card-border)]'
+                          }`}
+                        >
+                          84°F (+4%)
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (loadedBikeAlternative) {
+                              setLoadedBikeAlternative(false);
+                            } else {
+                              handleSelectRxSport(activeSport === 'Running' ? 'Cycling' : 'Running');
+                            }
+                          }}
+                          className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                        >
+                          {activeSport === 'Running' ? 'Switch to Bike' : 'Switch to Run'}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="today-open-workbench-btn"
+                          onClick={onToggleWorkbench}
+                          className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                        >
+                          {isWorkbenchExpanded ? 'Hide Workbench' : 'Advanced Workbench'}
+                        </button>
+                        {onOpenTracksideStopwatch && activeSport === 'Running' && (
+                          <button
+                            type="button"
+                            data-testid="today-open-stopwatch-btn"
+                            onClick={() => {
+                              if (todayScheduled) {
+                                const spec = inferTrackWorkoutSpecFromPlannedEvent(todayScheduled);
+                                if (spec) {
+                                  stageWorkoutInTracksideStopwatch({
+                                    title: todayScheduled.name,
+                                    spec,
+                                  });
+                                }
+                              }
+                              onOpenTracksideStopwatch();
+                            }}
+                            className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Timer className="w-3.5 h-3.5" />
+                            <span>Stopwatch</span>
+                          </button>
                         )}
                       </div>
-                      <span
-                        className={`text-2xs font-mono leading-none ${
-                          day.dayShort === 'Today'
-                            ? 'font-bold text-ap-cobalt dark:text-ap-volt'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
-                      >
-                        {day.dayShort}
-                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+                  )}
 
-          {/* CARD 2 (3 Cols): Overnight Autonomic & Strain Readiness — Dual-Arc Engine vs Chassis Dial + Biometrics */}
-          <div className="order-2 lg:order-2 lg:col-span-3 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col space-y-2.5">
-            <div className="flex items-center justify-between gap-2.5 pb-2.5 border-b border-ap-cobalt/12 dark:border-white/10">
-              <div className="space-y-1 min-w-0">
-                <h2 className="hidden lg:block text-sm font-extrabold tracking-tight text-ap-ink dark:text-white leading-snug">
-                  Morning Readiness
-                </h2>
-                <span className="lg:hidden text-sm font-extrabold text-ap-ink dark:text-white leading-snug">
-                  Overnight Biometrics
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="sr-only">
-                    {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                      ? 'Calibrating'
-                      : `${productivity.readinessScore}/100`}
-                  </span>
-                  <span
-                    data-testid="morning-readiness-state-badge"
-                    className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${
-                      productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                        ? 'ap-status-info'
-                        : isBoneStressStop
-                          ? 'ap-status-strained'
-                          : isHighImpactGuardrail &&
-                              (productivity.autonomicState === 'PRIME' ||
-                                productivity.autonomicState === 'BALANCED')
-                            ? 'ap-status-caution'
-                            : productivity.autonomicState === 'PRIME'
-                              ? 'ap-status-prime'
-                              : productivity.autonomicState === 'BALANCED'
-                                ? 'ap-status-info'
-                                : productivity.autonomicState === 'CAUTION'
-                                  ? 'ap-status-caution'
-                                  : 'ap-status-strained'
-                    }`}
-                  >
-                    {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                      ? 'Calibrating'
-                      : isBoneStressStop
-                        ? 'Bone-Stress Stop'
-                        : isHighImpactGuardrail &&
-                            (productivity.autonomicState === 'PRIME' ||
-                              productivity.autonomicState === 'BALANCED')
-                          ? 'Impact Guardrail'
-                          : productivity.autonomicState}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-ap-muted dark:text-ap-muted-dark">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#1E4D36] dark:bg-[#D8FF2A]" />
-                    <span>Engine</span>
-                  </span>
-                  {orthopedicSummary && orthopedicSummary.impactAcwr > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#B83A24]" />
-                      <span>Legs</span>
-                    </span>
+                  {rxToast && (
+                    <div className="rounded-lg ap-status-prime px-3 py-1.5 text-xs font-medium">
+                      {rxToast}
+                    </div>
                   )}
                 </div>
-              </div>
-
-              <ReadinessDualArcDial
-                readinessScore={productivity.readinessScore}
-                isCalibrating={productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0}
-                impactAcwr={orthopedicSummary?.impactAcwr ?? null}
-                size="md"
-              />
-            </div>
-
-            {isHighImpactGuardrail &&
-              (productivity.autonomicState === 'PRIME' ||
-                productivity.autonomicState === 'BALANCED') && (
-                <p
-                  data-testid="readiness-guardrail-reconciliation"
-                  className="text-2xs rounded-lg ap-status-caution px-2.5 py-1.5 font-medium leading-snug"
-                >
-                  Cardio/HRV recovered ({productivity.readinessScore}/100),{' '}
-                  {isBoneStressStop && studentGuardrail
-                    ? `but bone-stress safeguard is active — switch to zero-impact cross-training.`
-                    : `but 7d running impact is ${orthopedicSummary?.impactAcwr.toFixed(2)}x normal — protect legs.`}
-                </p>
-              )}
-
-            {productivity.hrvLatestMs === 0 &&
-            productivity.sleepScoreLatest === 0 &&
-            productivity.sleepHoursLatest === 0 &&
-            productivity.rhrLatestBpm === 0 ? (
-              <div
-                data-testid="strava-only-readiness-summary"
-                className="grid grid-cols-2 lg:grid-cols-1 gap-2 lg:gap-0 lg:divide-y lg:divide-ap-cobalt/12 lg:dark:divide-white/10 font-mono tabular-nums flex-1"
-              >
-                <ReadinessMetricCell
-                  className="lg:first:pt-0"
-                  label={<span className="font-medium">Form (TSB)</span>}
-                  subLabel="Freshness"
-                  value={productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
-                  bullet={
-                    <VitalsCorridorBulletRow
-                      valuePct={50 + productivity.tsb}
-                      bandStartPct={30}
-                      bandWidthPct={45}
-                      tone={productivity.tsb < -20 ? 'caution' : 'prime'}
-                    />
-                  }
-                />
-                <ReadinessMetricCell
-                  label={<span className="font-medium">Fitness (CTL)</span>}
-                  subLabel={productivity.ctlRamp7d >= 0 ? `+${productivity.ctlRamp7d}/wk` : `${productivity.ctlRamp7d}/wk`}
-                  value={productivity.ctl.toFixed(0)}
-                />
-                <ReadinessMetricCell
-                  label={<span className="font-medium">7d Acute Load</span>}
-                  subLabel={`${productivity.acwr.toFixed(2)}x ACWR`}
-                  value={`${productivity.acuteLoad7d} TSS`}
-                  bullet={
-                    <VitalsCorridorBulletRow
-                      valuePct={((productivity.acwr - 0.4) / 1.4) * 100}
-                      tone={productivity.acwr >= 1.35 ? 'strained' : productivity.acwr >= 1.2 ? 'caution' : 'prime'}
-                    />
-                  }
-                />
-                {onOpenDataSources || onOpenAthleteProfileModal ? (
-                  <button
-                    type="button"
-                    data-testid="circadian-link-wearable-btn"
-                    onClick={onOpenDataSources || onOpenAthleteProfileModal}
-                    className="col-span-2 lg:col-span-1 pt-2 min-h-[44px] sm:min-h-[32px] text-left font-sans text-2xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-volt underline underline-offset-2 cursor-pointer transition-colors"
-                  >
-                    Link Garmin, Wahoo, Polar, or Intervals.icu for overnight HRV &amp; sleep →
-                  </button>
-                ) : (
-                  <div className="col-span-2 lg:col-span-1 pt-2 font-sans text-2xs text-ap-muted dark:text-ap-muted-dark">
-                    Optional: link Garmin, Wahoo, Polar, or Intervals.icu for overnight HRV &amp; sleep.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 lg:gap-0 lg:divide-y lg:divide-ap-cobalt/12 lg:dark:divide-white/10 font-mono tabular-nums">
-                <ReadinessMetricCell
-                  className="lg:first:pt-0"
-                  label={
-                    <span className="inline-flex items-center gap-1 font-medium" title="Overnight HRV (rMSSD)">
-                      <HeartPulse className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                      Overnight HRV
-                    </span>
-                  }
-                  subLabel={productivity.hrv7dAvgMs > 0 ? `${productivity.hrv7dAvgMs}ms` : 'Wearable'}
-                  value={productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : 'Wearable needed'}
-                  bullet={
-                    productivity.hrvLatestMs > 0 ? (
-                      <VitalsCorridorBulletRow
-                        valuePct={
-                          productivity.hrv7dAvgMs > 0
-                            ? 50 + ((productivity.hrvLatestMs - productivity.hrv7dAvgMs) / Math.max(10, productivity.hrv7dAvgMs * 0.25)) * 25
-                            : 55
-                        }
-                        tone={productivity.autonomicState === 'SUPPRESSED' ? 'strained' : productivity.autonomicState === 'CAUTION' ? 'caution' : 'prime'}
-                      />
-                    ) : null
-                  }
-                />
-                <ReadinessMetricCell
-                  truncateValue
-                  label={
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      <Moon className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                      Overnight Sleep
-                    </span>
-                  }
-                  subLabel={productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
-                  value={
-                    productivity.sleepScoreLatest > 0
-                      ? `Score ${productivity.sleepScoreLatest}`
-                      : productivity.sleepHoursLatest > 0
-                        ? `${productivity.sleepHoursLatest} hrs`
-                        : 'Awaiting sync'
-                  }
-                  bullet={
-                    productivity.sleepHoursLatest > 0 ? (
-                      <VitalsCorridorBulletRow
-                        valuePct={(productivity.sleepHoursLatest / 9.5) * 100}
-                        bandStartPct={68}
-                        bandWidthPct={25}
-                        tone={productivity.sleepHoursLatest < 6.5 ? 'caution' : 'info'}
-                      />
-                    ) : null
-                  }
-                />
-                <ReadinessMetricCell
-                  label={<span className="font-medium">Resting HR</span>}
-                  subLabel={
-                    productivity.rhrLatestBpm === 0
-                      ? 'Wearable'
-                      : productivity.rhrDeltaBpm === 0
-                        ? 'Base'
-                        : `${productivity.rhrDeltaBpm > 0 ? `+${productivity.rhrDeltaBpm}` : productivity.rhrDeltaBpm} base`
-                  }
-                  value={productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm} bpm` : 'Wearable needed'}
-                  bullet={
-                    productivity.rhrLatestBpm > 0 ? (
-                      <VitalsCorridorBulletRow
-                        valuePct={50 + productivity.rhrDeltaBpm * 4}
-                        bandStartPct={32}
-                        bandWidthPct={36}
-                        tone={productivity.rhrDeltaBpm >= 5 ? 'caution' : 'prime'}
-                      />
-                    ) : null
-                  }
-                />
-                <ReadinessMetricCell
-                  className="lg:last:pb-0"
-                  label={<span className="font-medium">Form (TSB)</span>}
-                  subLabel={`CTL ${productivity.ctl.toFixed(0)}`}
-                  value={productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
-                />
               </div>
             )}
           </div>
 
-          {/* CARD 3 (4 Cols): Prepare for Today — Coherent Scheduled or Proposed Guardrail Prescription (Order 1 on Mobile!) */}
-          <div className="order-1 lg:order-3 lg:col-span-4 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
-            <div className="space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
-                  {previewTitle}
-                </h2>
-
-                <div
-                  role="group"
-                  aria-label="Target workout sport"
-                  className="p-0.5 rounded-lg liquid-capsule-track inline-flex items-center text-2xs shrink-0"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={previewSport === 'Cycling'}
-                    onClick={() => {
-                      if (shouldOfferGuardrailSwap) {
-                        setGuardrailPreviewMode('SWAP');
-                      } else {
-                        handleSelectRxSport('Cycling');
-                      }
-                    }}
-                    className={`min-h-[40px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-semibold cursor-pointer ${
-                      previewSport === 'Cycling'
-                        ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
-                        : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-                    }`}
-                  >
-                    <Bike className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
-                    <span>Bike</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={previewSport === 'Running'}
-                    onClick={() => {
-                      if (shouldOfferGuardrailSwap) {
-                        setGuardrailPreviewMode('SCHEDULED');
-                      } else {
-                        handleSelectRxSport('Running');
-                      }
-                    }}
-                    className={`min-h-[40px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-semibold cursor-pointer ${
-                      previewSport === 'Running'
-                        ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
-                        : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-                    }`}
-                  >
-                    <Footprints className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
-                    <span>Run</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                <span className="px-2 py-0.5 rounded-md ap-status-info font-bold">
-                  {isShowingSwapPreview
-                    ? 'Proposed Swap'
-                    : todayScheduled
-                      ? todayScheduledList.length > 1
-                        ? `Double Day (${todayScheduledList.length} sessions · ${todayCombinedPlannedTss} TSS)`
-                        : 'Scheduled Today'
-                      : 'Recommended'}
-                </span>
-                <span>{previewDurationMins} min</span>
-                <span>·</span>
-                <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                  {isShowingSwapPreview || !todayScheduled ? `~${previewTss} TSS` : `${previewTss} TSS`}
-                </span>
-                {athleteProfile && (
-                  <>
-                    <span>·</span>
-                    <span>
-                      {previewSport === 'Running'
-                        ? `LTHR ${athleteProfile.runLthr || athleteProfile.lthr} bpm`
-                        : `FTP ${athleteProfile.ftp}W`}
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {recommendedShoe && (() => {
-                const wearPct = Math.min(
-                  100,
-                  Math.round(
-                    (recommendedShoe.distanceMeters /
-                      Math.max(1, recommendedShoe.maxRecommendedMeters)) *
-                      100
-                  )
-                );
-                return (
-                  <div
-                    data-testid="hero-shoe-pick-chip"
-                    className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-md bg-[#EDE9DF] dark:bg-ap-turf border border-[var(--ap-inset-border)] text-2xs font-mono text-ap-ink dark:text-ap-chalk"
-                  >
-                    <Footprints className="w-3 h-3 ap-text-brand shrink-0" />
-                    <span className="font-bold truncate max-w-[160px]">{recommendedShoe.name}</span>
-                    <span className="w-12 h-1.5 rounded-full bg-stone-300/80 dark:bg-white/15 overflow-hidden shrink-0" aria-hidden="true">
-                      <span
-                        className={`block h-full rounded-full ${
-                          wearPct >= 85 ? 'bg-[#B83A24]' : 'bg-[#1E4D36] dark:bg-[#D8FF2A]'
-                        }`}
-                        style={{ width: `${wearPct}%` }}
-                      />
-                    </span>
-                    <span className="text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                      {Math.round(
-                        distanceUnit === 'mi'
-                          ? recommendedShoe.distanceMeters / 1609.344
-                          : recommendedShoe.distanceMeters / 1000
-                      )}/
-                      {Math.round(
-                        distanceUnit === 'mi'
-                          ? recommendedShoe.maxRecommendedMeters / 1609.344
-                          : recommendedShoe.maxRecommendedMeters / 1000
-                      )}{' '}
-                      {distanceUnit}
-                    </span>
-                  </div>
-                );
-              })()}
-
-              {shouldOfferGuardrailSwap && orthopedicSummary && (
-                <div
-                  data-testid="hero-guardrail-comparison"
-                  className="rounded-lg border border-amber-500/35 bg-amber-500/8 dark:bg-amber-500/10 p-2 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-1.5 text-2xs font-mono font-bold text-amber-800 dark:text-amber-300">
-                    <span className="inline-flex items-center gap-1">
-                      <Zap className="w-3 h-3 shrink-0" weight="fill" />
-                      <span>Leg Impact {orthopedicSummary.impactAcwr.toFixed(2)}x Normal — Compare Options</span>
-                    </span>
-                  </div>
-                  <div
-                    role="group"
-                    aria-label="Compare scheduled run vs proposed zero-impact swap"
-                    className="grid grid-cols-2 gap-1.5 text-[11px] leading-snug"
-                  >
-                    <button
-                      type="button"
-                      data-testid="hero-preview-scheduled-btn"
-                      aria-pressed={!isShowingSwapPreview}
-                      onClick={() => setGuardrailPreviewMode('SCHEDULED')}
-                      className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
-                        !isShowingSwapPreview
-                          ? 'bg-white dark:bg-ap-carbon border-ap-ink dark:border-ap-chalk ring-1 ring-ap-ink/20 dark:ring-white/25'
-                          : 'bg-white/60 dark:bg-ap-carbon/50 border-[var(--ap-inset-border)] opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <div className="font-mono font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
-                        Keep Run ({todayScheduled?.plannedLoad || 78} TSS)
-                      </div>
-                      <div className="text-ap-muted dark:text-ap-muted-dark text-[10px]">
-                        Adds leg impact · higher strain
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="hero-preview-swap-btn"
-                      aria-pressed={isShowingSwapPreview}
-                      onClick={() => setGuardrailPreviewMode('SWAP')}
-                      className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
-                        isShowingSwapPreview
-                          ? 'bg-white dark:bg-ap-carbon border-[#1E4D36] dark:border-emerald-400 ring-1 ring-[#1E4D36]/25 dark:ring-emerald-400/30'
-                          : 'bg-white/60 dark:bg-ap-carbon/50 border-emerald-600/30 opacity-85 hover:opacity-100'
-                      }`}
-                    >
-                      <div className="font-mono font-bold text-[#1E4D36] dark:text-emerald-400 whitespace-nowrap">
-                        Swap Ride (~{orthopedicSummary.suggestedBikeTss} TSS)
-                      </div>
-                      <div className="text-ap-muted dark:text-ap-muted-dark text-[10px]">
-                        0 leg impact · preserves base
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {todayScheduled && formatSessionLogisticsLine(todayScheduled) && (
-                <div
-                  data-testid="hero-session-logistics-badge"
-                  className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md border border-ap-cobalt/20 dark:border-ap-edge-dark text-2xs font-mono font-semibold text-ap-cobalt dark:text-ap-volt"
-                >
-                  {todayScheduled.scheduledTime && <Clock className="w-3 h-3 shrink-0" />}
-                  {todayScheduled.locationName && <MapPin className="w-3 h-3 shrink-0" />}
-                  <span>{formatSessionLogisticsLine(todayScheduled)}</span>
-                </div>
-              )}
-
-              {todayScheduledList.length > 1 && (
-                <div
-                  role="group"
-                  aria-label="Today's multiple sessions"
-                  data-testid="hero-double-day-switcher"
-                  className="flex flex-wrap items-center gap-1"
-                >
-                  {todayScheduledList.map((ev, idx) => {
-                    const active = todayScheduled?.id === ev.id;
-                    const slotTag =
-                      ev.sessionSlot && ev.sessionSlot !== 'SINGLE'
-                        ? ev.sessionSlot
-                        : formatPracticeTime12h(ev.scheduledTime) || `#${idx + 1}`;
-                    return (
-                      <button
-                        key={ev.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setSelectedTodayIdx(idx)}
-                        className={`min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-mono font-semibold truncate max-w-[200px] cursor-pointer ${
-                          active
-                            ? 'ap-nav-volt-active'
-                            : 'liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE]'
-                        }`}
-                        title={formatSessionLogisticsLine(ev) || ev.name}
-                      >
-                        {slotTag} · {ev.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {!shouldOfferGuardrailSwap && (
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-mono ap-status-caution">
-                  <Zap className="w-3 h-3 shrink-0" weight="fill" />
-                  <span>{productivity.gapPrescription.focusBadge}</span>
-                </div>
-              )}
-
-              {!shouldOfferGuardrailSwap && (
-                <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
-                  {todayScheduled
-                    ? todayScheduled.description ||
-                      `Scheduled ${todayScheduled.sportCategory.toLowerCase()} session on your calendar.`
-                    : productivity.gapPrescription.rationale}
-                </p>
-              )}
-
-              {/* Zone Effort Tape Skyline */}
-              <BracketedIntervalTape workoutSyntax={previewSyntax} compact />
-
-              {/* Hairline-Divided Step Preview (Zero Nested Sub-Cards; Live-Adjusted for Weather/Altitude) */}
-              <div className="pt-1.5 border-t border-[var(--ap-inset-border)] divide-y divide-[var(--ap-inset-border)] font-mono text-2xs text-ap-ink dark:text-ap-chalk">
-                {conditionsBadge && previewSport === 'Running' && (
-                  <div className="pb-1 text-[10px] font-bold ap-ink-amber">
-                    Paces adjusted {conditionsBadge}
-                  </div>
-                )}
-                {visiblePreviewLines.map((stepLine, idx) => {
-                  const readableLine = formatHumanReadableStepLine(
-                    stepLine,
-                    previewSport,
-                    previewSport === 'Running' ? effectiveRunThresholdPace : athleteProfile?.thresholdPaceSecsPerKm,
-                    distanceUnit,
-                    athleteProfile?.ftp
-                  );
-                  return (
-                    <div key={idx} className="py-0.5 first:pt-0 last:pb-0 truncate" title={readableLine}>
-                      {readableLine.replace(/^-\s*/, '· ')}
-                    </div>
-                  );
-                })}
-              </div>
-              {allPreviewLines.length > INITIAL_WORKOUT_PREVIEW_STEPS && (
-                <button
-                  type="button"
-                  data-testid="hero-toggle-all-steps-btn"
-                  aria-expanded={showAllWorkoutSteps}
-                  onClick={() => setShowAllWorkoutSteps((prev) => !prev)}
-                  className="text-2xs font-mono font-semibold text-ap-cobalt dark:text-ap-volt hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[44px] sm:min-h-[28px]"
-                >
-                  <span>
-                    {showAllWorkoutSteps
-                      ? 'Show fewer steps'
-                      : `Show all ${allPreviewLines.length} steps`}
-                  </span>
-                  {showAllWorkoutSteps ? (
-                    <ChevronUp className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
-                  )}
-                </button>
-              )}
-            </div>
-
-            {previewSport === 'Running' && athleteProfile && (
-              <TodayConditionsPacingStrip
-                baseThresholdPaceSecsPerKm={athleteProfile.thresholdPaceSecsPerKm || 228}
-                distanceUnit={distanceUnit}
-                plainLanguageMode={plainLanguageMode}
-                onMultiplierChange={(mult, label) => {
-                  setConditionsMultiplier(mult);
-                  setConditionsBadge(label);
-                }}
-              />
-            )}
-
-            <div className="space-y-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {shouldOfferGuardrailSwap && orthopedicSummary && onSyncMorphedToCalendar ? (
-                  <>
-                    <button
-                      type="button"
-                      data-testid="hero-guardrail-swap-btn"
-                      disabled={isSavingRx}
-                      onClick={() => void handleCommitGuardrailSwap()}
-                      className="ap-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 flex-1 justify-center cursor-pointer"
-                    >
-                      <CalendarCheck className="w-3.5 h-3.5" />
-                      <span>
-                        {isSavingRx
-                          ? 'Swapping…'
-                          : formatMorphRunLabel(orthopedicSummary.suggestedBikeDurationMins, plainLanguageMode)}
-                      </span>
-                    </button>
-                    {renderCustomizeExportBtn(false)}
-                  </>
-                ) : todayScheduled ? (
-                  <>
-                    {renderCustomizeExportBtn(true)}
-                    <button
-                      type="button"
-                      data-testid="hero-preview-easy-alt-btn"
-                      aria-expanded={showEasyAltDrawer}
-                      onClick={() => setShowEasyAltDrawer((prev) => !prev)}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      title="Preview an optional lower-strain alternative without overwriting Coach's prescribed session"
-                    >
-                      <Sliders className="w-3.5 h-3.5" />
-                      <span>Flag Soreness / Request Easy Swap</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {onSyncMorphedToCalendar && (
-                      <button
-                        type="button"
-                        disabled={isSavingRx}
-                        onClick={handleCommitGapRx}
-                        className="ap-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 flex-1 justify-center cursor-pointer"
-                      >
-                        <CalendarCheck className="w-3.5 h-3.5" />
-                        <span>{isSavingRx ? 'Scheduling…' : "Schedule Today's Workout"}</span>
-                      </button>
-                    )}
-                    {renderCustomizeExportBtn(false)}
-                  </>
-                )}
-
-                {athleteProfile && (
-                  <button
-                    type="button"
-                    data-testid="hero-quick-fit-export-btn"
-                    disabled={isExportingFit}
-                    onClick={() => void handleQuickExportFit()}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold cursor-pointer"
-                    title="Download structured Garmin .FIT workout with pace/watt targets"
-                  >
-                    <Download className="w-3.5 h-3.5 ap-text-brand" />
-                    <span>{isExportingFit ? 'Building…' : '.FIT Watch'}</span>
-                  </button>
-                )}
-
-                {onOpenTracksideStopwatch && previewSport === 'Running' && (
-                  <button
-                    type="button"
-                    data-testid="today-open-stopwatch-btn"
-                    onClick={() => {
-                      if (todayScheduled) {
-                        const spec = inferTrackWorkoutSpecFromPlannedEvent(todayScheduled);
-                        if (spec) {
-                          stageWorkoutInTracksideStopwatch({
-                            title: todayScheduled.name,
-                            spec,
-                          });
-                        }
-                      }
-                      onOpenTracksideStopwatch();
-                    }}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold cursor-pointer transition-colors"
-                  >
-                    <Timer className="w-3.5 h-3.5" weight="bold" />
-                    <span>Time on Track</span>
-                  </button>
-                )}
-
-                {onOpenCoachWithPrompt && (
-                  <button
-                    type="button"
-                    aria-label="Ask AI Coach about your 7-day productivity and load focus"
-                    onClick={() =>
-                      onOpenCoachWithPrompt(
-                        `My 7-day rolling training status is ${productivity.verdictLabel} (${productivity.acuteLoad7d} TSS; Low Aerobic ${productivity.buckets[0].sharePct}%, High Aerobic ${productivity.buckets[1].sharePct}%, Neuromuscular ${productivity.buckets[2].sharePct}%; Readiness ${productivity.readinessScore}/100). How should I approach today and the next 3 days?`
-                      )
-                    }
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    title="Ask AI Coach about your 7-day productivity & load focus"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 ap-text-brand" />
-                    <span>Ask AI</span>
-                  </button>
-                )}
-              </div>
-
-              {onQuickLogRun &&
-                athleteProfile &&
-                (todayScheduled?.sportCategory || rxSport) === 'Running' && (
-                  <QuickRunLoggerCard
-                    compact
-                    distanceUnit={distanceUnit}
-                    athleteProfile={athleteProfile}
-                    onSaveRun={onQuickLogRun}
-                  />
-                )}
-
-              {showEasyAltDrawer && todayScheduled && (
-                <div
-                  data-testid="hero-easy-alternative-drawer"
-                  className="rounded-xl ap-card-inset p-3 space-y-2 border border-ap-frame/25 dark:border-ap-edge-dark"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded ap-status-info font-mono text-2xs font-bold uppercase">
-                      Preview Easy Alternative
-                    </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                      {productivity.gapPrescription.recommendedDurationMins}m · ~
-                      {productivity.gapPrescription.recommendedTss} TSS
-                    </span>
-                  </div>
-                  <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
-                    {activeRxTitle}
-                  </div>
-                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
-                    Coach&apos;s prescribed session (&ldquo;{todayScheduled.name}&rdquo;) stays
-                    untouched unless you explicitly confirm replacing it or ask your coach.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    {onOpenCoachWithPrompt && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenCoachWithPrompt(
-                            `Coach prescribed "${todayScheduled.name}" today, and my legs feel sore. Should I swap to "${activeRxTitle}" (${productivity.gapPrescription.recommendedDurationMins}m)?`
-                          )
-                        }
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold cursor-pointer"
-                      >
-                        Ask AI Coach First
-                      </button>
-                    )}
-                    {onSyncMorphedToCalendar && (
-                      <button
-                        type="button"
-                        data-testid="hero-confirm-easy-swap-btn"
-                        disabled={isSavingRx}
-                        onClick={async () => {
-                          await handleCommitGapRx();
-                          setShowEasyAltDrawer(false);
-                        }}
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold cursor-pointer"
-                      >
-                        {isSavingRx ? 'Swapping…' : "Confirm Replace Today's Plan"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowEasyAltDrawer(false)}
-                      className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
-                    >
-                      Keep Coach Plan
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {rxToast && (
-                <div className="rounded-lg ap-status-prime px-2.5 py-1.5 text-2xs font-medium">
-                  {rxToast}
-                </div>
-              )}
-            </div>
+          {/* RIGHT RAIL (5 Cols): Deduplicated Morning Readiness Panel (Stable Across Both Tabs) */}
+          <div className="lg:col-span-5">
+            <TodayReadinessPanel
+              productivity={productivity}
+              orthopedicSummary={orthopedicSummary}
+              studentGuardrail={studentGuardrail}
+              activities={activities}
+              distanceUnit={distanceUnit}
+              primarySport={activeSport}
+              onOpenDataSources={onOpenDataSources}
+              onOpenAthleteProfileModal={onOpenAthleteProfileModal}
+            />
           </div>
-
-          {latestCompletedActivity && onSelectActivity && (
-            <div
-              data-testid="today-last-run-strip"
-              className="order-4 lg:col-span-12 rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-            >
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="px-2 py-0.5 rounded-md liquid-capsule-track font-mono text-2xs font-bold uppercase text-ap-cobalt dark:text-ap-volt shrink-0">
-                  Last Session
-                </span>
-                <span className="text-xs font-bold text-ap-ink dark:text-white truncate max-w-[240px] sm:max-w-[360px]">
-                  {latestCompletedActivity.name}
-                </span>
-                <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                  {(latestCompletedActivity.startDateLocal || '').slice(0, 10)} ·{' '}
-                  {formatDistance(latestCompletedActivity.distanceMeters || 0, distanceUnit)} ·{' '}
-                  {formatDuration(latestCompletedActivity.movingTimeSecs || 0)} ·{' '}
-                  {Math.round(latestCompletedActivity.trainingLoad || 0)} TSS
-                </span>
-              </div>
-              <button
-                type="button"
-                data-testid="today-last-run-inspect-btn"
-                onClick={() => onSelectActivity(latestCompletedActivity)}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <span>Inspect</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
         </div>
-      ) : (
-        <HeroPostSessionReceiptView
-          sessionReceipt={sessionReceipt}
-          productivity={productivity}
-          plainLanguageMode={plainLanguageMode}
-          isWorkbenchExpanded={isWorkbenchExpanded}
-          onToggleWorkbench={onToggleWorkbench}
+      </section>
+
+      {/* Default Latest Activity Card Below Plan Tab (So Fitness & Form Can Stay Collapsed!) */}
+      {activeTab === 'MORNING' && latestActivity && (
+        <TodayLatestActivityCard
+          activity={latestActivity}
+          athleteProfile={athleteProfile}
+          distanceUnit={distanceUnit}
+          onOpenPostSession={() => setActiveTab('POST_SESSION')}
           onSelectActivity={onSelectActivity}
-          toneBadgeClass={toneBadgeClass}
         />
       )}
-    </section>
+    </div>
   );
 };

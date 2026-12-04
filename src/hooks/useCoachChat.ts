@@ -6,6 +6,7 @@ import type {
   DistanceUnit,
   EnvironmentFilter,
   PlannedWorkoutEvent,
+  SessionCheckInRecord,
   TargetGoal,
   UnifiedActivity,
   UnifiedWellnessDay,
@@ -26,6 +27,7 @@ interface UseCoachChatParams {
   distanceUnit: DistanceUnit;
   effectivePlannedEvents: PlannedWorkoutEvent[];
   effectiveTargetGoals: TargetGoal[];
+  sessionCheckIns?: SessionCheckInRecord[];
 }
 
 export function useCoachChat({
@@ -38,6 +40,7 @@ export function useCoachChat({
   distanceUnit,
   effectivePlannedEvents,
   effectiveTargetGoals,
+  sessionCheckIns = [],
 }: UseCoachChatParams) {
   const [isCoachDrawerOpen, setIsCoachDrawerOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<CoachChatMessage[]>(INITIAL_CHAT_MESSAGES);
@@ -173,6 +176,22 @@ export function useCoachChat({
         deltaVsSchedule: formatDistance(bikeSummary.deltaVsScheduleMeters, distanceUnit, 1),
       },
       recentWorkouts: cleanRecentWorkouts,
+      recentCheckIns: sessionCheckIns.slice(0, 7).map((c) => ({
+        date: c.date,
+        rpe: c.rpe,
+        legFeel: c.legFeel,
+        painFlag: c.painFlag,
+        painArea: c.painArea,
+        note: c.sorenessNote,
+      })),
+      officialRacePrs: firstPartyActivitiesOnly
+        .filter((a) => Boolean(a.officialRaceData))
+        .slice(0, 10)
+        .map((a) => ({
+          event: a.officialRaceData?.eventLabel || a.name,
+          timeSecs: a.officialRaceData?.fatTimeSecs || a.movingTimeSecs,
+          date: (a.startDateLocal || '').slice(0, 10),
+        })),
       upcomingPlannedWorkouts: effectivePlannedEvents.slice(0, 8),
       targetGoals: effectiveTargetGoals,
       athleteProfile: {
@@ -197,6 +216,7 @@ export function useCoachChat({
     effectivePlannedEvents,
     effectiveTargetGoals,
     effectiveAthleteProfile,
+    sessionCheckIns,
   ]);
 
   const buildClientCoachFallback = useCallback(

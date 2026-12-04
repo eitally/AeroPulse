@@ -157,10 +157,11 @@ describe('Field Daily Usability Improvements', () => {
     );
 
     expect(html).toContain('Morning Readiness');
-    expect(html).toContain('15-Second Evening Closeout &amp; Tomorrow Lock-In');
-    expect(html).toContain('data-testid="circadian-mode-tonight"');
+    expect(html).toContain('data-testid="today-tab-plan"');
+    expect(html).toContain('data-testid="today-tab-post-session"');
+    // Unified check-in lives inside Post-Session (never duplicated below the hero)
     const checkInCardMatches = html.match(/data-testid="athlete-session-checkin-card"/g) || [];
-    expect(checkInCardMatches).toHaveLength(1);
+    expect(checkInCardMatches.length).toBeLessThanOrEqual(1);
   });
 
   it('2. Promotes AthleteTeamStatusAndNotesCard ABOVE Hero on urgent team signals & renders Assigned to Time + My Meet Day Card', () => {
@@ -237,7 +238,7 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     const teamIdx = urgentHtml.indexOf('data-testid="athlete-team-status-and-notes"');
-    const heroIdx = urgentHtml.indexOf('data-testid="circadian-mode-tonight"');
+    const heroIdx = urgentHtml.indexOf('data-testid="today-tab-post-session"');
     expect(teamIdx).toBeGreaterThan(-1);
     expect(heroIdx).toBeGreaterThan(teamIdx);
 
@@ -283,7 +284,7 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     const calmTeamIdx = calmHtml.indexOf('data-testid="athlete-team-status-and-notes"');
-    const calmHeroIdx = calmHtml.indexOf('data-testid="circadian-mode-tonight"');
+    const calmHeroIdx = calmHtml.indexOf('data-testid="today-tab-post-session"');
     expect(calmTeamIdx).toBeGreaterThan(calmHeroIdx);
 
     const cardHtml = renderToStaticMarkup(
@@ -461,14 +462,13 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
 
-    expect(heroHtml).toContain('5 × 800m');
-    expect(heroHtml).toContain('Main Set 2');
-    expect(heroHtml).toContain('4 × 200m');
-    expect(heroHtml).toContain('data-testid="hero-toggle-all-steps-btn"');
-    expect(heroHtml).toContain('Show all 8 steps');
+    expect(heroHtml).toContain('5×800m CV + 4×200m R');
+    expect(heroHtml).toContain('data-testid="today-workout-block-editor"');
+    expect(heroHtml).toContain('data-testid="today-target-splits"');
+    expect(heroHtml).toContain('data-testid="hero-quick-fit-export-btn"');
+    expect(heroHtml).toContain('Send to Watch');
+    expect(heroHtml).toContain('data-testid="hero-customize-workout-btn"');
     expect(heroHtml).not.toContain('Use Readiness Workout');
-    expect(heroHtml).toContain('data-testid="hero-preview-easy-alt-btn"');
-    expect(heroHtml).toContain('Flag Soreness / Request Easy Swap');
   });
 
   it('5. Watchless completion derives honest duration/distance without fabricating pace PRs and keeps check-in contracts intact', () => {

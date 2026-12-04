@@ -172,7 +172,7 @@ describe('Independent Athlete 10x Upgrade (Waves 1-3)', () => {
     expect(profileSrc).toContain('disabled={isPersistedMinorDobLocked}');
 
     const goalsSrc = fs.readFileSync(path.join(ROOT, 'src/components/GoalsView.tsx'), 'utf8');
-    expect(goalsSrc).toContain('Race &amp; Fueling Simulator');
-    expect(goalsSrc).toContain('Gear Closet');
+    expect(goalsSrc).toContain('plans-race-simulator');
+    expect(goalsSrc).toContain('plans-gear-closet');
   });
 });

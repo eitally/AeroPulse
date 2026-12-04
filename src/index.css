@@ -1106,7 +1106,17 @@ html.dark.ap-midnight-slate .ap-pill-active {
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding-inline: 0.5rem;
+  padding-inline: 0;
+}
+
+@media (max-width: 639px) {
+  .ap-content-stage > section,
+  .ap-content-stage > div > section.liquid-glass,
+  .ap-content-stage > .liquid-glass {
+    border-radius: 0 !important;
+    border-left-width: 0 !important;
+    border-right-width: 0 !important;
+  }
 }
 
 @media (min-width: 640px) {

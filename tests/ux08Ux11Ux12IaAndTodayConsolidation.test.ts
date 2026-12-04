@@ -87,8 +87,9 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     expect(goals).toContain('Race Physics &amp; Fueling Simulator');
 
     const hero = readSrc('src/components/CircadianFirstTouchHero.tsx');
-    expect(hero).toContain('strava-only-readiness-summary');
-    expect(hero).toContain("Schedule Today's Workout");
+    expect(hero).toContain('Send to Watch');
+    const readinessPanel = readSrc('src/components/today/TodayReadinessPanel.tsx');
+    expect(readinessPanel).toContain('strava-only-readiness-summary');
 
     const runPreferred = inferPrimarySportFromActivities([
       makeActivity('r1', 'Running'),

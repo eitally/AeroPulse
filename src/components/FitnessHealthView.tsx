@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Calendar,
@@ -241,20 +241,21 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const todayIso = useMemo(() => getLocalDateIso(), []);
-  const hasCompletedToday = useMemo(
-    () => activities.some((a) => (a.startDateLocal || '').slice(0, 10) === todayIso),
+  const todayCompletedCount = useMemo(
+    () => activities.filter((a) => (a.startDateLocal || '').slice(0, 10) === todayIso).length,
     [activities, todayIso]
   );
-  const isEveningHours = resolveCircadianHeroMode({ hasCompletedToday }) === 'TONIGHT';
+  const hasCompletedToday = todayCompletedCount > 0;
   const [circadianMode, setCircadianMode] = useState<CircadianHeroMode>(() =>
     hasCompletedToday ? 'POST_SESSION' : 'MORNING'
   );
+  const prevTodayCompletedCountRef = useRef<number>(todayCompletedCount);
   useEffect(() => {
-    setCircadianMode((prev) => {
-      if (hasCompletedToday) return prev === 'MORNING' ? 'POST_SESSION' : prev;
-      return prev === 'POST_SESSION' ? 'MORNING' : prev;
-    });
-  }, [hasCompletedToday]);
+    if (todayCompletedCount > prevTodayCompletedCountRef.current) {
+      setCircadianMode('POST_SESSION');
+    }
+    prevTodayCompletedCountRef.current = todayCompletedCount;
+  }, [todayCompletedCount]);
   const [isDuskMode, setIsDuskMode] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('thresh_dusk_mode') === '1';
@@ -875,7 +876,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
   const [collapsedSections, setCollapsedSections] = useState<
     Record<'pmc' | 'ledger', boolean>
   >({
-    pmc: false,
+    pmc: true,
     ledger: true,
   });
   const isStudentContext = Boolean(
@@ -951,19 +952,14 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
     setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const autoExpandGuardrails = Boolean(
-    orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
-      studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
-  );
+  // Keep lower guardrails tools bar collapsed by default (Today Readiness + Plan already surface the clean alert)
   const isGuardrailsBarOpen =
     guardrailsBarOverride !== null
       ? guardrailsBarOverride
-      : autoExpandGuardrails || isGitDiffOpen || isStudentCheckInOpen;
+      : isGitDiffOpen || isStudentCheckInOpen;
   const isOrthoDrawerVisible =
     isGuardrailsBarOpen &&
-    (orthoDrawerOverride !== null
-      ? orthoDrawerOverride
-      : orthopedicSummary?.riskTier === 'HIGH_IMPACT_GUARDRAIL');
+    (orthoDrawerOverride !== null ? orthoDrawerOverride : false);
 
   const hasTodayOrthoBikeSwap = useMemo(
     () =>
@@ -1043,9 +1039,9 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]">
-      {/* Sleek Single-Row Utility Bar — zero stacked uppercase eyebrows */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {weeklyGitDiffProposal && weeklyGitDiffProposal.dayChanges.length > 0 && (
+      {/* Only surface Auto-Rebalance shortcut when changes exist (AI Coach lives once in top navbar) */}
+      {weeklyGitDiffProposal && weeklyGitDiffProposal.dayChanges.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             data-testid="today-rebalance-week-shortcut-btn"
@@ -1058,17 +1054,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
             <Calendar className="w-3.5 h-3.5 ap-text-brand" />
             <span>Auto-Rebalance Week ({weeklyGitDiffProposal.dayChanges.length})</span>
           </button>
-        )}
-        <button
-          type="button"
-          data-testid="analytics-open-ai-coach-btn"
-          onClick={() => onOpenCoachWithPrompt('Review my current readiness, load balance, and today’s workout prescription.')}
-          className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-[#1A1D1B] dark:hover:bg-[#242826] dark:text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-semibold transition-colors cursor-pointer"
-        >
-          <Sparkles className="w-3.5 h-3.5" weight="fill" />
-          <span>Ask AI Coach</span>
-        </button>
-      </div>
+        </div>
+      )}
 
       {promoteTeamCardAboveHero && teamStatusCard}
 
@@ -1140,57 +1127,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           </div>
         )}
 
-      {onRecordSessionCheckIn &&
-        circadianMode !== 'TONIGHT' &&
-        (activities.length > 0 ||
-        plannedEvents.length > 0 ||
-        sessionCheckIns.length > 0 ||
-        showEmptyCheckIn ? (
-          isEveningHours ? (
-            <div className="rounded-2xl liquid-glass overflow-hidden">
-              <EveningCloseoutCard
-                todayIso={todayIso}
-                activities={activities}
-                plannedEvents={plannedEvents}
-                latestWellness={latestDay}
-                distanceUnit={distanceUnit}
-                safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
-                sessionCheckIns={sessionCheckIns}
-                onRecordCheckIn={onRecordSessionCheckIn}
-                onLogWatchlessCompletion={onLogWatchlessCompletion}
-                isDuskMode={isDuskMode}
-                onToggleDuskMode={() => setIsDuskMode((prev) => !prev)}
-              />
-            </div>
-          ) : (
-            <AthleteSessionCheckInCard
-              todayIso={todayIso}
-              activities={activities}
-              plannedEvents={plannedEvents}
-              sessionCheckIns={sessionCheckIns}
-              activeTeam={activeTeam}
-              myTeams={myTeams}
-              isDemoTeam={Boolean(
-                isSampleDemoMode ||
-                  activeTeam?.brand.teamId.startsWith('demo_team_') ||
-                  activeTeam?.brand.teamId.startsWith('demo-team-')
-              )}
-              onTeamsUpdated={onTeamsUpdated}
-              onRecordCheckIn={onRecordSessionCheckIn}
-              onLogWatchlessCompletion={onLogWatchlessCompletion}
-            />
-          )
-        ) : (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowEmptyCheckIn(true)}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-card-inset text-xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
-            >
-              Log Post-Session Readiness / RPE &amp; Pain Check-In →
-            </button>
-          </div>
-        ))}
+      {/* Check-in is unified inside TodayPostSessionCard — no duplicate card below hero */}
 
       {/* ==========================================================================
           0B. ON-DEMAND SKYLINE INTERVAL WORKBENCH & GARMIN/.FIT EXPORT DRAWER
@@ -1757,6 +1694,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                data-testid="today-expand-pmc-btn"
                 aria-expanded={false}
                 onClick={() => toggleSection('pmc')}
                 className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-pill-active text-xs font-mono font-bold flex items-center gap-1 cursor-pointer"

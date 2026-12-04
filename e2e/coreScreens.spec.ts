@@ -70,14 +70,15 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify Today screen elements
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify DES-02 Desktop 3-column bento order: Load Focus (col 1-5) sits to the left of Morning Readiness (col 6-8)
-      const loadFocusTooltip = page.getByRole('button', { name: /7-Day Rolling Training Productivity/i });
+      // Verify Today v6 7/5 Action-Left / Readiness-Right layout on desktop
+      const actionCard = page.locator('[data-testid="today-plan-card"], [data-testid="today-post-session-card"]').first();
       const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
+      await expect(actionCard).toBeVisible({ timeout: 15000 });
       await expect(readinessHeading).toBeVisible();
-      const loadFocusBox = await loadFocusTooltip.boundingBox();
+      const actionBox = await actionCard.boundingBox();
       const readinessBox = await readinessHeading.boundingBox();
-      if (loadFocusBox && readinessBox) {
-        expect(loadFocusBox.x).toBeLessThan(readinessBox.x);
+      if (actionBox && readinessBox) {
+        expect(actionBox.x).toBeLessThan(readinessBox.x);
       }
 
       // Light mode capture
@@ -102,6 +103,12 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
 
     test('1b. PMC Interactive Dashboard (uPlot) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
+
+      // Expand collapsed Fitness & Form (90d) PMC drawer
+      const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
+      await expect(expandPmcBtn).toBeVisible({ timeout: 15000 });
+      await expandPmcBtn.scrollIntoViewIfNeeded();
+      await expandPmcBtn.click();
 
       // Verify PMC dashboard controls (Load Bars, Ramp, eFTP) are mounted
       const loadBarsBtn = page.getByRole('button', { name: 'Load Bars', exact: true });
@@ -323,14 +330,15 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify mobile header & today content
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify DES-02 Mobile layout: Morning Readiness sits above Load Focus and is in viewport without scrolling
+      // Verify Today v6 Mobile layout: Action card sits first in viewport above Morning Readiness with edge-to-edge fit
+      const actionCard = page.locator('[data-testid="today-plan-card"], [data-testid="today-post-session-card"]').first();
       const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
-      await expect(readinessHeading).toBeInViewport();
-      const loadFocusTooltip = page.getByRole('button', { name: /7-Day Rolling Training Productivity/i });
+      await expect(actionCard).toBeInViewport();
+      await expect(readinessHeading).toBeVisible();
+      const actionBox = await actionCard.boundingBox();
       const readinessBox = await readinessHeading.boundingBox();
-      const loadFocusBox = await loadFocusTooltip.boundingBox();
-      if (readinessBox && loadFocusBox) {
-        expect(readinessBox.y).toBeLessThan(loadFocusBox.y);
+      if (actionBox && readinessBox) {
+        expect(actionBox.y).toBeLessThan(readinessBox.y);
       }
 
       // Mobile Light mode capture
@@ -352,6 +360,12 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
 
     test('4b. PMC Interactive Dashboard (Mobile 390) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
+
+      // Expand collapsed Fitness & Form (90d) PMC drawer on mobile
+      const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
+      await expect(expandPmcBtn).toBeVisible({ timeout: 15000 });
+      await expandPmcBtn.scrollIntoViewIfNeeded();
+      await expandPmcBtn.click();
 
       // Verify PMC dashboard controls are mounted on mobile
       const loadBarsBtn = page.getByRole('button', { name: 'Load Bars', exact: true });

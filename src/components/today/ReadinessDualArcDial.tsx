@@ -8,9 +8,9 @@ interface ReadinessDualArcDialProps {
 }
 
 /**
- * MeetReady signature "Engine vs. Chassis" Dual-Arc Readiness Dial.
- * Outer arc = Autonomic / Cardio Readiness (0–100, Infield Pine / Starter Volt).
- * Inner arc = Eccentric Leg Impact ACWR (0–2.2x, Teal -> Amber -> Mondo Clay redline).
+ * MeetReady "Recovery vs. Run Impact" Dual-Arc Readiness Dial.
+ * Outer arc = Morning Recovery (0–100, Infield Pine / Starter Volt).
+ * Inner arc = 7-Day Running Impact Ratio (0–2.0x; Teal normal, Starter Volt elevated).
  */
 export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
   readinessScore,
@@ -18,11 +18,11 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
   impactAcwr = null,
   size = 'md',
 }) => {
-  const dim = size === 'sm' ? 56 : 112;
+  const dim = size === 'sm' ? 56 : 104;
   const cx = dim / 2;
   const cy = dim / 2;
-  const outerR = size === 'sm' ? 23 : 46;
-  const innerR = size === 'sm' ? 16 : 35;
+  const outerR = size === 'sm' ? 23 : 44;
+  const innerR = size === 'sm' ? 16 : 33;
   const strokeOuter = size === 'sm' ? 4.5 : 7.5;
   const strokeInner = size === 'sm' ? 3.5 : 5.5;
 
@@ -31,15 +31,9 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
 
   const cardioFrac = isCalibrating ? 0 : Math.max(0.05, Math.min(1, readinessScore / 100));
   const hasImpact = typeof impactAcwr === 'number' && Number.isFinite(impactAcwr) && impactAcwr > 0;
-  const impactFrac = hasImpact ? Math.max(0.08, Math.min(1, impactAcwr / 2.2)) : 0;
-
-  const impactColor = !hasImpact
-    ? '#0D9488'
-    : impactAcwr >= 1.35
-      ? '#B83A24'
-      : impactAcwr >= 1.18
-        ? '#D97706'
-        : '#0D9488';
+  const impactFrac = hasImpact ? Math.max(0.08, Math.min(1, impactAcwr / 2.0)) : 0;
+  const isElevated = hasImpact && impactAcwr >= 1.25;
+  const impactColor = isElevated ? '#D8FF2A' : '#0D9488';
 
   return (
     <div
@@ -50,11 +44,11 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
       aria-label={
         isCalibrating
           ? 'Morning readiness calibrating'
-          : `Engine readiness ${readinessScore} out of 100${hasImpact ? `, leg impact ${impactAcwr!.toFixed(2)}x normal` : ''}`
+          : `Morning recovery ${readinessScore} out of 100${hasImpact ? `, 7-day run impact ${impactAcwr!.toFixed(2)}x` : ''}`
       }
     >
       <svg width={dim} height={dim} viewBox={`0 0 ${dim} ${dim}`} className="-rotate-90">
-        {/* Outer Track (Cardio Engine) */}
+        {/* Outer Track (Morning Recovery) */}
         <circle
           cx={cx}
           cy={cy}
@@ -78,7 +72,7 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
           />
         )}
 
-        {/* Inner Track (Chassis / Leg Impact ACWR) */}
+        {/* Inner Track (7-Day Run Impact) */}
         {hasImpact && (
           <>
             <circle
@@ -86,9 +80,9 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
               cy={cy}
               r={innerR}
               fill="none"
-              stroke="currentColor"
+              stroke={isElevated ? 'rgba(18, 20, 19, 0.24)' : 'currentColor'}
               strokeWidth={strokeInner}
-              className="text-stone-300/55 dark:text-white/8"
+              className={isElevated ? '' : 'text-stone-300/55 dark:text-white/10'}
             />
             <circle
               cx={cx}
@@ -105,18 +99,18 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
         )}
       </svg>
 
-      {/* Centered Condensed Race-Bib Numeral */}
+      {/* Clean Center Score (/100) */}
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span
           className={`font-display font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk ${
-            size === 'sm' ? 'text-lg' : 'text-[30px]'
+            size === 'sm' ? 'text-lg' : 'text-[28px]'
           }`}
         >
           {isCalibrating || readinessScore === 0 ? '—' : readinessScore}
         </span>
         {size === 'md' && !isCalibrating && readinessScore > 0 && (
-          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark mt-0.5">
-            {hasImpact ? `${impactAcwr!.toFixed(2)}x` : '/ 100'}
+          <span className="text-[11px] font-mono font-semibold text-ap-muted dark:text-ap-muted-dark mt-0.5">
+            /100
           </span>
         )}
       </div>

@@ -240,7 +240,10 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
           </form>
         )}
 
-        {/* Live Sleep, HRV & Training Status Context Strip */}
+        {/* Live Sleep, HRV & Training Status Context Strip + Strava Clean-Room Privacy Note */}
+        <div className="px-4 py-1.5 bg-[#FAF8F4] dark:bg-ap-carbon border-b border-[var(--ap-card-border)] text-[11px] text-ap-muted dark:text-ap-muted-dark">
+          Uses your PRs, calendar, daily RPE check-ins &amp; Garmin/Intervals data. Strava runs stay private on-device.
+        </div>
         {latestWellness && (
           <div className="px-4 py-2 bg-[#EDE9DF]/80 dark:bg-ap-turf border-b border-[var(--ap-card-border)] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-2xs font-mono tabular-nums">
             <span className="text-[#1E4D36] dark:text-emerald-400 font-bold">

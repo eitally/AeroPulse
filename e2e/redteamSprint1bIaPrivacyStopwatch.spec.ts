@@ -59,17 +59,12 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await expect(lastRunStrip).toBeVisible({ timeout: 10000 });
     await expect(lastRunStrip).toContainText('Morning Aerobic Base Loop');
 
-    // Default uses technical term Optimal Tunnel -> toggling Plain Language changes to Healthy Weekly Range and persists
-    await expect(page.getByText(/Optimal Tunnel:/i).first()).toBeVisible();
+    // Account menu exposes Account, Teams & Privacy + Replay Quick Tour (Pro|Plain toggle retired in Today v6)
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
     await expect(page.getByTestId('open-roster-modal')).toContainText('Account, Teams & Privacy');
     await expect(page.getByTestId('open-roster-modal')).not.toContainText('1:1');
-    await page.getByTestId('toggle-plain-language').click();
+    await expect(page.getByTestId('replay-quick-tour-btn')).toBeVisible();
     await page.keyboard.press('Escape');
-
-    await expect(page.getByText(/Healthy Weekly Range:/i).first()).toBeVisible();
-    await page.reload();
-    await expect(page.getByText(/Healthy Weekly Range:/i).first()).toBeVisible({ timeout: 15000 });
 
     // Clicking Inspect on Last Session opens in-place Activity Inspector without leaving Today
     await page.getByTestId('today-last-run-inspect-btn').click();

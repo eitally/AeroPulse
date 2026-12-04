@@ -475,33 +475,14 @@ export function useTelemetrySync({
     };
   }, [fetchServerConfigStatus, isSampleDemoMode, syncLiveTelemetry]);
 
-  // Automatic Stale-While-Revalidate sync on Tab Focus / Visibility Change + 15-min timer
+  // Automatic Stale-While-Revalidate sync on Tab Focus / Visibility Change + 10-min timer
   useEffect(() => {
     if (isSampleDemoMode || !hasEnteredWorkspace || isSessionLoggedOut) return;
 
     let lastAutoSyncMs = Date.now();
-    const MIN_REFOCUS_INTERVAL_MS = 3 * 60 * 1000;
-
-    const hasAnyConnectedWearableOrSession = () => {
-      if (hasStravaClientCredentials()) return true;
-      try {
-        const hdrs = getSavedIntervalsHeaders();
-        return Boolean(
-          hdrs['x-intervals-api-key'] ||
-            hdrs['x-intervals-access-token'] ||
-            hdrs['x-garmin-personal-api-key'] ||
-            hdrs['x-garmin-bearer-token'] ||
-            hdrs['x-wahoo-access-token'] ||
-            hdrs['x-polar-access-token'] ||
-            hdrs['x-coros-access-token']
-        );
-      } catch {
-        return false;
-      }
-    };
+    const MIN_REFOCUS_INTERVAL_MS = 2 * 60 * 1000;
 
     const triggerIfStale = () => {
-      if (!hasAnyConnectedWearableOrSession()) return;
       if (document.visibilityState === 'visible') {
         const now = Date.now();
         if (now - lastAutoSyncMs >= MIN_REFOCUS_INTERVAL_MS) {
@@ -512,10 +493,10 @@ export function useTelemetrySync({
     };
 
     const intervalId = window.setInterval(() => {
-      if (!hasAnyConnectedWearableOrSession()) return;
+      if (document.visibilityState !== 'visible') return;
       lastAutoSyncMs = Date.now();
       void syncLiveTelemetry(false);
-    }, 15 * 60 * 1000);
+    }, 10 * 60 * 1000);
 
     document.addEventListener('visibilitychange', triggerIfStale);
     window.addEventListener('focus', triggerIfStale);

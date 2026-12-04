@@ -21,6 +21,7 @@ import type { calibrateThresholdsFromSeedMark } from '../../physiology/teamOnboa
 import { SyncScopeTimelineBar } from '../charts/MicroGraphics';
 import type { FirstRunCalibrationPayload } from '../StravaAuthGate';
 import { SEED_EVENT_PILLS, StravaChevronMark } from './authGateShared';
+import { OnboardingAthleticNetCard } from './OnboardingAthleticNetCard';
 
 export interface AuthOnboardingStepTwoProps {
   formId: string;
@@ -1074,7 +1075,18 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 )}
               </div>
 
-              {/* 2. Primary Sport & Units + Optional Day-1 Seed Mark (or tucked inside watch accordion for school teams) */}
+              {/* 2. Import Athletic.net / TFRRS Historical Times & Auto-Calibrate Training Paces */}
+              {!isUnder13 && (
+                <OnboardingAthleticNetCard
+                  onApplyBestSeedMark={(seedEventId, timeClock) => {
+                    setPrimarySport('Running');
+                    setSelectedSeedEventId(seedEventId);
+                    setRawSeedValue(timeClock);
+                  }}
+                />
+              )}
+
+              {/* 3. Primary Sport & Units + Optional Day-1 Seed Mark (or tucked inside watch accordion for school teams) */}
               {!isSchoolTeamJoin && sportAndZonesSection}
 
               {/* 3. Team Roster Consent & Safe-Sport Privacy (Only when joining a team) */}

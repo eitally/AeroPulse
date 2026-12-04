@@ -45,11 +45,11 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
+    await page.getByTestId('today-tab-post-session').click();
     const checkInCard = page.getByTestId('athlete-session-checkin-card');
     await expect(checkInCard).toBeVisible({ timeout: 15000 });
 
-    // 1. Athlete clicks "I Did Today's Workout" to reveal RPE, then logs RPE 7 + SHIN Pain Flag with Safety Swap
-    await page.getByTestId('watchless-did-workout-btn').click();
+    // 1. Athlete logs RPE 7 + SHIN Pain Flag with Safety Swap inside Today Post-Session
     await page.getByTestId('checkin-rpe-7').click();
     await page.getByTestId('checkin-toggle-pain').click();
     await page.getByTestId('checkin-pain-SHIN').click();
@@ -104,9 +104,9 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width >= 768), 'Mobile only');
 
     await page.goto('/?demo=1');
+    await page.getByTestId('today-tab-post-session').click();
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible({ timeout: 15000 });
 
-    await page.getByTestId('watchless-did-workout-btn').click();
     const rpeBox = await page.getByTestId('checkin-rpe-5').boundingBox();
     expect(rpeBox?.height).toBeGreaterThanOrEqual(44);
     const painBtnBox = await page.getByTestId('checkin-toggle-pain').boundingBox();

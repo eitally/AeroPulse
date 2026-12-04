@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import type {
   AnnualMileageGoal,
   AthleteGearItem,
@@ -21,6 +21,7 @@ import {
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
 
 interface UseAthleteProfileAndGoalsParams {
+  hasEnteredWorkspace?: boolean;
   isSampleDemoMode: boolean;
   activeConnectedAthlete: ConnectedAthleteRecord | null;
   triggerReadOnlyAlert: (athleteName: string, actionLabel: string) => void;
@@ -55,6 +56,7 @@ interface UseAthleteProfileAndGoalsParams {
  * gear inventory, and annual/target goals across both personal and Sample Demo modes.
  */
 export function useAthleteProfileAndGoals({
+  hasEnteredWorkspace = true,
   isSampleDemoMode,
   activeConnectedAthlete,
   triggerReadOnlyAlert,
@@ -285,6 +287,39 @@ export function useAthleteProfileAndGoals({
       setActivities,
     ]
   );
+
+  // Hydrate Athletic.net / TFRRS official PRs imported during Step 2 onboarding once workspace opens
+  useEffect(() => {
+    if (!hasEnteredWorkspace || isSampleDemoMode || typeof window === 'undefined') return;
+    const raw = localStorage.getItem('thresh_onboarding_imported_races_v1');
+    if (!raw) return;
+    let cancelled = false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        localStorage.removeItem('thresh_onboarding_imported_races_v1');
+        return;
+      }
+      void import('../utils/officialRaceSynthesizer').then(({ synthesizeOfficialRaceActivity }) => {
+        if (cancelled) return;
+        const lthr = athleteProfileRef.current?.lthr || 172;
+        const maxHr = athleteProfileRef.current?.maxHr || 192;
+        const synthesized = parsed
+          .slice(0, 25)
+          .filter((c) => c && typeof c.fatTimeSecs === 'number' && c.fatTimeSecs > 0)
+          .map((c) => synthesizeOfficialRaceActivity(c, lthr, maxHr));
+        if (synthesized.length > 0) {
+          handleImportOfficialRaces(synthesized);
+        }
+        localStorage.removeItem('thresh_onboarding_imported_races_v1');
+      });
+    } catch {
+      localStorage.removeItem('thresh_onboarding_imported_races_v1');
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [hasEnteredWorkspace, isSampleDemoMode, handleImportOfficialRaces, athleteProfileRef]);
 
   const handleUpdateAnnualMileageGoal = useCallback(
     (sport: 'Running' | 'Cycling' | 'Swimming', targetMeters: number) => {

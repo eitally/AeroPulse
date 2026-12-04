@@ -30,17 +30,24 @@ MeetReady eliminates the fragmentation between physiological analysis platforms,
    - Sign in with Google, a biometric WebAuthn Passkey, an email Magic Link / OTP, or optional **Connect with Strava**. School athletes can join teams cleanly with Google or Email—zero Strava account required.
    - Joining a school or club team? Scan your coach's QR poster (`/join/<slug>`) or tap **Team Code** on the homepage to preview your team before signing in.
    - **Read-Only Pledge**: MeetReady never posts to your Strava feed or edits your activities.
-2. **Step 2 — Sync Preferences, Profile & Team Sharing Tier**:
+2. **Step 2 — Athletic.net / TFRRS Import, Strava Sync Window & Profile**:
+   - **Import Athletic.net / TFRRS Times**: Paste your Athletic.net or TFRRS profile URL (or use the instant 1-step copy-paste results fallback) to import your historical track/XC PRs and auto-calibrate your VDOT training paces on Day 1.
    - If using Strava, choose your sync window (**Last 90 Days**, **Last 6 Months**, **Full Archive**, or **Identity Only — 0 Workouts**).
-   - Confirm your **Primary Sport** (`Running`, `Cycling`, `Both`), **Units** (`mi / lbs` or `km / kg`), optional **Recent Race / Power Seed Mark**, birth month/year (`YYYY-MM` COPPA/Safe-Sport check), and—if joining a team—your **Coach Data Sharing Tier**.
+   - Confirm your **Primary Sport** (`Running`, `Cycling`, `Both`), **Units** (`mi / lbs` or `km / kg`), birth month/year (`YYYY-MM` COPPA/SafeSport check), and—if joining a team—your **Coach Data Sharing Tier**.
 3. **Step 3 — Add Optional Hardware & Overnight Wellness Sources**:
    - Optionally connect **Garmin Connect**, **Intervals.icu** (including COROS / WHOOP relays), **Wahoo Cloud**, or **Polar AccessLink**, or drag `.FIT/.GPX/.ZIP` archives anytime in **Data Sources**.
+   - **Silent Background Auto-Sync**: Once connected, MeetReady automatically refreshes your connected data sources when you return to the app (`2-minute` debounce) and every `10 minutes` while active—no manual refresh required.
+   - **First-Login Quick Tour**: New Coach, Athlete, and Parent accounts get a 3-step inline tooltip tour explaining key controls (1-tap dismissible, and replayable anytime via **Account Menu → Replay Quick Tour**).
 
 ### Unified 4-Pillar Athlete Workspace
-1. **Today (`#today` / `#fitness`)**: Unified Readiness Verdict + modulated daily prescription, Last Run/Ride summary, contextual 2-tap check-in with Pain Safety Swap, and 3-Channel Orthopedic Load.
-2. **Calendar (`#calendar`)**: Monthly & weekly planned/completed ledger + structured Workout Builder + **Plan Builder** (`#plan-builder` / `#totals`, including **Return-to-Run** & **First 5K** starter plans) + Race Simulator.
+1. **Today (`#today` / `#fitness`)**: Focused 2-tab **`Plan | Post-Session`** layout (`7 / 5` Action-Left / Morning Readiness-Right on desktop; full-width edge-to-edge on mobile):
+   - **Auto-Opens `Post-Session` After Workouts**: Whenever you open MeetReady after completing a workout today, `Post-Session` opens automatically so you immediately see your Strava-style square GPS route map (with `Dark | Street | Topo | Satellite` and `Pace | HR | Power | Altitude` overlays), `HR | Pace | Power` zone bars, PR-sorted Segment Performance, aggregate daily totals (with multi-session switcher and Brick run detection), **1–10 tactile dot-rail RPE & Legs check-in**, and 1-tap **Shareable Trackside Run Card** (`1:1` Square or `9:16` Story).
+   - **Interactive `Plan` & Workout Block Editor**: Always leads with your prescribed workout, live **Target Splits** (`400m`, `800m`, `1 mi`/`1 km`, `Easy`), and a **`Customize`** drag-and-drop graphical block editor (`Warm-up`, `Easy Z2`, `Tempo Z3`, `Threshold Z4`, `VO2 Z5`, `Sprint`, `Cool-down`) with duration controls and **per-zone custom pace/watt overrides**—plus direct **`Send to Watch`** (`.FIT` export for whatever workout is on screen) and a quiet **`Alternative · Easy Bike`** strip below steps when leg impact is elevated.
+   - **Morning Readiness Panel**: Labeled dual concentric rings (`Recovery /100 · Morning baseline` + `Run Impact · Normal 0.8–1.2×`), Starter Volt **`High Impact`** badge when elevated, 3 distinct biometrics (`Sleep`, `HRV`, `Resting HR`), scrollable **`7D | 30D` Volume spline chart** with daily dots, and expanded **`7-Day Load & Zones`**.
+   - **Default Latest Activity & Collapsible PMC**: Below `Plan`, your latest completed run/ride stays visible by default while **Fitness & Form (90d)** remains collapsed until expanded.
+2. **Calendar (`#calendar`)**: 8-column desktop ledger + dedicated **mobile 7-day agenda strip** + structured Workout Builder + **Plans** (`#plan-builder` / `#totals`, with visual archetype cards for Return-to-Run, First 5K, XC, Track, and Marathon).
 3. **Log (`#activities`)**: Filterable activity ledger, 1Hz Stream Inspector (`W' Balance`, `Pa:Hr`/`Pw:Hr`), GPS Map, Segments & Workout Comparison.
-4. **Progress (`#progress` / `#curves` / `#trends` / `#charts`)**: Standalone analytics stage with `Fitness PMC`, `Power & Pace Curves`, `0–40 kJ/kg` & `0–2,000 kcal` Durability, and `Trends & Custom Lab`.
+4. **Progress (`#progress` / `#curves` / `#trends` / `#charts`)**: Clean **Speed & Power Curve** (`Threshold Pace`, `Speed Reserve`, `15s Sprint Peak`), `0–40 kJ/kg` & `0–2,000 kcal` Durability, Biometrics, and Benchmarks.
 
 ---
 
@@ -135,8 +142,9 @@ Switch between four sub-workspaces in **Activities**:
 - Configure independent visibility (`ALL_CONNECTIONS`, `COACHES_ONLY`, `PRIVATE`) for Wellness, PMC/Zones, and GPS Routes.
 - MeetReady's server-side **Clean-Room Firewall** automatically strips third-party Strava-only raw tracks from multi-user teammate views and AI prompts.
 
-### 3. Context-Aware Google Gemini AI Coach
-- Generates 3 daily workout tiers (**Optimal**, **Modulated `-15%`**, **Active Recovery**) with 1-click Calendar push and multi-turn physiological chat.
+### 3. Context-Aware Google Gemini AI Coach (Clean-Room Private)
+- Uses your **first-party** training signals—recent RPE/leg check-ins, Athletic.net / official race PRs, planned calendar workouts, target race goals, and connected non-Strava wearable telemetry (`Garmin`, `Wahoo`, `Polar`, `Intervals.icu`, `.FIT` uploads)—to recommend daily workouts, pace adjustments, and race strategies with 1-click Calendar push.
+- **Strava Privacy Boundary**: Per Strava's API policy, Strava-only activity telemetry is never sent to AI models. Strava-only athletes still get actionable AI coaching from their check-ins, Athletic.net PRs, and planned schedule (and full telemetry analysis by connecting Garmin, Wahoo, Polar, Intervals.icu, or dropping `.FIT` files).
 
 ---
 
