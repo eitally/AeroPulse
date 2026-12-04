@@ -390,5 +390,8 @@ export function downloadGarminFitWorkoutFile(
   a.href = url;
   a.download = dateIso ? `${dateIso}-${safeName}.fit` : `${safeName}.fit`;
   a.click();
-  URL.revokeObjectURL(url);
+  // Delay revoking blob URL so iOS Safari / WKWebView can finish reading the download stream
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10_000);
 }

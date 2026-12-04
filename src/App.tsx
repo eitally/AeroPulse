@@ -1797,7 +1797,15 @@ export default function App() {
         </div>
 
         <OnboardingTooltipTour
-          role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : 'ATHLETE'}
+          role={
+            activeTab === 'coach'
+              ? 'COACH'
+              : isParentMode
+                ? 'PARENT'
+                : isSchoolAthleteMode
+                  ? 'SCHOOL_ATHLETE'
+                  : 'ATHLETE'
+          }
           isDemoMode={isSampleDemoMode}
           forceOpenToken={tourReplayToken}
         />

@@ -20,17 +20,6 @@ interface TodayReadinessPanelProps {
   onOpenAthleteProfileModal?: () => void;
 }
 
-function formatBucketMinutes(loadPts: number): string {
-  // Approximate time from TSS-like zone points (~1 pt/min average) when exact seconds aren't tracked per bucket
-  const mins = Math.max(0, Math.round(loadPts));
-  if (mins >= 60) {
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return `${h}h ${m}m`;
-  }
-  return `${mins}m`;
-}
-
 export const TodayReadinessPanel: React.FC<TodayReadinessPanelProps> = ({
   productivity,
   orthopedicSummary,
@@ -105,7 +94,7 @@ export const TodayReadinessPanel: React.FC<TodayReadinessPanelProps> = ({
           />
           <div className="space-y-2 text-xs min-w-0 flex-1">
             <div className="flex items-start gap-2">
-              <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-[#1E4D36] dark:bg-[#D8FF2A]" />
+              <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-[#1E4D36] dark:bg-[#34D399]" />
               <div className="min-w-0">
                 <div className="font-bold text-ap-ink dark:text-ap-chalk font-mono tabular-nums">
                   {isCalibrating ? 'Recovery —' : `Recovery ${productivity.readinessScore}/100`}
@@ -249,7 +238,7 @@ export const TodayReadinessPanel: React.FC<TodayReadinessPanelProps> = ({
                     <div className="flex justify-between text-ap-ink dark:text-ap-chalk">
                       <span>{label}</span>
                       <span>
-                        {formatBucketMinutes(b.loadPts)} · {b.sharePct}%
+                        {Math.round(b.loadPts)} TSS · {b.sharePct}%
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full overflow-hidden bg-white dark:bg-ap-carbon">

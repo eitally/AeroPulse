@@ -416,7 +416,13 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
   const [hideCheckedOut, setHideCheckedOut] = useState<boolean>(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [meetSafetyAlert, setMeetSafetyAlert] = useState<{
+    type: 'LIGHTNING' | 'HEAT_ABORT';
+    headline: string;
+    detail: string;
+  } | null>(null);
 
+  const pinStorageKey = `meetready_field_pin_${cleanPassCode}`;
   const mutationSeqRef = useRef<number>(0);
   const passRef = useRef<PublicFieldOfficialPassPayload | null>(null);
   const pinRef = useRef<string>('');
@@ -460,6 +466,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
           'Content-Type': 'application/json',
         };
         if (pinToSend) {
+          headers['X-Field-Pass-Pin'] = pinToSend;
           headers['X-MeetReady-Field-Pin'] = pinToSend;
         }
 
@@ -481,6 +488,13 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         if (data?.requiresPin === true || res.status === 401 || res.status === 403) {
           setRequiresPin(true);
+          setVerifiedPin('');
+          pinRef.current = '';
+          try {
+            sessionStorage.removeItem(pinStorageKey);
+          } catch {
+            // ignore storage errors
+          }
           setPinError(
             typeof data?.error === 'string'
               ? data.error
@@ -585,6 +599,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
       try {
         const headers: Record<string, string> = {};
         if (pinAttempt) {
+          headers['X-Field-Pass-Pin'] = pinAttempt;
           headers['X-MeetReady-Field-Pin'] = pinAttempt;
         }
         const res = await fetch(
@@ -596,6 +611,11 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         if (data?.requiresPin === true || res.status === 401 || res.status === 403) {
           setRequiresPin(true);
           if (pinAttempt) {
+            try {
+              sessionStorage.removeItem(pinStorageKey);
+            } catch {
+              // ignore storage errors
+            }
             setPinError(
               typeof data?.error === 'string'
                 ? data.error
@@ -635,6 +655,11 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         if (pinAttempt) {
           setVerifiedPin(pinAttempt);
           pinRef.current = pinAttempt;
+          try {
+            sessionStorage.setItem(pinStorageKey, pinAttempt);
+          } catch {
+            // ignore storage errors
+          }
         }
 
         const merged = mergeLocalOutboxIntoRemote(remotePass, localOutbox);
@@ -688,17 +713,119 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         setPinSubmitting(false);
       }
     },
-    [cleanPassCode, syncOfficialFlight, showToast]
+    [cleanPassCode, pinStorageKey, syncOfficialFlight, showToast]
   );
 
   useEffect(() => {
-    void loadFieldPass();
+    let savedPin: string | undefined;
+    try {
+      const raw = sessionStorage.getItem(pinStorageKey);
+      if (raw && raw.trim().length >= 4) savedPin = raw.trim();
+    } catch {
+      // ignore storage errors
+    }
+    void loadFieldPass(savedPin);
     return () => {
       if (autoFlushTimerRef.current !== null) {
         window.clearTimeout(autoFlushTimerRef.current);
       }
     };
-  }, [loadFieldPass]);
+  }, [loadFieldPass, pinStorageKey]);
+
+  // Keep pit tablet / phone screen awake during live field flights
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    let sentinel: { release?: () => Promise<void> } | null = null;
+    let cancelled = false;
+    const acquireWakeLock = async () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      try {
+        const wl = (navigator as unknown as {
+          wakeLock?: { request?: (type: 'screen') => Promise<{ release?: () => Promise<void> }> };
+        }).wakeLock;
+        if (wl?.request) {
+          sentinel = await wl.request('screen');
+        }
+      } catch {
+        // WakeLock denied or unsupported on current browser
+      }
+    };
+    void acquireWakeLock();
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible') void acquireWakeLock();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (sentinel?.release) {
+        void sentinel.release().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Poll parent meet every 20s for Lightning Hold / Heat Abort safety interrupts
+  const parentMeetSlug = pass?.meetSlug || '';
+  useEffect(() => {
+    if (!parentMeetSlug) return;
+    let active = true;
+    const pollSafety = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      try {
+        const resp = await fetch(`/api/meets/public/${encodeURIComponent(parentMeetSlug)}`);
+        if (!active || !resp.ok) return;
+        const json = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+        const prog =
+          json?.meet && typeof json.meet === 'object'
+            ? (json.meet as Record<string, unknown>)
+            : json?.program && typeof json.program === 'object'
+              ? (json.program as Record<string, unknown>)
+              : json;
+        const wx =
+          prog?.weatherStatus && typeof prog.weatherStatus === 'object'
+            ? (prog.weatherStatus as Record<string, unknown>)
+            : null;
+        if (wx?.lightningActive) {
+          const untilIso =
+            typeof wx.lightningHoldUntilIso === 'string' ? wx.lightningHoldUntilIso : '';
+          const untilText = untilIso
+            ? ` Clear no earlier than ${new Date(untilIso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
+            : '';
+          setMeetSafetyAlert({
+            type: 'LIGHTNING',
+            headline: 'LIGHTNING HOLD — CLEAR PIT & SHELTER IMMEDIATELY',
+            detail: `NFHS 30-minute lightning delay active for this meet.${untilText}`,
+          });
+        } else if (wx?.thermalAdvisory === 'HEAT_ABORT') {
+          const thermalNote =
+            typeof wx.thermalSum === 'number'
+              ? ` (Thermal sum ${Math.round(wx.thermalSum)}°F).`
+              : '.';
+          setMeetSafetyAlert({
+            type: 'HEAT_ABORT',
+            headline: 'HEAT ABORT — SUSPEND FIELD COMPETITION',
+            detail: `Heat abort threshold exceeded${thermalNote} Hold all attempts until Meet Director clears play.`,
+          });
+        } else {
+          setMeetSafetyAlert(null);
+        }
+      } catch {
+        // stay resilient offline
+      }
+    };
+    void pollSafety();
+    const timer = window.setInterval(() => void pollSafety(), 20_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void pollSafety();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [parentMeetSlug]);
 
   // Persist every local mutation immediately to localStorage + schedule online auto-flush
   const commitPassMutation = useCallback(
@@ -1364,6 +1491,22 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             </div>
           </div>
 
+          {meetSafetyAlert && (
+            <div
+              role="alert"
+              data-testid="field-pass-safety-alert"
+              className="rounded-xl border-2 border-[#B83A24] bg-[#B83A24] text-white px-4 py-3 flex items-start gap-2.5 shadow-sm"
+            >
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#D8FF2A]" />
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wider">
+                  {meetSafetyAlert.headline}
+                </div>
+                <div className="text-xs text-white/95 mt-0.5">{meetSafetyAlert.detail}</div>
+              </div>
+            </div>
+          )}
+
           {syncError && (
             <div
               role="status"
@@ -1523,7 +1666,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       id="field-pass-mark-input"
                       data-testid="field-pass-mark-input"
                       type="text"
-                      inputMode="decimal"
+                      inputMode="text"
                       value={markInput}
                       onChange={(e) => {
                         setMarkInput(e.target.value);
@@ -1543,20 +1686,41 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       >
                         Wind (m/s, Optional)
                       </label>
-                      <input
-                        id="field-pass-wind-input"
-                        data-testid="field-pass-wind-input"
-                        type="text"
-                        inputMode="decimal"
-                        value={windInput}
-                        onChange={(e) => {
-                          setWindInput(e.target.value);
-                          if (entryError) setEntryError(null);
-                        }}
-                        placeholder="+1.4"
-                        disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
-                        className={`w-full min-h-[48px] rounded-xl border px-3 text-base font-mono font-bold tabular-nums ${inputClasses}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Toggle headwind or tailwind sign"
+                          onClick={() => {
+                            const trimmed = windInput.trim();
+                            if (!trimmed) {
+                              setWindInput('-');
+                            } else if (trimmed.startsWith('-')) {
+                              setWindInput(`+${trimmed.slice(1)}`);
+                            } else if (trimmed.startsWith('+')) {
+                              setWindInput(`-${trimmed.slice(1)}`);
+                            } else {
+                              setWindInput(`-${trimmed}`);
+                            }
+                          }}
+                          className={`min-h-[48px] min-w-[44px] rounded-xl border px-2.5 text-sm font-mono font-extrabold cursor-pointer ${inputClasses}`}
+                        >
+                          +/−
+                        </button>
+                        <input
+                          id="field-pass-wind-input"
+                          data-testid="field-pass-wind-input"
+                          type="text"
+                          inputMode="decimal"
+                          value={windInput}
+                          onChange={(e) => {
+                            setWindInput(e.target.value);
+                            if (entryError) setEntryError(null);
+                          }}
+                          placeholder="+1.4"
+                          disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
+                          className={`w-full min-h-[48px] rounded-xl border px-3 text-base font-mono font-bold tabular-nums ${inputClasses}`}
+                        />
+                      </div>
                     </div>
                   )}
 

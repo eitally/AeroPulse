@@ -256,7 +256,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-bold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5" />
-            Zero-Secret-DM Rule Active: Head Coach &amp; Parent/Guardian CC&apos;d
+            Transparent Chat: Coach &amp; Parent/Guardian CC&apos;d
           </span>
           {(isStaff ||
             (activeTeam.myRole === 'PARENT_FOLLOWER' &&

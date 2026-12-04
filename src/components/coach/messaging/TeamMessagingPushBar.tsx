@@ -43,7 +43,7 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-2xs font-mono">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime font-bold">
-            <ShieldCheck className="w-3 h-3" /> SafeSport MAAPP Two-Adult CC
+            <ShieldCheck className="w-3 h-3" /> Parent &amp; Coach CC&apos;d
           </span>
           {canManagePolicy && (
             <>

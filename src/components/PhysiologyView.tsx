@@ -355,7 +355,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
           <div className="rounded-xl ap-card-inset px-3 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
-              {curveDiscipline === 'Cycling' ? 'Threshold Power' : 'Threshold Pace'}
+              {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
             </div>
             <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-clay dark:text-ap-volt">
               {curveDiscipline === 'Cycling'
@@ -363,7 +363,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   ? `${empiricalSummary.criticalPowerWatts} W${validWeightKg > 0 ? ` (${(empiricalSummary.criticalPowerWatts / validWeightKg).toFixed(2)} W/kg)` : ''}`
                   : '—'
                 : empiricalSummary.criticalPaceSecsPerKm
-                  ? formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm), distanceUnit)
+                  ? `${formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm), distanceUnit)}${
+                      athleteProfile?.thresholdPaceSecsPerKm
+                        ? ` · LT2 ${formatPace(Math.round(athleteProfile.thresholdPaceSecsPerKm), distanceUnit)}`
+                        : ''
+                    }`
                   : '—'}
             </div>
           </div>
@@ -773,7 +777,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
                 <th className="py-2.5 px-4">Duration</th>
                 <th className="py-2.5 px-4 text-right">
-                  Outdoor Peak {envFilter === 'OUTDOOR' ? '(Active Filter)' : ''}
+                  {Array.from(empiricalByDuration.values()).some(
+                    (p) => (p.bestGapSecsPerKm ?? 0) > 0 || (p.bestWatts ?? 0) > 0
+                  )
+                    ? `Outdoor Peak ${envFilter === 'OUTDOOR' ? '(Active Filter)' : ''}`
+                    : `Modeled Outdoor (CS + D')`}
                 </th>
                 <th className="py-2.5 px-4 text-right">
                   Indoor ({curveDiscipline === 'Cycling' ? 'Smart Trainer' : 'Treadmill'}){' '}

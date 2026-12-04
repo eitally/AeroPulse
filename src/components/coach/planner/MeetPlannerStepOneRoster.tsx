@@ -333,7 +333,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 data-testid="step1-view-athlete"
                 aria-selected={subMode === 'BY_ATHLETE'}
                 onClick={() => setSubMode('BY_ATHLETE')}
-                className={`min-h-[40px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                   subMode === 'BY_ATHLETE'
                     ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -347,7 +347,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 data-testid="step1-view-event"
                 aria-selected={subMode === 'BY_EVENT'}
                 onClick={() => setSubMode('BY_EVENT')}
-                className={`min-h-[40px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                   subMode === 'BY_EVENT'
                     ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
@@ -362,7 +362,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                   data-testid="meets-subview-relays"
                   aria-selected={subMode === 'RELAYS'}
                   onClick={() => setSubMode('RELAYS')}
-                  className={`min-h-[40px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                     subMode === 'RELAYS'
                       ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
                       : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'

@@ -71,16 +71,19 @@ export function buildActivityZoneRows(
   const thPaceKm = athleteProfile?.thresholdPaceSecsPerKm || 228;
   const unitFactor = distanceUnit === 'mi' ? 1.609344 : 1;
 
-  if (tab === 'POWER' && Array.isArray(activity.zoneSecs?.power) && activity.zoneSecs.power.some((s) => s > 0)) {
+  if (tab === 'POWER') {
+    if (!Array.isArray(activity.zoneSecs?.power) || !activity.zoneSecs.power.some((s) => s > 0)) {
+      return [];
+    }
     const raw = activity.zoneSecs.power.slice(0, 6);
     const total = Math.max(1, raw.reduce((a, b) => a + b, 0));
     const bounds = [
       `<${Math.round(ftp * 0.55)}W`,
       `${Math.round(ftp * 0.55)}–${Math.round(ftp * 0.75)}W`,
-      `${Math.round(ftp * 0.76)}–${Math.round(ftp * 0.9)}W`,
-      `${Math.round(ftp * 0.91)}–${Math.round(ftp * 1.05)}W`,
-      `${Math.round(ftp * 1.06)}–${Math.round(ftp * 1.2)}W`,
-      `${Math.round(ftp * 1.2)}+W`,
+      `${Math.round(ftp * 0.75) + 1}–${Math.round(ftp * 0.9)}W`,
+      `${Math.round(ftp * 0.9) + 1}–${Math.round(ftp * 1.05)}W`,
+      `${Math.round(ftp * 1.05) + 1}–${Math.round(ftp * 1.2)}W`,
+      `${Math.round(ftp * 1.2) + 1}+W`,
     ];
     return raw.map((secs, i) => ({
       z: `Z${i + 1}`,
@@ -91,19 +94,13 @@ export function buildActivityZoneRows(
     }));
   }
 
-  const rawHr =
-    Array.isArray(activity.zoneSecs?.hr) && activity.zoneSecs.hr.some((s) => s > 0)
-      ? activity.zoneSecs.hr.slice(0, 5)
-      : [
-          Math.round((activity.movingTimeSecs || 1800) * 0.12),
-          Math.round((activity.movingTimeSecs || 1800) * 0.44),
-          Math.round((activity.movingTimeSecs || 1800) * 0.2),
-          Math.round((activity.movingTimeSecs || 1800) * 0.18),
-          Math.round((activity.movingTimeSecs || 1800) * 0.06),
-        ];
-  const total = Math.max(1, rawHr.reduce((a, b) => a + b, 0));
-
   if (tab === 'PACE') {
+    const rawPace =
+      Array.isArray(activity.zoneSecs?.pace) && activity.zoneSecs.pace.some((s) => s > 0)
+        ? activity.zoneSecs.pace.slice(0, 5)
+        : null;
+    if (!rawPace) return [];
+    const total = Math.max(1, rawPace.reduce((a, b) => a + b, 0));
     const fmt = (mult: number) => {
       const secs = Math.round(thPaceKm * mult * unitFactor);
       return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
@@ -115,7 +112,7 @@ export function buildActivityZoneRows(
       `${fmt(0.95)}–${fmt(1.02)}`,
       `<${fmt(0.95)}`,
     ];
-    return rawHr.map((secs, i) => ({
+    return rawPace.map((secs, i) => ({
       z: `Z${i + 1}`,
       range: paceRanges[i] || '',
       mins: formatSecsCompact(secs),
@@ -124,12 +121,23 @@ export function buildActivityZoneRows(
     }));
   }
 
+  const rawHr =
+    Array.isArray(activity.zoneSecs?.hr) && activity.zoneSecs.hr.some((s) => s > 0)
+      ? activity.zoneSecs.hr.slice(0, 5)
+      : null;
+  if (!rawHr) return [];
+  const total = Math.max(1, rawHr.reduce((a, b) => a + b, 0));
+
+  const z1Hi = Math.round(lthr * 0.8);
+  const z2Hi = Math.round(lthr * 0.89);
+  const z3Hi = Math.round(lthr * 0.95);
+  const z4Hi = Math.round(lthr * 1.02);
   const hrRanges = [
-    `<${Math.round(lthr * 0.8)}`,
-    `${Math.round(lthr * 0.8)}–${Math.round(lthr * 0.89)}`,
-    `${Math.round(lthr * 0.9)}–${Math.round(lthr * 0.95)}`,
-    `${Math.round(lthr * 0.96)}–${Math.round(lthr * 1.02)}`,
-    `${Math.round(lthr * 1.03)}+`,
+    `<${z1Hi}`,
+    `${z1Hi}–${z2Hi}`,
+    `${z2Hi + 1}–${z3Hi}`,
+    `${z3Hi + 1}–${z4Hi}`,
+    `${z4Hi + 1}+`,
   ];
   return rawHr.map((secs, i) => ({
     z: `Z${i + 1}`,
@@ -570,7 +578,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                       setSelectedSegId(null);
                       setSegmentsExpanded(false);
                     }}
-                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                       idx === activeIdx
                         ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
                         : 'text-ap-muted dark:text-ap-muted-dark'
@@ -639,6 +647,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                 >
                   <InteractiveRouteMap
                     mode="SINGLE"
+                    compact
                     activity={activeSession}
                     distanceUnit={distanceUnit}
                     selectedSegmentId={selectedSegId}
@@ -680,7 +689,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                       key={t}
                       type="button"
                       onClick={() => setZoneTab(t)}
-                      className={`px-2 py-0.5 rounded cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                         zoneTab === t
                           ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
                           : 'text-ap-muted dark:text-ap-muted-dark'
@@ -693,31 +702,37 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
               </div>
 
               <div className="space-y-2 text-xs">
-                {zoneRows.map((r) => (
-                  <div key={r.z} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
-                      <span className="truncate text-ap-ink dark:text-ap-chalk">
-                        <strong>{r.z}</strong>{' '}
-                        <span className="text-ap-muted dark:text-ap-muted-dark">{r.range}</span>
-                      </span>
-                      <span className="font-bold text-ap-ink dark:text-ap-chalk shrink-0">
-                        {r.mins}{' '}
-                        <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
-                          {r.pct}%
-                        </span>
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full overflow-hidden bg-white dark:bg-ap-carbon">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.max(r.pct > 0 ? 5 : 0, Math.min(100, r.pct * 2))}%`,
-                          backgroundColor: r.color,
-                        }}
-                      />
-                    </div>
+                {zoneRows.length === 0 ? (
+                  <div className="rounded-lg bg-white/70 dark:bg-ap-carbon/60 border border-[var(--ap-card-border)] px-3 py-4 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
+                    No {zoneTab === 'HR' ? 'heart-rate' : zoneTab === 'PACE' ? 'pace' : 'power'} zone stream recorded for this session.
                   </div>
-                ))}
+                ) : (
+                  zoneRows.map((r) => (
+                    <div key={r.z} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span className="truncate text-ap-ink dark:text-ap-chalk">
+                          <strong>{r.z}</strong>{' '}
+                          <span className="text-ap-muted dark:text-ap-muted-dark">{r.range}</span>
+                        </span>
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk shrink-0">
+                          {r.mins}{' '}
+                          <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
+                            {r.pct}%
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden bg-white dark:bg-ap-carbon">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(r.pct > 0 ? 4 : 0, Math.min(100, r.pct))}%`,
+                            backgroundColor: r.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -765,7 +780,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setSegmentsPrOnly(false)}
-                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                       !segmentsPrOnly
                         ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
                         : 'text-ap-muted dark:text-ap-muted-dark'
@@ -776,7 +791,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setSegmentsPrOnly(true)}
-                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                       segmentsPrOnly
                         ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
                         : 'text-ap-muted dark:text-ap-muted-dark'

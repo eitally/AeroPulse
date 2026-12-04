@@ -461,6 +461,7 @@ export function projectPublicMeetCompanionPayload(
     const checkInCallTime =
       sanitizeOptionalText(hObj.checkInCallTime, 24) || firstP.checkInCallTime;
     const isScoredOfficial = hObj.isScoredOfficial === true;
+    const roundNumber = sanitizeOptionalFiniteNumber(hObj.roundNumber, 1, 9, 0);
 
     heats.push({
       heatKey,
@@ -470,6 +471,7 @@ export function projectPublicMeetCompanionPayload(
       ...(genderDivision ? { genderDivision } : {}),
       isField,
       heatOrFlightNumber,
+      ...(roundNumber !== undefined ? { roundNumber } : {}),
       ...(windMps !== undefined ? { windMps } : {}),
       ...(eventStartTime ? { eventStartTime } : {}),
       ...(checkInCallTime ? { checkInCallTime } : {}),

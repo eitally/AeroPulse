@@ -712,10 +712,13 @@ export function mergeFinishLynxLifIntoMeet(
     })),
   }));
 
-  // 1. Find best matching heat
+  // 1. Find best matching heat (respecting roundNumber so Finals never overwrite Prelims)
+  const matchesRound = (h: PublicMeetHeatGroup) =>
+    !h.roundNumber || !parsedLif.roundNumber || h.roundNumber === parsedLif.roundNumber;
   let targetIdx = clonedHeats.findIndex((h) => {
     if (!areEventCodesCompatible(h.eventCode, parsedLif.eventCode)) return false;
     if (h.heatOrFlightNumber !== parsedLif.heatNumber) return false;
+    if (!matchesRound(h)) return false;
     if (h.genderDivision && parsedLif.genderDivision && h.genderDivision !== parsedLif.genderDivision) {
       return false;
     }
@@ -726,6 +729,7 @@ export function mergeFinishLynxLifIntoMeet(
     targetIdx = clonedHeats.findIndex((h) => {
       if (!areEventCodesCompatible(h.eventCode, parsedLif.eventCode)) return false;
       if (h.heatOrFlightNumber !== parsedLif.heatNumber) return false;
+      if (!matchesRound(h)) return false;
       if (h.genderDivision && parsedLif.genderDivision && h.genderDivision !== parsedLif.genderDivision) {
         return false;
       }
@@ -734,12 +738,13 @@ export function mergeFinishLynxLifIntoMeet(
   }
 
   if (targetIdx === -1 && parsedLif.rows.length > 0) {
-    // Fallback: match heat containing same eventCode + matching bibNumber
+    // Fallback: match heat containing same eventCode + matching round + matching bibNumber
     const rowBibs = new Set(parsedLif.rows.map((r) => normalizeBib(r.bibNumber)).filter(Boolean));
     if (rowBibs.size > 0) {
       targetIdx = clonedHeats.findIndex(
         (h) =>
           areEventCodesCompatible(h.eventCode, parsedLif.eventCode) &&
+          matchesRound(h) &&
           h.participants.some((p) => rowBibs.has(normalizeBib(p.bibNumber)))
       );
     }
@@ -811,6 +816,9 @@ export function mergeFinishLynxLifIntoMeet(
     if (parsedLif.windMps !== undefined) {
       heat.windMps = parsedLif.windMps;
     }
+    if (parsedLif.roundNumber !== undefined) {
+      heat.roundNumber = parsedLif.roundNumber;
+    }
     if (parsedLif.rows.length > 0) {
       heat.isScoredOfficial = true;
     }
@@ -824,7 +832,9 @@ export function mergeFinishLynxLifIntoMeet(
   } else if (parsedLif.rows.length > 0) {
     const gPart = (parsedLif.genderDivision || 'open').toLowerCase();
     const divPart = parsedLif.division.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const heatKey = `${parsedLif.eventCode.toLowerCase()}-${gPart}-${divPart}-${parsedLif.isField ? 'f' : 'h'}${parsedLif.heatNumber}`;
+    const roundSuffix =
+      parsedLif.roundNumber && parsedLif.roundNumber > 1 ? `-r${parsedLif.roundNumber}` : '';
+    const heatKey = `${parsedLif.eventCode.toLowerCase()}-${gPart}-${divPart}${roundSuffix}-${parsedLif.isField ? 'f' : 'h'}${parsedLif.heatNumber}`;
     const newParticipants: PublicMeetParticipantEntry[] = parsedLif.rows.map((row) => {
       const laneFormatted = row.lane
         ? isUnlanedDistanceCode(parsedLif.eventCode)
@@ -863,6 +873,7 @@ export function mergeFinishLynxLifIntoMeet(
       ...(parsedLif.genderDivision ? { genderDivision: parsedLif.genderDivision } : {}),
       isField: parsedLif.isField,
       heatOrFlightNumber: parsedLif.heatNumber,
+      ...(parsedLif.roundNumber !== undefined ? { roundNumber: parsedLif.roundNumber } : {}),
       ...(parsedLif.windMps !== undefined ? { windMps: parsedLif.windMps } : {}),
       isScoredOfficial: true,
       participants: newParticipants,
@@ -1217,6 +1228,12 @@ export function generateFieldLynxLffExport(pass: PublicFieldOfficialPassPayload)
   const noMarkCode = pass.isVertical ? 'NH' : 'NM';
 
   const lines = [header];
+  if (pass.isVertical && Array.isArray(pass.barProgressionMeters) && pass.barProgressionMeters.length > 0) {
+    lines.push(
+      ['', '', '', '', '', '', '', ...pass.barProgressionMeters.map((m) => m.toFixed(2))].join(',')
+    );
+  }
+  const hasHorizontalWind = !pass.isVertical && /^(lj|tj|long jump|triple jump)$/i.test(pass.eventCode || '');
   for (const ath of ranked) {
     const placeCol = ath.place !== undefined ? String(ath.place) : noMarkCode;
     const bibCol = ath.bibNumber ? escapeCsvField(ath.bibNumber) : '';
@@ -1231,7 +1248,37 @@ export function generateFieldLynxLffExport(pass: PublicFieldOfficialPassPayload)
         ? formatWindMps(ath.bestWindMps) || ''
         : '';
 
-    const trialCols = (ath.attempts || []).map((att) => formatLffTrialCell(att, pass.isVertical));
+    const trialCols: string[] = [];
+    if (
+      pass.isVertical &&
+      Array.isArray(pass.barProgressionMeters) &&
+      pass.barProgressionMeters.length > 0
+    ) {
+      // Group vertical attempts 1:1 per bar height (e.g. "", "O", "XO", "XXO", "XXX", "P") for Hy-Tek MM8 alignment
+      for (const barM of pass.barProgressionMeters) {
+        const atBar = (ath.attempts || []).filter(
+          (att) =>
+            att.barHeightMeters !== undefined && Math.abs(att.barHeightMeters - barM) <= 0.015
+        );
+        const series = atBar
+          .map((att) =>
+            att.outcome === 'PASS' || att.isPass
+              ? 'P'
+              : att.outcome === 'MISS' || att.isFoul
+                ? 'X'
+                : 'O'
+          )
+          .join('');
+        trialCols.push(series);
+      }
+    } else {
+      for (const att of ath.attempts || []) {
+        trialCols.push(formatLffTrialCell(att, pass.isVertical));
+        if (hasHorizontalWind) {
+          trialCols.push(att.windMps !== undefined ? formatWindMps(att.windMps) || '' : '');
+        }
+      }
+    }
 
     lines.push(
       [
@@ -1494,8 +1541,9 @@ export function computeMeetTeamScoreboard(
 
     const isEventScored =
       officialCandidates.length > 0 &&
-      (bucket.heats.some((h) => h.isScoredOfficial === true) ||
-        officialCandidates.length > 0);
+      (bucket.heats.length > 1
+        ? bucket.heats.every((h) => h.isScoredOfficial === true)
+        : bucket.heats.some((h) => h.isScoredOfficial === true) || officialCandidates.length > 0);
 
     if (isEventScored) {
       scoredEventsCount += 1;

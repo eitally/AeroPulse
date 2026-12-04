@@ -80,7 +80,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
               type="button"
               data-testid="today-last-run-inspect-btn"
               onClick={() => onSelectActivity(activity)}
-              className="ap-btn-secondary !min-h-[34px] px-3 py-1 text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs font-semibold cursor-pointer"
             >
               Inspect
             </button>
@@ -102,6 +102,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
               >
                 <InteractiveRouteMap
                   mode="SINGLE"
+                  compact
                   activity={activity}
                   distanceUnit={distanceUnit}
                   selectedSegmentId={selectedSegId}

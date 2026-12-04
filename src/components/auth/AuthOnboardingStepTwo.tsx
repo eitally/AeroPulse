@@ -177,6 +177,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
       ['HIGH_SCHOOL', 'COLLEGIATE', 'MIDDLE_SCHOOL'].includes(activeBrand.orgType)
   );
   const isParentTeamJoin = Boolean(activeBrand && teamJoinRole === 'PARENT_FOLLOWER');
+  const isWalkOnParent = Boolean(!activeBrand && teamJoinRole === 'PARENT_FOLLOWER');
   const isXcOnlyBrand = activeBrand?.programDiscipline === 'CROSS_COUNTRY';
 
   const stravaSyncSection = !status.stravaConnected ? (
@@ -579,7 +580,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 </div>
               )}
 
-              {/* Optional Walk-On Team Code Card (Only on Step 2 when no QR link or email auto-match) */}
+              {/* Optional Walk-On Team Code Card (Expanded by default for walk-on Parents without QR link) */}
               {!activeBrand && autoMatchedTeams.length === 0 && onboardingRole !== 'COACH' && !isMinorAthlete && (
                 <div
                   data-testid="step2-team-choice-card"
@@ -588,25 +589,31 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
                       <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                        Joining a school or club team?
+                        {isWalkOnParent
+                          ? 'Enter Your School or Club Team Code'
+                          : 'Joining a school or club team?'}
                       </h2>
                       <p className="text-2xs text-slate-600 dark:text-slate-300">
-                        Invited athletes and parents match automatically by email or coach QR link. Have a walk-on team code? Enter it here, or continue solo below.
+                        {isWalkOnParent
+                          ? 'Ask your coach for the 6-character Team Join Code (e.g. WGXC-26) to connect to meet schedules, bus times, weather alerts, and SafeSport CC — no student DOB or watch required.'
+                          : 'Invited athletes and parents match automatically by email or coach QR link. Have a walk-on team code? Enter it here, or continue solo below.'}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      data-testid="step2-toggle-team-code-btn"
-                      onClick={() => setShowTeamCodeDrawer((prev) => !prev)}
-                      aria-expanded={showTeamCodeDrawer}
-                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>{showTeamCodeDrawer ? 'Hide team code' : 'Enter team code'}</span>
-                    </button>
+                    {!isWalkOnParent && (
+                      <button
+                        type="button"
+                        data-testid="step2-toggle-team-code-btn"
+                        onClick={() => setShowTeamCodeDrawer((prev) => !prev)}
+                        aria-expanded={showTeamCodeDrawer}
+                        className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>{showTeamCodeDrawer ? 'Hide team code' : 'Enter team code'}</span>
+                      </button>
+                    )}
                   </div>
 
-                  {showTeamCodeDrawer && (
+                  {(showTeamCodeDrawer || isWalkOnParent) && (
                     <div
                       data-testid="step2-inline-teamcode-box"
                       className="flex flex-col sm:flex-row gap-2 pt-1"
@@ -630,6 +637,19 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         className="ap-btn-primary !min-h-[44px] px-4 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
                       >
                         {isLoadingPreview ? 'Checking…' : 'Apply Code'}
+                      </button>
+                    </div>
+                  )}
+
+                  {isWalkOnParent && setTeamJoinRole && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        data-testid="step2-parent-switch-athlete-btn"
+                        onClick={() => setTeamJoinRole('ATHLETE')}
+                        className="text-2xs underline text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        Continue as an individual athlete instead
                       </button>
                     </div>
                   )}
@@ -729,7 +749,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     </div>
                   )}
 
-                  {isParentTeamJoin ? (
+                  {isWalkOnParent ? null : isParentTeamJoin ? (
                     <div
                       data-testid="step2-parent-join-card"
                       className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-ap-frame/15 dark:border-white/15"
@@ -1193,12 +1213,15 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   onClick={() => void handleConfirmStep2()}
                   disabled={
                     busy ||
+                    isWalkOnParent ||
                     (!isParentTeamJoin &&
-                      (isUnder13 ||
-                        (Boolean(activeBrand) &&
-                          isMinorAthlete &&
-                          !deferParentEmail &&
-                          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentGuardianEmail.trim()))))
+                      (onboardingRole !== 'COACH' && !birthYear.trim()) ||
+                      (!isParentTeamJoin &&
+                        (isUnder13 ||
+                          (Boolean(activeBrand) &&
+                            isMinorAthlete &&
+                            !deferParentEmail &&
+                            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentGuardianEmail.trim())))))
                   }
                   className="ap-btn-primary text-sm px-6 cursor-pointer disabled:opacity-50"
                 >

@@ -758,37 +758,6 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             Meet Report
           </button>
         </div>
-
-        {!isXcOnlyTeam && !hasAssignedScope && (
-          <div className="flex items-center gap-2 pb-1.5 text-xs">
-            <label
-              htmlFor="meets-event-group-scope"
-              className="font-semibold text-ap-muted dark:text-ap-muted-dark"
-            >
-              Event Group:
-            </label>
-            <select
-              id="meets-event-group-scope"
-              data-testid="meets-event-group-scope-select"
-              value={domainFilter}
-              onChange={(e) =>
-                setDomainFilter(e.target.value as 'MY_SCOPE' | 'ALL' | CoachEventGroup)
-              }
-              className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-            >
-              {hasAssignedScope && (
-                <option value="MY_SCOPE">
-                  My Area ({allowedEventGroups!.join(', ')})
-                </option>
-              )}
-              {DOMAIN_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
       </div>
 
       {/* SCREEN 3: MEET REPORT */}
@@ -893,7 +862,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         data-testid="meet-sport-mode-track"
                         aria-pressed={activeSportMode === 'TRACK_FIELD'}
                         onClick={() => void handleToggleSportMode('TRACK_FIELD')}
-                        className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded cursor-pointer ${
                           activeSportMode === 'TRACK_FIELD'
                             ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
                             : 'text-ap-muted dark:text-ap-muted-dark'
@@ -906,7 +875,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         data-testid="meet-sport-mode-xc"
                         aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
                         onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
-                        className={`min-h-[32px] px-2.5 rounded cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded cursor-pointer ${
                           activeSportMode === 'CROSS_COUNTRY'
                             ? 'bg-[#1E4D36] text-[#F6F3EC]'
                             : 'text-ap-muted dark:text-ap-muted-dark'
@@ -947,7 +916,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setOpenComposerSignal(0);
                     setCalendarDrawerOpen(true);
                   }}
-                  className="ap-btn-secondary !min-h-[40px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>Calendar &amp; Schedule</span>
@@ -960,7 +929,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setCalendarDrawerOpen(true);
                     setOpenComposerSignal((n) => n + 1);
                   }}
-                  className="ap-btn-primary !min-h-[40px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Meet</span>

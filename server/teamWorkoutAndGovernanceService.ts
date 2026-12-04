@@ -967,7 +967,9 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
         : undefined;
       if (
         latestPainCheckIn &&
-        (effectiveIsMinor || doc.brand.orgType === 'HIGH_SCHOOL')
+        (effectiveIsMinor ||
+          doc.brand.orgType === 'HIGH_SCHOOL' ||
+          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL')
       ) {
         const painCheckInId = String(latestPainCheckIn.id || '').slice(0, 64);
         const existingAlerts = Array.isArray(doc.guardianSafetyAlerts)
@@ -1343,7 +1345,9 @@ export async function postTeamWorkoutComment(params: {
     }
 
     const targetIsProtectedMinor = Boolean(
-      targetMem.isMinorU18 || doc.brand.orgType === 'HIGH_SCHOOL'
+      targetMem.isMinorU18 ||
+        doc.brand.orgType === 'HIGH_SCHOOL' ||
+        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
     );
     if (
       targetIsProtectedMinor &&

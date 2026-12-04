@@ -8,6 +8,7 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import { getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
+import { clearAllUserBrowserStorage } from '../utils/storageKeys';
 import {
   CURRENT_PMC_MODEL_VERSION,
   type StravaExchangeResponse,
@@ -99,16 +100,14 @@ export function useTelemetrySync({
           setMyTeams([]);
           setActiveTeamId(null);
           setActiveViewedAthleteId('SELF');
-          localStorage.removeItem('thresh_primary_sport');
+          const activeSessTok = localStorage.getItem('aeropulse_session_token');
+          const activeGatePassed = localStorage.getItem('aeropulse_auth_gate_passed');
+          clearAllUserBrowserStorage({ preserveLoggedOutFlag: false });
+          if (activeSessTok) localStorage.setItem('aeropulse_session_token', activeSessTok);
+          if (activeGatePassed) localStorage.setItem('aeropulse_auth_gate_passed', activeGatePassed);
           const cleanProf = buildCompleteAthleteProfile(null);
           setAthleteProfile(cleanProf);
           athleteProfileRef.current = cleanProf;
-          localStorage.removeItem('thresh_my_teams_v1');
-          localStorage.removeItem('thresh_active_team_id_v1');
-          localStorage.removeItem('thresh_personal_mode_v1');
-          localStorage.removeItem('aeropulse_garmin_athlete_name');
-          localStorage.removeItem('aeropulse_intervals_athlete_name');
-          localStorage.removeItem('aeropulse_strava_sync_policy');
         }
         // Always stamp canonical owner onto IndexedDB metadata + localStorage without wiping pre-Strava data
         try {
@@ -192,9 +191,17 @@ export function useTelemetrySync({
   const inFlightSyncRef = useRef<Promise<void> | null>(null);
 
   const syncLiveTelemetry = useCallback(
-    async (fullHistory = false, explicitStravaWindow?: StravaSyncWindow) => {
-      if (inFlightSyncRef.current && !fullHistory && !explicitStravaWindow) {
-        return inFlightSyncRef.current;
+    async (
+      fullHistory = false,
+      explicitStravaWindow?: StravaSyncWindow,
+      options?: { silent?: boolean }
+    ) => {
+      if (inFlightSyncRef.current) {
+        if (!fullHistory && !explicitStravaWindow) {
+          return inFlightSyncRef.current;
+        }
+        // Serialize explicit/full-history syncs behind any in-flight sync so IndexedDB writes never race
+        await inFlightSyncRef.current.catch(() => undefined);
       }
       const pending = runLiveTelemetrySync(
         {
@@ -218,7 +225,8 @@ export function useTelemetrySync({
           fetchServerConfigStatus,
         },
         fullHistory,
-        explicitStravaWindow
+        explicitStravaWindow,
+        options
       ).finally(() => {
         if (inFlightSyncRef.current === pending) {
           inFlightSyncRef.current = null;
@@ -475,35 +483,43 @@ export function useTelemetrySync({
     };
   }, [fetchServerConfigStatus, isSampleDemoMode, syncLiveTelemetry]);
 
-  // Automatic Stale-While-Revalidate sync on Tab Focus / Visibility Change + 10-min timer
+  // Automatic Stale-While-Revalidate sync on Tab Focus / Visibility Change + 10-min timer (offline-safe & silent)
   useEffect(() => {
     if (isSampleDemoMode || !hasEnteredWorkspace || isSessionLoggedOut) return;
 
     let lastAutoSyncMs = Date.now();
     const MIN_REFOCUS_INTERVAL_MS = 2 * 60 * 1000;
 
+    const canBackgroundSync = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+      if (document.visibilityState !== 'visible') return false;
+      if (inFlightSyncRef.current) return false;
+      return true;
+    };
+
     const triggerIfStale = () => {
-      if (document.visibilityState === 'visible') {
-        const now = Date.now();
-        if (now - lastAutoSyncMs >= MIN_REFOCUS_INTERVAL_MS) {
-          lastAutoSyncMs = now;
-          void syncLiveTelemetry(false);
-        }
+      if (!canBackgroundSync()) return;
+      const now = Date.now();
+      if (now - lastAutoSyncMs >= MIN_REFOCUS_INTERVAL_MS) {
+        lastAutoSyncMs = now;
+        void syncLiveTelemetry(false, undefined, { silent: true }).catch(() => undefined);
       }
     };
 
     const intervalId = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
+      if (!canBackgroundSync()) return;
       lastAutoSyncMs = Date.now();
-      void syncLiveTelemetry(false);
+      void syncLiveTelemetry(false, undefined, { silent: true }).catch(() => undefined);
     }, 10 * 60 * 1000);
 
     document.addEventListener('visibilitychange', triggerIfStale);
     window.addEventListener('focus', triggerIfStale);
+    window.addEventListener('online', triggerIfStale);
     return () => {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', triggerIfStale);
       window.removeEventListener('focus', triggerIfStale);
+      window.removeEventListener('online', triggerIfStale);
     };
   }, [hasEnteredWorkspace, isSampleDemoMode, isSessionLoggedOut, syncLiveTelemetry]);
 

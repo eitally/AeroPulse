@@ -22,6 +22,7 @@ interface AICoachDrawerProps {
   onScheduleProposedWorkout: (workout: PlannedWorkoutEvent) => Promise<void>;
   hasGeminiKey?: boolean;
   onSaveGeminiApiKey?: (apiKey: string) => Promise<void>;
+  isYouthSafeguarded?: boolean;
 }
 
 const QUICK_COACH_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
@@ -72,6 +73,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
   onScheduleProposedWorkout,
   hasGeminiKey = false,
   onSaveGeminiApiKey,
+  isYouthSafeguarded = false,
 }) => {
   const [input, setInput] = useState('');
   const [scheduledIds, setScheduledIds] = useState<Set<string>>(new Set());
@@ -177,7 +179,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {onSaveGeminiApiKey && !hasGeminiKey && (
+            {onSaveGeminiApiKey && !hasGeminiKey && !isYouthSafeguarded && (
               <button
                 type="button"
                 onClick={() => setShowKeyForm((prev) => !prev)}

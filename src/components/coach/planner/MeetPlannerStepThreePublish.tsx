@@ -437,6 +437,7 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
         >
           <CoachMeetLogisticsPanel
             meet={meet}
+            teamName={activeTeam?.brand.name}
             todayIso={todayIso}
             rsvps={rsvps}
             memberships={activeTeam?.memberships || []}

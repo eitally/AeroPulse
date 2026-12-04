@@ -19,6 +19,9 @@ async function signInAndEnterWorkspace(
   expect(loginResp.ok()).toBe(true);
 
   await page.goto('/?auth_just_signed_in=1&role=athlete');
+  const birthYearInput = page.locator('input[type="number"][min="1920"]');
+  await expect(birthYearInput).toBeVisible({ timeout: 15000 });
+  await birthYearInput.fill('1996');
   const confirmStep2Btn = page.getByRole('button', { name: /Confirm & Continue/i });
   await expect(confirmStep2Btn).toBeVisible({ timeout: 15000 });
   await confirmStep2Btn.click();
@@ -184,6 +187,9 @@ test.describe('Sprint 0 Wave 0B — RT-10, RT-11, RT-13, RT-15 & RT-26 E2E', () 
 
     // Enter workspace via onboarding flow
     await page.goto('/?auth_just_signed_in=1&role=athlete');
+    const coachBirthYear = page.locator('input[type="number"][min="1920"]');
+    await expect(coachBirthYear).toBeVisible({ timeout: 15000 });
+    await coachBirthYear.fill('1988');
     await page.getByRole('button', { name: /Confirm & Continue/i }).click();
     await page
       .getByRole('button', { name: /Skip for Now — Enter MeetReady|Continue to MeetReady/i })

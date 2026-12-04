@@ -82,6 +82,8 @@ export const STORAGE_KEYS = {
   PENDING_TEAM_JOIN: 'thresh_pending_team_join_v1',
   PENDING_BILLING_CHECKOUT: 'thresh_pending_billing_checkout_v1',
   ONBOARDING_ROLE: 'thresh_onboarding_role',
+  ONBOARDING_PARENT_INTENT: 'thresh_onboarding_parent_intent',
+  ONBOARDING_IMPORTED_RACES: 'thresh_onboarding_imported_races_v1',
   OPEN_PLAN_COHORT: 'thresh_open_plan_cohort',
 
   // Device Preferences (Preserved Across Sign Out)
@@ -93,6 +95,7 @@ export const STORAGE_KEYS = {
   DISTANCE_UNIT_USER_SET: 'thresh_distance_unit_user_set',
   PLAIN_LANGUAGE: 'thresh_plain_language',
   STOPWATCH_SHORTCUTS: 'thresh_stopwatch_shortcuts_v1',
+  TEXT_SCALE: 'meetready_text_scale',
 } as const;
 
 export const DEVICE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
@@ -104,11 +107,14 @@ export const DEVICE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   STORAGE_KEYS.DISTANCE_UNIT_USER_SET,
   STORAGE_KEYS.PLAIN_LANGUAGE,
   STORAGE_KEYS.STOPWATCH_SHORTCUTS,
+  STORAGE_KEYS.TEXT_SCALE,
 ]);
 
-export const USER_SCOPED_STORAGE_PREFIXES = ['aeropulse_', 'thresh_'] as const;
+export const USER_SCOPED_STORAGE_PREFIXES = ['aeropulse_', 'thresh_', 'meetready_'] as const;
 
 const EXPLICIT_USER_STORAGE_KEYS: readonly string[] = [
+  STORAGE_KEYS.ONBOARDING_IMPORTED_RACES,
+  STORAGE_KEYS.ONBOARDING_PARENT_INTENT,
   STORAGE_KEYS.LOGGED_OUT,
   STORAGE_KEYS.AUTH_GATE_PASSED,
   STORAGE_KEYS.SESSION_TOKEN,

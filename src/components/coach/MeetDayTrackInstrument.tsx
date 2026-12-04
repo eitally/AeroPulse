@@ -70,21 +70,43 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const confirmResetTimerRef = useRef<number | null>(null);
+  const [confirmTouchPause, setConfirmTouchPause] = useState(false);
+  const confirmTouchPauseTimerRef = useRef<number | null>(null);
+  const lastGunPointerTypeRef = useRef<string>('');
   const lastTapTimeByRunnerRef = useRef<Record<string, number>>({});
   const [keyboardShortcutsEnabled, setKeyboardShortcutsEnabled] = useState(() =>
     typeof window === 'undefined' ? true : window.innerWidth >= 1024
   );
   const [replayMs, setReplayMs] = useState<number | null>(null);
   const [isReplaying, setIsReplaying] = useState(false);
+  const [showMobileOval, setShowMobileOval] = useState(false);
   const shortcutHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const formatHundredthsClock = (ms: number) => {
+    const safe = Math.max(0, Math.floor(ms));
+    const mins = Math.floor(safe / 60000);
+    const secs = Math.floor((safe % 60000) / 1000);
+    const cs = Math.floor((safe % 1000) / 10);
+    return mins > 0
+      ? `${mins}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
+      : `${secs}.${String(cs).padStart(2, '0')}`;
+  };
 
   useEffect(() => {
     return () => {
       if (confirmResetTimerRef.current !== null && typeof window !== 'undefined') {
         window.clearTimeout(confirmResetTimerRef.current);
       }
+      if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(confirmTouchPauseTimerRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!running && confirmTouchPause) {
+      setConfirmTouchPause(false);
+    }
+  }, [running, confirmTouchPause]);
 
   const handleResetClick = () => {
     const hasLiveData = running || elapsedMs > 0 || totalRecordedRunners > 0;
@@ -120,6 +142,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     const last = lastTapTimeByRunnerRef.current[entryId] || 0;
     if (now - last < 350) return;
     lastTapTimeByRunnerRef.current[entryId] = now;
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // ignore unsupported vibrate
+    }
     onTapRunnerSplit(entryId);
   };
 
@@ -264,17 +291,17 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Dark Trackside Instrument Stage: Radial Chronometer + Live 400m Oval + Finish Tape */}
+      {/* Dark Trackside Instrument Stage: Compact Chronometer + Live 400m Oval + Controls */}
       <div
         data-testid="meet-day-track-instrument"
-        className="rounded-2xl bg-[#141514] text-[#F7F5F0] p-4 sm:p-5 space-y-4 shadow-sm"
+        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[#141514] text-[#F7F5F0] p-3 sm:p-4 space-y-3 shadow-sm"
       >
-        <div className="grid grid-cols-1 md:grid-cols-[168px_1fr] gap-5 items-center">
-          {/* Tactile 60s Radial-Sweep Chronometer */}
-          <div className="relative w-[168px] h-[168px] mx-auto md:mx-0 flex items-center justify-center shrink-0">
+        <div className="grid grid-cols-1 md:grid-cols-[136px_1fr] gap-3.5 items-center">
+          {/* Tactile 60s Radial-Sweep Chronometer (0.01s Precision) */}
+          <div className="relative w-[132px] h-[132px] mx-auto md:mx-0 flex items-center justify-center shrink-0">
             <svg
-              width="168"
-              height="168"
+              width="132"
+              height="132"
               viewBox="0 0 168 168"
               aria-hidden="true"
               className="absolute inset-0 -rotate-90"
@@ -302,45 +329,53 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="relative z-10 text-center">
               <div
                 data-testid="meet-day-live-clock"
-                className="font-mono tabular-nums text-3xl sm:text-[34px] font-extrabold tracking-tight leading-none text-[#F7F5F0]"
+                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-[#F7F5F0]"
               >
-                {formatTrackClockDisplay(effectiveElapsedMs)}
+                {formatHundredthsClock(effectiveElapsedMs)}
               </div>
-              <div className="mt-1.5 text-xs font-semibold uppercase tracking-widest text-stone-300">
+              <div className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-stone-300">
                 {replayMs !== null
-                  ? 'Replay Scrub'
+                  ? 'Replay'
                   : running
-                    ? 'Clock Live'
+                    ? 'Live'
                     : elapsedMs > 0
                       ? 'Paused'
                       : 'Ready'}
               </div>
-              <div className="mt-0.5 text-[11px] font-mono text-stone-300">
-                {maxSplits === 1 ? '1 finish split' : `${maxSplits} splits max`}
+              <div className="mt-0.5 text-[10px] font-mono text-stone-300">
+                {maxSplits === 1 ? '1 finish' : `${maxSplits} splits max`}
               </div>
             </div>
           </div>
 
-          {/* Right Side of Instrument: Heading + Live 400m Oval + Single-Accent Controls */}
-          <div className="space-y-3 min-w-0">
-            <div>
-              <div className="text-lg font-extrabold leading-tight text-[#F7F5F0]">
-                {item.eventCode} · {item.divisionLabel}
+          {/* Right Side of Instrument: Heading + Compact 400m Oval (Toggleable on Mobile) + Controls */}
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-base sm:text-lg font-extrabold leading-tight text-[#F7F5F0] truncate">
+                  {item.eventCode} · {item.divisionLabel}
+                </div>
+                <div className="text-xs text-stone-400 truncate">
+                  {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
+                  runner{item.athletes.length === 1 ? '' : 's'}
+                </div>
               </div>
-              <div className="text-xs text-stone-400">
-                {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
-                runner{item.athletes.length === 1 ? '' : 's'}
-                {splitLabels.length > 0 ? ` · Splits: ${splitLabels.join(' → ')}` : ''}
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileOval((v) => !v)}
+                className="md:hidden min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/10 text-xs font-mono font-bold text-[#F7F5F0] shrink-0 cursor-pointer"
+              >
+                {showMobileOval ? 'Hide Oval' : 'Oval'}
+              </button>
             </div>
 
-            {/* Custom 400m Stadium Oval Track SVG: Mondo Clay Surface, Infield Pine, 8 Lanes & Tangential 110mH Extended Chute */}
+            {/* Custom 400m Stadium Oval Track SVG (Compact on desktop, collapsible on mobile so lanes sit above fold) */}
             <svg
               data-testid="meet-day-oval-svg"
               viewBox="0 0 380 148"
               role="img"
               aria-label={`Live 400m oval track view for ${item.eventCode}`}
-              className="w-full max-w-[420px] h-auto block"
+              className={`${showMobileOval ? 'block' : 'hidden md:block'} w-full max-w-[300px] max-h-[104px] h-auto`}
             >
               {/* Outer 400m Mondo Clay Track Surface */}
               <rect
@@ -675,11 +710,52 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 <button
                   type="button"
                   data-testid="meet-day-gun-btn"
-                  onClick={onToggleGun}
+                  onPointerDown={(e) => {
+                    lastGunPointerTypeRef.current = e.pointerType || '';
+                  }}
+                  onClick={() => {
+                    if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
+                      setConfirmTouchPause(true);
+                      try {
+                        navigator.vibrate?.([15, 35, 15]);
+                      } catch {
+                        // ignore unsupported vibrate
+                      }
+                      if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+                        window.clearTimeout(confirmTouchPauseTimerRef.current);
+                      }
+                      if (typeof window !== 'undefined') {
+                        confirmTouchPauseTimerRef.current = window.setTimeout(() => {
+                          setConfirmTouchPause(false);
+                          confirmTouchPauseTimerRef.current = null;
+                        }, 2500);
+                      }
+                      return;
+                    }
+                    if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+                      window.clearTimeout(confirmTouchPauseTimerRef.current);
+                      confirmTouchPauseTimerRef.current = null;
+                    }
+                    setConfirmTouchPause(false);
+                    try {
+                      navigator.vibrate?.(15);
+                    } catch {
+                      // ignore unsupported vibrate
+                    }
+                    onToggleGun();
+                  }}
                   className="ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Timer className="w-4 h-4" />
-                  <span>{running ? 'Pause Clock' : elapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
+                  <span>
+                    {running
+                      ? confirmTouchPause
+                        ? 'Tap again to Pause'
+                        : 'Pause Clock'
+                      : elapsedMs > 0
+                        ? 'Resume'
+                        : 'Start Gun'}
+                  </span>
                 </button>
               </ActionTooltip>
 
@@ -738,10 +814,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           </div>
         </div>
 
-        {/* Rolling MeetReady Split Tape Strip */}
+        {/* Rolling MeetReady Split Tape Strip (compact header until first split pin drops) */}
         <div
           data-testid="meet-day-finish-tape"
-          className="pt-3 border-t border-white/10 space-y-1.5"
+          className="pt-2.5 border-t border-white/10 space-y-1.5"
         >
           <div className="flex items-center justify-between text-[11px] font-mono text-stone-400">
             <span className="uppercase tracking-wider font-bold">Finish Tape · Split Spacing</span>
@@ -751,31 +827,33 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 : 'Tap any lane below to drop a split pin'}
             </span>
           </div>
-          <div
-            className="relative h-12 border-y border-white/15 overflow-hidden"
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 28px)',
-            }}
-          >
-            {tapePins.map((p) => {
-              const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
-              return (
-                <div
-                  key={p.id}
-                  style={{ left: `${leftPct.toFixed(1)}%` }}
-                  className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent-dark,#E06B55)]"
-                >
-                  <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-[#F7F5F0]">
-                    {p.firstName}
-                  </span>
-                  <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-[11px] text-stone-200">
-                    {formatTrackSplitTime(p.secs)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {tapePins.length > 0 && (
+            <div
+              className="relative h-12 border-y border-white/15 overflow-hidden"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 28px)',
+              }}
+            >
+              {tapePins.map((p) => {
+                const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
+                return (
+                  <div
+                    key={p.id}
+                    style={{ left: `${leftPct.toFixed(1)}%` }}
+                    className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent-dark,#E06B55)]"
+                  >
+                    <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-[#F7F5F0]">
+                      {p.firstName}
+                    </span>
+                    <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-[11px] text-stone-200">
+                      {formatTrackSplitTime(p.secs)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {(tapePins.length > 0 || (!running && elapsedMs > 0)) && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button

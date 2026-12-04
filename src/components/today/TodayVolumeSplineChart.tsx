@@ -82,9 +82,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
         });
       }
       const inferredGoal =
-        weeklyGoalDistance && weeklyGoalDistance > 0
-          ? weeklyGoalDistance
-          : Math.max(15, Math.ceil((cumulative * 1.15) / 5) * 5);
+        weeklyGoalDistance && weeklyGoalDistance > 0 ? weeklyGoalDistance : null;
       return {
         points,
         totalDist: cumulative,
@@ -209,7 +207,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
                 setOffsetPeriods(0);
                 setHoveredIdx(null);
               }}
-              className={`px-2 py-0.5 rounded cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                 range === '7D'
                   ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
                   : 'text-ap-muted dark:text-ap-muted-dark'
@@ -225,13 +223,13 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
                 setOffsetPeriods(0);
                 setHoveredIdx(null);
               }}
-              className={`px-2 py-0.5 rounded cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
                 range === '30D'
                   ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
                   : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
-              30D
+              28D
             </button>
           </div>
           <button
@@ -242,7 +240,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
               setOffsetPeriods((p) => Math.max(-12, p - 1));
               setHoveredIdx(null);
             }}
-            className="ap-btn-secondary !min-h-[28px] w-7 h-7 flex items-center justify-center text-xs cursor-pointer"
+            className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[28px] sm:min-w-[28px] sm:w-7 sm:h-7 flex items-center justify-center text-xs cursor-pointer"
           >
             ‹
           </button>
@@ -255,7 +253,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
               setOffsetPeriods((p) => Math.min(0, p + 1));
               setHoveredIdx(null);
             }}
-            className={`ap-btn-secondary !min-h-[28px] w-7 h-7 flex items-center justify-center text-xs ${
+            className={`ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[28px] sm:min-w-[28px] sm:w-7 sm:h-7 flex items-center justify-center text-xs ${
               offsetPeriods >= 0 ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'
             }`}
           >

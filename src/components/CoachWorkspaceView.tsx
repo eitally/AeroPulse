@@ -916,6 +916,10 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setTrainingSubView('LIVE');
                 setSubTab('WORKOUTS');
               }}
+              onOpenBuildWorkoutTab={() => {
+                setTrainingSubView('BUILDER');
+                setSubTab('WORKOUTS');
+              }}
               onOpenMeetDayTab={() => {
                 setMeetsPlanSubView('LIVE_MEET_DAY');
                 setSubTab('TEAM_PLAN');

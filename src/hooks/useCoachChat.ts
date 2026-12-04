@@ -16,6 +16,7 @@ import { getLocalDateIso, shiftIsoDate } from '../physiology/stravaLoadCalibrati
 import { computeAnnualMileageSummary, formatDistance } from '../utils/formatters';
 import { getSavedIntervalsHeaders } from '../utils/telemetryStorage';
 import { resolveAthleteAgeTier } from '../physiology/ageAndComplianceEngine';
+import { evaluateOrthopedicInterference } from '../physiology/orthopedicEngine';
 
 interface UseCoachChatParams {
   latestWellness: UnifiedWellnessDay | null;
@@ -126,6 +127,21 @@ export function useCoachChat({
         sourceBadges: Array.isArray(a.sourceBadges) ? a.sourceBadges : [],
       }));
 
+    const isStravaOnlyAthlete =
+      effectiveActivities.length > 0 && firstPartyActivitiesOnly.length === 0;
+    const cleanTodayWellness =
+      sanitizedToday && isStravaOnlyAthlete
+        ? {
+            ...sanitizedToday,
+            ctl: 0,
+            atl: 0,
+            tsb: 0,
+            rampRate: 0,
+            loadRatio: 0,
+            dailyLoad: 0,
+          }
+        : sanitizedToday;
+
     const athleteThresholds = {
       ftp: effectiveAthleteProfile.ftp,
       indoorFtp: effectiveAthleteProfile.indoorFtp,
@@ -135,10 +151,29 @@ export function useCoachChat({
       primarySport: effectiveAthleteProfile.primarySport,
     };
 
+    const firstPartyOrtho =
+      firstPartyActivitiesOnly.length > 0
+        ? evaluateOrthopedicInterference(
+            firstPartyActivitiesOnly,
+            effectiveAthleteProfile,
+            effectivePlannedEvents,
+            getLocalDateIso()
+          )
+        : null;
+
     return {
       localDateIso: getLocalDateIso(),
-      latestWellness: sanitizedToday,
-      todayWellness: sanitizedToday,
+      latestWellness: cleanTodayWellness,
+      todayWellness: cleanTodayWellness,
+      ...(firstPartyOrtho
+        ? {
+            orthopedicGuardrail: {
+              impactAcwr: Number(firstPartyOrtho.impactAcwr.toFixed(2)),
+              highImpact: firstPartyOrtho.riskTier === 'HIGH_IMPACT_GUARDRAIL',
+              riskTier: firstPartyOrtho.riskTier,
+            },
+          }
+        : {}),
       athleteThresholds,
       safeSportHideWeight: effectiveHideWeight,
       ...(ageCompliance.isMinorU18 ? { isMinorU18: true } : {}),
@@ -155,9 +190,13 @@ export function useCoachChat({
             restingHR: today.restingHR,
             rideEftp: today.rideEftp,
             runEftp: today.runEftp,
-            ctl: today.ctl,
-            atl: today.atl,
-            tsb: today.tsb,
+            ...(isStravaOnlyAthlete
+              ? {}
+              : {
+                  ctl: today.ctl,
+                  atl: today.atl,
+                  tsb: today.tsb,
+                }),
           }
         : undefined,
       activeEnvironmentFilter: envFilter,
@@ -232,12 +271,31 @@ export function useCoachChat({
         ? Number((latestWellness.sleepSecs / 3600).toFixed(1))
         : 0;
       const ftp = effectiveAthleteProfile?.ftp || 250;
+      const primarySport = String(effectiveAthleteProfile?.primarySport || '').toLowerCase();
+      const thPaceKm = effectiveAthleteProfile?.thresholdPaceSecsPerKm || 0;
+      const latestPain = sessionCheckIns.find((c) => c.painFlag);
+      const orthoSummary = (telemetrySummaryForGemini as Record<string, unknown>)
+        ?.orthopedicGuardrail as { impactAcwr?: number; highImpact?: boolean } | undefined;
+      const impactAcwr = Number(orthoSummary?.impactAcwr || 0);
+      const isHighImpact = Boolean(orthoSummary?.highImpact || impactAcwr >= 1.3);
       const isRecoveryNeeded =
-        hasAnyTelemetry &&
-        (tsb < -15 ||
-          (sleepScore > 0 && sleepScore < 65) ||
-          /unbalanced|low|poor/i.test(hrvStatus));
-      const wantsRun = /run|track|pace|5k|10k|marathon|threshold run/i.test(userText);
+        Boolean(latestPain) ||
+        isHighImpact ||
+        (hasAnyTelemetry &&
+          (tsb < -15 ||
+            (sleepScore > 0 && sleepScore < 65) ||
+            /unbalanced|low|poor/i.test(hrvStatus)));
+      const wantsBike = /cycl|bike|ride|trainer|spin|watts/i.test(userText);
+      const isRunnerPrimary =
+        primarySport.includes('run') ||
+        primarySport.includes('track') ||
+        primarySport.includes('xc') ||
+        (thPaceKm > 150 && thPaceKm < 540 && !primarySport.includes('cycl'));
+      const wantsRun =
+        !latestPain &&
+        !isHighImpact &&
+        ((/run|track|pace|5k|10k|marathon|threshold run/i.test(userText) && !wantsBike) ||
+          (isRunnerPrimary && !wantsBike));
       const todayIso = getLocalDateIso();
       const tomorrowIso = shiftIsoDate(todayIso, 1);
 
@@ -317,7 +375,20 @@ export function useCoachChat({
       if (sleepScore > 0) {
         cited.push(`Sleep Quality: ${sleepScore}/100 (${sleepHours} hrs)`);
       }
-      cited.push(`Current Functional Threshold: ${ftp}W`);
+      if (impactAcwr > 0) {
+        cited.push(`7d Run Impact: ${impactAcwr.toFixed(2)}×`);
+      }
+      if (latestPain) {
+        cited.push(`Pain Flag: ${latestPain.painArea || 'Tightness'}`);
+      }
+      if (isRunnerPrimary && thPaceKm > 150 && thPaceKm < 540) {
+        const unitSecs = distanceUnit === 'mi' ? Math.round(thPaceKm * 1.609344) : Math.round(thPaceKm);
+        cited.push(
+          `Threshold Pace (LT2): ${Math.floor(unitSecs / 60)}:${String(unitSecs % 60).padStart(2, '0')}/${distanceUnit}`
+        );
+      } else {
+        cited.push(`Current Functional Threshold: ${ftp}W`);
+      }
 
       return {
         content: isRecoveryNeeded

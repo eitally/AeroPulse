@@ -106,4 +106,40 @@ test.describe('Sprint B — Universal Meet Companion (/meet/:slug) & Volunteer F
     await page.getByTestId('field-pass-download-lff-btn').click();
     await expect(page.getByTestId('field-pass-toast')).toBeVisible();
   });
+
+  test('Field-Official Pad surfaces live Lightning Hold safety alert from canonical /api/meets/public/:slug { meet } payload', async ({
+    page,
+  }) => {
+    test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop flow');
+
+    const holdUntil = new Date(Date.now() + 30 * 60_000).toISOString();
+    await page.route('**/api/meets/public/*', async (route) => {
+      const url = route.request().url();
+      if (url.includes('/field-pass/')) {
+        await route.continue();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          meet: {
+            weatherStatus: {
+              lightningActive: true,
+              lightningHoldUntilIso: holdUntil,
+              thermalAdvisory: 'NORMAL',
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      });
+    });
+
+    await page.goto('/field-pass/DEMO-LJ-F1');
+    await expect(page.getByTestId('delegated-field-pass-page')).toBeVisible({ timeout: 15000 });
+    const alertBanner = page.getByTestId('field-pass-safety-alert');
+    await expect(alertBanner).toBeVisible({ timeout: 10000 });
+    await expect(alertBanner).toContainText(/LIGHTNING HOLD/i);
+  });
 });

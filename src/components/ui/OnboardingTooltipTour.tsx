@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, X } from '../icons/PhosphorIcons';
 
-export type OnboardingTourRole = 'COACH' | 'ATHLETE' | 'PARENT';
+export type OnboardingTourRole = 'COACH' | 'ATHLETE' | 'SCHOOL_ATHLETE' | 'PARENT';
 
 interface TourStep {
   title: string;
@@ -10,6 +10,23 @@ interface TourStep {
 }
 
 const TOUR_STEPS_BY_ROLE: Record<OnboardingTourRole, TourStep[]> = {
+  SCHOOL_ATHLETE: [
+    {
+      badge: 'Team Practice',
+      title: 'Today’s coach workout & target splits',
+      body: 'Check your practice pod, target paces, and post-practice RPE check-in right from Home — no GPS watch needed.',
+    },
+    {
+      badge: 'Next Meet & Bus RSVP',
+      title: 'Confirm bus travel & meet events in 1 tap',
+      body: 'View your race entries, bus departure time, and tap Going / Out / Late so your coach has an accurate roster.',
+    },
+    {
+      badge: 'Team Chat & Splits',
+      title: 'Message coaches & review timed splits',
+      body: 'Parents stay CC’d automatically on direct coach messages, and your coach’s stopwatch splits appear in Training.',
+    },
+  ],
   ATHLETE: [
     {
       badge: 'Today · Plan & Post-Session',
@@ -69,7 +86,9 @@ export function getOnboardingTourStorageKey(role: OnboardingTourRole): string {
 
 export function resetOnboardingTourSeen(role?: OnboardingTourRole): void {
   try {
-    const roles: OnboardingTourRole[] = role ? [role] : ['ATHLETE', 'COACH', 'PARENT'];
+    const roles: OnboardingTourRole[] = role
+      ? [role]
+      : ['ATHLETE', 'SCHOOL_ATHLETE', 'COACH', 'PARENT'];
     for (const r of roles) {
       localStorage.removeItem(getOnboardingTourStorageKey(r));
     }

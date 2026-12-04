@@ -459,9 +459,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {myTeams.length > 0 &&
-              activeTab !== 'coach' &&
-              (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode)) && (
+            {myTeams.length > 1 && activeTab !== 'coach' && (
               <div className="hidden xl:inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2 py-1 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -787,9 +785,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {isDark ? (
-                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" weight="fill" />
+                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FBBF24]" weight="fill" />
               ) : (
-                <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#121413]" weight="fill" />
+                <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-ap-ink dark:text-ap-chalk" weight="fill" />
               )}
             </button>
 
@@ -1514,9 +1512,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 />
               </div>
             )}
-            {myTeams.length > 0 &&
-              activeTab !== 'coach' &&
-              (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode)) && (
+            {myTeams.length > 1 && activeTab !== 'coach' && (
               <div className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl liquid-capsule-track px-2.5 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"

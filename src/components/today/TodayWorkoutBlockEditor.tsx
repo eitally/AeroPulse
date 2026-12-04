@@ -461,12 +461,12 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-ap-ink dark:text-ap-chalk">
-              Drag to reorder · Click zone to add
+              Tap block to edit or move · Tap zone to add
             </span>
             <button
               type="button"
               onClick={onReset}
-              className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark underline cursor-pointer min-h-[36px] sm:min-h-[24px]"
+              className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark underline cursor-pointer min-h-[44px] sm:min-h-[28px] px-2"
             >
               Reset
             </button>
@@ -484,7 +484,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                 }}
                 onClick={() => addBlock(t.id)}
                 style={{ backgroundColor: t.color }}
-                className="min-h-[36px] sm:min-h-[28px] px-2.5 py-1 rounded-md text-xs font-mono font-bold text-white cursor-grab active:cursor-grabbing hover:brightness-110"
+                className="min-h-[44px] sm:min-h-[30px] px-3 sm:px-2.5 py-1 rounded-md text-xs font-mono font-bold text-white cursor-pointer sm:cursor-grab active:cursor-grabbing hover:brightness-110"
               >
                 + {t.label}
               </button>
@@ -508,7 +508,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     type="button"
                     aria-label="Move block left"
                     onClick={() => moveBlock(selectedIdx, -1)}
-                    className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] px-2.5 py-1 text-xs cursor-pointer"
                   >
                     ←
                   </button>
@@ -516,7 +516,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     type="button"
                     aria-label="Move block right"
                     onClick={() => moveBlock(selectedIdx, 1)}
-                    className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] px-2.5 py-1 text-xs cursor-pointer"
                   >
                     →
                   </button>
@@ -524,7 +524,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     type="button"
                     aria-label="Remove block"
                     onClick={() => removeBlock(selectedBlock.uid)}
-                    className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs ap-text-brand cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] px-2.5 py-1 text-xs ap-text-brand cursor-pointer"
                   >
                     ✕
                   </button>
@@ -538,7 +538,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     type="button"
                     aria-label="Decrease block duration"
                     onClick={() => updateDuration(selectedBlock.uid, selectedBlock.mins - 1)}
-                    className="ap-btn-secondary !min-h-[36px] w-8 h-8 flex items-center justify-center cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] sm:w-8 sm:h-8 flex items-center justify-center cursor-pointer"
                   >
                     −
                   </button>
@@ -558,7 +558,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     type="button"
                     aria-label="Increase block duration"
                     onClick={() => updateDuration(selectedBlock.uid, selectedBlock.mins + 1)}
-                    className="ap-btn-secondary !min-h-[36px] w-8 h-8 flex items-center justify-center cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] sm:w-8 sm:h-8 flex items-center justify-center cursor-pointer"
                   >
                     +
                   </button>
@@ -571,7 +571,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                       <button
                         type="button"
                         onClick={() => adjustZoneWatts(selectedBlock.type, -10)}
-                        className="ap-btn-secondary !min-h-[36px] px-2.5 h-8 cursor-pointer"
+                        className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 cursor-pointer"
                       >
                         −10W
                       </button>
@@ -581,7 +581,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                       <button
                         type="button"
                         onClick={() => adjustZoneWatts(selectedBlock.type, 10)}
-                        className="ap-btn-secondary !min-h-[36px] px-2.5 h-8 cursor-pointer"
+                        className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 cursor-pointer"
                       >
                         +10W
                       </button>
@@ -591,7 +591,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                       <button
                         type="button"
                         onClick={() => adjustZonePace(selectedBlock.type, -5)}
-                        className="ap-btn-secondary !min-h-[36px] px-2.5 h-8 cursor-pointer"
+                        className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 cursor-pointer"
                         title="5 seconds faster"
                       >
                         −5s
@@ -605,7 +605,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                       <button
                         type="button"
                         onClick={() => adjustZonePace(selectedBlock.type, 5)}
-                        className="ap-btn-secondary !min-h-[36px] px-2.5 h-8 cursor-pointer"
+                        className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 cursor-pointer"
                         title="5 seconds slower"
                       >
                         +5s

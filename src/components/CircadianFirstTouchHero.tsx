@@ -344,20 +344,29 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     if (activeSport !== 'Running') return null;
     const activeShoes = gearItems.filter((g) => !g.retired && g.type === 'SHOE');
     if (activeShoes.length === 0) return null;
-    const isSpeed = /\b(tempo|threshold|interval|vo2|track|repeat|race|speed|800m|400m|1600m)\b/i.test(
-      baseTitle
-    );
-    if (isSpeed) {
+    // Never recommend carbon super-spikes when High Impact guardrail is active or on non-track tempos
+    const isTrackIntervals = /\b(track|repeat|800m|400m|200m|1600m|vo2|stride)\b/i.test(baseTitle);
+    const dailyTrainer =
+      activeShoes.find(
+        (g) =>
+          g.footwearClass !== 'CARBON_SUPER_SPIKE' &&
+          g.footwearClass !== 'CARBON_ROAD_RACER' &&
+          g.primary
+      ) ||
+      activeShoes.find((g) => g.footwearClass !== 'CARBON_SUPER_SPIKE') ||
+      activeShoes[0];
+    if (isHighImpactGuardrail) {
+      return dailyTrainer;
+    }
+    if (isTrackIntervals) {
       return (
         activeShoes.find(
           (g) => g.footwearClass === 'CARBON_ROAD_RACER' || g.footwearClass === 'CARBON_SUPER_SPIKE'
-        ) ||
-        activeShoes.find((g) => g.primary) ||
-        activeShoes[0]
+        ) || dailyTrainer
       );
     }
-    return activeShoes.find((g) => g.primary) || activeShoes[0];
-  }, [gearItems, activeSport, baseTitle]);
+    return dailyTrainer;
+  }, [gearItems, activeSport, baseTitle, isHighImpactGuardrail]);
 
   const handleSendToWatch = async () => {
     if (isExportingFit) return;

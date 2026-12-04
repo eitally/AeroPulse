@@ -138,6 +138,7 @@ export function sanitizeTelemetryForCleanRoom(
   let clone: Record<string, unknown> = { ...(rawSummary as Record<string, unknown>) };
 
   let strippedCount = 0;
+  let remainingFirstPartyCount = 0;
   for (const key of [
     'recentWorkouts',
     'recentActivities',
@@ -156,6 +157,26 @@ export function sanitizeTelemetryForCleanRoom(
       );
       clone[key] = filtered;
       strippedCount += before - filtered.length;
+      remainingFirstPartyCount += filtered.length;
+    }
+  }
+
+  // If 100% of activities were Strava-originated (zero first-party hardware workouts),
+  // strip Strava-derived CTL/ATL/TSB/rampRate/loadRatio from wellness summaries so zero
+  // Strava-computed load metrics enter AI context (Strava API Agreement Sec 5.3).
+  if (strippedCount > 0 && remainingFirstPartyCount === 0) {
+    const stripStravaDerivedLoad = (obj: unknown) => {
+      if (!obj || typeof obj !== 'object') return obj;
+      const copy: Record<string, unknown> = { ...(obj as Record<string, unknown>) };
+      for (const k of ['ctl', 'atl', 'tsb', 'rampRate', 'loadRatio', 'dailyLoad']) {
+        delete copy[k];
+      }
+      return copy;
+    };
+    if (clone.latestWellness) clone.latestWellness = stripStravaDerivedLoad(clone.latestWellness);
+    if (clone.todayWellness) clone.todayWellness = stripStravaDerivedLoad(clone.todayWellness);
+    if (clone.garminHealthSummary) {
+      clone.garminHealthSummary = stripStravaDerivedLoad(clone.garminHealthSummary);
     }
   }
 

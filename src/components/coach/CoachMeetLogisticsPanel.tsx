@@ -90,6 +90,7 @@ function maskTimerToken(token: string): string {
 
 export interface CoachMeetLogisticsPanelProps {
   meet: ScheduledMeetItem;
+  teamName?: string;
   todayIso: string;
   rsvps: TeamEventRsvpRecord[];
   memberships: TeamMembershipRecord[];
@@ -117,6 +118,7 @@ const BUS_MODE_OPTIONS: ReadonlyArray<{ id: TeamBusMode; label: string }> = [
 
 export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = ({
   meet,
+  teamName,
   todayIso,
   rsvps,
   memberships,
@@ -346,7 +348,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       ...(entry.officialLaneOrHip ? { laneOrHip: entry.officialLaneOrHip } : {}),
       ...(entry.bibNumber ? { bibNumber: entry.bibNumber } : {}),
       athleteName: entry.athleteName,
-      schoolName: 'Host Team',
+      schoolName: teamName?.trim() || 'Host Team',
       ...(entry.seedMarkRaw ? { seedMark: entry.seedMarkRaw } : {}),
       ...(entry.eventStartTime ? { eventStartTime: entry.eventStartTime } : {}),
       ...(entry.checkInCallTime ? { checkInCallTime: entry.checkInCallTime } : {}),

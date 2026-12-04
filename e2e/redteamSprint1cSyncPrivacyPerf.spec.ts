@@ -34,6 +34,10 @@ async function signInViaDevMagicLink(page: Page, email: string) {
     await switchAthleteBtn.click();
   }
 
+  const birthYearInput = page.locator('input[type="number"][min="1920"]');
+  if (await birthYearInput.isVisible().catch(() => false)) {
+    await birthYearInput.fill('1996');
+  }
   await expect(confirmStep2Btn).toBeVisible({ timeout: 15000 });
   await confirmStep2Btn.click();
 

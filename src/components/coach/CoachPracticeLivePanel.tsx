@@ -711,8 +711,8 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         {/* Workout Selector + Training Pod Filter */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-ap-frame/10 dark:border-white/10">
           {practiceWorkouts.length > 0 ? (
-            <label className="inline-flex items-center gap-1.5 text-xs">
-              <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+            <label className="flex items-center gap-1.5 text-xs max-w-full min-w-0">
+              <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark shrink-0">
                 Workout
               </span>
               <select
@@ -722,7 +722,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   setSelectedWorkoutId(e.target.value);
                   handleReset();
                 }}
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="min-w-0 max-w-full flex-1 sm:flex-none truncate min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
               >
                 {practiceWorkouts.map((w) => (
                   <option key={w.id} value={w.id}>

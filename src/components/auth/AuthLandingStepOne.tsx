@@ -145,7 +145,20 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   const [magicLinkDevUrl, setMagicLinkDevUrl] = useState<string | null>(null);
   const [isSendingMagicLink, setIsSendingMagicLink] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
-  const [authTab, setAuthTab] = useState<'COACH' | 'ATHLETE' | 'PARENT'>(onboardingRole);
+  const [authTab, setAuthTab] = useState<'COACH' | 'ATHLETE' | 'PARENT'>(() => {
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        (localStorage.getItem('thresh_onboarding_parent_intent') === '1' ||
+          sessionStorage.getItem('thresh_onboarding_parent_intent') === '1')
+      ) {
+        return 'PARENT';
+      }
+    } catch {
+      // ignore
+    }
+    return onboardingRole;
+  });
   const {
     activeSeasonEdition,
     autoSeasonEdition: autoSeasonId,
@@ -169,6 +182,17 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
 
   const handleSelectAuthTab = (tab: 'COACH' | 'ATHLETE' | 'PARENT') => {
     setAuthTab(tab);
+    try {
+      if (tab === 'PARENT') {
+        localStorage.setItem('thresh_onboarding_parent_intent', '1');
+        sessionStorage.setItem('thresh_onboarding_parent_intent', '1');
+      } else {
+        localStorage.removeItem('thresh_onboarding_parent_intent');
+        sessionStorage.removeItem('thresh_onboarding_parent_intent');
+      }
+    } catch {
+      // ignore
+    }
     selectOnboardingRole(tab === 'COACH' ? 'COACH' : 'ATHLETE');
   };
 
@@ -274,7 +298,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       </svg>
 
       {/* Full-Bleed Architectural Header Bar */}
-      <header className="relative z-20 w-full border-b border-ap-frame/20 dark:border-white/15 bg-[#FAF8F4] dark:bg-[#161917]">
+      <header className="ap-header-safe relative z-20 w-full border-b border-ap-frame/20 dark:border-white/15 bg-[#FAF8F4] dark:bg-[#161917]">
         <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-2.5 sm:py-3 flex items-center justify-between gap-3">
           <a
             href="#top"
@@ -429,12 +453,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   background: activeEdition.heroBackground,
                   borderColor: activeEdition.heroBorderColor,
                 }}
-                className="lg:col-span-7 xl:col-span-8 w-full rounded-lg border text-[#F6F3EC] relative overflow-hidden px-6 py-7 sm:px-9 sm:py-9 xl:px-11 xl:py-10 flex flex-col justify-between gap-6"
+                className="lg:col-span-7 xl:col-span-8 w-full rounded-lg border text-[#F6F3EC] relative overflow-hidden px-5 py-4 sm:px-9 sm:py-9 xl:px-11 xl:py-10 flex flex-col justify-between gap-3.5 sm:gap-6"
               >
                 <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
 
-                <div className="relative z-10 space-y-4">
-                  <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.94] text-[34px] sm:text-[44px] xl:text-[52px] text-[#F6F3EC] max-w-[18ch]">
+                <div className="relative z-10 space-y-2.5 sm:space-y-4">
+                  <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.94] text-[28px] sm:text-[44px] xl:text-[52px] text-[#F6F3EC] max-w-[18ch]">
                     {activeBrand ? (
                       `Join ${activeBrand.name} on MeetReady`
                     ) : (
@@ -454,7 +478,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     </div>
                   )}
 
-                  <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/92 max-w-[50ch]">
+                  <p className="hidden sm:block font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/92 max-w-[50ch]">
                     {activeBrand
                       ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
                       : activeEdition.heroSubhead}
@@ -463,12 +487,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   {!activeBrand && (
                     <div
                       data-testid="hero-trust-strip"
-                      className="space-y-1 pt-1"
+                      className="space-y-0.5 sm:space-y-1 pt-0.5 sm:pt-1"
                     >
-                      <p className="font-sans text-lg sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#D8FF2A]">
+                      <p className="font-sans text-sm sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#D8FF2A]">
                         Always free for individual athletes &amp; parents.
                       </p>
-                      <p className="font-sans text-lg sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#F6F3EC]">
+                      <p className="font-sans text-sm sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#F6F3EC]">
                         Free founding season for coaches.
                       </p>
                     </div>

@@ -63,8 +63,10 @@ export interface RunLiveTelemetrySyncDeps {
 export async function runLiveTelemetrySync(
   deps: RunLiveTelemetrySyncDeps,
   fullHistory = false,
-  explicitStravaWindow?: StravaSyncWindow
+  explicitStravaWindow?: StravaSyncWindow,
+  options?: { silent?: boolean }
 ): Promise<void> {
+  const isSilent = Boolean(options?.silent);
   const {
     activitiesRef,
     setActivities,
@@ -86,8 +88,10 @@ export async function runLiveTelemetrySync(
     fetchServerConfigStatus,
   } = deps;
   if (isBrowserSessionLoggedOut()) return;
-  setIsSyncing(true);
-  setSyncError(null);
+  if (!isSilent) {
+    setIsSyncing(true);
+    setSyncError(null);
+  }
   try {
     const headers = getSavedIntervalsHeaders();
     const statusResp = await fetch(
@@ -98,6 +102,19 @@ export async function runLiveTelemetrySync(
     if (isBrowserSessionLoggedOut()) return;
     if (statusData.stravaTokens) {
       saveRotatedStravaTokensToStorage(statusData.stravaTokens);
+    }
+
+    // For silent background refreshes, bail early without double-fetching if no wearable/data source is linked
+    const hasLinkedSource = Boolean(
+      statusData.stravaConnected ||
+        statusData.intervalsConnected ||
+        statusData.garminConnected ||
+        statusData.wahooConnected ||
+        statusData.polarConnected ||
+        statusData.corosConnected
+    );
+    if (isSilent && !hasLinkedSource) {
+      return;
     }
 
     // Refresh headers in case status check rotated the Strava token
@@ -844,10 +861,16 @@ export async function runLiveTelemetrySync(
       wellnessDaysRef.current = nextWellnessDays;
     }
     if (isBrowserSessionLoggedOut()) return;
-    await fetchServerConfigStatus();
+    if (!isSilent) {
+      await fetchServerConfigStatus();
+    }
   } catch (err) {
-    setSyncError(err instanceof Error ? err.message : 'Telemetry sync failed.');
+    if (!isSilent) {
+      setSyncError(err instanceof Error ? err.message : 'Telemetry sync failed.');
+    }
   } finally {
-    setIsSyncing(false);
+    if (!isSilent) {
+      setIsSyncing(false);
+    }
   }
 }

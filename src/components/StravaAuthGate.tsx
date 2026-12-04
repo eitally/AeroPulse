@@ -241,7 +241,20 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   const [autoMatchedTeams, setAutoMatchedTeams] = useState<TeamSummaryWithRole[]>([]);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
-  const [teamJoinRole, setTeamJoinRole] = useState<'ATHLETE' | 'PARENT_FOLLOWER'>('ATHLETE');
+  const [teamJoinRole, setTeamJoinRole] = useState<'ATHLETE' | 'PARENT_FOLLOWER'>(() => {
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        (localStorage.getItem('thresh_onboarding_parent_intent') === '1' ||
+          sessionStorage.getItem('thresh_onboarding_parent_intent') === '1')
+      ) {
+        return 'PARENT_FOLLOWER';
+      }
+    } catch {
+      // ignore
+    }
+    return 'ATHLETE';
+  });
   const [parentStudentNames, setParentStudentNames] = useState<string[]>(['']);
   const [joinGradYear, setJoinGradYear] = useState<string>('');
   const [joinEventGroup, setJoinEventGroup] = useState<string>('');
@@ -739,8 +752,15 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
       setConfirmedPolicy(savedPolicy);
 
       const isParentTeamJoin = Boolean(activeBrand && teamJoinRole === 'PARENT_FOLLOWER');
+      const isCoachOrParent = onboardingRole === 'COACH' || isParentTeamJoin;
 
-      // Youth Protection Gate (COPPA < 13 block + Scholastic Safe-Sport) — Athletes only
+      // Youth Protection Gate (COPPA < 13 block + Mandatory Athlete Birth Year + Scholastic SafeSport)
+      if (!isCoachOrParent && validBirthYear === null) {
+        setJoinError(
+          'Please enter your birth year so MeetReady can verify COPPA (13+) and youth safeguarding eligibility.'
+        );
+        return;
+      }
       if (!isParentTeamJoin && isUnder13) {
         setJoinError(
           'MeetReady self-serve accounts require athletes to be 13 or older (COPPA). Coaches can still time under-13 athletes watchlessly using Trackside Stopwatch without an athlete login.'

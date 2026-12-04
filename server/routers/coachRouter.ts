@@ -302,6 +302,45 @@ export function buildDeterministicCoachChatResponse(
   const ftp = Math.round(Number(t.ftp || runtimeStore.athleteFtp || 250));
   const lthr = Math.round(Number(t.lthr || runtimeStore.athleteLthr || 165));
   const runLthr = Math.round(Number(t.runLthr || lthr));
+  const tRec = t as Record<string, unknown>;
+  const primarySport = String(tRec.primarySport || '').toLowerCase();
+  const thresholdPaceKm = Number(tRec.thresholdPaceSecsPerKm || 0);
+  const formatPaceKm = (secsKm: number) => {
+    const mins = Math.floor(secsKm / 60);
+    const secs = Math.round(secsKm % 60);
+    return `${mins}:${String(secs).padStart(2, '0')}/km`;
+  };
+  const ortho = (telemetrySummary as Record<string, unknown>)?.orthopedicGuardrail as
+    | { impactAcwr?: number; highImpact?: boolean }
+    | undefined;
+  const impactAcwr = Number(ortho?.impactAcwr || 0);
+  const isHighImpact = Boolean(ortho?.highImpact || impactAcwr >= 1.3);
+  const checkIns = Array.isArray((telemetrySummary as Record<string, unknown>)?.recentCheckIns)
+    ? ((telemetrySummary as Record<string, unknown>).recentCheckIns as Array<{
+        date?: string;
+        rpe?: number;
+        painFlag?: boolean;
+        painArea?: string;
+        legFeel?: string;
+      }>)
+    : [];
+  const latestPain = checkIns.find((c) => c?.painFlag);
+  const officialPrs = Array.isArray((telemetrySummary as Record<string, unknown>)?.officialRacePrs)
+    ? ((telemetrySummary as Record<string, unknown>).officialRacePrs as Array<{
+        event?: string;
+        timeSecs?: number;
+        fatTimeSecs?: number;
+      }>)
+    : [];
+  const upcomingPlanned = Array.isArray(
+    (telemetrySummary as Record<string, unknown>)?.upcomingPlannedWorkouts
+  )
+    ? ((telemetrySummary as Record<string, unknown>).upcomingPlannedWorkouts as Array<{
+        date?: string;
+        name?: string;
+      }>)
+    : [];
+  const todayPlanned = upcomingPlanned.find((p) => p?.date === todayStr);
 
   const addDays = (base: string, offset: number) => {
     const d = new Date(`${base}T12:00:00Z`);
@@ -310,16 +349,33 @@ export function buildDeterministicCoachChatResponse(
   };
 
   const isSuppressed =
-    hrvStatus === 'Unbalanced' || hrvStatus === 'Low' || (tsb != null && Number(tsb) < -12);
-  const wantsRunOnly = /\brun(ning)?\b/i.test(message) && !/\bcycl(e|ing)|bike|ride|trainer\b/i.test(message);
+    hrvStatus === 'Unbalanced' ||
+    hrvStatus === 'Low' ||
+    (tsb != null && Number(tsb) < -12) ||
+    Boolean(latestPain) ||
+    isHighImpact;
+  const isRunnerPrimary =
+    primarySport.includes('run') ||
+    primarySport.includes('track') ||
+    primarySport.includes('xc') ||
+    (thresholdPaceKm > 150 && thresholdPaceKm < 540 && !primarySport.includes('cycl'));
+  const wantsBike = /\bcycl(e|ing)|bike|ride|trainer\b/i.test(message);
+  const wantsRunOnly =
+    (/\brun(ning)?\b/i.test(message) && !wantsBike) || (isRunnerPrimary && !wantsBike);
   const wantsMultiDay = /\b(week|5-day|schedule|plan|block|days)\b/i.test(message);
 
   const citedMetrics: string[] = [];
   if (sleepHours) citedMetrics.push(`Sleep ${sleepHours}h${sleepScore ? ` (${sleepScore})` : ''}`);
   if (hrv) citedMetrics.push(`HRV ${hrv} ms (${hrvStatus || 'Balanced'})`);
   if (ctl) citedMetrics.push(`CTL ${ctl} · TSB ${tsb}`);
-  if (ftp) citedMetrics.push(`Cycling FTP ${ftp}W`);
+  if (impactAcwr > 0) citedMetrics.push(`Run Impact ${impactAcwr.toFixed(2)}×`);
+  if (latestPain) citedMetrics.push(`Pain Flag: ${latestPain.painArea || 'Tightness'}`);
+  if (thresholdPaceKm > 150 && thresholdPaceKm < 540) {
+    citedMetrics.push(`LT2 Pace ${formatPaceKm(thresholdPaceKm)}`);
+  }
+  if (!isRunnerPrimary && ftp) citedMetrics.push(`Cycling FTP ${ftp}W`);
   if (runLthr) citedMetrics.push(`Run LTHR ${runLthr} bpm`);
+  if (officialPrs[0]?.event) citedMetrics.push(`PR: ${officialPrs[0].event}`);
 
   let reply = '';
   const proposedWorkouts: ProposedCoachWorkout[] = [];
@@ -330,7 +386,15 @@ export function buildDeterministicCoachChatResponse(
       `- **Chronic Training Load:** ${ctl ? `CTL ${ctl}, TSB ${tsb}` : 'Building 42d baseline'}\n\n` +
       `I've prepared ready-to-schedule workouts below. Tap **Schedule** on any workout to place it on your training calendar.`;
 
-    const dayConfigs = wantsRunOnly
+    const forceLowImpactWeek = Boolean(latestPain || isHighImpact);
+    const dayConfigs = forceLowImpactWeek
+      ? [
+          { day: 0, sport: 'Cycling', dur: 2700, load: 34, name: 'Low-Impact Recovery Spin / Pool', syntax: '- 10m Easy warmup\n- 30m Z1-Z2 Easy cadence (85-95 rpm)\n- 5m Cooldown' },
+          { day: 1, sport: 'Cycling', dur: 3000, load: 42, name: 'Aerobic Cross-Train Flush', syntax: '- 10m Warmup\n- 35m Z2 Easy aerobic spin\n- 5m Cooldown' },
+          { day: 2, sport: 'Running', dur: 2100, load: 28, name: 'Soft-Surface Test Shakeout', syntax: '- 25m Conversational Zone 1 grass/turf jog (stop if sore)\n- 10m Mobility' },
+          { day: 4, sport: 'Running', dur: 3300, load: 48, name: 'Controlled Aerobic Progression', syntax: '- 10m Easy\n- 35m Steady Zone 2 aerobic\n- 10m Cooldown' },
+        ]
+      : wantsRunOnly
       ? [
           { day: 0, sport: 'Running', dur: 3600, load: 55, name: 'Zone 2 Aerobic Foundation', syntax: '- 10m Warmup\n- 40m Zone 2 aerobic pace\n- 10m Cooldown' },
           { day: 1, sport: 'Running', dur: 4500, load: 75, name: 'Threshold Cruise Intervals', syntax: '- 15m Warmup\n- 3x 8m at 92% LTHR (2m recovery)\n- 10m Cooldown' },
@@ -361,25 +425,47 @@ export function buildDeterministicCoachChatResponse(
       });
     });
   } else {
-    const recSport = wantsRunOnly ? 'Running' : 'Cycling';
-    const recDur = 3600;
+    const forceLowImpactBike = Boolean(latestPain || isHighImpact);
+    const recSport = forceLowImpactBike ? 'Cycling' : wantsRunOnly ? 'Running' : 'Cycling';
+    const recDur = forceLowImpactBike ? 2700 : 3600;
     const recLoad = isSuppressed ? 35 : 68;
-    const recName = isSuppressed
-      ? (recSport === 'Running' ? 'Aerobic Recovery Shakeout' : 'Autonomic Recovery Flush')
-      : (recSport === 'Running' ? 'Threshold Cruise Intervals' : 'Sweet Spot Development');
-    const recSyntax = isSuppressed
-      ? (recSport === 'Running'
+    const recName = forceLowImpactBike
+      ? 'Low-Impact Recovery Spin / Aqua Jog'
+      : isSuppressed
+        ? recSport === 'Running'
+          ? 'Aerobic Recovery Shakeout'
+          : 'Autonomic Recovery Flush'
+        : recSport === 'Running'
+          ? 'Threshold Cruise Intervals'
+          : 'Sweet Spot Development';
+    const lt2Tag =
+      thresholdPaceKm > 150 && thresholdPaceKm < 540
+        ? `${formatPaceKm(thresholdPaceKm)} (${runLthr} bpm)`
+        : `${runLthr} bpm`;
+    const recSyntax = forceLowImpactBike
+      ? `- 10m Easy warmup spin\n- 30m Z1-Z2 Easy aerobic cadence (85-95 rpm)\n- 5m Cooldown`
+      : isSuppressed
+        ? recSport === 'Running'
           ? '- 10m Warmup walk/jog\n- 25m Zone 1 conversational pace\n- 5m Cooldown'
-          : `- 10m 50% FTP\n- 25m 55% FTP (${Math.round(ftp * 0.55)}W)\n- 10m 45% FTP`)
-      : (recSport === 'Running'
-          ? `- 10m Warmup\n- 3x 8m Threshold at ${runLthr} bpm (2m jog)\n- 10m Cooldown`
-          : `- 10m 60% FTP\n- 3x 10m 90% FTP (${Math.round(ftp * 0.9)}W)\n- 10m 55% FTP`);
+          : `- 10m 50% FTP\n- 25m 55% FTP (${Math.round(ftp * 0.55)}W)\n- 10m 45% FTP`
+        : recSport === 'Running'
+          ? `- 10m Warmup\n- 3x 8m Threshold at ${lt2Tag} (2m jog)\n- 10m Cooldown`
+          : `- 10m 60% FTP\n- 3x 10m 90% FTP (${Math.round(ftp * 0.9)}W)\n- 10m 55% FTP`;
+
+    const guardrailReason = latestPain
+      ? `Recent **${latestPain.painArea || 'tightness'}** flag detected — shifting today to a low-impact aerobic session to protect legs.`
+      : isHighImpact
+        ? `7-day Run Impact is elevated (**${impactAcwr.toFixed(2)}×**, normal 0.8–1.2×) — prioritizing a low-impact recovery option.`
+        : isSuppressed
+          ? 'Modulated recovery session to restore autonomic tone.'
+          : 'Productive aerobic workout calibrated to your threshold targets.';
 
     reply = `### Physiological Assessment\n\n` +
-      `Based on your telemetry snapshot for **${todayStr}**:\n\n` +
+      `Based on your first-party signals for **${todayStr}**:\n\n` +
       `- **Autonomic State:** ${hrvStatus ? `${hrvStatus} (HRV ${hrv} ms)` : 'Calibrating baseline'}\n` +
-      `- **Load Balance:** ${ctl ? `CTL ${ctl} · TSB ${tsb}` : '42-day baseline building'}\n` +
-      `- **Prescription:** ${isSuppressed ? 'Modulated recovery session to restore autonomic tone.' : 'Productive aerobic workout to advance threshold power and pace.'}\n\n` +
+      `- **Load Balance:** ${ctl ? `CTL ${ctl} · TSB ${tsb}` : 'First-party baseline building'}${impactAcwr > 0 ? ` · Run Impact ${impactAcwr.toFixed(2)}×` : ''}\n` +
+      (todayPlanned?.name ? `- **Scheduled Today:** ${todayPlanned.name}\n` : '') +
+      `- **Prescription:** ${guardrailReason}\n\n` +
       `I've formatted today's workout below. Tap **Schedule** to sync it to your calendar.`;
 
     proposedWorkouts.push({
@@ -441,11 +527,14 @@ async function resolveCallerYouthSafeguardStatus(
     if (claims?.sid) {
       const teams = await listTeamsForUser(claims.sid, 'https://meetready.app').catch(() => []);
       for (const t of teams) {
-        if (t.brand?.defaultSafeSportShield) {
+        const isK12School =
+          t.brand?.orgType === 'HIGH_SCHOOL' ||
+          String(t.brand?.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL';
+        if (t.brand?.defaultSafeSportShield || isK12School) {
           forceZeroWeight = true;
         }
         const myMem = t.memberships?.find((m) => m.userSid === claims.sid);
-        if (myMem?.isMinorU18) {
+        if (myMem?.isMinorU18 || (isK12School && myMem?.role === 'ATHLETE')) {
           isMinorU18 = true;
           forceZeroWeight = true;
         }
@@ -461,6 +550,14 @@ coachRouter.post('/api/gemini/config', async (req: Request, res: Response) => {
   const claims = getVerifiedSessionClaims(req);
   if (!isCanonicalAuthenticatedClaims(claims)) {
     res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const youthStatus = await resolveCallerYouthSafeguardStatus(req);
+  if (youthStatus.isMinorU18) {
+    res.status(403).json({
+      error:
+        'Youth Safeguarding Policy: Third-party AI API keys are disabled for high school and under-18 student accounts.',
+    });
     return;
   }
   const rawApiKey = String(req.body?.apiKey || req.body?.geminiApiKey || '').trim();
@@ -646,7 +743,7 @@ ${message}
 `,
       config: {
         systemInstruction: `You are MeetReady AI Coach, an elite exercise physiologist and dual-sport running & cycling performance coach inside MeetReady (MeetReady — Run & Ride Readiness).
-1. Ground every answer in the athlete's actual clean-room metrics provided in the snapshot: Sleep Score & Duration, 7d Sleep Debt, HRV Status & rMSSD (ms) vs baseline corridor, Training Status, Resting HR, CTL/ATL/TSB, Load Ratio (ACWR), calibrated Cycling FTP/eFTP, Running Threshold Pace, and first-party workouts. Never invent metrics that are missing or null—state clearly when calibration is needed.
+1. Ground every answer in the athlete's actual clean-room metrics provided in the snapshot: Sleep Score & Duration, 7d Sleep Debt, HRV Status & rMSSD (ms) vs baseline corridor, Training Status, Resting HR, CTL/ATL/TSB, Orthopedic Run Impact Guardrail (impactAcwr — if >= 1.30x or recentCheckIns contains a painFlag/painArea, prioritize low-impact cross-training or recovery instead of high-impact intervals), Official Race PRs, Upcoming Planned Workouts, calibrated Cycling FTP/eFTP, Running Threshold Pace, and first-party workouts. Never invent metrics that are missing or null—state clearly when calibration is needed.
 2. Whenever the user asks about today's workout, tomorrow's session, or a multi-day / weekly cycling or running training plan, ALWAYS populate "proposedWorkouts" with 1 to 7 concrete, ready-to-schedule workouts (with exact YYYY-MM-DD dates starting from ${todayStr}, sportCategory "Cycling" or "Running", environmentPreference "OUTDOOR" or "INDOOR", plannedDurationSecs, plannedLoad, and step workoutSyntax lines starting with "- ").`,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -764,45 +861,66 @@ coachRouter.post(['/api/races/parse', '/races/parse'], async (req: Request, res:
   const youthStatus = await resolveCallerYouthSafeguardStatus(req, req.body?.telemetrySummary);
 
   try {
-    const { url, rawText } = req.body as { url?: string; rawText?: string };
+    const { url, rawText, forceDeterministic } = req.body as {
+      url?: string;
+      rawText?: string;
+      forceDeterministic?: boolean;
+    };
     let fetchedTextSnippet = '';
     let fetchNote = '';
 
-    if (url && typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
+    const ALLOWED_RACE_HOSTS = ['athletic.net', 'tfrrs.org', 'milesplit.com', 'runsignup.com'];
+    const isAllowedRaceUrl = (candidateUrl: string): boolean => {
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6500);
-        const remoteResp = await assertSafeExternalFetch(
-          url.trim(),
-          {
-            headers: {
-              'User-Agent':
-                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-              Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-            },
-            signal: controller.signal,
-          },
-          2
-        );
-        clearTimeout(timeoutId);
-        if (!remoteResp) {
-          fetchNote = 'Blocked unsafe, private-DNS, or cross-network redirect URL; parsed provided text only.';
-        } else if (remoteResp.ok) {
-          const html = await readBoundedResponseText(remoteResp, 512_000);
-          fetchedTextSnippet = html
-            .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-            .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-            .replace(/<\/?(tr|p|div|li|br|h1|h2|h3|h4|table)[^>]*>/gi, '\n')
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/[ \t]+/g, ' ')
-            .replace(/\n{2,}/g, '\n')
-            .slice(0, 18000);
-        } else {
-          fetchNote = `Remote site returned HTTP ${remoteResp.status}; parsed provided text.`;
-        }
+        const parsed = new URL(candidateUrl);
+        if (parsed.protocol !== 'https:') return false;
+        const host = parsed.hostname.toLowerCase();
+        return ALLOWED_RACE_HOSTS.some((d) => host === d || host.endsWith(`.${d}`));
       } catch {
+        return false;
+      }
+    };
+
+    if (url && typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
+      if (!isAllowedRaceUrl(url.trim())) {
         fetchNote =
-          'Remote platform throttled direct crawler access; parsed pasted results text.';
+          'Only https:// Athletic.net, TFRRS, MileSplit, and RunSignup profile URLs are supported; parsed provided text only.';
+      } else {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 6500);
+          const remoteResp = await assertSafeExternalFetch(
+            url.trim(),
+            {
+              headers: {
+                'User-Agent':
+                  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+              },
+              signal: controller.signal,
+            },
+            0
+          );
+          clearTimeout(timeoutId);
+          if (!remoteResp) {
+            fetchNote = 'Blocked unsafe, private-DNS, or cross-network redirect URL; parsed provided text only.';
+          } else if (remoteResp.ok) {
+            const html = await readBoundedResponseText(remoteResp, 512_000);
+            fetchedTextSnippet = html
+              .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+              .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+              .replace(/<\/?(tr|p|div|li|br|h1|h2|h3|h4|table)[^>]*>/gi, '\n')
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/[ \t]+/g, ' ')
+              .replace(/\n{2,}/g, '\n')
+              .slice(0, 18000);
+          } else {
+            fetchNote = `Remote site returned HTTP ${remoteResp.status}; parsed provided text.`;
+          }
+        } catch {
+          fetchNote =
+            'Remote platform throttled direct crawler access; parsed pasted results text.';
+        }
       }
     }
 
@@ -819,7 +937,7 @@ coachRouter.post(['/api/races/parse', '/races/parse'], async (req: Request, res:
       return;
     }
 
-    const ai = youthStatus.isMinorU18 ? null : getGeminiClient(req);
+    const ai = youthStatus.isMinorU18 || Boolean(forceDeterministic) ? null : getGeminiClient(req);
     if (ai) {
       try {
         const response = await generateGeminiContentWithFallback(ai, {

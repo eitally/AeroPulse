@@ -100,7 +100,10 @@ function extractTimerTokenHeader(req: Request): string | undefined {
 }
 
 function extractFieldPassPin(req: Request, bodyPin?: unknown): string | undefined {
-  const headerPin = req.headers['x-field-pass-pin'] ?? req.headers['x-timing-pin'];
+  const headerPin =
+    req.headers['x-field-pass-pin'] ??
+    req.headers['x-meetready-field-pin'] ??
+    req.headers['x-timing-pin'];
   if (typeof headerPin === 'string' && headerPin.trim()) {
     return headerPin.trim();
   }

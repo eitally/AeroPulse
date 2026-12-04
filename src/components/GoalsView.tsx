@@ -225,16 +225,26 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
         ? 'ROAD'
         : 'CYCLING'
   );
+  const isYouthOrHsTeam = Boolean(
+    String(athleteProfile?.academicDivision || '').startsWith('HS_') ||
+      athleteProfile?.safeSportHideWeight ||
+      activeTeam?.brand?.orgType === 'HIGH_SCHOOL' ||
+      String(activeTeam?.brand?.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+  );
   const [selectedArchetypeId, setSelectedArchetypeId] = useState<GoalArchetypeId>(() =>
     athleteProfile?.primarySport === 'Swimming'
       ? 'SWIM_CSS_ENDURANCE'
       : athleteProfile?.primarySport === 'Triathlon'
         ? 'TRI_OLYMPIC'
         : athleteProfile?.primarySport === 'Running'
-          ? 'ROAD_HALF_MARATHON'
+          ? isYouthOrHsTeam
+            ? 'ROAD_5K'
+            : 'ROAD_HALF_MARATHON'
           : 'CYC_FTP_BUILDER'
   );
-  const [blockWeeks, setBlockWeeks] = useState<4 | 8 | 12 | 16>(12);
+  const [blockWeeks, setBlockWeeks] = useState<4 | 8 | 12 | 16>(() =>
+    athleteProfile?.primarySport === 'Running' && isYouthOrHsTeam ? 8 : 12
+  );
   const [startAnchorMode, setStartAnchorMode] = useState<PlanStartAnchorMode>('NEXT_MONDAY');
   const [targetRaceDateIso, setTargetRaceDateIso] = useState<string>(() =>
     shiftIsoDate(getLocalDateIso(), 84)
@@ -1056,16 +1066,20 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {visibleArchetypes.map((arch) => {
+                {visibleArchetypes.map((arch, idx) => {
                   const active = arch.id === selectedArchetypeId;
+                  const photoCycle = [
+                    '/media/hero-xc.webp',
+                    '/media/hero-track.webp',
+                    '/media/hero-championship.webp',
+                    '/media/hero-indoor.webp',
+                  ];
                   const cardImg =
                     arch.category === 'TRACK'
-                      ? '/media/hero-track.webp'
-                      : arch.category === 'ROAD'
-                        ? '/media/hero-xc.webp'
-                        : arch.category === 'CYCLING'
-                          ? '/media/hero-indoor.webp'
-                          : '/media/hero-championship.webp';
+                      ? idx % 2 === 0
+                        ? '/media/hero-track.webp'
+                        : '/media/hero-championship.webp'
+                      : photoCycle[idx % photoCycle.length];
                   return (
                     <button
                       key={arch.id}
@@ -1126,6 +1140,21 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   );
                 })}
               </div>
+
+              {(selectedArchetypeId === 'ROAD_HALF_MARATHON' ||
+                selectedArchetypeId === 'ROAD_MARATHON') &&
+                (isYouthOrHsTeam || currentCtl < 25) && (
+                  <div
+                    role="note"
+                    data-testid="plans-marathon-guardrail"
+                    className="rounded-xl ap-status-caution px-3.5 py-2.5 text-xs leading-relaxed"
+                  >
+                    <strong>Endurance Base Guardrail:</strong>{' '}
+                    {isYouthOrHsTeam
+                      ? 'Half and Full Marathon blocks carry elevated bone-stress risk for high school athletes. We recommend 5K / 10K or Track builds unless cleared by your coach.'
+                      : `Your current fitness (CTL ${Math.round(currentCtl)}) is below 25 — consider an 8-week 5K or 10K foundation block before stepping up to ${selectedArchetypeId === 'ROAD_MARATHON' ? 'Marathon' : 'Half Marathon'} mileage.`}
+                  </div>
+                )}
             </div>
 
             {/* Track Speed-Reserve & 7-Zone Split Calibration Panel (Track Oval archetypes) */}

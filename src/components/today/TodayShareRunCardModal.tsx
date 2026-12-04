@@ -179,7 +179,11 @@ export const TodayShareRunCardModal: React.FC<TodayShareRunCardModalProps> = ({
         }
       }
       handleDownload();
-    } catch {
+    } catch (err) {
+      // Do not trigger fallback download if the user intentionally dismissed the OS share sheet
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
       handleDownload();
     }
   };

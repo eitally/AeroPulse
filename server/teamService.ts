@@ -661,7 +661,11 @@ export async function bulkCreateAndSendInvites(params: {
         invitedPhone: row.invitedPhone,
         parentGuardianEmail: row.parentGuardianEmail?.trim().toLowerCase(),
         graduationYear: row.graduationYear,
-        isMinorU18: Boolean(row.isMinorU18 || latestDoc.brand.orgType === 'HIGH_SCHOOL'),
+        isMinorU18: Boolean(
+          row.isMinorU18 ||
+            latestDoc.brand.orgType === 'HIGH_SCHOOL' ||
+            String(latestDoc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+        ),
         seedMarkOrFtp: row.seedMarkOrFtp,
         status: 'INVITED',
         emailDeliveryStatus: 'READY_MANUAL_LINK',
@@ -1290,10 +1294,13 @@ export async function claimTeamJoinInvite(params: {
       : params.parentGuardianEmail?.trim().toLowerCase() ||
         mem?.parentGuardianEmail?.trim().toLowerCase();
 
+    const isK12Org =
+      doc.brand.orgType === 'HIGH_SCHOOL' ||
+      String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL';
     if (
       !isStaffInvite &&
       (ageCheck.ageTier === 'YOUTH_13_17' ||
-        (ageCheck.ageTier === 'UNKNOWN' && doc.brand.orgType === 'HIGH_SCHOOL')) &&
+        (ageCheck.ageTier === 'UNKNOWN' && isK12Org)) &&
       !effectiveParentEmail &&
       !params.deferParentEmail
     ) {
@@ -1307,7 +1314,7 @@ export async function claimTeamJoinInvite(params: {
     const isMinor = isStaffInvite
       ? false
       : ageCheck.ageTier === 'UNKNOWN'
-        ? Boolean(doc.brand.orgType === 'HIGH_SCHOOL' || mem?.isMinorU18)
+        ? Boolean(isK12Org || mem?.isMinorU18)
         : ageCheck.isMinorU18;
     const isDeferredMinorParentEmail = Boolean(
       isMinor && !effectiveParentEmail && params.deferParentEmail

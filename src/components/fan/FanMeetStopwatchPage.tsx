@@ -1122,9 +1122,37 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   {savedNotice}
                 </div>
               )}
+            </section>
 
-              {/* Quick Add / Rename Athletes in Heat */}
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-ap-frame/10 dark:border-white/10">
+            {/* Bespoke Oval + Radial Chronometer + Finish Tape + Lane Tap Strips (Primary Above-the-Fold Instrument) */}
+            <MeetDayTrackInstrument
+              item={queueItem}
+              schoolMonogram={linkedTeamHub?.brand?.shortName?.slice(0, 4) || 'FAN'}
+              running={running}
+              elapsedMs={elapsedMs}
+              splitsByRunner={splitsByRunner}
+              totalRecordedRunners={totalRecordedRunners}
+              isSavingHeat={false}
+              onToggleGun={handleToggleGun}
+              onReset={handleReset}
+              onTapRunnerSplit={handleTapRunnerSplit}
+              onUndoRunnerSplit={handleUndoRunnerSplit}
+            />
+
+            {/* Quick Add / Rename Athletes in Heat (Positioned Below Start Gun for Mobile Above-the-Fold Timing) */}
+            <section
+              aria-label="Heat runners"
+              className="rounded-2xl liquid-glass p-3.5 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                  Runners in This Heat ({runners.length}/{FAN_MAX_RUNNERS})
+                </span>
+                <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  Tap names to rename or add lanes
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 {runners.map((r, idx) => (
                   <div
                     key={r.id}
@@ -1143,7 +1171,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           )
                         )
                       }
-                      className="w-24 min-h-[36px] sm:min-h-0 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
+                      className="w-24 min-h-[44px] sm:min-h-0 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
                     />
                     {r.schoolName && (
                       <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark px-1 rounded bg-white/70 dark:bg-ap-obsidian/70">
@@ -1155,7 +1183,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                         type="button"
                         aria-label={`Remove ${r.name}`}
                         onClick={() => handleRemoveRunner(r.id)}
-                        className="min-h-[36px] min-w-[32px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-ap-muted hover:text-rose-600 cursor-pointer p-0.5"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-ap-muted hover:text-rose-600 cursor-pointer p-0.5"
                       >
                         <Trash className="w-3 h-3" />
                       </button>
@@ -1185,21 +1213,6 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 )}
               </div>
             </section>
-
-            {/* Bespoke Oval + Radial Chronometer + Finish Tape + Lane Tap Strips */}
-            <MeetDayTrackInstrument
-              item={queueItem}
-              schoolMonogram={linkedTeamHub?.brand?.shortName?.slice(0, 4) || 'FAN'}
-              running={running}
-              elapsedMs={elapsedMs}
-              splitsByRunner={splitsByRunner}
-              totalRecordedRunners={totalRecordedRunners}
-              isSavingHeat={false}
-              onToggleGun={handleToggleGun}
-              onReset={handleReset}
-              onTapRunnerSplit={handleTapRunnerSplit}
-              onUndoRunnerSplit={handleUndoRunnerSplit}
-            />
 
             {/* Finish Chute Capture Panel (mirrors Coach Stopwatch Chute + clear explanation) */}
             <section

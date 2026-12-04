@@ -222,6 +222,14 @@ export const CockpitModals: React.FC<CockpitModalsProps> = ({
             onClearDraftPrompt={onClearDraftPrompt}
             hasGeminiKey={hasGeminiKey}
             onSaveGeminiApiKey={onSaveGeminiApiKey}
+            isYouthSafeguarded={Boolean(
+              effectiveAthleteProfile.safeSportHideWeight ||
+                myTeams.some(
+                  (t) =>
+                    t.brand.orgType === 'HIGH_SCHOOL' ||
+                    String(t.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
+                )
+            )}
             onScheduleProposedWorkout={onScheduleProposedWorkout}
           />
         </Suspense>

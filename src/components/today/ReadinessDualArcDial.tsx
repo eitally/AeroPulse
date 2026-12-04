@@ -68,7 +68,7 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
             strokeWidth={strokeOuter}
             strokeLinecap="round"
             strokeDasharray={`${(outerCirc * cardioFrac).toFixed(1)} ${outerCirc.toFixed(1)}`}
-            className="text-[#1E4D36] dark:text-[#D8FF2A] transition-all duration-500"
+            className="text-[#1E4D36] dark:text-[#34D399] transition-all duration-500"
           />
         )}
 

@@ -108,6 +108,7 @@ export interface PublicMeetHeatGroup {
   genderDivision?: MeetGenderDivision;
   isField: boolean;
   heatOrFlightNumber: number;
+  roundNumber?: number;
   windMps?: number;
   eventStartTime?: string;
   checkInCallTime?: string;

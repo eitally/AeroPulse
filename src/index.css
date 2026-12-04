@@ -1093,7 +1093,9 @@ html.dark.ap-midnight-slate .ap-pill-active {
   flex-direction: column;
   width: 100%;
   overflow-x: clip;
-  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -1241,22 +1243,20 @@ html.dark.ap-midnight-slate .ap-pill-active {
   }
 }
 
-/* Native-Grade Edge-to-Edge Frosted TabView (Zero bottom gap / scroll bleed) */
+/* Native-Grade Solid Opaque Edge-to-Edge TabView (Zero Blur / Zero Scroll Bleed) */
 .ap-mobile-dock {
-  background: rgba(246, 243, 236, 0.95);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-top: 0.5px solid rgba(18, 20, 19, 0.14);
-  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+  background: #FAF8F4;
+  border-top: 1px solid rgba(18, 20, 19, 0.14);
+  padding-bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
-  box-shadow: 0 -4px 20px rgba(18, 20, 19, 0.06);
+  box-shadow: 0 -4px 16px rgba(18, 20, 19, 0.08);
 }
 
 .dark .ap-mobile-dock {
-  background: rgba(18, 20, 19, 0.94);
-  border-top: 0.5px solid rgba(246, 243, 236, 0.14);
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
+  background: #161917;
+  border-top: 1px solid rgba(246, 243, 236, 0.16);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.42);
 }
 
 .ap-mobile-dock .ap-nav-volt-active {

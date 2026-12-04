@@ -56,22 +56,62 @@ export const OnboardingAthleticNetCard: React.FC<OnboardingAthleticNetCardProps>
   const handleFetchProfileUrl = async () => {
     const clean = profileUrl.trim();
     if (!clean) return;
+    // Validate https:// allowlist for supported timing platforms before hitting backend
+    const ALLOWED_HOSTS = ['athletic.net', 'tfrrs.org', 'milesplit.com', 'runsignup.com'];
+    let validUrl = false;
+    try {
+      const parsed = new URL(clean);
+      const host = parsed.hostname.toLowerCase();
+      validUrl =
+        parsed.protocol === 'https:' &&
+        ALLOWED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`));
+    } catch {
+      validUrl = false;
+    }
+    if (!validUrl) {
+      setPasteOpen(true);
+      setStatusMsg(
+        'Enter an https:// Athletic.net, TFRRS, MileSplit, or RunSignup profile URL — or paste your results below.'
+      );
+      return;
+    }
     setLoading(true);
     setStatusMsg(null);
     try {
-      const resp = await fetch('/api/coach/parse-official-results', {
+      const resp = await fetch('/api/races/parse', {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...getSavedIntervalsHeaders(),
         },
-        body: JSON.stringify({ url: clean }),
+        body: JSON.stringify({ url: clean, forceDeterministic: true }),
       });
       const data = await resp.json().catch(() => ({}));
-      const candidates: ParsedOfficialRaceCandidate[] = Array.isArray(data?.candidates)
-        ? data.candidates
-        : [];
+      const rawList = Array.isArray(data?.races)
+        ? data.races
+        : Array.isArray(data?.candidates)
+          ? data.candidates
+          : [];
+      const candidates: ParsedOfficialRaceCandidate[] = rawList
+        .filter((r: Record<string, unknown>) => r && Number(r.fatTimeSecs) > 0)
+        .map((r: Record<string, unknown>) => {
+          const secs = Number(r.fatTimeSecs);
+          const mins = Math.floor(secs / 60);
+          const rem = (secs % 60).toFixed(2).padStart(5, '0');
+          return {
+            ...(r as unknown as ParsedOfficialRaceCandidate),
+            eventLabel: String(r.eventLabel || '1600m'),
+            eventDistanceMeters: Number(r.eventDistanceMeters) || 1600,
+            fatTimeSecs: secs,
+            displayFatTime:
+              typeof r.displayFatTime === 'string' && r.displayFatTime
+                ? r.displayFatTime
+                : mins > 0
+                  ? `${mins}:${rem}`
+                  : secs.toFixed(2),
+          };
+        });
       if (resp.ok && candidates.length > 0) {
         applyExtractedCandidates(candidates);
       } else {

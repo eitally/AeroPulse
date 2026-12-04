@@ -130,11 +130,11 @@ function buildTileConfigs(
 
   return {
     DARK: {
-      label: 'Dark Telemetry',
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19,
-      providerBadge: 'OpenStreetMap Keyless',
+      label: 'Dark Canvas',
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      attribution: '&copy; Esri &copy; OpenStreetMap',
+      maxZoom: 16,
+      providerBadge: 'Esri Keyless',
     },
     STREET: {
       label: 'OpenStreetMap',
@@ -180,6 +180,7 @@ interface SingleActivityMapProps {
   onSelectSegmentId?: (segmentId: string) => void;
   onOpenMapSettings?: () => void;
   heightClass?: string;
+  compact?: boolean;
 }
 
 interface MultiActivityMapProps {
@@ -728,9 +729,16 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
     }
   };
 
+  const isCompact = props.mode === 'SINGLE' && Boolean(props.compact);
+
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 overflow-hidden">
-      {/* Top Map Controls Bar */}
+    <div
+      className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 overflow-hidden ${
+        isCompact ? 'h-full w-full flex flex-col border-0 rounded-none' : ''
+      }`}
+    >
+      {/* Top Map Controls Bar (Hidden in compact square card mode) */}
+      {!isCompact && (
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-carbon">
         <div className="flex items-center gap-2">
           <Compass className="w-4 h-4 text-[#FC4C02]" />
@@ -828,15 +836,45 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           </button>
         </div>
       </div>
+      )}
 
       {/* Map Canvas Container */}
-      <div className="relative w-full">
+      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full' : ''}`}>
         <div
           ref={mapContainerRef}
-          className={`w-full ${props.heightClass || 'h-80 sm:h-96'} z-10 bg-slate-900`}
+          className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 bg-slate-900`}
         />
 
+        {/* Compact Floating Style & Fit Controls */}
+        {isCompact && (
+          <div className="absolute top-2 right-2 z-[20] flex items-center gap-1">
+            {(['DARK', 'STREET', 'TOPO', 'SATELLITE'] as MapTileStyle[]).map((styleKey) => (
+              <button
+                key={styleKey}
+                type="button"
+                onClick={() => setTileStyle(styleKey)}
+                className={`min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                  tileStyle === styleKey
+                    ? 'bg-[#121413] text-[#D8FF2A] border-[#D8FF2A]/50'
+                    : 'bg-[#121413]/85 text-[#F6F3EC] border-white/15 hover:bg-[#121413]'
+                }`}
+              >
+                {styleKey === 'SATELLITE' ? 'Sat' : styleKey === 'STREET' ? 'Map' : styleKey === 'TOPO' ? 'Topo' : 'Dark'}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleRecenter}
+              aria-label="Recenter route"
+              className="min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[#121413]/85 text-[#F6F3EC] border border-white/15 hover:bg-[#121413] cursor-pointer"
+            >
+              Fit
+            </button>
+          </div>
+        )}
+
         {/* Legend Overlay Pill in Bottom-Left */}
+        {!isCompact && (
         <div className="pointer-events-none absolute bottom-3 left-3 z-[15] flex flex-wrap items-center gap-2.5 rounded-lg bg-slate-950/90 border border-slate-800 px-3 py-1.5 text-2xs font-mono text-slate-200 shadow-lg">
           {props.mode === 'SINGLE' ? (
             <>
@@ -882,6 +920,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
             </>
           )}
         </div>
+        )}
       </div>
     </div>
   );

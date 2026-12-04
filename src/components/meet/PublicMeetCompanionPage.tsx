@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -258,6 +258,8 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
   const [selectedSchool, setSelectedSchool] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [delayMinutes, setDelayMinutes] = useState<number>(0);
+  const manualDelayOverrideRef = useRef<boolean>(false);
+  const lastRemoteDelayRef = useRef<number>(0);
   const [showMobileDelayControls, setShowMobileDelayControls] = useState<boolean>(false);
   const [expandedHeatKeys, setExpandedHeatKeys] = useState<Record<string, boolean>>({});
   const [expandAllHeatsOverride, setExpandAllHeatsOverride] = useState<boolean | null>(null);
@@ -343,7 +345,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
     const localHit = loadLocalUniversalMeet(cleanSlug);
     if (localHit) {
       setProgram(localHit);
-      setDelayMinutes(localHit.meetDelayMinutes || 0);
+      const initialDelay = localHit.meetDelayMinutes || 0;
+      lastRemoteDelayRef.current = initialDelay;
+      setDelayMinutes(initialDelay);
       setLoading(false);
       setNotFoundForSlug(false);
       setShowPasteStudio(false);
@@ -364,7 +368,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
           const remoteProgram = extractRemoteMeetProgram(data);
           if (remoteProgram) {
             setProgram(remoteProgram);
-            setDelayMinutes(remoteProgram.meetDelayMinutes || 0);
+            const initialDelay = remoteProgram.meetDelayMinutes || 0;
+            lastRemoteDelayRef.current = initialDelay;
+            setDelayMinutes(initialDelay);
             setLoading(false);
             setNotFoundForSlug(false);
             setShowPasteStudio(false);
@@ -384,7 +390,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
       if (cleanSlug === 'valley-classic-2026') {
         const sample = buildSampleUniversalMeetProgram();
         setProgram(sample);
-        setDelayMinutes(sample.meetDelayMinutes || 0);
+        const initialDelay = sample.meetDelayMinutes || 0;
+        lastRemoteDelayRef.current = initialDelay;
+        setDelayMinutes(initialDelay);
         setLoading(false);
         setNotFoundForSlug(false);
         setShowPasteStudio(false);
@@ -398,6 +406,47 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
     return () => {
       cancelled = true;
+    };
+  }, [cleanSlug]);
+
+  // Visibility-aware 15s live polling for Lightning Holds, Delay Shifts & FinishLynx FAT updates
+  useEffect(() => {
+    manualDelayOverrideRef.current = false;
+    lastRemoteDelayRef.current = 0;
+    if (!cleanSlug || cleanSlug === 'new' || cleanSlug === 'valley-classic-2026') return;
+    let active = true;
+    const poll = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      try {
+        const resp = await fetch(`/api/meets/public/${encodeURIComponent(cleanSlug)}`, {
+          credentials: 'include',
+        });
+        if (!active || !resp.ok) return;
+        const data = await resp.json();
+        const remoteProgram = extractRemoteMeetProgram(data);
+        if (remoteProgram) {
+          setProgram(remoteProgram);
+          const nextRemoteDelay = remoteProgram.meetDelayMinutes || 0;
+          if (!manualDelayOverrideRef.current || nextRemoteDelay !== lastRemoteDelayRef.current) {
+            lastRemoteDelayRef.current = nextRemoteDelay;
+            manualDelayOverrideRef.current = false;
+            setDelayMinutes(nextRemoteDelay);
+          }
+        }
+      } catch {
+        // stay resilient offline
+      }
+    };
+    const intervalId = window.setInterval(() => void poll(), 15_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void poll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [cleanSlug]);
 
@@ -1197,10 +1246,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 )}
               </div>
 
-              {/* Live Stadium Conditions & 30:00 NFHS Lightning Countdown Banner */}
+              {/* Live Stadium Conditions & 30:00 NFHS Lightning Countdown / Heat Abort Banners */}
               {program.weatherStatus && weatherEval && (
                 <div data-testid="meet-weather-banner" className="space-y-1.5">
-                  {program.weatherStatus.lightningActive && lightningRemainingMs > 0 && (
+                  {program.weatherStatus.lightningActive && (
                     <div
                       role="alert"
                       data-testid="meet-lightning-countdown"
@@ -1209,11 +1258,25 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
                         <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
                         <span>
-                          ⚡ LIGHTNING SHELTER · {formatCountdownMmSs(lightningRemainingMs)} TO ALL-CLEAR
+                          {lightningRemainingMs > 0
+                            ? `⚡ LIGHTNING SHELTER · ${formatCountdownMmSs(lightningRemainingMs)} TO ALL-CLEAR`
+                            : '⚡ LIGHTNING HOLD · AWAITING DIRECTOR ALL-CLEAR'}
                         </span>
                       </div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#F6F3EC]">
                         NFHS 30:00 Rule
+                      </span>
+                    </div>
+                  )}
+
+                  {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
+                    <div
+                      role="alert"
+                      data-testid="meet-heat-abort-banner"
+                      className="rounded-lg px-3 py-2 bg-[#7F1D1D] text-white flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold"
+                    >
+                      <span>
+                        HEAT ABORT ADVISORY (Hadley {weatherEval.thermalSum}) · Pause distance heats &amp; enforce mandatory cooling / hydration breaks.
                       </span>
                     </div>
                   )}
@@ -1361,7 +1424,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         key={mins}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setDelayMinutes(mins)}
+                        onClick={() => {
+                          manualDelayOverrideRef.current = true;
+                          setDelayMinutes(mins);
+                        }}
                         className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
                           active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
                         }`}

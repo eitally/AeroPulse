@@ -174,15 +174,17 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                       <span>Receipts</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    data-testid={`msg-copy-remind-btn-${msg.id}`}
-                    onClick={() => onCopyRemindMessage(msg)}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg text-2xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>{copiedMsgId === msg.id ? 'Copied ✓' : 'Copy Remind'}</span>
-                  </button>
+                  {isStaff && (
+                    <button
+                      type="button"
+                      data-testid={`msg-copy-remind-btn-${msg.id}`}
+                      onClick={() => onCopyRemindMessage(msg)}
+                      className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg text-2xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{copiedMsgId === msg.id ? 'Copied ✓' : 'Copy Remind'}</span>
+                    </button>
+                  )}
                 </div>
                 {!msg.flaggedForAdminReview && (
                   <button
@@ -274,10 +276,12 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
           onChange={(e) => setDraftBody(e.target.value)}
           placeholder={
             activeScope === 'DIRECT_TRANSPARENT'
-              ? 'Write a SafeSport transparent note (Guardian & Coach CC)...'
+              ? isStaff
+                ? 'Write a note to athlete (Parent & Coach CC’d)...'
+                : 'Message your coach (Parent CC’d automatically)...'
               : activeScope === 'PARENTS_ONLY'
-                ? 'Message Parents & Guardians only...'
-                : 'Write an immutable, audited team message...'
+                ? 'Message Parents & Guardians...'
+                : 'Message your team...'
           }
           className="flex-1 min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
         />

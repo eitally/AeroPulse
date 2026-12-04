@@ -47,6 +47,7 @@ function defaultPolicyForDoc(doc: {
     quietHoursEndHour: doc.messagingPolicy?.quietHoursEndHour ?? 6,
     requireGuardianCcForMinors: Boolean(
       doc.brand.orgType === 'HIGH_SCHOOL' ||
+        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
         doc.brand.defaultSafeSportShield ||
         (doc.messagingPolicy?.requireGuardianCcForMinors ?? true)
     ),
@@ -246,6 +247,7 @@ export async function postTeamMessage(params: {
       );
       const hasMinorInSubgroup =
         doc.brand.orgType === 'HIGH_SCHOOL' ||
+        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
         subgroupAthleteMembers.some((m) => m.isMinorU18);
       const effectiveIncludeLinkedParents =
         subgroup.includeLinkedParents !== false || hasMinorInSubgroup;
@@ -365,7 +367,8 @@ export async function postTeamMessage(params: {
       });
       const targetIsProtectedMinor = Boolean(
         (ageResolved.ageTier === 'UNKNOWN' ? targetMem.isMinorU18 : ageResolved.isMinorU18) ||
-          doc.brand.orgType === 'HIGH_SCHOOL'
+          doc.brand.orgType === 'HIGH_SCHOOL' ||
+          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL'
       );
 
       if (
@@ -664,6 +667,7 @@ export async function updateTeamMessagingPolicy(params: {
           : current.quietHoursEndHour,
       requireGuardianCcForMinors: Boolean(
         doc.brand.orgType === 'HIGH_SCHOOL' ||
+          String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
           doc.brand.defaultSafeSportShield ||
           current.requireGuardianCcForMinors
       ),
@@ -779,6 +783,7 @@ export async function upsertTeamCustomSubgroup(params: {
     const hasMinorMember =
       !isParentOnlyGroup &&
       (doc.brand.orgType === 'HIGH_SCHOOL' ||
+        String(doc.brand.orgType || '').toUpperCase() === 'MIDDLE_SCHOOL' ||
         doc.memberships.some(
           (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
         ));
