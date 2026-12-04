@@ -10,6 +10,7 @@ export interface SeasonalPaletteSpec {
   shortLabel: string;
   seasonWindow: string;
   swatchHex: string;
+  swatchDarkHex: string;
   tokens: ComputedSchoolThemeTokens;
 }
 
@@ -24,6 +25,7 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
     shortLabel: 'XC',
     seasonWindow: 'Aug – Nov',
     swatchHex: '#1E4D36',
+    swatchDarkHex: '#4ADE80',
     tokens: {
       accentLight: '#1E4D36',
       accentLightHover: '#163A28',
@@ -44,6 +46,7 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
     shortLabel: 'Indoor',
     seasonWindow: 'Dec – Feb',
     swatchHex: '#1D3557',
+    swatchDarkHex: '#38BDF8',
     tokens: {
       accentLight: '#1D3557',
       accentLightHover: '#152740',
@@ -64,6 +67,7 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
     shortLabel: 'Track',
     seasonWindow: 'Mar – May',
     swatchHex: '#B83A24',
+    swatchDarkHex: '#F07A65',
     tokens: {
       accentLight: '#B83A24',
       accentLightHover: '#9E2E1A',
@@ -84,12 +88,13 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
     shortLabel: 'Finals',
     seasonWindow: 'May – Jun',
     swatchHex: '#D4AF37',
+    swatchDarkHex: '#D8FF2A',
     tokens: {
       accentLight: '#121413',
       accentLightHover: '#272A28',
       accentLightInk: '#D8FF2A',
       accentLightTint: 'rgba(184, 134, 11, 0.12)',
-      accentTextLight: '#92400E',
+      accentTextLight: '#121413',
       accentDark: '#D8FF2A',
       accentDarkHover: '#C4EB1F',
       accentDarkInk: '#121413',

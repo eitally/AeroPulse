@@ -1222,7 +1222,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       onClick={() => setGuardrailPreviewMode('SCHEDULED')}
                       className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
                         !isShowingSwapPreview
-                          ? 'bg-white dark:bg-ap-carbon border-ap-ink dark:border-ap-volt ring-1 ring-ap-ink/20 dark:ring-ap-volt/30'
+                          ? 'bg-white dark:bg-ap-carbon border-ap-ink dark:border-ap-chalk ring-1 ring-ap-ink/20 dark:ring-white/25'
                           : 'bg-white/60 dark:bg-ap-carbon/50 border-[var(--ap-inset-border)] opacity-75 hover:opacity-100'
                       }`}
                     >
@@ -1240,7 +1240,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       onClick={() => setGuardrailPreviewMode('SWAP')}
                       className={`text-left rounded-md px-2 py-1.5 border transition-all cursor-pointer ${
                         isShowingSwapPreview
-                          ? 'bg-white dark:bg-ap-carbon border-[#1E4D36] dark:border-ap-volt ring-1 ring-[#1E4D36]/25 dark:ring-ap-volt/30'
+                          ? 'bg-white dark:bg-ap-carbon border-[#1E4D36] dark:border-emerald-400 ring-1 ring-[#1E4D36]/25 dark:ring-emerald-400/30'
                           : 'bg-white/60 dark:bg-ap-carbon/50 border-emerald-600/30 opacity-85 hover:opacity-100'
                       }`}
                     >
@@ -1321,7 +1321,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               {/* Hairline-Divided Step Preview (Zero Nested Sub-Cards; Live-Adjusted for Weather/Altitude) */}
               <div className="pt-1.5 border-t border-[var(--ap-inset-border)] divide-y divide-[var(--ap-inset-border)] font-mono text-2xs text-ap-ink dark:text-ap-chalk">
                 {conditionsBadge && previewSport === 'Running' && (
-                  <div className="pb-1 text-[10px] font-bold text-ap-clay dark:text-ap-volt">
+                  <div className="pb-1 text-[10px] font-bold ap-ink-amber">
                     Paces adjusted {conditionsBadge}
                   </div>
                 )}

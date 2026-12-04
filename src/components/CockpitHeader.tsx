@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AeroPulseLogo } from './AeroPulseLogo';
 import { formatPace } from '../utils/formatters';
 import {
@@ -38,6 +39,7 @@ import {
   HelpCircle,
   LogOut,
   MessageSquare,
+  X,
 } from './icons/PhosphorIcons';
 import type {
   ActiveTab,
@@ -289,11 +291,29 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   const setIsAccountMenuOpen = controlledSetOpen || setInternalOpen;
   const accountMenuRef = controlledMenuRef || internalMenuRef;
   const accountTriggerRef = controlledTriggerRef || internalTriggerRef;
+  const mobileSheetRef = useRef<HTMLDivElement | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 639px)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     if (!isAccountMenuOpen) return;
     const handleOutsideClick = (e: MouseEvent) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inTrigger = Boolean(accountMenuRef.current?.contains(target));
+      const inMobileSheet = Boolean(mobileSheetRef.current?.contains(target));
+      if (!inTrigger && !inMobileSheet) {
         setIsAccountMenuOpen(false);
       }
     };
@@ -307,7 +327,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
         return;
       }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-      const container = accountMenuRef.current;
+      const container = mobileSheetRef.current || accountMenuRef.current;
       if (!container) return;
       const items = Array.from(
         container.querySelectorAll<HTMLElement>(
@@ -445,7 +465,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor:
-                      activeTeam?.brand.primaryHex || 'var(--ap-school-accent)',
+                      activeTeam?.brand.primaryHex ||
+                      (isDark ? 'var(--ap-school-accent-dark)' : 'var(--ap-school-accent)'),
                   }}
                 />
                 <select
@@ -804,67 +825,97 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 />
               </button>
 
-              {isAccountMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Account and workspace settings"
-                  className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] max-h-[82vh] overflow-y-auto rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl p-3 space-y-3 z-50 text-xs"
-                >
-                  {/* Account Identity & Connection Summary */}
-                  <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-ap-frame/15 dark:border-white/10">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {currentUser?.picture ? (
-                        <img
-                          src={currentUser.picture}
-                          alt=""
-                          className="w-9 h-9 rounded-xl object-cover border border-ap-frame/40 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-9 h-9 rounded-xl bg-[#121413] text-[#F6F3EC] border border-ap-frame/30 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                          {primaryAthleteInitials}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
-                          {currentUser?.name || primaryAthleteDisplayName}
-                        </div>
-                        {currentUser?.email && (
-                          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-                            {currentUser.email}
+              {isAccountMenuOpen && (() => {
+                const isTeamColorActive = Boolean(activeTeam?.brand?.primaryHex);
+                const accountMenuContent = (
+                  <div
+                    ref={isMobileViewport ? mobileSheetRef : undefined}
+                    role="menu"
+                    aria-label="Account and workspace settings"
+                    className={
+                      isMobileViewport
+                        ? 'fixed inset-x-2 bottom-2 max-h-[84dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl z-[60] text-xs'
+                        : 'absolute right-0 mt-2 w-[20rem] max-h-[82vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl z-50 text-xs'
+                    }
+                    style={
+                      isMobileViewport
+                        ? { marginBottom: 'env(safe-area-inset-bottom, 0px)' }
+                        : undefined
+                    }
+                  >
+                    {/* Mobile Sheet Drag Pill */}
+                    <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
+                      <span className="w-9 h-1 rounded-full bg-ap-frame/25 dark:bg-white/25" />
+                    </div>
+
+                    {/* Pinned Account Identity & Connection Summary */}
+                    <div className="shrink-0 flex items-center justify-between gap-2 px-3 pt-1.5 sm:pt-3 pb-2.5 border-b border-ap-frame/15 dark:border-white/10">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {currentUser?.picture ? (
+                          <img
+                            src={currentUser.picture}
+                            alt=""
+                            className="w-9 h-9 rounded-xl object-cover border border-ap-frame/40 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-xl bg-[#121413] text-[#F6F3EC] border border-ap-frame/30 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                            {primaryAthleteInitials}
                           </div>
                         )}
-                        <div className="text-2xs font-mono text-[#1E4D36] dark:text-[#86efac] flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#4ade80]" />
-                          <span className="truncate">
-                            {isCoachRoleView
-                              ? `Coach · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Workspace'}`
-                              : isParentView
-                                ? `Parent & Family · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Team'}`
-                                : isSchoolAthleteView
-                                  ? `${activeTeam?.brand.shortName || activeTeam?.brand.name || 'School'} Athlete`
-                                  : `${effectiveActivities.length.toLocaleString()} workouts synced`}
-                          </span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                            {currentUser?.name || primaryAthleteDisplayName}
+                          </div>
+                          {currentUser?.email && (
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                              {currentUser.email}
+                            </div>
+                          )}
+                          <div className="text-2xs font-mono text-[#1E4D36] dark:text-[#86efac] flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#4ade80]" />
+                            <span className="truncate">
+                              {isCoachRoleView
+                                ? `Coach · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Workspace'}`
+                                : isParentView
+                                  ? `Parent & Family · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Team'}`
+                                  : isSchoolAthleteView
+                                    ? `${activeTeam?.brand.shortName || activeTeam?.brand.name || 'School'} Athlete`
+                                    : `${effectiveActivities.length.toLocaleString()} workouts synced`}
+                            </span>
+                          </div>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isIndependentAthleteView && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              syncLiveTelemetry(true);
+                              setIsAccountMenuOpen(false);
+                            }}
+                            disabled={isSyncing}
+                            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl bg-[#C23800]/12 dark:bg-[#FC4C02]/15 hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/25 ap-text-strava font-mono text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                            title="Initiate a full Strava history sync in the background"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+                            <span>{isSyncing ? 'Syncing...' : 'Sync'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setIsAccountMenuOpen(false)}
+                          aria-label="Close account menu"
+                          className="sm:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ap-muted dark:text-ap-muted-dark hover:bg-ap-inset dark:hover:bg-white/10 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" weight="bold" />
+                        </button>
                       </div>
                     </div>
 
-                    {isIndependentAthleteView && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          syncLiveTelemetry(true);
-                          setIsAccountMenuOpen(false);
-                        }}
-                        disabled={isSyncing}
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl bg-[#C23800]/12 dark:bg-[#FC4C02]/15 hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/25 ap-text-strava font-mono text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
-                        title="Initiate a full Strava history sync in the background"
-                      >
-                        <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
-                        <span>{isSyncing ? 'Syncing...' : 'Sync'}</span>
-                      </button>
-                    )}
-                  </div>
+                    {/* Scrollable Menu Sections */}
+                    <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-3">
 
                   {/* Section 1: Role-Scoped Account & Workspace Actions */}
                   <div className="space-y-1">
@@ -1017,7 +1068,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     )}
 
                     {myTeams.length > 0 && activeTab !== 'coach' && (
-                      <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl ap-card-inset">
+                      <div className="min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl ap-card-inset">
                         <span className="font-medium text-ap-ink dark:text-ap-chalk shrink-0">
                           Workspace
                         </span>
@@ -1305,7 +1356,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                 className="text-ap-muted dark:text-ap-muted-dark font-medium"
                                 title="Seasonal accent color scheme for unbranded & personal workspaces"
                               >
-                                Color Scheme
+                                {isTeamColorActive ? 'Personal Color Scheme' : 'Color Scheme'}
                               </span>
                               <button
                                 type="button"
@@ -1323,8 +1374,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                   aria-hidden="true"
                                   className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
                                   style={{
-                                    backgroundColor:
-                                      SEASONAL_PALETTES[autoSeasonEdition].swatchHex,
+                                    backgroundColor: isDark
+                                      ? SEASONAL_PALETTES[autoSeasonEdition].swatchDarkHex
+                                      : SEASONAL_PALETTES[autoSeasonEdition].swatchHex,
                                   }}
                                 />
                                 <span>
@@ -1335,7 +1387,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                             <div
                               role="group"
                               aria-label="Seasonal color schemes"
-                              className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs"
+                              className={`grid grid-cols-4 gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs transition-opacity ${
+                                isTeamColorActive ? 'opacity-70' : ''
+                              }`}
                             >
                               {SEASONAL_PALETTE_LIST.map((ed) => {
                                 const isExplicit = seasonalPreference === ed.id;
@@ -1361,14 +1415,16 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                     <span
                                       aria-hidden="true"
                                       className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
-                                      style={{ backgroundColor: ed.swatchHex }}
+                                      style={{
+                                        backgroundColor: isDark ? ed.swatchDarkHex : ed.swatchHex,
+                                      }}
                                     />
                                     <span>{ed.shortLabel}</span>
                                   </button>
                                 );
                               })}
                             </div>
-                            {Boolean(activeTeam?.brand?.primaryHex) && (
+                            {isTeamColorActive && (
                               <p
                                 data-testid="seasonal-scheme-team-override-note"
                                 className="flex items-center gap-1.5 text-[11px] leading-snug text-ap-muted dark:text-ap-muted-dark"
@@ -1419,8 +1475,24 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       <span className="font-mono text-2xs">Reset</span>
                     </button>
                   </div>
+                  </div>
                 </div>
-              )}
+                );
+                if (isMobileViewport && typeof document !== 'undefined') {
+                  return createPortal(
+                    <>
+                      <div
+                        aria-hidden="true"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="fixed inset-0 bg-black/35 z-[55]"
+                      />
+                      {accountMenuContent}
+                    </>,
+                    document.body
+                  );
+                }
+                return accountMenuContent;
+              })()}
             </div>
           </div>
         </div>
@@ -1456,7 +1528,8 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor:
-                      activeTeam?.brand.primaryHex || 'var(--ap-school-accent)',
+                      activeTeam?.brand.primaryHex ||
+                      (isDark ? 'var(--ap-school-accent-dark)' : 'var(--ap-school-accent)'),
                   }}
                 />
                 <select

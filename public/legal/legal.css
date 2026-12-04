@@ -45,12 +45,12 @@ html.dark {
   --btn-primary-bg: #c23f28;
   --btn-primary-hover: #a8321e;
   --btn-primary-ink: #ffffff;
-  --btn-primary-border: #df5a42;
+  --btn-primary-border: #c23f28;
 }
 
 html[data-season-edition='xc'] {
   --accent-link: #1e4d36;
-  --badge-bg: #ecfdf5;
+  --badge-bg: #e7f3ec;
   --badge-fg: #1e4d36;
   --focus-ring: #1e4d36;
   --callout-border: #1e4d36;
@@ -71,12 +71,12 @@ html.dark[data-season-edition='xc'] {
   --btn-primary-bg: #245d41;
   --btn-primary-hover: #1b4731;
   --btn-primary-ink: #ffffff;
-  --btn-primary-border: #4ade80;
+  --btn-primary-border: #245d41;
 }
 
 html[data-season-edition='indoor'] {
   --accent-link: #1d3557;
-  --badge-bg: #eff6ff;
+  --badge-bg: #e8eef5;
   --badge-fg: #1d3557;
   --focus-ring: #1d3557;
   --callout-border: #1d3557;
@@ -97,15 +97,15 @@ html.dark[data-season-edition='indoor'] {
   --btn-primary-bg: #255585;
   --btn-primary-hover: #1d446b;
   --btn-primary-ink: #ffffff;
-  --btn-primary-border: #38bdf8;
+  --btn-primary-border: #255585;
 }
 
 html[data-season-edition='championship'] {
-  --accent-link: #92400e;
-  --badge-bg: #fef3c7;
-  --badge-fg: #78350f;
+  --accent-link: #121413;
+  --badge-bg: #ede9df;
+  --badge-fg: #121413;
   --focus-ring: #121413;
-  --callout-border: #b8860b;
+  --callout-border: #121413;
   --header-accent: #121413;
   --btn-primary-bg: #121413;
   --btn-primary-hover: #272a28;

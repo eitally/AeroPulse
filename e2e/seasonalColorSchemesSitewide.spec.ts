@@ -120,12 +120,13 @@ test.describe('Sitewide Seasonal Color Schemes (Homepage -> Workspace -> Appeara
     });
     await expect(page.locator('html')).toHaveAttribute('data-season-edition', expectedAuto);
 
-    // Explicitly pick Finals and verify reload persistence inside /?demo=1
+    // Explicitly pick Finals and verify reload persistence inside /?demo=1&sample=athlete
     await page.getByTestId('seasonal-scheme-championship').click();
-    await page.goto('/?demo=1');
+    await page.goto('/?demo=1&sample=athlete');
     await expect(page.locator('[data-workspace-surface="individual"]')).toBeVisible({
       timeout: 15000,
     });
+    await page.waitForTimeout(300);
     await expect(page.locator('html')).toHaveAttribute('data-theme-source', 'seasonal');
     await expect(page.locator('html')).toHaveAttribute('data-season-edition', 'championship');
 

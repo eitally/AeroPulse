@@ -69,7 +69,13 @@ describe('Sitewide Seasonal Color Schemes (Options 1 + 2)', () => {
         hexContrastRatio(tokens.accentDarkInstrument, '#141514'),
         `${palette.id} dark instrument on #141514`
       ).toBeGreaterThanOrEqual(5.0);
+      expect(
+        hexContrastRatio(palette.swatchDarkHex, '#1A1D1B'),
+        `${palette.id} dark swatch dot on Matte Carbon #1A1D1B`
+      ).toBeGreaterThanOrEqual(4.5);
     }
+    // Championship light text must stay distinct from caution amber (#92400E)
+    expect(SEASONAL_PALETTES.championship.tokens.accentTextLight).toBe('#121413');
   });
 
   it('resolves Auto season across calendar windows and respects explicit preference overrides', () => {

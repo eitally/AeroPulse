@@ -161,7 +161,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   );
 
   const handleSelectSeasonEdition = (next: HomepageSeasonEditionId) => {
-    setSeasonalPreference(next);
+    setSeasonalPreference(next === autoSeasonId ? 'auto' : next);
   };
 
   const effectiveAuthTab: 'COACH' | 'ATHLETE' | 'PARENT' =
