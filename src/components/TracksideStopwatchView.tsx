@@ -663,13 +663,17 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
       />
 
       <section
-        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 rounded-xl ap-card ap-card-clay-top p-2.5 sm:p-4 space-y-2 sm:space-y-3`}
+        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 rounded-xl bg-[#121413] text-[#F6F3EC] border border-[#2C312E] ap-card-clay-top p-3 sm:p-4 space-y-2.5 shadow-lg`}
       >
-        {/* HUD Row 1: Track Asphalt Clock Housing + Start Gun + Undo + Chute */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* HUD Row 1: High-Glare Seiko / Karoo Track Asphalt Master Clock + Gun + Undo + Chute */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             data-testid="stopwatch-master-clock"
-            className="rounded-xl bg-[#121413] text-[#F7F5F0] border border-[#121413] dark:border-white/20 px-3 sm:px-5 py-1.5 sm:py-2 font-mono text-xl sm:text-3xl font-extrabold tabular-nums tracking-tight shrink-0"
+            className={`rounded-xl bg-[#0B0D0C] border px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
+              stopwatchRunning
+                ? 'border-[#D8FF2A]/60 text-[#D8FF2A]'
+                : 'border-white/15 text-[#F6F3EC]'
+            }`}
           >
             {formatStopwatchClockMs(stopwatchElapsedMs)}
           </div>

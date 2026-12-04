@@ -260,8 +260,10 @@ export const BracketedIntervalTape: React.FC<{
       }
       if (!line.startsWith('-')) continue;
       const pctMatch = line.match(/(\d+)\s*%/);
+      const durMatch = line.match(/(\d+)\s*m\b/i);
+      const durMins = durMatch ? Math.max(1, Math.min(45, Number(durMatch[1]))) : 4;
       const pct = pctMatch ? Number(pctMatch[1]) : 72;
-      const isWarmOrCool = /warm|cool|easy|recovery|jog|walk|rest/i.test(line);
+      const isWarmOrCool = /warm|cool|easy|recovery|jog|walk|rest|float/i.test(line);
       const zone = isWarmOrCool
         ? 'Z1'
         : pct >= 115
@@ -278,15 +280,17 @@ export const BracketedIntervalTape: React.FC<{
         : zone === 'Z6'
           ? 96
           : zone === 'Z5'
-            ? 84
+            ? 86
             : zone === 'Z4'
-              ? 70
+              ? 76
               : zone === 'Z3'
-                ? 54
-                : 40;
+                ? 56
+                : 42;
+      const hex =
+        zone === 'Z4' ? '#B83A24' : zone === 'Z5' ? '#E05238' : resolveZoneHex(zone);
       const count = isWarmOrCool && currentRepeat === 1 ? 1 : Math.min(4, currentRepeat);
       for (let r = 0; r < count; r++) {
-        bars.push({ flex: isWarmOrCool ? 1.5 : 2, height, hex: resolveZoneHex(zone) });
+        bars.push({ flex: Math.max(1.2, Math.min(8, durMins / 2.5)), height, hex });
       }
       if (!line.toLowerCase().includes('recover')) {
         currentRepeat = Math.max(1, currentRepeat);
@@ -296,19 +300,29 @@ export const BracketedIntervalTape: React.FC<{
   }, [workoutSyntax]);
 
   const totalFlex = segments.reduce((acc, s) => acc + s.flex, 0) || 1;
-  const width = 220;
-  const height = compact ? 22 : 36;
+  const width = 240;
+  const height = compact ? 30 : 42;
   let cursorX = 1;
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className={`w-full ${compact ? 'h-5' : 'h-9'} ${className}`}
+      className={`w-full ${compact ? 'h-7' : 'h-10'} ${className}`}
       aria-hidden="true"
     >
+      {/* Hairline LT baseline */}
+      <line
+        x1="0"
+        y1={height - 1}
+        x2={width}
+        y2={height - 1}
+        stroke="currentColor"
+        strokeWidth="0.75"
+        className="text-stone-300 dark:text-white/12"
+      />
       {segments.map((seg, i) => {
-        const segW = Math.max(4, (seg.flex / totalFlex) * (width - 2) - 2);
-        const segH = Math.max(4, (seg.height / 100) * (height - 4));
+        const segW = Math.max(5, (seg.flex / totalFlex) * (width - 2) - 2);
+        const segH = Math.max(5, (seg.height / 100) * (height - 4));
         const x = Number(cursorX.toFixed(1));
         const y = Number((height - segH - 1).toFixed(1));
         cursorX += segW + 2;
@@ -319,8 +333,9 @@ export const BracketedIntervalTape: React.FC<{
             y={y}
             width={Number(segW.toFixed(1))}
             height={Number(segH.toFixed(1))}
-            rx="1.5"
+            rx="2"
             fill={seg.hex}
+            fillOpacity="0.92"
           />
         );
       })}
@@ -511,35 +526,52 @@ export const AcwrThreeChannelBullets: React.FC<{
   torqueAcwr: number;
 }> = ({ cardioAcwr, impactAcwr, torqueAcwr }) => {
   const rows = [
-    { label: 'Cardio', val: cardioAcwr, hex: '#0D9488' },
-    { label: 'Impact', val: impactAcwr, hex: '#EA580C' },
-    { label: 'Torque', val: torqueAcwr, hex: '#0284C7' },
+    { label: 'Cardio ACWR', val: cardioAcwr },
+    { label: 'Leg Impact', val: impactAcwr },
+    { label: 'Bike Torque', val: torqueAcwr },
   ];
   return (
-    <div className="grid grid-cols-3 gap-2 pt-1.5">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
       {rows.map((r) => {
-        const pct = Math.max(6, Math.min(94, ((r.val - 0.4) / 1.4) * 100));
+        // Scale 0.4x -> 2.2x across 0..100%; Safe 0.8-1.3x, Caution 1.3-1.5x, Redline 1.5x+
+        const pct = Math.max(5, Math.min(96, ((r.val - 0.4) / 1.8) * 100));
+        const markerHex =
+          r.val >= 1.5 ? '#B83A24' : r.val >= 1.3 ? '#D97706' : '#059669';
         return (
-          <div key={r.label} className="space-y-0.5">
-            <div className="flex items-center justify-between font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-              <span>{r.label}</span>
-              <span className="font-bold text-ap-ink dark:text-ap-chalk">
+          <div
+            key={r.label}
+            className="rounded-lg bg-[#EDE9DF]/70 dark:bg-ap-turf/70 border border-[var(--ap-inset-border)] px-3 py-2 space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2 font-mono text-2xs tabular-nums">
+              <span className="text-ap-muted dark:text-ap-muted-dark font-semibold truncate">
+                {r.label}
+              </span>
+              <span
+                className="font-extrabold shrink-0"
+                style={{ color: markerHex }}
+              >
                 {r.val.toFixed(2)}x
               </span>
             </div>
-            <svg viewBox="0 0 60 8" className="w-full h-2" aria-hidden="true">
-              <rect
-                x="0"
-                y="2"
-                width="60"
-                height="4"
-                rx="2"
-                fill="#CFC9BC"
-                className="fill-[#CFC9BC] dark:fill-[#2C312E]"
+            <svg viewBox="0 0 120 12" className="w-full h-3" aria-hidden="true">
+              {/* Base track */}
+              <rect x="0" y="4" width="120" height="4" rx="2" fill="#D7D2C6" className="fill-[#D7D2C6] dark:fill-[#2C312E]" />
+              {/* Safe 0.8-1.3x (22%..50%) */}
+              <rect x="27" y="3" width="33" height="6" rx="1.5" fill="#059669" fillOpacity="0.28" />
+              {/* Caution 1.3-1.5x (50%..61%) */}
+              <rect x="60" y="3" width="14" height="6" rx="1" fill="#D97706" fillOpacity="0.35" />
+              {/* Redline 1.5x+ (61%..100%) */}
+              <rect x="74" y="3" width="46" height="6" rx="1.5" fill="#B83A24" fillOpacity="0.28" />
+              {/* Crisp diamond needle */}
+              <polygon
+                points={`${(pct / 100) * 114 + 3},1 ${(pct / 100) * 114 + 7},6 ${(pct / 100) * 114 + 3},11 ${(pct / 100) * 114 - 1},6`}
+                fill={markerHex}
               />
-              <rect x="17" y="1" width="21" height="6" rx="1.5" fill="#059669" fillOpacity="0.22" />
-              <circle cx={(pct / 100) * 58 + 1} cy="4" r="2.8" fill={r.hex} />
             </svg>
+            <div className="flex justify-between text-[9px] font-mono text-ap-muted dark:text-ap-muted-dark opacity-80">
+              <span>0.8–1.3x Safe</span>
+              <span>1.5x+ Redline</span>
+            </div>
           </div>
         );
       })}

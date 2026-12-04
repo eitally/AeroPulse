@@ -621,30 +621,49 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               plotBottom - ((maxSecs - Math.min(maxSecs, Math.max(minSecs, secs))) / (maxSecs - minSecs)) * plotH;
 
             const hasAnyIndoorRun = calibratedCurves.some((c) => c.runningIndoorPaceSecsKm > 0);
-            const outPts = calibratedCurves
-              .map((c, i) => `${xForIdx(i)},${toY(c.runningOutdoorPaceSecsKm)}`)
-              .join(' ');
+            const outCoords = calibratedCurves.map((c, i) => ({
+              x: xForIdx(i),
+              y: toY(c.runningOutdoorPaceSecsKm),
+            }));
+            const smoothOutPath = outCoords.reduce((acc, pt, i, arr) => {
+              if (i === 0) return `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+              const prev = arr[i - 1];
+              const cx1 = (prev.x + (pt.x - prev.x) * 0.45).toFixed(1);
+              const cx2 = (prev.x + (pt.x - prev.x) * 0.55).toFixed(1);
+              return `${acc} C ${cx1} ${prev.y.toFixed(1)}, ${cx2} ${pt.y.toFixed(1)}, ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+            }, '');
+            const areaOutPath =
+              outCoords.length > 1
+                ? `${smoothOutPath} L ${outCoords[outCoords.length - 1].x.toFixed(1)} ${plotBottom} L ${outCoords[0].x.toFixed(1)} ${plotBottom} Z`
+                : '';
+            const csAsymptoteY =
+              empiricalSummary.criticalPaceSecsPerKm && empiricalSummary.criticalPaceSecsPerKm > 0
+                ? toY(empiricalSummary.criticalPaceSecsPerKm)
+                : null;
             const inPts = hasAnyIndoorRun
               ? calibratedCurves
                   .map((c, i) => `${xForIdx(i)},${toY(c.runningIndoorPaceSecsKm)}`)
                   .join(' ')
               : '';
-            const bestPts = calibratedCurves
-              .map((c, i) => `${xForIdx(i)},${toY(c.runningSeasonBestPaceSecsKm)}`)
-              .join(' ');
 
             return (
               <svg
                 viewBox={`0 0 ${svgW} ${svgH}`}
                 className={isMobile ? 'w-full h-auto' : 'w-full h-60'}
               >
+                <defs>
+                  <linearGradient id="mrRunCurveWash" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#B83A24" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#B83A24" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
                 {!isMobile && (
                   <text
                     x={16}
                     y={108}
                     transform="rotate(-90 16 108)"
                     textAnchor="middle"
-                    className="fill-orange-500 text-2xs font-sans font-bold"
+                    className="fill-[#57544D] dark:fill-[#A39E93] text-2xs font-sans font-bold"
                   >
                     Running Pace (/{distanceUnit})
                   </text>
@@ -661,14 +680,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         x2={plotRight}
                         y2={y}
                         stroke="currentColor"
-                        className="text-slate-200 dark:text-slate-800"
+                        className="text-stone-300/70 dark:text-white/10"
                         strokeDasharray="3 3"
                       />
                       <text
                         x={plotLeft - 6}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                        className="fill-[#57544D] dark:fill-[#A39E93] text-2xs font-mono"
                       >
                         {formatPace(secs, distanceUnit).replace(`/${distanceUnit}`, '')}
                       </text>
@@ -676,17 +695,43 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   );
                 })}
 
-                <polyline
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="2"
-                  strokeDasharray="5 3"
-                  points={bestPts}
-                />
-                {hasAnyIndoorRun && (
-                  <polyline fill="none" stroke="#10B981" strokeWidth="2.25" points={inPts} />
+                {/* Smooth Mondo Clay Hyperbolic Velocity Wash & Stroke */}
+                {areaOutPath && <path d={areaOutPath} fill="url(#mrRunCurveWash)" />}
+
+                {/* Dashed Infield Pine Critical Speed (CS) Asymptote */}
+                {csAsymptoteY !== null && (
+                  <g>
+                    <line
+                      x1={plotLeft}
+                      y1={csAsymptoteY}
+                      x2={plotRight}
+                      y2={csAsymptoteY}
+                      stroke="#1E4D36"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 4"
+                      opacity="0.85"
+                    />
+                    <text
+                      x={plotRight - 4}
+                      y={csAsymptoteY - 5}
+                      textAnchor="end"
+                      className="fill-[#1E4D36] dark:fill-[#86EFAC] text-[10px] font-mono font-bold"
+                    >
+                      CS {formatPace(Math.round(empiricalSummary.criticalPaceSecsPerKm!), distanceUnit)}
+                    </text>
+                  </g>
                 )}
-                <polyline fill="none" stroke="#3B82F6" strokeWidth="2.5" points={outPts} />
+
+                {hasAnyIndoorRun && (
+                  <polyline fill="none" stroke="#1E4D36" strokeWidth="2.25" points={inPts} />
+                )}
+                <path
+                  d={smoothOutPath}
+                  fill="none"
+                  stroke="#B83A24"
+                  strokeWidth="2.75"
+                  strokeLinecap="round"
+                />
 
                 {calibratedCurves.map((c, i) => {
                   const x = xForIdx(i);
@@ -696,7 +741,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         cx={x}
                         cy={toY(c.runningOutdoorPaceSecsKm)}
                         r={4.5}
-                        fill="#3B82F6"
+                        fill="#B83A24"
+                        stroke="#F6F3EC"
+                        strokeWidth="1.5"
                       />
                       {hasAnyIndoorRun && c.runningIndoorPaceSecsKm > 0 && (
                         <circle

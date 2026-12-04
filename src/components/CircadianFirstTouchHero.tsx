@@ -30,6 +30,7 @@ import {
 } from '../utils/plainLanguage';
 import { TodayConditionsPacingStrip } from './today/TodayConditionsPacingStrip';
 import { LoadFocusGaugeRow, ReadinessMetricCell } from './today/HeroMetricPrimitives';
+import { ReadinessDualArcDial } from './today/ReadinessDualArcDial';
 import { QuickRunLoggerCard } from './QuickRunLoggerCard';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
@@ -674,25 +675,28 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         />
       ) : mode === 'MORNING' || !sessionReceipt ? (
         <div className="p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* Mobile-Only Compact Readiness Strip — keeps Morning Readiness AND Today's Workout 100% above the 844px fold on 390px phones */}
-          <div className="lg:hidden order-0 rounded-lg ap-card-inset px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-2xs font-mono tabular-nums">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xs font-sans font-extrabold text-ap-ink dark:text-ap-chalk">
-                Morning Readiness
-              </h2>
-              <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
-                {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                  ? '—'
-                  : `${productivity.readinessScore}/100`}
-              </span>
-              <span className={`px-1.5 py-0.5 rounded-md font-bold uppercase ${isHighImpactGuardrail ? 'ap-status-caution' : 'ap-status-prime'}`}>
-                {isHighImpactGuardrail ? 'Impact Guardrail' : productivity.autonomicState}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-ap-muted dark:text-ap-muted-dark">
-              {productivity.hrvLatestMs > 0 && <span>HRV {productivity.hrvLatestMs}ms</span>}
-              {productivity.sleepScoreLatest > 0 && <span>· Sleep {productivity.sleepScoreLatest}</span>}
-              <span>· Form {productivity.tsb >= 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}</span>
+          {/* Mobile-Only Compact Dual-Arc Readiness Hero Strip — Apple Health / WHOOP glanceability above the 844px fold */}
+          <div className="lg:hidden order-0 rounded-xl ap-card-inset px-3 py-2 flex items-center gap-3 text-2xs font-mono tabular-nums">
+            <ReadinessDualArcDial
+              readinessScore={productivity.readinessScore}
+              isCalibrating={productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0}
+              impactAcwr={orthopedicSummary?.impactAcwr ?? null}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="text-xs font-sans font-extrabold text-ap-ink dark:text-ap-chalk">
+                  Morning Readiness
+                </h2>
+                <span className={`px-1.5 py-0.5 rounded-md font-bold uppercase ${isHighImpactGuardrail ? 'ap-status-caution' : 'ap-status-prime'}`}>
+                  {isHighImpactGuardrail ? 'Impact Guardrail' : productivity.autonomicState}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ap-muted dark:text-ap-muted-dark">
+                {productivity.hrvLatestMs > 0 && <span>HRV {productivity.hrvLatestMs}ms</span>}
+                {productivity.sleepScoreLatest > 0 && <span>· Sleep {productivity.sleepScoreLatest}</span>}
+                <span>· Form {productivity.tsb >= 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}</span>
+              </div>
             </div>
           </div>
 
@@ -849,52 +853,73 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             </div>
           </div>
 
-          {/* CARD 2 (3 Cols): Overnight Autonomic & Strain Readiness — Single Recessed Well + Hairline Rows */}
+          {/* CARD 2 (3 Cols): Overnight Autonomic & Strain Readiness — Dual-Arc Engine vs Chassis Dial + Biometrics */}
           <div className="order-2 lg:order-2 lg:col-span-3 rounded-xl liquid-glass-subtle p-3.5 sm:p-4 flex flex-col space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-ap-cobalt/12 dark:border-white/10">
-              <h2 className="hidden lg:block text-sm sm:text-base font-bold text-ap-ink dark:text-white leading-snug">
-                Morning Readiness
-              </h2>
-              <span className="lg:hidden text-sm font-bold text-ap-ink dark:text-white leading-snug">
-                Overnight Biometrics
-              </span>
-              <div className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                <span className="ap-kpi-value text-2xl sm:text-3xl font-extrabold text-ap-ink dark:text-white">
-                  {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                    ? '—'
-                    : `${productivity.readinessScore}/100`}
+            <div className="flex items-center justify-between gap-2.5 pb-2.5 border-b border-ap-cobalt/12 dark:border-white/10">
+              <div className="space-y-1 min-w-0">
+                <h2 className="hidden lg:block text-sm font-extrabold tracking-tight text-ap-ink dark:text-white leading-snug">
+                  Morning Readiness
+                </h2>
+                <span className="lg:hidden text-sm font-extrabold text-ap-ink dark:text-white leading-snug">
+                  Overnight Biometrics
                 </span>
-                <span
-                  data-testid="morning-readiness-state-badge"
-                  className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${
-                    productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                      ? 'ap-status-info'
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="sr-only">
+                    {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
+                      ? 'Calibrating'
+                      : `${productivity.readinessScore}/100`}
+                  </span>
+                  <span
+                    data-testid="morning-readiness-state-badge"
+                    className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${
+                      productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
+                        ? 'ap-status-info'
+                        : isBoneStressStop
+                          ? 'ap-status-strained'
+                          : isHighImpactGuardrail &&
+                              (productivity.autonomicState === 'PRIME' ||
+                                productivity.autonomicState === 'BALANCED')
+                            ? 'ap-status-caution'
+                            : productivity.autonomicState === 'PRIME'
+                              ? 'ap-status-prime'
+                              : productivity.autonomicState === 'BALANCED'
+                                ? 'ap-status-info'
+                                : productivity.autonomicState === 'CAUTION'
+                                  ? 'ap-status-caution'
+                                  : 'ap-status-strained'
+                    }`}
+                  >
+                    {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
+                      ? 'Calibrating'
                       : isBoneStressStop
-                        ? 'ap-status-strained'
+                        ? 'Bone-Stress Stop'
                         : isHighImpactGuardrail &&
                             (productivity.autonomicState === 'PRIME' ||
                               productivity.autonomicState === 'BALANCED')
-                          ? 'ap-status-caution'
-                          : productivity.autonomicState === 'PRIME'
-                            ? 'ap-status-prime'
-                            : productivity.autonomicState === 'BALANCED'
-                              ? 'ap-status-info'
-                              : productivity.autonomicState === 'CAUTION'
-                                ? 'ap-status-caution'
-                                : 'ap-status-strained'
-                  }`}
-                >
-                  {productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0
-                    ? 'Calibrating'
-                    : isBoneStressStop
-                      ? 'Bone-Stress Stop'
-                      : isHighImpactGuardrail &&
-                          (productivity.autonomicState === 'PRIME' ||
-                            productivity.autonomicState === 'BALANCED')
-                        ? 'Impact Guardrail'
-                        : productivity.autonomicState}
-                </span>
+                          ? 'Impact Guardrail'
+                          : productivity.autonomicState}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-mono text-ap-muted dark:text-ap-muted-dark">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#1E4D36] dark:bg-[#D8FF2A]" />
+                    <span>Engine</span>
+                  </span>
+                  {orthopedicSummary && orthopedicSummary.impactAcwr > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-[#B83A24]" />
+                      <span>Legs</span>
+                    </span>
+                  )}
+                </div>
               </div>
+
+              <ReadinessDualArcDial
+                readinessScore={productivity.readinessScore}
+                isCalibrating={productivity.verdict === 'CALIBRATING' || productivity.readinessScore === 0}
+                impactAcwr={orthopedicSummary?.impactAcwr ?? null}
+                size="md"
+              />
             </div>
 
             {isHighImpactGuardrail &&
@@ -1128,28 +1153,46 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 )}
               </div>
 
-              {recommendedShoe && (
-                <div
-                  data-testid="hero-shoe-pick-chip"
-                  className="inline-flex flex-wrap items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#EDE9DF] dark:bg-ap-turf border border-[var(--ap-inset-border)] text-2xs font-mono text-ap-ink dark:text-ap-chalk"
-                >
-                  <Footprints className="w-3 h-3 ap-text-brand shrink-0" />
-                  <span className="font-semibold truncate max-w-[190px]">{recommendedShoe.name}</span>
-                  <span className="text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                    · {Math.round(
-                      distanceUnit === 'mi'
-                        ? recommendedShoe.distanceMeters / 1609.344
-                        : recommendedShoe.distanceMeters / 1000
-                    )}/
-                    {Math.round(
-                      distanceUnit === 'mi'
-                        ? recommendedShoe.maxRecommendedMeters / 1609.344
-                        : recommendedShoe.maxRecommendedMeters / 1000
-                    )}{' '}
-                    {distanceUnit}
-                  </span>
-                </div>
-              )}
+              {recommendedShoe && (() => {
+                const wearPct = Math.min(
+                  100,
+                  Math.round(
+                    (recommendedShoe.distanceMeters /
+                      Math.max(1, recommendedShoe.maxRecommendedMeters)) *
+                      100
+                  )
+                );
+                return (
+                  <div
+                    data-testid="hero-shoe-pick-chip"
+                    className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-md bg-[#EDE9DF] dark:bg-ap-turf border border-[var(--ap-inset-border)] text-2xs font-mono text-ap-ink dark:text-ap-chalk"
+                  >
+                    <Footprints className="w-3 h-3 ap-text-brand shrink-0" />
+                    <span className="font-bold truncate max-w-[160px]">{recommendedShoe.name}</span>
+                    <span className="w-12 h-1.5 rounded-full bg-stone-300/80 dark:bg-white/15 overflow-hidden shrink-0" aria-hidden="true">
+                      <span
+                        className={`block h-full rounded-full ${
+                          wearPct >= 85 ? 'bg-[#B83A24]' : 'bg-[#1E4D36] dark:bg-[#D8FF2A]'
+                        }`}
+                        style={{ width: `${wearPct}%` }}
+                      />
+                    </span>
+                    <span className="text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                      {Math.round(
+                        distanceUnit === 'mi'
+                          ? recommendedShoe.distanceMeters / 1609.344
+                          : recommendedShoe.distanceMeters / 1000
+                      )}/
+                      {Math.round(
+                        distanceUnit === 'mi'
+                          ? recommendedShoe.maxRecommendedMeters / 1609.344
+                          : recommendedShoe.maxRecommendedMeters / 1000
+                      )}{' '}
+                      {distanceUnit}
+                    </span>
+                  </div>
+                );
+              })()}
 
               {shouldOfferGuardrailSwap && orthopedicSummary && (
                 <div
