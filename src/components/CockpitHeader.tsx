@@ -1324,7 +1324,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
           !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') &&
           (hasActiveStopwatchPill ||
             (activeTab !== 'coach' &&
-              ((myTeams.length > 1 && !isSchoolAthleteMode && !isParentMode) ||
+              ((myTeams.length > 1 && !isSampleDemoMode && !isSchoolAthleteMode && !isParentMode) ||
                 (showMobileAthleteSwitcher && !isSampleDemoMode && !isSchoolAthleteMode && !isParentMode) ||
                 activeViewedAthleteId !== 'SELF'))) && (
           <div className="md:hidden mt-2 pt-2 border-t border-ap-frame/15 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">

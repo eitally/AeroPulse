@@ -376,7 +376,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             <div className="text-2xs font-mono uppercase tracking-wider text-slate-500">
               {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-blue-600 dark:text-sky-400">
+            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-clay dark:text-ap-volt">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.criticalPowerWatts
                   ? `${empiricalSummary.criticalPowerWatts} W${validWeightKg > 0 ? ` (${(empiricalSummary.criticalPowerWatts / validWeightKg).toFixed(2)} W/kg)` : ''}`
@@ -449,7 +449,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             <span className="font-sans font-bold text-slate-900 dark:text-slate-100">
               {curveDiscipline === 'Cycling'
                 ? 'Mean Maximal Power Curve (Outdoor Blue · Indoor Trainer Emerald · Season Best Amber)'
-                : `Mean Maximal Running Velocity Curve (Outdoor Blue · Treadmill Emerald · Season Best Amber)`}
+                : `Mean Maximal Running Velocity Curve (Outdoor Clay · Treadmill Emerald · Season Best Amber)`}
             </span>
             {activeCurveHover && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -470,10 +470,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   </>
                 ) : (
                   <>
-                    <span className="text-blue-500 font-bold">
+                    <span className="text-ap-clay dark:text-ap-volt font-bold">
                       Outdoor: {formatPace(activeCurveHover.runningOutdoorPaceSecsKm, distanceUnit)}
                     </span>
-                    <span className="text-emerald-500 font-bold">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                       Treadmill: {formatPace(activeCurveHover.runningIndoorPaceSecsKm, distanceUnit)}
                     </span>
                   </>

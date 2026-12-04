@@ -511,12 +511,12 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
 }) => (
   <div
     data-testid="stopwatch-rep-stepper"
-    className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pt-2 border-t border-ap-frame/15 dark:border-white/10"
+    className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pt-2 border-t border-white/15"
   >
     {!stopwatchRunning && (
       <>
         <div className="inline-flex items-center gap-1 shrink-0">
-          <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+          <span className="text-2xs font-mono uppercase tracking-wider text-white/70">
             Reps
           </span>
           <button
@@ -524,13 +524,13 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
             data-testid="stopwatch-rep-dec"
             aria-label="Decrease workout rep count"
             onClick={() => setCustomRepOverride(Math.max(1, repCount - 1))}
-            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg ap-card-inset font-mono text-sm font-bold text-ap-ink dark:text-white cursor-pointer"
+            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 font-mono text-sm font-bold text-[#F6F3EC] cursor-pointer"
           >
             -
           </button>
           <span
             data-testid="stopwatch-rep-count"
-            className="px-1.5 font-mono text-xs font-bold tabular-nums text-ap-ink dark:text-white whitespace-nowrap"
+            className="px-1.5 font-mono text-xs font-bold tabular-nums text-[#F6F3EC] whitespace-nowrap"
           >
             {repCount} reps
           </span>
@@ -539,7 +539,7 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
             data-testid="stopwatch-rep-inc"
             aria-label="Increase workout rep count"
             onClick={() => setCustomRepOverride(Math.min(30, repCount + 1))}
-            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg ap-card-inset font-mono text-sm font-bold text-ap-ink dark:text-white cursor-pointer"
+            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 font-mono text-sm font-bold text-[#F6F3EC] cursor-pointer"
           >
             +
           </button>
@@ -557,8 +557,8 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
                 onClick={() => setCustomDistOverride(dist)}
                 className={`min-h-[44px] sm:min-h-[34px] px-2 sm:px-2.5 rounded-lg font-mono text-2xs font-bold transition-colors cursor-pointer ${
                   isSelected
-                    ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                    ? 'bg-[#D8FF2A] text-[#121413] border border-[#D8FF2A] shadow-xs'
+                    : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white border border-white/15'
                 }`}
               >
                 {dist}m

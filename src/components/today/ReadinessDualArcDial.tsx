@@ -109,14 +109,14 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span
           className={`font-display font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk ${
-            size === 'sm' ? 'text-lg' : 'text-4xl'
+            size === 'sm' ? 'text-lg' : 'text-[30px]'
           }`}
         >
           {isCalibrating || readinessScore === 0 ? '—' : readinessScore}
         </span>
         {size === 'md' && !isCalibrating && readinessScore > 0 && (
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark mt-0.5">
-            {hasImpact ? `${impactAcwr!.toFixed(2)}x leg` : '/ 100'}
+          <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark mt-0.5">
+            {hasImpact ? `${impactAcwr!.toFixed(2)}x` : '/ 100'}
           </span>
         )}
       </div>
