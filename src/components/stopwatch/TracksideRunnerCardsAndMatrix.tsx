@@ -6,8 +6,10 @@ import { formatTrackSplitTime } from '../../utils/splitTimeFormat';
 import { formatFatTime } from '../../utils/officialRaceSynthesizer';
 
 export function getRunnerInitials(name: string): string {
-  const parts = String(name || '')
-    .trim()
+  const cleaned = String(name || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .trim();
+  const parts = cleaned
     .split(/\s+/)
     .filter(Boolean);
   if (parts.length >= 2) {

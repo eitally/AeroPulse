@@ -91,7 +91,7 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       await toggleDarkMode(page, false);
 
       // Populate multi-week track block onto Training Calendar and jump to Calendar
-      await page.getByRole('button', { name: /Populate \d+-Week Block to Calendar/i }).click();
+      await page.getByRole('button', { name: /Start My \d+-Week Plan|Populate \d+-Week Block to Calendar/i }).click();
       const viewCalBtn = page.getByRole('button', { name: /View on Calendar/i });
       await expect(viewCalBtn).toBeVisible();
       await viewCalBtn.click();
@@ -143,7 +143,7 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       const goalsLaunchBox = await goalsLaunchBtn.boundingBox();
       expect(goalsLaunchBox?.height || 0).toBeGreaterThanOrEqual(44);
 
-      await page.getByRole('button', { name: /Populate \d+-Week Block to Calendar/i }).click();
+      await page.getByRole('button', { name: /Start My \d+-Week Plan|Populate \d+-Week Block to Calendar/i }).click();
       const viewCalBtn = page.getByRole('button', { name: /View on Calendar/i });
       await expect(viewCalBtn).toBeVisible();
       await viewCalBtn.click();

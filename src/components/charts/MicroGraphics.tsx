@@ -252,13 +252,26 @@ export const BracketedIntervalTape: React.FC<{
 
     const bars: Array<{ flex: number; height: number; hex: string }> = [];
     let currentRepeat = 1;
+    let blockSteps: Array<{ flex: number; height: number; hex: string }> = [];
+
+    const flushBlock = () => {
+      if (blockSteps.length === 0) return;
+      const reps = Math.max(1, Math.min(4, currentRepeat));
+      for (let r = 0; r < reps; r++) {
+        for (const step of blockSteps) {
+          bars.push(step);
+        }
+      }
+      blockSteps = [];
+    };
+
     for (const line of lines) {
-      const repMatch = line.match(/(\d+)\s*x\b/i);
-      if (!line.startsWith('-') && repMatch) {
-        currentRepeat = Math.max(1, Math.min(8, Number(repMatch[1]) || 1));
+      if (!line.startsWith('-')) {
+        flushBlock();
+        const repMatch = line.match(/(\d+)\s*x\b/i);
+        currentRepeat = repMatch ? Math.max(1, Math.min(8, Number(repMatch[1]) || 1)) : 1;
         continue;
       }
-      if (!line.startsWith('-')) continue;
       const pctMatch = line.match(/(\d+)\s*%/);
       const durMatch = line.match(/(\d+)\s*m\b/i);
       const durMins = durMatch ? Math.max(1, Math.min(45, Number(durMatch[1]))) : 4;
@@ -282,20 +295,15 @@ export const BracketedIntervalTape: React.FC<{
           : zone === 'Z5'
             ? 86
             : zone === 'Z4'
-              ? 76
+              ? 78
               : zone === 'Z3'
                 ? 56
                 : 42;
       const hex =
         zone === 'Z4' ? '#B83A24' : zone === 'Z5' ? '#E05238' : resolveZoneHex(zone);
-      const count = isWarmOrCool && currentRepeat === 1 ? 1 : Math.min(4, currentRepeat);
-      for (let r = 0; r < count; r++) {
-        bars.push({ flex: Math.max(1.2, Math.min(8, durMins / 2.5)), height, hex });
-      }
-      if (!line.toLowerCase().includes('recover')) {
-        currentRepeat = Math.max(1, currentRepeat);
-      }
+      blockSteps.push({ flex: Math.max(1.2, Math.min(8, durMins / 2.5)), height, hex });
     }
+    flushBlock();
     return bars.length > 0 ? bars.slice(0, 14) : [{ flex: 1, height: 48, hex: LOCKED_ZONE_HEX.Z2 }];
   }, [workoutSyntax]);
 

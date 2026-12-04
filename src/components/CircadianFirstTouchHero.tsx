@@ -693,7 +693,12 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ap-muted dark:text-ap-muted-dark">
-                {productivity.hrvLatestMs > 0 && <span>HRV {productivity.hrvLatestMs}ms</span>}
+                {orthopedicSummary && orthopedicSummary.impactAcwr > 0 && (
+                  <span className="font-bold text-ap-clay dark:text-[#FF7A63]">
+                    Legs {orthopedicSummary.impactAcwr.toFixed(2)}x
+                  </span>
+                )}
+                {productivity.hrvLatestMs > 0 && <span>· HRV {productivity.hrvLatestMs}ms</span>}
                 {productivity.sleepScoreLatest > 0 && <span>· Sleep {productivity.sleepScoreLatest}</span>}
                 <span>· Form {productivity.tsb >= 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}</span>
               </div>
@@ -990,7 +995,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 lg:gap-0 lg:divide-y lg:divide-ap-cobalt/12 lg:dark:divide-white/10 font-mono tabular-nums flex-1">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 lg:gap-0 lg:divide-y lg:divide-ap-cobalt/12 lg:dark:divide-white/10 font-mono tabular-nums">
                 <ReadinessMetricCell
                   className="lg:first:pt-0"
                   label={
