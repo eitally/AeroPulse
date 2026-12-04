@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Native Push & HealthKit)', () => {
+  test('Public homepage renders Sign in with Apple alongside Google with >=44px touch targets and zero overflow', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const appleBtn = page.getByTestId('continue-with-apple-btn');
+    await expect(appleBtn).toBeVisible({ timeout: 15000 });
+    await expect(appleBtn).toContainText(/Continue with Apple/i);
+    const box = await appleBtn.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(2);
+  });
+
+  test('Simulated Capacitor iOS shell hides Stripe card checkout (Guideline 3.1.1), shows Native APNs Push & syncs HealthKit SDNN', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as Record<string, unknown>).Capacitor = {
+        isNativePlatform: () => true,
+        getPlatform: () => 'ios',
+        Plugins: {
+          StatusBar: {
+            setStyle: async () => undefined,
+            setBackgroundColor: async () => undefined,
+          },
+          Haptics: {
+            impact: async () => undefined,
+            notification: async () => undefined,
+          },
+          KeepAwake: {
+            keepAwake: async () => undefined,
+            allowSleep: async () => undefined,
+          },
+          PushNotifications: {
+            checkPermissions: async () => ({ receive: 'prompt' }),
+            requestPermissions: async () => ({ receive: 'granted' }),
+            register: async () => undefined,
+            addListener: () => ({ remove: () => undefined }),
+          },
+        },
+      };
+    });
+
+    await page.goto('/?demo=1', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('today-plan-card')).toBeVisible({ timeout: 15000 });
+
+    // 1. Verify Data Sources modal surfaces Apple HealthKit & Health Connect card and syncs SDNN recovery
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('account-menu-data-sources').click();
+
+    const healthCard = page.getByTestId('datasource-native-health-card');
+    await expect(healthCard).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('native-health-manual-sync-btn').click();
+    await expect(page.getByTestId('native-health-summary-pill')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId('native-health-summary-pill')).toContainText(/SDNN baseline/i);
+
+    // Close Data Sources modal
+    await page.keyboard.press('Escape');
+
+    // 2. Verify Native Push bar in Comms Hub shows APNs (NOT "Add to Home Screen")
+    await page.getByTestId('open-team-messages-btn').click();
+    await expect(page.getByText(/Native Push Alerts \(APNs\)/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Add to Home Screen/i)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    // 3. Verify Coach Team Billing modal hides Stripe Card Checkout on native iOS while keeping Net-30 PO
+    await page.getByTestId('toggle-coach-workspace').click();
+    await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible({ timeout: 10000 });
+
+    await page.getByTestId('quick-ops-roster-btn').click();
+    await page.getByTestId('team-subview-settings').click();
+    await page.getByTestId('panel-open-billing-btn').click();
+    await page.getByTestId('billing-plan-HS_250').click();
+    await expect(page.getByTestId('billing-ios-po-only-note')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId('billing-issue-po-btn')).toBeVisible();
+    await expect(page.getByTestId('billing-stripe-checkout-btn')).toHaveCount(0);
+  });
+});

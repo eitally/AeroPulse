@@ -14,6 +14,16 @@ import type {
 } from '../types';
 import type { TeamMessagesOpenRequest } from '../components/CockpitModals';
 import { savePersistedTelemetrySnapshot } from '../utils/telemetryStorage';
+import {
+  clearNativeSessionToken,
+  closeNativeOAuthBrowser,
+  hydrateNativeSessionToken,
+  isNativeCapacitorApp,
+  navigateSpaPath,
+  persistNativeSessionToken,
+  registerNativeUrlOpenListener,
+  syncNativeStatusBar,
+} from '../utils/nativeMobileBridge';
 
 interface UseAppPersistenceAndPushBridgeParams {
   isSampleDemoMode: boolean;
@@ -214,4 +224,71 @@ export function useAppPersistenceAndPushBridge({
     navigator.serviceWorker.addEventListener('message', handleSwMessage);
     return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
   }, [effectiveTeams, effectiveOnSelectActiveTeam, setTeamMessagesScope]);
+
+  // Sync native Capacitor StatusBar + <meta name="theme-color"> whenever Dark/Light mode toggles
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => syncNativeStatusBar(document.documentElement.classList.contains('dark'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  // Native Keychain/Preferences session mirror + Universal Link / OAuth deep-link handler
+  useEffect(() => {
+    if (!isNativeCapacitorApp()) return;
+    void hydrateNativeSessionToken();
+    const unsubscribeUrl = registerNativeUrlOpenListener((rawUrl) => {
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'meetready:' && parsed.hostname === 'auth-callback') {
+          const token = parsed.searchParams.get('sessionToken')?.trim();
+          if (token) {
+            try {
+              window.localStorage.setItem('aeropulse_session_token', token);
+            } catch {
+              // ignore
+            }
+            void persistNativeSessionToken(token);
+          }
+          void closeNativeOAuthBrowser();
+          const slug = parsed.searchParams.get('slug');
+          const nextParams = new URLSearchParams();
+          nextParams.set('auth_just_signed_in', '1');
+          const joinCode = parsed.searchParams.get('join');
+          const invTok = parsed.searchParams.get('t');
+          if (joinCode && !slug) nextParams.set('join', joinCode);
+          if (invTok) nextParams.set('t', invTok);
+          const nextPath = slug
+            ? `/join/${encodeURIComponent(slug)}?${nextParams.toString()}`
+            : `/?${nextParams.toString()}`;
+          navigateSpaPath(nextPath);
+          return;
+        }
+        if (parsed.pathname && parsed.pathname !== '/') {
+          navigateSpaPath(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+        }
+      } catch {
+        // ignore malformed deep link
+      }
+    });
+    return () => unsubscribeUrl();
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeCapacitorApp() || isSampleDemoMode) return;
+    if (isSessionLoggedOut) {
+      void clearNativeSessionToken();
+      return;
+    }
+    if (hasEnteredWorkspace && typeof window !== 'undefined') {
+      try {
+        const token = window.localStorage.getItem('aeropulse_session_token')?.trim();
+        if (token) void persistNativeSessionToken(token);
+      } catch {
+        // ignore
+      }
+    }
+  }, [hasEnteredWorkspace, isSessionLoggedOut, isSampleDemoMode]);
 }

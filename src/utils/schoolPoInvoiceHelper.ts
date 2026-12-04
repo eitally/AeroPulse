@@ -5,6 +5,7 @@ import type {
   TeamSummaryWithRole,
 } from '../types.ts';
 import { buildThreshSessionHeaders } from './teamLifecycleApi.ts';
+import { isNativeCapacitorApp, openPrintableHtmlSafe } from './nativeMobileBridge.ts';
 
 export interface SchoolBillingPlanDisplay {
   planCode: Exclude<TeamBillingPlanCode, 'FREE_FOUNDING'>;
@@ -255,6 +256,16 @@ export function openPrintableSchoolPoInvoiceWindow(params: {
 }): boolean {
   if (typeof window === 'undefined') return false;
   const html = buildSchoolPoInvoicePrintHtml(params);
+  if (isNativeCapacitorApp()) {
+    const safeInvoiceNum = (params.invoice.invoiceNumber || 'invoice')
+      .replace(/[^A-Za-z0-9_-]/g, '-')
+      .toLowerCase();
+    return openPrintableHtmlSafe(
+      html,
+      `MeetReady PO Invoice ${params.invoice.invoiceNumber}`,
+      `meetready-${safeInvoiceNum}.html`
+    );
+  }
   const popup = window.open('', '_blank', 'width=820,height=900');
   if (!popup) {
     const safeInvoiceNum = (params.invoice.invoiceNumber || 'invoice')

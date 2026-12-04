@@ -27,6 +27,10 @@ import {
   getVerifiedSessionClaims,
   isCanonicalAuthenticatedClaims,
 } from '../securityUtils.ts';
+import {
+  dispatchMeetSafetyPushAsync,
+  subscribeNativeTokenToMeetTopic,
+} from '../nativePushService.ts';
 
 const MAX_PUBLISH_PAYLOAD_BYTES = 512 * 1024; // 512 KB
 const FIELD_PASS_PIN_WINDOW_MS = 10 * 60_000; // 10 minutes
@@ -685,6 +689,14 @@ publicMeetRouter.post(
         return;
       }
 
+      if (
+        result.meet?.weatherStatus &&
+        (result.meet.weatherStatus.lightningActive ||
+          result.meet.weatherStatus.thermalAdvisory === 'HEAT_ABORT')
+      ) {
+        void dispatchMeetSafetyPushAsync(cleanSlug, result.meet.weatherStatus).catch(() => undefined);
+      }
+
       res.json({
         ok: true,
         meet: result.meet,
@@ -697,6 +709,50 @@ publicMeetRouter.post(
           err instanceof Error
             ? err.message
             : 'Failed to apply timer pulse update.',
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/meets/public/:slug/push-topic
+ * Subscribes a native iOS/Android APNs/FCM token to lock-screen Lightning Hold & Heat Abort alerts
+ * for a live meet (supports zero-login spectators & volunteer field officials).
+ */
+publicMeetRouter.post(
+  '/api/meets/public/:slug/push-topic',
+  async (req: Request, res: Response) => {
+    try {
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ''));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: 'Invalid meet slug.' });
+        return;
+      }
+      const ip = getClientRateLimitIp(req);
+      const rl = await checkDistributedRateLimitAsync(`meet_push_topic:${ip}`, 30, 10 * 60_000);
+      if (!rl.allowed) {
+        res.status(429).json({
+          ok: false,
+          error: 'Too many safety alert registrations. Please retry shortly.',
+        });
+        return;
+      }
+      const body = (req.body || {}) as { platform?: unknown; token?: unknown };
+      const platform = body.platform === 'android' ? 'android' : 'ios';
+      const sub = await subscribeNativeTokenToMeetTopic({
+        meetSlug: cleanSlug,
+        platform,
+        token: String(body.token || ''),
+      });
+      if (!sub.ok) {
+        res.status(400).json({ ok: false, error: sub.error || 'Invalid native push token.' });
+        return;
+      }
+      res.json({ ok: true, meetSlug: cleanSlug, subscriberCount: sub.subscriberCount });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed subscribing device to meet safety alerts.',
       });
     }
   }

@@ -8,6 +8,7 @@ import {
   X,
 } from '../../icons/PhosphorIcons';
 import type { TeamMessagingPolicy, TeamSummaryWithRole } from '../../../types';
+import { getNativePlatform, isNativeCapacitorApp } from '../../../utils/nativeMobileBridge';
 
 interface TeamMessagingHeaderAndTabsProps {
   headingId: string;
@@ -151,6 +152,10 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
   onSendTestPush,
   onToggleDevicePush,
 }) => {
+  const isNative = isNativeCapacitorApp();
+  const nativeChannelLabel = getNativePlatform() === 'android' ? 'FCM' : 'APNs';
+  const showIosWebHint = !isNative && iosStandaloneNeeded;
+
   if (!pushEnabled || pushPanelExpanded) {
     return (
       <div className="px-4 py-2 border-b border-ap-frame/15 dark:border-ap-edge-dark ap-card-inset flex flex-wrap items-center justify-between gap-2">
@@ -161,7 +166,9 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
             ) : (
               <Bell className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
             )}
-            <span>Device Push Notifications</span>
+            <span>
+              {isNative ? `Native Push Alerts (${nativeChannelLabel})` : 'Device Push Notifications'}
+            </span>
             {pushEnabled && (
               <span className="px-2 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
                 ON{pushCount > 1 ? ` (${pushCount})` : ''}
@@ -170,9 +177,11 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
           </div>
           <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
             {pushNotice ||
-              (iosStandaloneNeeded
-                ? 'iPhone/iPad: Add to Home Screen for push, or rely on automatic MeetReady Email Fallback when push is off.'
-                : 'No push on this device? MeetReady automatically sends SafeSport-safe email fallbacks for urgent team updates.')}
+              (isNative
+                ? `Lock-screen ${nativeChannelLabel} push alerts deliver coach chat, SafeSport parent CC notes, and urgent Lightning Hold / Heat Abort stops.`
+                : showIosWebHint
+                  ? 'iPhone/iPad: Add to Home Screen for push, or rely on automatic MeetReady Email Fallback when push is off.'
+                  : 'No push on this device? MeetReady automatically sends SafeSport-safe email fallbacks for urgent team updates.')}
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">

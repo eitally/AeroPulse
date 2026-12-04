@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
 import { clearAllUserBrowserStorage } from '../utils/storageKeys';
+import { registerNativeAppStateListener } from '../utils/nativeMobileBridge';
 import {
   CURRENT_PMC_MODEL_VERSION,
   type StravaExchangeResponse,
@@ -515,11 +516,15 @@ export function useTelemetrySync({
     document.addEventListener('visibilitychange', triggerIfStale);
     window.addEventListener('focus', triggerIfStale);
     window.addEventListener('online', triggerIfStale);
+    const unregisterNativeResume = registerNativeAppStateListener((isActive) => {
+      if (isActive) triggerIfStale();
+    });
     return () => {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', triggerIfStale);
       window.removeEventListener('focus', triggerIfStale);
       window.removeEventListener('online', triggerIfStale);
+      unregisterNativeResume();
     };
   }, [hasEnteredWorkspace, isSampleDemoMode, isSessionLoggedOut, syncLiveTelemetry]);
 

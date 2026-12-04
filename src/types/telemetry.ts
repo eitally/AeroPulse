@@ -463,7 +463,7 @@ export interface StravaSyncPolicy {
 }
 
 export interface ThreshUserAuthProvider {
-  provider: 'google' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock';
+  provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock';
   providerId: string;
   email?: string;
   name?: string;

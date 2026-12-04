@@ -28,11 +28,16 @@ import {
 } from './homepageSeasonalThemes';
 import { useSeasonalTheme } from '../../utils/seasonalThemeEngine';
 import {
+  AppleLogoIcon,
   GoogleGIcon,
   PENDING_TEAM_JOIN_STORAGE_KEY,
   StravaChevronMark,
   detectEmbeddedWebView,
 } from './authGateShared';
+import {
+  isNativeCapacitorApp,
+  openNativeOAuthUrl,
+} from '../../utils/nativeMobileBridge';
 
 export interface AuthLandingStepOneProps {
   formId: string;
@@ -145,6 +150,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   const [magicLinkDevUrl, setMagicLinkDevUrl] = useState<string | null>(null);
   const [isSendingMagicLink, setIsSendingMagicLink] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
+  const [isAppleRedirecting, setIsAppleRedirecting] = useState(false);
   const [authTab, setAuthTab] = useState<'COACH' | 'ATHLETE' | 'PARENT'>(() => {
     try {
       if (
@@ -196,7 +202,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
     selectOnboardingRole(tab === 'COACH' ? 'COACH' : 'ATHLETE');
   };
 
-  const step1Busy = busy || isSendingMagicLink || isGoogleRedirecting;
+  const step1Busy = busy || isSendingMagicLink || isGoogleRedirecting || isAppleRedirecting;
   const isSlateVariant =
     typeof document !== 'undefined' &&
     document.documentElement.classList.contains('ap-midnight-slate');
@@ -216,6 +222,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       if (currentJoinContext?.joinCode) qs.set('joinCode', currentJoinContext.joinCode);
       if (currentJoinContext?.slug) qs.set('slug', currentJoinContext.slug);
       if (currentJoinContext?.inviteToken) qs.set('inviteToken', currentJoinContext.inviteToken);
+      if (isNativeCapacitorApp()) qs.set('native', '1');
       const query = qs.toString();
       const res = await fetch(`/api/auth/google/url${query ? `?${query}` : ''}`, {
         credentials: 'include',
@@ -224,6 +231,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       const targetUrl = data.url || data.authUrl;
       const devMockTarget = data.devMockUrl || data.devMockLoginUrl;
       if (res.ok && data.configured && targetUrl) {
+        if (await openNativeOAuthUrl(targetUrl)) return;
         window.location.href = targetUrl;
         return;
       }
@@ -236,6 +244,46 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       setJoinError('Failed to initialize Google sign-in.');
     } finally {
       setIsGoogleRedirecting(false);
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    selectOnboardingRole(onboardingRole);
+    setIsAppleRedirecting(true);
+    setStepNotice(null);
+    setJoinError(null);
+    try {
+      localStorage.removeItem('aeropulse_logged_out');
+    } catch {
+      // ignore
+    }
+    try {
+      const qs = new URLSearchParams();
+      if (currentJoinContext?.joinCode) qs.set('joinCode', currentJoinContext.joinCode);
+      if (currentJoinContext?.slug) qs.set('slug', currentJoinContext.slug);
+      if (currentJoinContext?.inviteToken) qs.set('inviteToken', currentJoinContext.inviteToken);
+      if (isNativeCapacitorApp()) qs.set('native', '1');
+      const query = qs.toString();
+      const res = await fetch(`/api/auth/apple/url${query ? `?${query}` : ''}`, {
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      const targetUrl = data.url || data.authUrl;
+      const devMockTarget = data.devMockUrl || data.devMockLoginUrl;
+      if (res.ok && data.configured && targetUrl) {
+        if (await openNativeOAuthUrl(targetUrl)) return;
+        window.location.href = targetUrl;
+        return;
+      }
+      if (res.ok && !data.configured && devMockTarget) {
+        window.location.href = devMockTarget;
+        return;
+      }
+      setJoinError(data.error || data.message || 'Sign in with Apple is not configured yet on this server.');
+    } catch {
+      setJoinError('Failed to initialize Sign in with Apple.');
+    } finally {
+      setIsAppleRedirecting(false);
     }
   };
 
@@ -713,7 +761,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   <div className="flex-grow border-t border-ap-frame/15 dark:border-white/15" />
                 </div>
 
-                {/* Google & Strava OAuth Buttons */}
+                {/* Google, Apple & Strava OAuth Buttons */}
                 <div className="space-y-2">
                   <button
                     type="button"
@@ -724,10 +772,27 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     {isGoogleRedirecting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      <GoogleGIcon className="w-[18px] h-[18px]" />
+                      <GoogleGIcon className="w-[18px] h-[18px] shrink-0" />
                     )}
                     <span>
                       {isGoogleRedirecting ? 'Connecting…' : 'Continue with Google'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="continue-with-apple-btn"
+                    onClick={() => void handleAppleSignIn()}
+                    disabled={step1Busy}
+                    className="w-full min-h-[44px] lg:min-h-[40px] py-1.5 px-4 rounded-md bg-[#121413] dark:bg-[#F6F3EC] border border-[#121413] dark:border-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:opacity-90 cursor-pointer transition-opacity"
+                  >
+                    {isAppleRedirecting ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <AppleLogoIcon className="w-[18px] h-[18px] shrink-0" />
+                    )}
+                    <span>
+                      {isAppleRedirecting ? 'Connecting…' : 'Continue with Apple'}
                     </span>
                   </button>
 

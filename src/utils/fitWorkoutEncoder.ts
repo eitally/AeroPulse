@@ -369,8 +369,15 @@ export function buildFitStepsFromWorkoutSyntax(
   return fitSteps;
 }
 
+import {
+  exportOrShareNativeFile,
+  isNativeCapacitorApp,
+  uint8ArrayToBase64,
+} from './nativeMobileBridge.ts';
+
 /**
- * Triggers a browser download of a native Garmin .FIT workout file.
+ * Triggers a download (Web) or native Capacitor Filesystem + Share export (iOS/Android)
+ * of a native Garmin .FIT workout file.
  */
 export function downloadGarminFitWorkoutFile(
   workout: FitWorkoutInput,
@@ -378,17 +385,29 @@ export function downloadGarminFitWorkoutFile(
 ): void {
   if (typeof document === 'undefined' || typeof URL === 'undefined') return;
   const bytes = encodeGarminFitWorkout(workout);
+  const safeName = (workout.name || 'thresh-workout')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const filename = dateIso ? `${dateIso}-${safeName}.fit` : `${safeName}.fit`;
+
+  if (isNativeCapacitorApp()) {
+    void exportOrShareNativeFile({
+      filename,
+      mimeType: 'application/octet-stream',
+      base64Data: uint8ArrayToBase64(bytes),
+      title: workout.name || 'MeetReady Workout (.FIT)',
+    });
+    return;
+  }
+
   const blob = new Blob([bytes.buffer as ArrayBuffer], {
     type: 'application/octet-stream',
   });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const safeName = (workout.name || 'thresh-workout')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
   a.href = url;
-  a.download = dateIso ? `${dateIso}-${safeName}.fit` : `${safeName}.fit`;
+  a.download = filename;
   a.click();
   // Delay revoking blob URL so iOS Safari / WKWebView can finish reading the download stream
   window.setTimeout(() => {

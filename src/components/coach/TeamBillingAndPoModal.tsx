@@ -18,6 +18,7 @@ import {
 } from '../../utils/schoolPoInvoiceHelper';
 import { emitFunnelEvent } from '../../utils/funnelTelemetry';
 import { recordPendingBillingCheckoutTeam } from '../../hooks/useBillingReturnNotice';
+import { isNativeIosApp } from '../../utils/nativeMobileBridge';
 import type {
   SchoolPoInvoiceRecord,
   TeamBillingPlanCode,
@@ -569,7 +570,14 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            {!isSampleDemoMode && billingState?.stripeConfigured === false ? (
+            {isNativeIosApp() ? (
+              <span
+                data-testid="billing-ios-po-only-note"
+                className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark"
+              >
+                Institutional school &amp; district licensing on iOS uses Net-30 Purchase Orders (or manage billing at meetready.app on desktop).
+              </span>
+            ) : !isSampleDemoMode && billingState?.stripeConfigured === false ? (
               <span
                 data-testid="billing-inaugural-no-card-note"
                 className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark"

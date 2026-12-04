@@ -45,6 +45,7 @@ import { coachRouter } from './routers/coachRouter.ts';
 import { webhookRouter } from './routers/webhookRouter.ts';
 import { analyticsRouter } from './routers/analyticsRouter.ts';
 import { publicMeetRouter } from './routers/publicMeetRouter.ts';
+import { healthBiometricsRouter } from './routers/healthBiometricsRouter.ts';
 
 export const apiRouter = express.Router();
 
@@ -80,6 +81,7 @@ function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFuncti
   // Exempt OAuth/magic-link/consent/webhook routes that receive cross-site form posts or provider callbacks
   if (
     rawPath === '/api/auth/magic-link/verify' ||
+    rawPath === '/api/auth/apple/callback' ||
     rawPath === '/api/teams/parent-consent' ||
     rawPath.startsWith('/api/strava/') ||
     rawPath.startsWith('/api/webhooks/') ||
@@ -180,6 +182,12 @@ apiRouter.get('/api/health', async (_req: Request, res: Response) => {
     buildTimestamp,
     integrations: {
       googleAuth: Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()),
+      appleAuth: Boolean(
+        env.APPLE_CLIENT_ID?.trim() &&
+          env.APPLE_TEAM_ID?.trim() &&
+          env.APPLE_KEY_ID?.trim() &&
+          env.APPLE_PRIVATE_KEY?.trim()
+      ),
       strava: Boolean(env.STRAVA_CLIENT_ID?.trim() && env.STRAVA_CLIENT_SECRET?.trim()),
       garmin: Boolean(env.GARMIN_CLIENT_ID?.trim() && env.GARMIN_CLIENT_SECRET?.trim()),
       coros: Boolean(env.COROS_CLIENT_ID?.trim() && env.COROS_CLIENT_SECRET?.trim()),
@@ -193,6 +201,10 @@ apiRouter.get('/api/health', async (_req: Request, res: Response) => {
         (env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY || '').trim()
       ),
       webPushVapid: Boolean(env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()),
+      nativePush: Boolean(
+        env.FCM_SERVER_KEY?.trim() ||
+          (env.APNS_KEY_ID?.trim() && env.APNS_TEAM_ID?.trim() && env.APNS_PRIVATE_KEY?.trim())
+      ),
       sentryObservability: Boolean(parseSentryDsn(env.SENTRY_DSN)),
       cronAuth: Boolean(env.CRON_SECRET?.trim()),
     },
@@ -240,6 +252,7 @@ apiRouter.use(coachRouter);
 apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
+apiRouter.use(healthBiometricsRouter);
 
 // ----------------------------------------------------------------------------
 // Backward-Compatibility Re-Exports (Test Suites & External Consumers)

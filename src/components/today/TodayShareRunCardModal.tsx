@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, ShareNetwork, X } from '../icons/PhosphorIcons';
+import { exportOrShareNativeFile, isNativeCapacitorApp } from '../../utils/nativeMobileBridge';
 import type { DistanceUnit, UnifiedActivity } from '../../types';
 import { formatDistance, formatDuration, formatPace } from '../../utils/formatters';
 
@@ -158,9 +159,23 @@ export const TodayShareRunCardModal: React.FC<TodayShareRunCardModalProps> = ({
   const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const filename = `meetready-${(activity.startDateLocal || 'run').slice(0, 10)}.png`;
+    const dataUrl = canvas.toDataURL('image/png');
+    if (isNativeCapacitorApp()) {
+      const base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
+      void exportOrShareNativeFile({
+        filename,
+        mimeType: 'image/png',
+        base64Data,
+        title: activity.name || 'MeetReady Session Card',
+      }).then((shared) => {
+        if (shared) setStatusNote('Shared PNG card.');
+      });
+      return;
+    }
     const link = document.createElement('a');
-    link.download = `meetready-${(activity.startDateLocal || 'run').slice(0, 10)}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.download = filename;
+    link.href = dataUrl;
     link.click();
     setStatusNote('Saved PNG card.');
   };
@@ -168,6 +183,20 @@ export const TodayShareRunCardModal: React.FC<TodayShareRunCardModalProps> = ({
   const handleNativeShare = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (isNativeCapacitorApp()) {
+      const filename = `meetready-${(activity.startDateLocal || 'run').slice(0, 10)}.png`;
+      const base64Data = canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+      const shared = await exportOrShareNativeFile({
+        filename,
+        mimeType: 'image/png',
+        base64Data,
+        title: activity.name || 'MeetReady Session Card',
+      });
+      if (shared) {
+        setStatusNote('Shared.');
+        return;
+      }
+    }
     try {
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {

@@ -8,7 +8,7 @@ import {
 } from './securityUtils.ts';
 
 export interface ThreshUserAuthProvider {
-  provider: 'google' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock';
+  provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock';
   providerId: string; // e.g. Google sub, email, passkey credentialId, or Strava athleteId
   email?: string;
   name?: string;
@@ -115,7 +115,7 @@ export async function getUserByProvider(
  * If a user with the same email already exists, links this provider to the existing account.
  */
 export async function findOrCreateUser(
-  provider: 'google' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock',
+  provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock',
   providerId: string,
   profile: { email?: string; name?: string; picture?: string }
 ): Promise<ThreshUser> {
@@ -210,7 +210,7 @@ export async function findOrCreateUser(
  */
 export async function linkProviderToUser(
   userId: string,
-  provider: 'google' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock',
+  provider: 'google' | 'apple' | 'magic_link' | 'passkey' | 'strava' | 'dev_mock',
   providerId: string,
   profile?: { email?: string; name?: string }
 ): Promise<ThreshUser | null> {

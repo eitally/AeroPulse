@@ -1,4 +1,9 @@
 import { buildThreshSessionHeaders } from './teamLifecycleApi';
+import {
+  getNativePushPermissionStatus,
+  isNativeCapacitorApp,
+  registerNativePushDevice,
+} from './nativeMobileBridge';
 
 export interface PushStatusSummary {
   supported: boolean;
@@ -16,6 +21,7 @@ export interface SubscribePushResult {
 }
 
 export function isWebPushSupported(): boolean {
+  if (isNativeCapacitorApp()) return true;
   return (
     typeof window !== 'undefined' &&
     'Notification' in window &&
@@ -25,6 +31,7 @@ export function isWebPushSupported(): boolean {
 }
 
 export function isIosStandaloneHintNeeded(): boolean {
+  if (isNativeCapacitorApp()) return false;
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent.toLowerCase();
   const isIos =
@@ -57,8 +64,13 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export async function fetchPushStatus(): Promise<PushStatusSummary> {
-  const supported = isWebPushSupported();
-  const permission = getCurrentPushPermission();
+  const isNative = isNativeCapacitorApp();
+  const supported = isNative || isWebPushSupported();
+  let permission: NotificationPermission | 'unsupported' = getCurrentPushPermission();
+  if (isNative) {
+    const nativePerm = await getNativePushPermissionStatus();
+    permission = nativePerm === 'prompt' ? 'default' : nativePerm;
+  }
   if (!supported) {
     return { supported: false, permission, subscriptionCount: 0 };
   }
@@ -99,6 +111,60 @@ export async function subscribeToThreshWebPush(options?: {
       subscriptionCount: 1,
       demoLocalOnly: true,
     };
+  }
+
+  if (isNativeCapacitorApp()) {
+    const nativeReg = await registerNativePushDevice();
+    if (!nativeReg.ok || !nativeReg.token) {
+      return {
+        ok: false,
+        permission: 'denied',
+        error: nativeReg.error || 'Could not enable native push alerts on this device.',
+      };
+    }
+    try {
+      const saveResp = await fetch('/api/push/native/register', {
+        method: 'POST',
+        headers: buildThreshSessionHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({
+          platform: nativeReg.platform,
+          token: nativeReg.token,
+          muteQuietHours: options?.muteQuietHours === true,
+        }),
+      });
+      const saveJson = (await saveResp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        subscriptionCount?: number;
+        error?: string;
+      };
+      if (saveResp.status === 401) {
+        return { ok: true, permission: 'granted', subscriptionCount: 1, demoLocalOnly: true };
+      }
+      if (!saveResp.ok || !saveJson.ok) {
+        return {
+          ok: false,
+          permission: 'granted',
+          error: saveJson.error || 'Could not register native push token on MeetReady server.',
+        };
+      }
+      try {
+        window.localStorage.setItem('meetready_native_push_token', nativeReg.token);
+      } catch {
+        // ignore
+      }
+      return {
+        ok: true,
+        permission: 'granted',
+        subscriptionCount: Number(saveJson.subscriptionCount || 1),
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        permission: 'granted',
+        error: err instanceof Error ? err.message : 'Failed saving native push registration.',
+      };
+    }
   }
 
   if (!isWebPushSupported()) {
@@ -224,6 +290,33 @@ export async function unsubscribeFromThreshWebPush(): Promise<{
   remainingCount: number;
   error?: string;
 }> {
+  if (isNativeCapacitorApp()) {
+    try {
+      let token: string | undefined;
+      try {
+        token = window.localStorage.getItem('meetready_native_push_token') || undefined;
+        window.localStorage.removeItem('meetready_native_push_token');
+      } catch {
+        // ignore
+      }
+      const resp = await fetch('/api/push/native/register', {
+        method: 'DELETE',
+        headers: buildThreshSessionHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ token }),
+      });
+      if (!resp.ok) return { ok: true, remainingCount: 0 };
+      const data = (await resp.json().catch(() => ({}))) as { remainingCount?: number };
+      return { ok: true, remainingCount: Number(data.remainingCount || 0) };
+    } catch (err) {
+      return {
+        ok: false,
+        remainingCount: 0,
+        error: err instanceof Error ? err.message : 'Unable to pause native push alerts.',
+      };
+    }
+  }
+
   let endpoint: string | undefined;
   try {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {

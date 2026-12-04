@@ -35,6 +35,11 @@ import {
   saveTenantVaultAsync,
   withVaultLock,
 } from './tokenVault.ts';
+import {
+  dispatchNativePushToDevices,
+  listUserNativePushDevices,
+  removeUserNativePushDevice,
+} from './nativePushService.ts';
 
 interface StoredVapidKeys {
   publicKey: string;
@@ -443,8 +448,11 @@ export async function dispatchPushPayloadToUsers(params: {
   const undeliveredSids: string[] = [];
 
   for (const sid of params.recipientSids) {
-    const subs = await listUserPushSubscriptions(sid);
-    if (subs.length === 0) {
+    const [subs, nativeDevices] = await Promise.all([
+      listUserPushSubscriptions(sid),
+      listUserNativePushDevices(sid),
+    ]);
+    if (subs.length === 0 && nativeDevices.length === 0) {
       undeliveredSids.push(sid);
       continue;
     }
@@ -470,6 +478,23 @@ export async function dispatchPushPayloadToUsers(params: {
         }
       }
     }
+
+    if (nativeDevices.length > 0) {
+      const nativeRes = await dispatchNativePushToDevices({
+        devices: nativeDevices,
+        payload: params.payload,
+        isQuietHours: params.isQuietHours,
+      });
+      if (nativeRes.deliveredCount > 0) {
+        deliveredCount += nativeRes.deliveredCount;
+        sidDelivered = true;
+      }
+      for (const badToken of nativeRes.invalidTokens) {
+        await removeUserNativePushDevice({ userSid: sid, token: badToken });
+        prunedCount += 1;
+      }
+    }
+
     if (sidDelivered) {
       deliveredSids.push(sid);
     } else if (!skippedDueToQuietHours) {

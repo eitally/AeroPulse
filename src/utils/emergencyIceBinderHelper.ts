@@ -5,6 +5,7 @@ import type {
   TeamMembershipRecord,
   TeamSummaryWithRole,
 } from '../types';
+import { isNativeCapacitorApp, openPrintableHtmlSafe } from './nativeMobileBridge';
 
 function escapeHtml(raw: unknown): string {
   return String(raw ?? '')
@@ -158,6 +159,12 @@ export function buildEmergencyIceBinderHtml(team: TeamSummaryWithRole): string {
 export function openEmergencyIceBinderPrintWindow(team: TeamSummaryWithRole): boolean {
   if (typeof window === 'undefined') return false;
   const html = buildEmergencyIceBinderHtml(team);
+  if (isNativeCapacitorApp()) {
+    const safeSlug = (team.brand.shortName || team.brand.name || 'team')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-');
+    return openPrintableHtmlSafe(html, `${team.brand.name} Emergency ICE Binder`, `meetready-ice-binder-${safeSlug}.html`);
+  }
   const win = window.open('', '_blank');
   if (!win) return false;
   try {

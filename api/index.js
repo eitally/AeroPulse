@@ -1,9 +1,9 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express27 from "express";
+import express28 from "express";
 
 // server/apiRouter.ts
-import express25 from "express";
+import express26 from "express";
 
 // server/securityUtils.ts
 import crypto from "crypto";
@@ -421,8 +421,12 @@ function resolveSafeOrigin(rawOrigin) {
   if (!rawOrigin || typeof rawOrigin !== "string") return null;
   try {
     const parsed = new URL(rawOrigin.trim());
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
     if (parsed.username || parsed.password) return null;
+    if (parsed.protocol === "capacitor:" || parsed.protocol === "ionic:") {
+      if (parsed.hostname.toLowerCase() !== "localhost" || parsed.port) return null;
+      return `${parsed.protocol}//localhost`;
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
     return `${parsed.protocol}//${parsed.host}`;
   } catch {
     return null;
@@ -434,7 +438,11 @@ var TRUSTED_PROD_CORS_ORIGINS = /* @__PURE__ */ new Set([
   "https://thresh-dev.vercel.app",
   "https://aeropulse-eta.vercel.app",
   "https://thresh.app",
-  "https://thresh.fit"
+  "https://thresh.fit",
+  // Native Capacitor iOS / Android WebView shells (exact localhost origin only)
+  "capacitor://localhost",
+  "ionic://localhost",
+  "https://localhost"
 ]);
 function normalizeVercelHostToOrigin(host) {
   const clean = String(host || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
@@ -9264,7 +9272,7 @@ import express10 from "express";
 import express3 from "express";
 
 // server/teamService.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 
 // src/utils/officialRaceSynthesizer.ts
 var OFFICIAL_RACE_EVENTS = [
@@ -9846,8 +9854,8 @@ function hexToRgb(hex) {
   return [r, g, b];
 }
 function rgbToHex(r, g, b) {
-  const clamp3 = (n) => Math.max(0, Math.min(255, Math.round(n)));
-  return `#${[clamp3(r), clamp3(g), clamp3(b)].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  const clamp4 = (n) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${[clamp4(r), clamp4(g), clamp4(b)].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 function rgbToHsl(r, g, b) {
   const rn = r / 255;
@@ -12745,7 +12753,7 @@ async function verifyEmailOtpCode(rawEmail, rawCode, preferredSid, options) {
 }
 
 // server/teamWorkoutAndGovernanceService.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 
 // server/athleteArchiveHelper.ts
 async function archiveCoachActivitiesForMember(member, activities) {
@@ -13093,10 +13101,198 @@ function stripClinicalNotesForRole(cases, role) {
 }
 
 // server/pushNotificationService.ts
-import crypto10 from "crypto";
+import crypto11 from "crypto";
 import dns2 from "dns";
 import net2 from "net";
 import { generateVAPIDKeys, sendNotification } from "web-push";
+
+// server/nativePushService.ts
+import crypto10 from "crypto";
+var testNativePushSenderOverride = null;
+function nativePushUserVaultKey(userSid) {
+  return `native_push_${sanitizeTenantId(userSid)}`;
+}
+function nativePushMeetTopicVaultKey(meetSlug) {
+  const clean = String(meetSlug || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);
+  return `native_push_meet_${clean || "unknown"}`;
+}
+function hashTokenId(token) {
+  return `np_${crypto10.createHash("sha256").update(token).digest("hex").slice(0, 16)}`;
+}
+function isValidDeviceToken(token) {
+  const clean = token.trim();
+  return clean.length >= 16 && clean.length <= 512 && !/\s/.test(clean);
+}
+async function listUserNativePushDevices(userSid) {
+  if (!userSid) return [];
+  const list = await loadTenantVaultAsync(
+    nativePushUserVaultKey(userSid),
+    []
+  );
+  return Array.isArray(list) ? list : [];
+}
+async function saveUserNativePushDevice(params) {
+  const cleanToken = String(params.token || "").trim();
+  if (!isValidDeviceToken(cleanToken)) {
+    return { ok: false, deviceCount: 0, error: "Invalid APNs/FCM device push token." };
+  }
+  const platform = params.platform === "android" ? "android" : "ios";
+  const vaultKey = nativePushUserVaultKey(params.userSid);
+  return withVaultLock(vaultKey, async () => {
+    const existing = await listUserNativePushDevices(params.userSid);
+    const id = hashTokenId(cleanToken);
+    const nextRecord = {
+      id,
+      platform,
+      token: cleanToken,
+      ...params.appVersion ? { appVersion: String(params.appVersion).slice(0, 32) } : {},
+      muteQuietHours: params.muteQuietHours === true,
+      ...Array.isArray(params.meetTopics) ? {
+        meetTopics: params.meetTopics.map((t) => String(t).trim().slice(0, 64)).filter(Boolean).slice(0, 10)
+      } : {},
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const filtered = existing.filter((d) => d.id !== id && d.token !== cleanToken);
+    const merged = [nextRecord, ...filtered].slice(0, 8);
+    await saveTenantVaultAsync(vaultKey, merged);
+    return { ok: true, deviceCount: merged.length };
+  });
+}
+async function removeUserNativePushDevice(params) {
+  const vaultKey = nativePushUserVaultKey(params.userSid);
+  return withVaultLock(vaultKey, async () => {
+    if (!params.token) {
+      await saveTenantVaultAsync(vaultKey, []);
+      return { remainingCount: 0 };
+    }
+    const cleanToken = params.token.trim();
+    const existing = await listUserNativePushDevices(params.userSid);
+    const remaining = existing.filter((d) => d.token !== cleanToken);
+    await saveTenantVaultAsync(vaultKey, remaining);
+    return { remainingCount: remaining.length };
+  });
+}
+async function subscribeNativeTokenToMeetTopic(params) {
+  const cleanToken = String(params.token || "").trim();
+  if (!isValidDeviceToken(cleanToken)) {
+    return { ok: false, subscriberCount: 0, error: "Invalid native device token." };
+  }
+  const vaultKey = nativePushMeetTopicVaultKey(params.meetSlug);
+  return withVaultLock(vaultKey, async () => {
+    const existing = await loadTenantVaultAsync(vaultKey, []);
+    const safeList = Array.isArray(existing) ? existing : [];
+    const id = hashTokenId(cleanToken);
+    const record = {
+      id,
+      platform: params.platform === "android" ? "android" : "ios",
+      token: cleanToken,
+      meetTopics: [params.meetSlug],
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const next = [record, ...safeList.filter((d) => d.id !== id && d.token !== cleanToken)].slice(
+      0,
+      500
+    );
+    await saveTenantVaultAsync(vaultKey, next);
+    return { ok: true, subscriberCount: next.length };
+  });
+}
+async function sendViaFcmLegacyOrV1(device, payload) {
+  const fcmKey = process.env.FCM_SERVER_KEY?.trim();
+  if (!fcmKey) {
+    return { ok: false };
+  }
+  const resp = await fetch("https://fcm.googleapis.com/fcm/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `key=${fcmKey}`
+    },
+    body: JSON.stringify({
+      to: device.token,
+      priority: payload.isEmergency ? "high" : "normal",
+      notification: {
+        title: payload.title,
+        body: payload.body,
+        sound: "default"
+      },
+      data: {
+        url: payload.url || "/",
+        tag: payload.tag || "meetready",
+        isEmergency: payload.isEmergency ? "1" : "0"
+      }
+    })
+  });
+  if (!resp.ok) {
+    return { ok: false, invalidToken: resp.status === 404 || resp.status === 410 };
+  }
+  const body = await resp.json().catch(() => ({}));
+  const firstErr = body.results?.[0]?.error;
+  if (firstErr === "NotRegistered" || firstErr === "InvalidRegistration") {
+    return { ok: false, invalidToken: true };
+  }
+  return { ok: !body.failure };
+}
+async function dispatchNativePushToDevices(params) {
+  const sender = testNativePushSenderOverride || sendViaFcmLegacyOrV1;
+  let deliveredCount = 0;
+  const invalidTokens = [];
+  for (const device of params.devices) {
+    if (params.isQuietHours && !params.payload.isEmergency && device.muteQuietHours !== false) {
+      continue;
+    }
+    try {
+      const res = await sender(device, params.payload);
+      if (res.ok) {
+        deliveredCount += 1;
+      } else if (res.invalidToken) {
+        invalidTokens.push(device.token);
+      }
+    } catch {
+    }
+  }
+  return { deliveredCount, invalidTokens };
+}
+async function dispatchMeetSafetyPushAsync(meetSlug, weatherStatus) {
+  if (!meetSlug || !weatherStatus) return { deliveredCount: 0, prunedCount: 0 };
+  const isLightning = Boolean(weatherStatus.lightningActive);
+  const isHeatAbort = weatherStatus.thermalAdvisory === "HEAT_ABORT";
+  if (!isLightning && !isHeatAbort) return { deliveredCount: 0, prunedCount: 0 };
+  const vaultKey = nativePushMeetTopicVaultKey(meetSlug);
+  const subscribers = await loadTenantVaultAsync(vaultKey, []);
+  if (!Array.isArray(subscribers) || subscribers.length === 0) {
+    return { deliveredCount: 0, prunedCount: 0 };
+  }
+  const payload = isLightning ? {
+    title: "LIGHTNING HOLD \u2014 CLEAR TRACK & PITS",
+    body: weatherStatus.lightningHoldUntilIso ? `NFHS 30-minute lightning delay active. Shelter immediately (earliest clear: ${weatherStatus.lightningHoldUntilIso.slice(11, 16)} UTC).` : "NFHS 30-minute lightning delay active. Clear track, pits, and bleachers immediately.",
+    tag: `meet-lightning-${meetSlug}`,
+    url: `/meet/${encodeURIComponent(meetSlug)}`,
+    isEmergency: true
+  } : {
+    title: "HEAT ABORT \u2014 COMPETITION SUSPENDED",
+    body: typeof weatherStatus.thermalSum === "number" ? `Heat safety threshold exceeded (Thermal sum ${Math.round(weatherStatus.thermalSum)}\xB0F). Hold all events until cleared.` : "Heat safety threshold exceeded. Hold all events until Meet Director clears play.",
+    tag: `meet-heat-${meetSlug}`,
+    url: `/meet/${encodeURIComponent(meetSlug)}`,
+    isEmergency: true
+  };
+  const result = await dispatchNativePushToDevices({
+    devices: subscribers,
+    payload,
+    isQuietHours: false
+  });
+  if (result.invalidTokens.length > 0) {
+    const badSet = new Set(result.invalidTokens);
+    await withVaultLock(vaultKey, async () => {
+      const latest = await loadTenantVaultAsync(vaultKey, []);
+      const cleaned = (Array.isArray(latest) ? latest : []).filter((d) => !badSet.has(d.token));
+      await saveTenantVaultAsync(vaultKey, cleaned);
+    });
+  }
+  return { deliveredCount: result.deliveredCount, prunedCount: result.invalidTokens.length };
+}
+
+// server/pushNotificationService.ts
 var VAPID_VAULT_KEY = "thresh_vapid_keys_v1";
 var cachedVapidKeys = null;
 var testSenderOverride = null;
@@ -13190,7 +13386,7 @@ async function saveUserPushSubscription(params) {
     const existing = await loadTenantVaultAsync(key, []);
     const prior = existing.find((s) => s.endpoint === cleanEndpoint);
     const entry = {
-      id: prior?.id || `psub_${crypto10.randomBytes(6).toString("hex")}`,
+      id: prior?.id || `psub_${crypto11.randomBytes(6).toString("hex")}`,
       userSid: params.userSid,
       endpoint: cleanEndpoint,
       keys: { p256dh, auth },
@@ -13358,8 +13554,11 @@ async function dispatchPushPayloadToUsers(params) {
   const deliveredSids = [];
   const undeliveredSids = [];
   for (const sid of params.recipientSids) {
-    const subs = await listUserPushSubscriptions(sid);
-    if (subs.length === 0) {
+    const [subs, nativeDevices] = await Promise.all([
+      listUserPushSubscriptions(sid),
+      listUserNativePushDevices(sid)
+    ]);
+    if (subs.length === 0 && nativeDevices.length === 0) {
       undeliveredSids.push(sid);
       continue;
     }
@@ -13380,6 +13579,21 @@ async function dispatchPushPayloadToUsers(params) {
           await removeUserPushSubscription({ userSid: sid, endpoint: sub.endpoint });
           prunedCount += 1;
         }
+      }
+    }
+    if (nativeDevices.length > 0) {
+      const nativeRes = await dispatchNativePushToDevices({
+        devices: nativeDevices,
+        payload: params.payload,
+        isQuietHours: params.isQuietHours
+      });
+      if (nativeRes.deliveredCount > 0) {
+        deliveredCount += nativeRes.deliveredCount;
+        sidDelivered = true;
+      }
+      for (const badToken of nativeRes.invalidTokens) {
+        await removeUserNativePushDevice({ userSid: sid, token: badToken });
+        prunedCount += 1;
       }
     }
     if (sidDelivered) {
@@ -13663,7 +13877,7 @@ async function broadcastWorkoutToTeamSquad(params) {
     const locationCategory = sanitizePracticeVenueCategory(params.locationCategory);
     const meetingNotes = params.meetingNotes ? String(params.meetingNotes).trim().slice(0, 240) : void 0;
     const workout = {
-      broadcastId: `bw_${crypto11.randomBytes(6).toString("hex")}`,
+      broadcastId: `bw_${crypto12.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup,
       ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -13734,7 +13948,7 @@ async function broadcastWorkoutBatchToTeamSquad(params) {
       const locationCategory = sanitizePracticeVenueCategory(w.locationCategory);
       const meetingNotes = w.meetingNotes ? String(w.meetingNotes).trim().slice(0, 240) : void 0;
       return {
-        broadcastId: `bw_${crypto11.randomBytes(6).toString("hex")}`,
+        broadcastId: `bw_${crypto12.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         targetSquadGroup,
         ...cleanEventGroups && cleanEventGroups.length > 0 ? { targetEventGroups: cleanEventGroups } : {},
@@ -14163,7 +14377,7 @@ Team: ${doc.brand.name}`
             deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
           }
           const alertRecord = {
-            id: `gsa_${crypto11.randomBytes(6).toString("hex")}`,
+            id: `gsa_${crypto12.randomBytes(6).toString("hex")}`,
             teamId: doc.brand.teamId,
             targetMembershipId: mem.membershipId,
             athleteName: mem.invitedName,
@@ -14232,7 +14446,7 @@ Team: ${doc.brand.name}`
       deliveryStatus = sendRes.delivered ? "SENT" : "LOCAL_LOGGED";
     }
     const alertRecord = {
-      id: `gsa_${crypto11.randomBytes(6).toString("hex")}`,
+      id: `gsa_${crypto12.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetMembershipId: target.membershipId,
       athleteName: target.invitedName,
@@ -14294,9 +14508,9 @@ async function saveTeamWorkoutLibraryTemplate(params) {
     }
     const validCat = params.template.category === "TRACK" || params.template.category === "XC_TEMPO" || params.template.category === "ROAD" || params.template.category === "CYCLING" || params.template.category === "SWIMMING" || params.template.category === "TRIATHLON" || params.template.category === "RECOVERY" ? params.template.category : "TRACK";
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto11.randomBytes(6).toString("hex")}`;
+    const id = params.template.id ? String(params.template.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : `wlib_${crypto12.randomBytes(6).toString("hex")}`;
     const record = {
-      id: id || `wlib_${crypto11.randomBytes(6).toString("hex")}`,
+      id: id || `wlib_${crypto12.randomBytes(6).toString("hex")}`,
       name: cleanName,
       category: validCat,
       sportCategory: params.template.sportCategory || "Running",
@@ -14412,7 +14626,7 @@ async function postTeamWorkoutComment(params) {
       targetIsProtectedMinor || doc.brand.enableParentGuardianCc && targetMem.parentGuardianEmail
     );
     const comment = {
-      id: `cmt_${crypto11.randomBytes(6).toString("hex")}`,
+      id: `cmt_${crypto12.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetMembershipId: targetMem.membershipId,
       targetAthleteName: targetMem.invitedName,
@@ -14641,13 +14855,13 @@ async function createTeamForCoach(params) {
   const cleanShort = String(params.shortName || "").trim().slice(0, 22) || cleanName.split(/\s+/).slice(0, 2).join(" ").toUpperCase().slice(0, 14);
   let slug = slugifyTeamName(cleanName);
   if (dir.bySlug[slug]) {
-    slug = `${slug}-${crypto12.randomInt(10, 99)}`;
+    slug = `${slug}-${crypto13.randomInt(10, 99)}`;
   }
   let joinCode = generateTeamJoinCode(cleanShort);
   if (dir.byJoinCode[joinCode]) {
-    joinCode = generateTeamJoinCode(cleanShort, crypto12.randomInt(10, 99));
+    joinCode = generateTeamJoinCode(cleanShort, crypto13.randomInt(10, 99));
   }
-  const teamId = `tm_${crypto12.randomBytes(8).toString("hex")}`;
+  const teamId = `tm_${crypto13.randomBytes(8).toString("hex")}`;
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const defaultSafeSportShield = typeof params.defaultSafeSportShield === "boolean" ? params.defaultSafeSportShield : orgDefaults.defaultSafeSportShield;
   const enableParentGuardianCc = typeof params.enableParentGuardianCc === "boolean" ? params.enableParentGuardianCc : orgDefaults.enableParentGuardianCc;
@@ -14682,7 +14896,7 @@ async function createTeamForCoach(params) {
   const cleanCoachEventGroups = sanitizeTargetEventGroups(params.coachEventGroups) || (cleanProgramDiscipline === "CROSS_COUNTRY" ? ["DISTANCE"] : void 0);
   const coachAttribution = sanitizeCoachAttribution(params.attribution);
   const coachMembership = {
-    membershipId: `mem_${crypto12.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto13.randomBytes(6).toString("hex")}`,
     teamId,
     userSid: params.callerSid,
     role: "HEAD_COACH",
@@ -14844,8 +15058,8 @@ async function bulkCreateAndSendInvites(params) {
       )) {
         continue;
       }
-      const rawToken = crypto12.randomBytes(12).toString("base64url");
-      const membershipId = `mem_${crypto12.randomBytes(6).toString("hex")}`;
+      const rawToken = crypto13.randomBytes(12).toString("base64url");
+      const membershipId = `mem_${crypto13.randomBytes(6).toString("hex")}`;
       const emailParam = cleanEmail ? `&email=${encodeURIComponent(cleanEmail)}` : "";
       const magicJoinUrl = `${cleanOrigin}/join/${latestDoc.brand.slug}?t=${rawToken}${emailParam}`;
       const parentCc = latestDoc.brand.enableParentGuardianCc && row.parentGuardianEmail ? row.parentGuardianEmail.trim().toLowerCase() : void 0;
@@ -14972,7 +15186,7 @@ async function resendPendingTeamInvites(params) {
         continue;
       }
       if (!m.rawInviteToken) {
-        m.rawInviteToken = crypto12.randomBytes(12).toString("base64url");
+        m.rawInviteToken = crypto13.randomBytes(12).toString("base64url");
         m.inviteTokenHash = hashToken(m.rawInviteToken);
         tokensUpdated = true;
       }
@@ -15169,7 +15383,7 @@ async function claimTeamJoinInvite(params) {
       const requestedNames = normalizePendingChildNames(params.studentName, params.studentNames);
       if (!parentMem) {
         parentMem = {
-          membershipId: `mem_parent_${crypto12.randomBytes(6).toString("hex")}`,
+          membershipId: `mem_parent_${crypto13.randomBytes(6).toString("hex")}`,
           teamId: doc.brand.teamId,
           userSid: params.callerSid,
           role: "PARENT_FOLLOWER",
@@ -15344,7 +15558,7 @@ async function claimTeamJoinInvite(params) {
     const resolvedJoinEventGroup = doc.brand.programDiscipline === "CROSS_COUNTRY" ? "DISTANCE" : normalizeCoachEventGroup(params.eventGroup) || inferEventGroupFromSeedMark(params.seedMarkOrFtp);
     if (!mem) {
       mem = {
-        membershipId: `mem_${crypto12.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto13.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         stravaAthleteId: cleanStravaId,
@@ -15747,7 +15961,7 @@ async function expandXcTeamToTrackAndField(params) {
     let trackCoachInviteUrl;
     let trackCoachEmailStatus;
     if (cleanTrackName) {
-      const rawInviteToken = crypto12.randomBytes(16).toString("base64url");
+      const rawInviteToken = crypto13.randomBytes(16).toString("base64url");
       const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
       trackCoachInviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
       const trackTitle = String(params.trackHeadCoachTitle || "").trim().slice(0, 60) || "Head Track & Field Coach";
@@ -15761,7 +15975,7 @@ async function expandXcTeamToTrackAndField(params) {
         };
       }
       const trackHeadMem = {
-        membershipId: `mem_coach_${crypto12.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_coach_${crypto13.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         role: "HEAD_COACH",
         squadGroup: "Coaching Staff",
@@ -16085,7 +16299,7 @@ emailOtpRouter.post("/api/auth/email/verify-otp", async (req, res) => {
 import express4 from "express";
 
 // server/teamTimingDelegationService.ts
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 var TIMING_PASS_INDEX_KEY = "timing_pass_index_v1";
 var PASS_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 var VALID_STATIONS = /* @__PURE__ */ new Set([
@@ -16120,7 +16334,7 @@ function abbreviatePublicRunnerName(fullName) {
   return parts[0] || "Runner";
 }
 function generatePassCode() {
-  const bytes = crypto13.randomBytes(8);
+  const bytes = crypto14.randomBytes(8);
   let out = "";
   for (let i = 0; i < 8; i++) {
     out += PASS_CODE_ALPHABET[bytes[i] % PASS_CODE_ALPHABET.length];
@@ -16135,7 +16349,7 @@ function verifyTimingPassPin(sessionId, pinHash, candidatePin) {
   const a = Buffer.from(pinHash, "utf8");
   const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length) return false;
-  return crypto13.timingSafeEqual(a, b);
+  return crypto14.timingSafeEqual(a, b);
 }
 function resolveEventDefaults(eventCode) {
   const clean = sanitizeText(eventCode, 32) || "1600m";
@@ -16330,7 +16544,7 @@ async function createDelegatedTimingSession(params) {
         ...isWalkOn ? { isWalkOn: true } : {}
       });
     }
-    const sessionId = `dts_${crypto13.randomBytes(6).toString("hex")}`;
+    const sessionId = `dts_${crypto14.randomBytes(6).toString("hex")}`;
     const existingCodes = new Set(
       (doc.delegatedTimingSessions || []).map((s) => s.passCode.toUpperCase())
     );
@@ -16608,7 +16822,7 @@ async function submitDelegatedSplits(params) {
         };
       }
     }
-    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto13.randomBytes(8).toString("hex")}`;
+    const cleanClientSubmissionId = sanitizeText(params.clientSubmissionId, 96).replace(/[^a-zA-Z0-9_.:-]/g, "") || `dsub_cli_${crypto14.randomBytes(8).toString("hex")}`;
     const existingList = Array.isArray(doc.pendingTimingSubmissions) ? doc.pendingTimingSubmissions : [];
     const existingDuplicate = existingList.find(
       (sub) => sub.sessionId === session.sessionId && sub.clientSubmissionId === cleanClientSubmissionId
@@ -16635,7 +16849,7 @@ async function submitDelegatedSplits(params) {
     const gunStartEpochMs = Number.isFinite(rawGunMs) && rawGunMs > 0 ? Math.round(rawGunMs) : void 0;
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const submission = {
-      submissionId: `dsub_${crypto13.randomBytes(6).toString("hex")}`,
+      submissionId: `dsub_${crypto14.randomBytes(6).toString("hex")}`,
       sessionId: session.sessionId,
       teamId,
       clientSubmissionId: cleanClientSubmissionId,
@@ -17403,10 +17617,10 @@ timingRouter.post(
 import express5 from "express";
 
 // server/teamFieldAndDailyOpsService.ts
-import crypto17 from "crypto";
+import crypto18 from "crypto";
 
 // server/athleticSyncService.ts
-import crypto16 from "crypto";
+import crypto17 from "crypto";
 
 // server/teamCalendarIcs.ts
 function normalizeIcsTimezone(tz) {
@@ -17638,7 +17852,7 @@ function buildTimedTeamCalendarIcs(params) {
 }
 
 // server/teamEventsService.ts
-import crypto14 from "crypto";
+import crypto15 from "crypto";
 var VALID_EVENT_TYPES = /* @__PURE__ */ new Set([
   "PRACTICE",
   "MEET",
@@ -17738,7 +17952,7 @@ function sanitizeCuratedAlbumLinks(raw, authorName, nowIso) {
     const rawProvider = String(item.provider || "").trim().toUpperCase();
     const visibility = item.visibility === "PUBLIC_HUB" ? "PUBLIC_HUB" : "TEAM_AND_FAMILIES_ONLY";
     links.push({
-      id: String(item.id || `alb_${crypto14.randomBytes(4).toString("hex")}`).trim(),
+      id: String(item.id || `alb_${crypto15.randomBytes(4).toString("hex")}`).trim(),
       label,
       url: rawUrl,
       ...VALID_ALBUM_PROVIDERS.has(rawProvider) ? { provider: rawProvider } : {},
@@ -17936,7 +18150,7 @@ async function upsertTeamEvent(params) {
   const targetEventGroups = Array.isArray(params.input.targetEventGroups) ? sanitizeTargetEventGroups(
     params.input.targetEventGroups.map((g) => String(g))
   ) || [] : [];
-  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto14.randomBytes(6).toString("hex")}`;
+  const eventId = String(params.input.eventId || "").trim().slice(0, 80) || `ev_${crypto15.randomBytes(6).toString("hex")}`;
   const safeDelay = typeof params.input.meetDelayMinutes === "number" && Number.isFinite(params.input.meetDelayMinutes) ? Math.max(0, Math.min(240, Math.round(params.input.meetDelayMinutes))) : void 0;
   const existingStoredEvents = await loadStoredEvents(params.teamId);
   const prevEvent = existingStoredEvents.find((e) => e.eventId === eventId);
@@ -18107,7 +18321,7 @@ async function upsertTeamEvent(params) {
       if (cleanBusDeparture) details.push(`Bus ${cleanBusDeparture}`);
       const overrideSuffix = !allAreasSignedOff && nextHeadCoachOverride ? " (Published with Head Coach Override.)" : "";
       publishedAnnouncement = {
-        id: `ann_${crypto14.randomBytes(6).toString("hex")}`,
+        id: `ann_${crypto15.randomBytes(6).toString("hex")}`,
         teamId: freshDoc.brand.teamId,
         title: `Meet Plan Published: ${cleanTitle}`.slice(0, 120),
         body: `The meet lineup and schedule for ${cleanTitle} (${details.join(" \xB7 ")}) is now published.${overrideSuffix}`.slice(
@@ -18466,7 +18680,7 @@ async function getOrMintPrivateCalendarMeta(params) {
     }
     let rawToken = doc.calendarFeedTokenPlain;
     if (!rawToken || !doc.calendarFeedTokenHash) {
-      rawToken = crypto14.randomBytes(24).toString("hex");
+      rawToken = crypto15.randomBytes(24).toString("hex");
       doc.calendarFeedTokenPlain = rawToken;
       doc.calendarFeedTokenHash = hashToken(rawToken);
       doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -18494,7 +18708,7 @@ async function rotatePrivateCalendarToken(params) {
     if (!callerMem || !canProgramWorkoutsRole(callerMem.role) && !canManageTeamGovernanceRole(callerMem.role)) {
       return { ok: false, status: 403, error: "Coach or team admin permissions required." };
     }
-    const rawToken = crypto14.randomBytes(24).toString("hex");
+    const rawToken = crypto15.randomBytes(24).toString("hex");
     doc.calendarFeedTokenPlain = rawToken;
     doc.calendarFeedTokenHash = hashToken(rawToken);
     doc.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -18588,7 +18802,7 @@ async function getPrivateTeamCalendarIcsByToken(params) {
 }
 
 // server/athleticFieldSyncHelper.ts
-import crypto15 from "node:crypto";
+import crypto16 from "node:crypto";
 function applyParsedExternalFieldMarksToDoc(params) {
   const baseLogs = Array.isArray(params.existingLogs) ? [...params.existingLogs] : Array.isArray(params.doc.fieldMarkLogs) ? [...params.doc.fieldMarkLogs] : [];
   const mergedLogs = [...baseLogs];
@@ -18610,7 +18824,7 @@ function applyParsedExternalFieldMarksToDoc(params) {
       membershipId,
       athleteName,
       nowIso,
-      idSuffix: crypto15.randomBytes(4).toString("hex")
+      idSuffix: crypto16.randomBytes(4).toString("hex")
     });
     const isDup = mergedLogs.some(
       (existing) => isDuplicateExternalFieldLog(existing, candidate)
@@ -18660,7 +18874,7 @@ function upsertMeetEventsOnDoc(doc, meets, sourceLabel) {
     const estDist = meet.distanceMeters || 5e3;
     const estLoad = computeOfficialRaceTrainingLoad(estDist, estDist >= 4e3 ? 1100 : 300, true);
     additions.push({
-      broadcastId: `meet_${crypto16.randomBytes(6).toString("hex")}`,
+      broadcastId: `meet_${crypto17.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       targetSquadGroup: "ALL",
       date: cleanDate,
@@ -18883,10 +19097,10 @@ function findOrCreateExternalMembership(doc, candidate) {
     candidate.isMinorU18 || doc.brand.orgType === "HIGH_SCHOOL"
   );
   const orgDefaults = getOrgTypeSafeguardingDefaults(doc.brand.orgType);
-  const rawToken = crypto16.randomBytes(12).toString("base64url");
+  const rawToken = crypto17.randomBytes(12).toString("base64url");
   const resolvedCreatedGroup = candidate.eventGroup || inferEventGroupFromSeedMark(candidate.seedMarkOrFtp);
   const createdMem = {
-    membershipId: `mem_${crypto16.randomBytes(6).toString("hex")}`,
+    membershipId: `mem_${crypto17.randomBytes(6).toString("hex")}`,
     teamId: doc.brand.teamId,
     role: "ATHLETE",
     squadGroup: candidate.squadGroup || orgDefaults.defaultSquads[0] || "Varsity",
@@ -18903,7 +19117,7 @@ function findOrCreateExternalMembership(doc, candidate) {
     status: "INVITED",
     emailDeliveryStatus: "READY_MANUAL_LINK",
     rawInviteToken: rawToken,
-    inviteTokenHash: crypto16.createHash("sha256").update(rawToken).digest("hex"),
+    inviteTokenHash: crypto17.createHash("sha256").update(rawToken).digest("hex"),
     invitedAt: nowIso,
     liveSnapshot: {
       updatedAt: nowIso,
@@ -18972,7 +19186,7 @@ async function applyExternalTeamSyncBatch(params) {
       }
       const existingActs = Array.isArray(mem.coachRecordedActivities) ? mem.coachRecordedActivities : [];
       const activity = synthesizeOfficialRaceActivity({
-        id: `ext-meet-${crypto16.randomBytes(5).toString("hex")}`,
+        id: `ext-meet-${crypto17.randomBytes(5).toString("hex")}`,
         date: row.date,
         meetName: row.meetName,
         eventLabel: row.eventLabel,
@@ -19335,7 +19549,7 @@ async function followTeamAsParentOrFan(params) {
     if (!mem) {
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       mem = {
-        membershipId: `mem_${crypto16.randomBytes(6).toString("hex")}`,
+        membershipId: `mem_${crypto17.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         userSid: params.callerSid,
         role: "PARENT_FOLLOWER",
@@ -19416,8 +19630,8 @@ async function subscribeParentEmailToPublicHub(params) {
       error: "Team Hub not found or public parent updates are disabled."
     };
   }
-  const rawConfirmToken = crypto16.randomBytes(24).toString("base64url");
-  const rawUnsubToken = crypto16.randomBytes(24).toString("base64url");
+  const rawConfirmToken = crypto17.randomBytes(24).toString("base64url");
+  const rawUnsubToken = crypto17.randomBytes(24).toString("base64url");
   const confirmHash = hashToken(rawConfirmToken);
   const unsubHash = hashToken(rawUnsubToken);
   const vaultKey = parentEmailSubsVaultKey(doc.brand.teamId);
@@ -19432,7 +19646,7 @@ async function subscribeParentEmailToPublicHub(params) {
       return { alreadyConfirmed: true };
     }
     const updatedRecord = {
-      id: existing?.id || `psub_${crypto16.randomBytes(6).toString("hex")}`,
+      id: existing?.id || `psub_${crypto17.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       email: cleanEmail,
       status: "PENDING",
@@ -19639,7 +19853,7 @@ async function dispatchParentHubAnnouncementEmails(params) {
     const confirmed = records.filter((r) => r.status === "CONFIRMED").slice(0, 500);
     if (confirmed.length === 0) return;
     for (const rec of confirmed) {
-      const rawUnsubToken = crypto16.randomBytes(24).toString("base64url");
+      const rawUnsubToken = crypto17.randomBytes(24).toString("base64url");
       rec.unsubscribeTokenHashes = [
         hashToken(rawUnsubToken),
         ...rec.unsubscribeTokenHashes || []
@@ -20139,7 +20353,7 @@ async function postTeamAnnouncement(params) {
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const targetGroups = sanitizeTargetEventGroups(params.targetEventGroups);
     const announcement = {
-      id: `ann_${crypto17.randomBytes(6).toString("hex")}`,
+      id: `ann_${crypto18.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       title: cleanTitle,
       body: cleanBody,
@@ -20391,7 +20605,7 @@ async function recordTeamFieldMarks(params) {
       const flightName = typeof rawEntry.flightName === "string" && rawEntry.flightName.trim() ? rawEntry.flightName.trim().slice(0, 48) : void 0;
       const placeRank = typeof rawEntry.placeRank === "number" && Number.isFinite(rawEntry.placeRank) && rawEntry.placeRank >= 1 ? Math.round(rawEntry.placeRank) : void 0;
       const advancedToFinals = typeof rawEntry.advancedToFinals === "boolean" ? rawEntry.advancedToFinals : void 0;
-      const recordId = `fld_${crypto17.randomBytes(6).toString("hex")}`;
+      const recordId = `fld_${crypto18.randomBytes(6).toString("hex")}`;
       const record = {
         id: recordId,
         teamId: doc.brand.teamId,
@@ -20586,7 +20800,7 @@ async function inviteTeamCoachingStaff(params) {
       doc.memberships,
       params.assignedAthleteMembershipIds
     );
-    const rawInviteToken = crypto17.randomBytes(16).toString("base64url");
+    const rawInviteToken = crypto18.randomBytes(16).toString("base64url");
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const cleanOrigin = (params.originUrl || "https://meetready.app").replace(/\/+$/, "");
     const inviteUrl = `${cleanOrigin}/join/${doc.brand.slug}?t=${rawInviteToken}`;
@@ -20598,7 +20812,7 @@ async function inviteTeamCoachingStaff(params) {
       text: `Hi ${cleanName}, you are invited to join ${doc.brand.name} on MeetReady as ${cleanSpecialty || role.replace(/_/g, " ")}. Accept here: ${inviteUrl} (Team code: ${doc.brand.joinCode})`
     } : null;
     const newMem = {
-      membershipId: `mem_coach_${crypto17.randomBytes(6).toString("hex")}`,
+      membershipId: `mem_coach_${crypto18.randomBytes(6).toString("hex")}`,
       teamId: doc.brand.teamId,
       role,
       squadGroup: "Coaching Staff",
@@ -23263,7 +23477,7 @@ workoutsAndOpsRouter.post("/api/teams/:teamId/field-marks", async (req, res) => 
 import express9 from "express";
 
 // server/teamMessagingService.ts
-import crypto18 from "crypto";
+import crypto19 from "crypto";
 function escapeHtml2(raw) {
   return String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -23524,7 +23738,7 @@ async function postTeamMessage(params) {
       policy.quietHoursEndHour
     );
     const record = {
-      id: `msg_${crypto18.randomBytes(6).toString("hex")}`,
+      id: `msg_${crypto19.randomBytes(6).toString("hex")}`,
       ...cleanClientMessageId ? { clientMessageId: cleanClientMessageId } : {},
       teamId: doc.brand.teamId,
       channelId,
@@ -23773,7 +23987,7 @@ async function upsertTeamCustomSubgroup(params) {
       (m) => validMemberIds.includes(m.membershipId) && Boolean(m.isMinorU18)
     ));
     const saved = {
-      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto18.randomBytes(5).toString("hex")}`,
+      id: existingIdx >= 0 ? existingList[existingIdx].id : `sgrp_${crypto19.randomBytes(5).toString("hex")}`,
       name: cleanName,
       ...cleanDesc ? { description: cleanDesc } : {},
       memberIds: validMemberIds,
@@ -24180,16 +24394,27 @@ messagingAndPushRouter.get("/api/push/status", async (req, res) => {
       res.status(401).json({ ok: false, error: "Authentication required." });
       return;
     }
-    const subs = await listUserPushSubscriptions(claims.sid);
+    const [subs, nativeDevices] = await Promise.all([
+      listUserPushSubscriptions(claims.sid),
+      listUserNativePushDevices(claims.sid)
+    ]);
     res.json({
       ok: true,
-      subscriptionCount: subs.length,
+      subscriptionCount: subs.length + nativeDevices.length,
+      webPushCount: subs.length,
+      nativeDeviceCount: nativeDevices.length,
       subscriptions: subs.map((s) => ({
         id: s.id,
         endpointPreview: `${s.endpoint.slice(0, 42)}\u2026`,
         userAgent: s.userAgent,
         updatedAt: s.updatedAt,
         muteQuietHours: Boolean(s.muteQuietHours)
+      })),
+      nativeDevices: nativeDevices.map((d) => ({
+        id: d.id,
+        platform: d.platform,
+        updatedAt: d.updatedAt,
+        muteQuietHours: Boolean(d.muteQuietHours)
       }))
     });
   } catch (err) {
@@ -24272,6 +24497,65 @@ messagingAndPushRouter.post("/api/push/test", async (req, res) => {
     res.status(400).json({
       ok: false,
       error: err instanceof Error ? err.message : "Failed sending test notification."
+    });
+  }
+});
+messagingAndPushRouter.post("/api/push/native/register", async (req, res) => {
+  try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({ ok: false, error: "Authentication required." });
+      return;
+    }
+    const body = req.body || {};
+    const platform = body.platform === "android" ? "android" : "ios";
+    const result = await saveUserNativePushDevice({
+      userSid: claims.sid,
+      platform,
+      token: String(body.token || ""),
+      appVersion: typeof body.appVersion === "string" ? body.appVersion : void 0,
+      muteQuietHours: body.muteQuietHours === true,
+      meetTopics: Array.isArray(body.meetTopics) ? body.meetTopics.map((t) => String(t)) : void 0
+    });
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error || "Invalid native push token." });
+      return;
+    }
+    const webSubs = await listUserPushSubscriptions(claims.sid);
+    res.json({
+      ok: true,
+      nativeDeviceCount: result.deviceCount,
+      subscriptionCount: webSubs.length + result.deviceCount
+    });
+  } catch (err) {
+    res.status(400).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed registering native device push token."
+    });
+  }
+});
+messagingAndPushRouter.delete("/api/push/native/register", async (req, res) => {
+  try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({ ok: false, error: "Authentication required." });
+      return;
+    }
+    const body = req.body || {};
+    const result = await removeUserNativePushDevice({
+      userSid: claims.sid,
+      token: typeof body.token === "string" ? body.token : void 0
+    });
+    const webSubs = await listUserPushSubscriptions(claims.sid);
+    res.json({
+      ok: true,
+      remainingNativeCount: result.remainingCount,
+      remainingCount: webSubs.length + result.remainingCount
+    });
+  } catch (err) {
+    res.status(400).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed removing native device push token."
     });
   }
 });
@@ -24552,7 +24836,7 @@ teamEventsRouter.get(
 import express12 from "express";
 
 // server/teamMeetDayOpsService.ts
-import crypto19 from "crypto";
+import crypto20 from "crypto";
 var ALLOWED_ASSIGNMENT_SOURCES = /* @__PURE__ */ new Set([
   "UNASSIGNED",
   "IMPORTED_HYTEK",
@@ -24599,7 +24883,7 @@ function sanitizeMeetDayPacketEntry(raw, idx) {
   const bibNumber = sanitizeOptionalText(obj.bibNumber, 20);
   const rawAssignSource = sanitizeOptionalText(obj.assignmentSource, 32);
   const assignmentSource = rawAssignSource && ALLOWED_ASSIGNMENT_SOURCES.has(rawAssignSource) ? rawAssignSource : void 0;
-  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto19.randomBytes(4).toString("hex")}`;
+  const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : `entry_${idx}_${crypto20.randomBytes(4).toString("hex")}`;
   return {
     id,
     athleteName,
@@ -24665,7 +24949,7 @@ async function saveMeetDayPacket(params) {
     if (clean) entries.push(clean);
   }
   const requestedPacketId = typeof params.packet?.packetId === "string" ? params.packet.packetId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "";
-  const packetId = requestedPacketId || `mdp_${crypto19.randomBytes(6).toString("hex")}`;
+  const packetId = requestedPacketId || `mdp_${crypto20.randomBytes(6).toString("hex")}`;
   return withTeamRowLock(params.teamId, async () => {
     const doc = await loadTeamDocRaw(params.teamId);
     if (!doc) {
@@ -24891,7 +25175,7 @@ teamMeetDayRouter.delete(
 import express13 from "express";
 
 // server/teamInjuryService.ts
-import crypto20 from "crypto";
+import crypto21 from "crypto";
 var VALID_RTP_STAGES = /* @__PURE__ */ new Set([
   "OUT",
   "MODIFIED",
@@ -25048,7 +25332,7 @@ async function upsertTeamInjuryCase(params) {
     } else {
       const effectiveStage = isBlockedNonStaffClearance ? existingCase?.rtpStage && existingCase.rtpStage !== "CLEARED" ? existingCase.rtpStage : "LIMITED" : rawStage;
       savedCase = {
-        id: existingCase?.id || requestedId || `inj_${crypto20.randomBytes(6).toString("hex")}`,
+        id: existingCase?.id || requestedId || `inj_${crypto21.randomBytes(6).toString("hex")}`,
         teamId: doc.brand.teamId,
         membershipId: targetMem.membershipId,
         athleteName: targetMem.invitedName,
@@ -25304,7 +25588,7 @@ teamInjuryRouter.delete(
 import express14 from "express";
 
 // server/teamBillingService.ts
-import crypto21 from "crypto";
+import crypto22 from "crypto";
 var TEAM_BILLING_PLANS = {
   FREE_FOUNDING: {
     planCode: "FREE_FOUNDING",
@@ -25416,7 +25700,7 @@ async function issueSchoolPoInvoice(params) {
     const now = /* @__PURE__ */ new Date();
     const nowIso = now.toISOString();
     const year = now.getUTCFullYear();
-    const suffix = crypto21.randomInt(1e3, 1e4);
+    const suffix = crypto22.randomInt(1e3, 1e4);
     const invoiceNumber = `MR-PO-${year}-${suffix}`;
     const dueDate = new Date(now.getTime() + 30 * 864e5).toISOString().slice(0, 10);
     const invoice = {
@@ -25650,12 +25934,12 @@ function verifyStripeWebhookSignature(params) {
     Buffer.from(`${timestamp}.`, "utf8"),
     rawBuffer
   ]);
-  const expectedHex = crypto21.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
+  const expectedHex = crypto22.createHmac("sha256", secret).update(signedPayload).digest("hex").toLowerCase();
   const expectedBuf = Buffer.from(expectedHex, "utf8");
   const matched = v1Signatures.some((sig) => {
     const sigBuf = Buffer.from(sig, "utf8");
     if (sigBuf.length !== expectedBuf.length) return false;
-    return crypto21.timingSafeEqual(sigBuf, expectedBuf);
+    return crypto22.timingSafeEqual(sigBuf, expectedBuf);
   });
   if (!matched) {
     return { valid: false, timestamp, reason: "Stripe webhook signature mismatch." };
@@ -26358,7 +26642,7 @@ teamBillingRouter.post("/api/billing/stripe/webhook", async (req, res) => {
 });
 
 // server/routers/teamSyncRouter.ts
-import crypto22 from "crypto";
+import crypto23 from "crypto";
 import express15 from "express";
 var teamSyncRouter = express15.Router();
 function resolveSyncOrigin(req) {
@@ -26545,7 +26829,7 @@ teamSyncRouter.post("/api/teams/follow", async (req, res) => {
     let sid = existing?.sid;
     let sessionToken;
     if (!sid) {
-      const anonSid = crypto22.randomBytes(16).toString("hex");
+      const anonSid = crypto23.randomBytes(16).toString("hex");
       sessionToken = setSessionCookie(
         req,
         res,
@@ -26798,10 +27082,10 @@ teamSyncRouter.post(
 
 // server/routers/authRouter.ts
 import express16 from "express";
-import crypto24 from "crypto";
+import crypto26 from "crypto";
 
 // server/webauthnVerify.ts
-import crypto23 from "crypto";
+import crypto24 from "crypto";
 function readCborLength(buf, addtl, offset) {
   if (addtl < 24) {
     return { length: addtl, nextOffset: offset };
@@ -26912,7 +27196,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 1 || !Buffer.isBuffer(xBuf) || !Buffer.isBuffer(yBuf)) {
       throw new Error("Invalid COSE EC2 P-256 public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto24.createPublicKey({
       key: {
         kty: "EC",
         crv: "P-256",
@@ -26933,7 +27217,7 @@ function coseKeyMapToSpki(coseMap) {
     if (!Buffer.isBuffer(nBuf) || !Buffer.isBuffer(eBuf)) {
       throw new Error("Invalid COSE RSA public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto24.createPublicKey({
       key: {
         kty: "RSA",
         n: nBuf.toString("base64url"),
@@ -26953,7 +27237,7 @@ function coseKeyMapToSpki(coseMap) {
     if (crv !== 6 || !Buffer.isBuffer(xBuf)) {
       throw new Error("Invalid COSE Ed25519 public key parameters.");
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto24.createPublicKey({
       key: {
         kty: "OKP",
         crv: "Ed25519",
@@ -27000,9 +27284,9 @@ function assertRpIdHashAndFlags(authData, expectedRpId, requireAtFlag) {
   if (!Buffer.isBuffer(authData) || authData.length < minLen) {
     throw new Error("Truncated WebAuthn authenticatorData.");
   }
-  const expectedRpHash = crypto23.createHash("sha256").update(expectedRpId).digest();
+  const expectedRpHash = crypto24.createHash("sha256").update(expectedRpId).digest();
   const actualRpHash = authData.subarray(0, 32);
-  if (!crypto23.timingSafeEqual(actualRpHash, expectedRpHash)) {
+  if (!crypto24.timingSafeEqual(actualRpHash, expectedRpHash)) {
     throw new Error("WebAuthn RP ID hash mismatch.");
   }
   const flags = authData.readUInt8(32);
@@ -27105,15 +27389,15 @@ function verifyWebAuthnAssertion(params) {
         error: "Passkey record lacks stored public key."
       };
     }
-    const pubKey = crypto23.createPublicKey({
+    const pubKey = crypto24.createPublicKey({
       key: Buffer.from(params.publicKeySpkiBase64, "base64"),
       format: "der",
       type: "spki"
     });
-    const clientDataHash = crypto23.createHash("sha256").update(clientDataBytes).digest();
+    const clientDataHash = crypto24.createHash("sha256").update(clientDataBytes).digest();
     const signedData = Buffer.concat([authData, clientDataHash]);
     const algDigest = params.coseAlg === -8 ? null : "sha256";
-    const isValidSig = crypto23.verify(algDigest, signedData, pubKey, sigBuf);
+    const isValidSig = crypto24.verify(algDigest, signedData, pubKey, sigBuf);
     if (!isValidSig) {
       return {
         verified: false,
@@ -27773,6 +28057,115 @@ async function deleteThreshAccountPermanently(req, res) {
   res.json({ ok: true, deleted: true, origin: resolveSafeOrigin(req.headers.origin) });
 }
 
+// server/appleAuthHelper.ts
+import crypto25 from "crypto";
+var cachedAppleJwks = null;
+var JWKS_TTL_MS = 6 * 60 * 60 * 1e3;
+var testAppleTokenVerifierOverride = null;
+function base64UrlEncode(input) {
+  const buf = typeof input === "string" ? Buffer.from(input, "utf8") : input;
+  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecodeToBuffer(segment) {
+  const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = normalized.length % 4 === 0 ? "" : "=".repeat(4 - normalized.length % 4);
+  return Buffer.from(normalized + pad, "base64");
+}
+function isAppleSignInConfigured() {
+  return Boolean(
+    process.env.APPLE_CLIENT_ID?.trim() && process.env.APPLE_TEAM_ID?.trim() && process.env.APPLE_KEY_ID?.trim() && process.env.APPLE_PRIVATE_KEY?.trim()
+  );
+}
+function buildAppleClientSecretJwt(params) {
+  const nowSec = Math.floor(Date.now() / 1e3);
+  const header = base64UrlEncode(
+    JSON.stringify({
+      alg: "ES256",
+      kid: params.keyId,
+      typ: "JWT"
+    })
+  );
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      iss: params.teamId,
+      iat: nowSec,
+      exp: nowSec + 300,
+      aud: "https://appleid.apple.com",
+      sub: params.clientId
+    })
+  );
+  const signingInput = `${header}.${payload}`;
+  const normalizedPem = params.privateKeyPem.replace(/\\n/g, "\n");
+  const signer = crypto25.createSign("SHA256");
+  signer.update(signingInput);
+  signer.end();
+  const sig = signer.sign({
+    key: normalizedPem,
+    dsaEncoding: "ieee-p1363"
+  });
+  return `${signingInput}.${base64UrlEncode(sig)}`;
+}
+async function fetchAppleJwks() {
+  if (cachedAppleJwks && Date.now() - cachedAppleJwks.fetchedAt < JWKS_TTL_MS) {
+    return cachedAppleJwks.keys;
+  }
+  const resp = await fetch("https://appleid.apple.com/auth/keys");
+  if (!resp.ok) {
+    throw new Error(`Failed loading Apple JWKS (${resp.status}).`);
+  }
+  const json = await resp.json();
+  const keys = Array.isArray(json.keys) ? json.keys : [];
+  if (keys.length > 0) {
+    cachedAppleJwks = { keys, fetchedAt: Date.now() };
+  }
+  return keys;
+}
+async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
+  if (testAppleTokenVerifierOverride) {
+    return testAppleTokenVerifierOverride(idToken, expectedAudiences);
+  }
+  const parts = String(idToken || "").trim().split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const header = JSON.parse(base64UrlDecodeToBuffer(parts[0]).toString("utf8"));
+    const payload = JSON.parse(base64UrlDecodeToBuffer(parts[1]).toString("utf8"));
+    if (header.alg !== "RS256" || !header.kid) return null;
+    if (payload.iss !== "https://appleid.apple.com") return null;
+    if (!payload.sub || typeof payload.sub !== "string") return null;
+    const nowSec = Math.floor(Date.now() / 1e3);
+    if (typeof payload.exp !== "number" || payload.exp < nowSec - 60) return null;
+    if (expectedAudiences.length > 0 && (!payload.aud || !expectedAudiences.includes(payload.aud))) {
+      return null;
+    }
+    const keys = await fetchAppleJwks();
+    const matchingKey = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (!matchingKey) return null;
+    const publicKey = crypto25.createPublicKey({
+      key: {
+        kty: "RSA",
+        n: matchingKey.n,
+        e: matchingKey.e
+      },
+      format: "jwk"
+    });
+    const verifier = crypto25.createVerify("RSA-SHA256");
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    verifier.end();
+    const sigBuf = base64UrlDecodeToBuffer(parts[2]);
+    if (!verifier.verify(publicKey, sigBuf)) {
+      return null;
+    }
+    return {
+      sub: payload.sub,
+      email: typeof payload.email === "string" ? payload.email.trim().toLowerCase() : void 0,
+      emailVerified: payload.email_verified === true || payload.email_verified === "true",
+      isPrivateEmail: payload.is_private_email === true || payload.is_private_email === "true"
+    };
+  } catch {
+    return null;
+  }
+}
+
 // server/routers/authRouter.ts
 var authRouter = express16.Router();
 var PENDING_DOB_TTL_MS = 15 * 60 * 1e3;
@@ -27865,7 +28258,16 @@ function resolveGoogleCallbackUrl(req) {
   }
   return `${reqOrigin}/api/auth/google/callback`;
 }
-function buildAuthReturnRedirectUrl(stateClaims) {
+function buildAuthReturnRedirectUrl(stateClaims, nativeSessionToken) {
+  if (stateClaims?.mode === "native" && nativeSessionToken) {
+    const params2 = new URLSearchParams();
+    params2.set("auth_just_signed_in", "1");
+    params2.set("sessionToken", nativeSessionToken);
+    if (stateClaims.slug) params2.set("slug", stateClaims.slug);
+    if (stateClaims.joinCode && !stateClaims.slug) params2.set("join", stateClaims.joinCode);
+    if (stateClaims.inviteToken) params2.set("t", stateClaims.inviteToken);
+    return `meetready://auth-callback?${params2.toString()}`;
+  }
   const basePath = stateClaims?.slug ? `/join/${encodeURIComponent(stateClaims.slug)}` : "/";
   const params = new URLSearchParams();
   params.set("auth_just_signed_in", "1");
@@ -27876,6 +28278,26 @@ function buildAuthReturnRedirectUrl(stateClaims) {
     params.set("t", stateClaims.inviteToken);
   }
   return `${basePath}?${params.toString()}`;
+}
+function resolveAppleCallbackUrl(req) {
+  const explicitRedirect = (process.env.APPLE_REDIRECT_URI || "").trim();
+  if (explicitRedirect) {
+    try {
+      const parsed = new URL(explicitRedirect);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.toString();
+      }
+    } catch {
+    }
+  }
+  const reqOrigin = getAppBaseUrl(req);
+  const rawProto = String(req.headers["x-forwarded-proto"] || req.protocol || "").split(",")[0].trim().toLowerCase();
+  const host = getRequestHostCandidate(req);
+  const trustedForwarded = host ? resolveTrustedCorsOrigin(`${req.secure || rawProto === "https" ? "https" : "http"}://${host}`) : null;
+  if (trustedForwarded && !trustedForwarded.startsWith("capacitor://") && !trustedForwarded.startsWith("ionic://")) {
+    return `${trustedForwarded}/api/auth/apple/callback`;
+  }
+  return `${reqOrigin}/api/auth/apple/callback`;
 }
 function toCompactUserBackupPayload(user) {
   return {
@@ -28059,6 +28481,7 @@ authRouter.get("/api/auth/google/url", async (req, res) => {
   const inviteToken = String(req.query.inviteToken || req.query.t || "").trim().slice(0, 96) || void 0;
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: req.query.flow || "redirect",
+    mode: req.query.native === "1" ? "native" : void 0,
     joinCode,
     slug,
     inviteToken
@@ -28142,11 +28565,192 @@ authRouter.get("/api/auth/google/callback", async (req, res) => {
     if (ageCheck.birthMonthYear && !user.birthMonthYear) {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
     }
-    await finalizeUserAuthentication(req, res, user);
-    return res.redirect(buildAuthReturnRedirectUrl(stateClaims));
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken));
   } catch (err) {
     console.error("[MeetReady Auth] Google callback processing error:", err);
     return res.redirect("/?auth_error=internal_error");
+  }
+});
+authRouter.get("/api/auth/apple/url", async (req, res) => {
+  const ageCheck = validateCoppaAgeInput({
+    birthMonthYear: req.query.birthMonthYear,
+    birthYear: req.query.birthYear
+  });
+  if (!ageCheck.ok) {
+    return res.status(ageCheck.statusCode || 400).json({ ok: false, error: ageCheck.error });
+  }
+  const clientId = process.env.APPLE_CLIENT_ID?.trim();
+  const redirectUri = resolveAppleCallbackUrl(req);
+  if (!clientId || !isAppleSignInConfigured()) {
+    if (isProductionDeployment()) {
+      return res.json({
+        configured: false,
+        message: "Sign in with Apple is not configured yet on this deployment."
+      });
+    }
+    return res.json({
+      configured: false,
+      devMode: true,
+      message: "APPLE_CLIENT_ID not configured; dev mock login available.",
+      devMockUrl: "/api/auth/mock-login?provider=apple",
+      devMockLoginUrl: "/api/auth/mock-login?provider=apple"
+    });
+  }
+  const joinCode = String(req.query.joinCode || req.query.join || "").trim().slice(0, 32) || void 0;
+  const slug = String(req.query.slug || "").trim().slice(0, 64) || void 0;
+  const inviteToken = String(req.query.inviteToken || req.query.t || "").trim().slice(0, 96) || void 0;
+  const { stateToken, nonce } = issueOAuthStateToken({
+    flow: req.query.flow || "redirect",
+    mode: req.query.native === "1" ? "native" : void 0,
+    joinCode,
+    slug,
+    inviteToken
+  });
+  setOAuthStateCookie(req, res, nonce);
+  await savePendingSignupDob(`oauth_dob_${nonce}`, ageCheck.birthMonthYear);
+  const appleAuthUrl = new URL("https://appleid.apple.com/auth/authorize");
+  appleAuthUrl.searchParams.set("client_id", clientId);
+  appleAuthUrl.searchParams.set("redirect_uri", redirectUri);
+  appleAuthUrl.searchParams.set("response_type", "code");
+  appleAuthUrl.searchParams.set("response_mode", "form_post");
+  appleAuthUrl.searchParams.set("scope", "name email");
+  appleAuthUrl.searchParams.set("state", stateToken);
+  const url = appleAuthUrl.toString();
+  return res.json({
+    configured: true,
+    url,
+    authUrl: url,
+    redirectUri
+  });
+});
+authRouter.post("/api/auth/apple/callback", async (req, res) => {
+  const code = String(req.body?.code || "").trim();
+  const state = String(req.body?.state || "").trim();
+  const error = String(req.body?.error || "").trim();
+  const rawUserJson = typeof req.body?.user === "string" ? req.body.user : "";
+  if (error || !code) {
+    return res.redirect(303, `/?auth_error=${encodeURIComponent(error || "missing_apple_code")}`);
+  }
+  const stateClaims = verifyOAuthStateToken(state);
+  const cookieNonce = getOAuthStateCookieNonce(req);
+  clearOAuthStateCookie(res);
+  if (!stateClaims || cookieNonce && !timingSafeStringEqual(stateClaims.nonce, cookieNonce)) {
+    return res.redirect(303, "/?auth_error=invalid_state_csrf");
+  }
+  const clientId = process.env.APPLE_CLIENT_ID?.trim();
+  const teamId = process.env.APPLE_TEAM_ID?.trim();
+  const keyId = process.env.APPLE_KEY_ID?.trim();
+  const privateKeyPem = process.env.APPLE_PRIVATE_KEY?.trim();
+  const redirectUri = resolveAppleCallbackUrl(req);
+  if (!clientId || !teamId || !keyId || !privateKeyPem) {
+    return res.redirect(303, "/?auth_error=apple_not_configured");
+  }
+  try {
+    const clientSecret = buildAppleClientSecretJwt({
+      clientId,
+      teamId,
+      keyId,
+      privateKeyPem
+    });
+    const tokenRes = await fetch("https://appleid.apple.com/auth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        grant_type: "authorization_code",
+        redirect_uri: redirectUri
+      })
+    });
+    if (!tokenRes.ok) {
+      console.error("[MeetReady Auth] Apple token exchange failed:", await tokenRes.text());
+      return res.redirect(303, "/?auth_error=apple_token_exchange_failed");
+    }
+    const tokenData = await tokenRes.json();
+    const verifiedApple = tokenData.id_token ? await verifyAppleIdTokenAsync(tokenData.id_token, [clientId, "app.meetready.mobile"]) : null;
+    if (!verifiedApple?.sub) {
+      return res.redirect(303, "/?auth_error=apple_id_token_invalid");
+    }
+    let firstLoginName;
+    if (rawUserJson) {
+      try {
+        const parsedUser = JSON.parse(rawUserJson);
+        const full = [parsedUser.name?.firstName, parsedUser.name?.lastName].filter(Boolean).join(" ").trim();
+        if (full) firstLoginName = full;
+      } catch {
+      }
+    }
+    const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
+    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+    const ageCheck = validateCoppaAgeInput({
+      birthMonthYear: pendingDob,
+      existingBirthMonthYear: existingAppleUser?.birthMonthYear
+    });
+    if (!ageCheck.ok) {
+      return res.redirect(303, `/?auth_error=${encodeURIComponent(ageCheck.error || "coppa_under_13")}`);
+    }
+    let user = await findOrCreateUser("apple", verifiedApple.sub, {
+      email: verifiedApple.email,
+      name: firstLoginName
+    });
+    if (ageCheck.birthMonthYear && !user.birthMonthYear) {
+      user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
+    }
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+  } catch (err) {
+    console.error("[MeetReady Auth] Apple callback processing error:", err);
+    return res.redirect(303, "/?auth_error=internal_error");
+  }
+});
+authRouter.post("/api/auth/apple/native", async (req, res) => {
+  const identityToken = String(req.body?.identityToken || "").trim();
+  if (!identityToken) {
+    return res.status(400).json({ ok: false, error: "Missing Apple identityToken." });
+  }
+  const expectedAudiences = [
+    process.env.APPLE_CLIENT_ID?.trim(),
+    process.env.APPLE_NATIVE_BUNDLE_ID?.trim() || "app.meetready.mobile"
+  ].filter((v) => Boolean(v));
+  try {
+    const verifiedApple = await verifyAppleIdTokenAsync(identityToken, expectedAudiences);
+    if (!verifiedApple?.sub) {
+      return res.status(401).json({ ok: false, error: "Invalid or expired Apple identity token." });
+    }
+    const existingAppleUser = await getUserByProvider("apple", verifiedApple.sub) || (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+    const ageCheck = validateCoppaAgeInput({
+      birthMonthYear: req.body?.birthMonthYear,
+      birthYear: req.body?.birthYear,
+      existingBirthMonthYear: existingAppleUser?.birthMonthYear
+    });
+    if (!ageCheck.ok) {
+      return res.status(ageCheck.statusCode || 403).json({ ok: false, error: ageCheck.error });
+    }
+    const rawName = typeof req.body?.fullName === "string" ? req.body.fullName.trim().slice(0, 80) : void 0;
+    let user = await findOrCreateUser("apple", verifiedApple.sub, {
+      email: verifiedApple.email,
+      name: rawName || void 0
+    });
+    if (ageCheck.birthMonthYear && !user.birthMonthYear) {
+      user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
+    }
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    return res.json({
+      ok: true,
+      sessionToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        birthMonthYear: user.birthMonthYear,
+        role: user.role
+      }
+    });
+  } catch (err) {
+    console.error("[MeetReady Auth] Native Apple Sign-In error:", err);
+    return res.status(500).json({ ok: false, error: "Unable to complete Sign in with Apple." });
   }
 });
 authRouter.post("/api/auth/magic-link/send", async (req, res) => {
@@ -28281,8 +28885,8 @@ authRouter.post("/api/auth/passkey/register-options", async (req, res) => {
   const rpId = getRpId(req);
   const email = String(req.body?.email || "").trim().toLowerCase();
   const name = String(req.body?.name || email.split("@")[0] || "Athlete").trim();
-  const challenge = crypto24.randomBytes(32).toString("base64url");
-  const userId = crypto24.randomBytes(16).toString("base64url");
+  const challenge = crypto26.randomBytes(32).toString("base64url");
+  const userId = crypto26.randomBytes(16).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "register",
@@ -28409,7 +29013,7 @@ authRouter.post("/api/auth/passkey/register-verify", async (req, res) => {
 });
 authRouter.post("/api/auth/passkey/auth-options", (req, res) => {
   const rpId = getRpId(req);
-  const challenge = crypto24.randomBytes(32).toString("base64url");
+  const challenge = crypto26.randomBytes(32).toString("base64url");
   const challengeToken = issuePasskeyChallengeToken({
     challenge,
     purpose: "auth"
@@ -28681,7 +29285,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
-import crypto27 from "crypto";
+import crypto29 from "crypto";
 import fs7 from "fs";
 
 // server/secretManager.ts
@@ -29077,7 +29681,7 @@ function parseWorkoutSyntaxToSteps(syntax, fallbackDurationSecs = 3600) {
 }
 
 // server/oauthHelpers.ts
-import crypto25 from "crypto";
+import crypto27 from "crypto";
 function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
   const verified = getVerifiedSessionClaims(req);
   if (verified?.sid) {
@@ -29090,7 +29694,7 @@ function ensureRequestSession(req, res, fallbackSubject = "thresh-athlete") {
     );
     return { sid: verified.sid, sessionToken: sessionToken2 };
   }
-  const sid = crypto25.randomBytes(16).toString("hex");
+  const sid = crypto27.randomBytes(16).toString("hex");
   const sessionToken = setSessionCookie(req, res, fallbackSubject, sid);
   bindRequestScopeKey(req, sid);
   return { sid, sessionToken };
@@ -30635,7 +31239,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 
 // server/routers/stravaRouter.ts
 import express18 from "express";
-import crypto26 from "crypto";
+import crypto28 from "crypto";
 import fs6 from "fs";
 
 // server/stravaIdUtils.ts
@@ -31441,7 +32045,7 @@ async function activateStravaCanonicalScope(req, res, opts) {
     canonicalSid = (prevClaims?.sub === canonicalUserId ? prevClaims.sid : void 0) || (opts.expectedUserId === canonicalUserId ? opts.expectedSid : void 0) || deriveUserSessionSid(canonicalUserId);
     sessionSubject = canonicalUserId;
   } else {
-    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto26.randomBytes(16).toString("hex");
+    canonicalSid = opts.athleteId ? deriveStravaSessionSid(opts.athleteId) : prevClaims?.sid || opts.expectedSid || crypto28.randomBytes(16).toString("hex");
     sessionSubject = !isGenericName(opts.athleteName) ? opts.athleteName : "Strava Athlete";
   }
   const prevIsAnonymous = Boolean(prevClaims?.sid && !isCanonicalAuthenticatedClaims(prevClaims));
@@ -35705,7 +36309,7 @@ configRouter.post("/api/auth/session", (req, res) => {
     res.json({ ok: true, authLevel: "verified" });
     return;
   }
-  const anonSub = `anon_${crypto27.randomBytes(8).toString("hex")}`;
+  const anonSub = `anon_${crypto29.randomBytes(8).toString("hex")}`;
   setSessionCookie(req, res, anonSub, void 0, "anon");
   res.json({ ok: true, authLevel: "anon" });
 });
@@ -36685,7 +37289,7 @@ function sanitizeFieldPassCode(raw) {
 }
 
 // server/publicMeetService.ts
-import crypto28 from "node:crypto";
+import crypto30 from "node:crypto";
 
 // src/physiology/lynxAndMeetScoringEngine.ts
 var LYNX_EVENT_SPECS = [
@@ -39760,7 +40364,7 @@ function enforceFerpaSafeNamingOnEntry(params) {
   return entry;
 }
 function mintTimerPulseToken() {
-  return `mr_tp_${crypto28.randomBytes(24).toString("hex")}`;
+  return `mr_tp_${crypto30.randomBytes(24).toString("hex")}`;
 }
 async function authorizeMeetOperator(params) {
   const cleanToken = typeof params.timerToken === "string" ? params.timerToken.trim() : "";
@@ -39826,7 +40430,7 @@ async function publishPublicMeetCompanion(params) {
   const requestedSlug = sanitizePublicMeetSlug(
     String(input.slug || `${meetTitle}-${meetDate.slice(0, 4)}`)
   );
-  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto28.randomBytes(4).toString("hex")}`;
+  const slug = requestedSlug.length >= 2 ? requestedSlug : `meet-${crypto30.randomBytes(4).toString("hex")}`;
   if (slug === SAMPLE_MEET_SLUG) {
     return {
       ok: false,
@@ -40551,7 +41155,7 @@ async function createPublicFieldOfficialPass(params) {
     const isVertical = isVerticalFieldEventCode(targetHeat.eventCode);
     const prefix = targetHeat.eventCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 4) || "FLD";
     const passCode = sanitizeFieldPassCode(
-      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto28.randomBytes(2).toString("hex").toUpperCase()}`
+      `${prefix}-F${targetHeat.heatOrFlightNumber}-${crypto30.randomBytes(2).toString("hex").toUpperCase()}`
     );
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const athletes = targetHeat.participants.map((p, idx) => ({
@@ -41397,6 +42001,9 @@ publicMeetRouter.post(
         });
         return;
       }
+      if (result.meet?.weatherStatus && (result.meet.weatherStatus.lightningActive || result.meet.weatherStatus.thermalAdvisory === "HEAT_ABORT")) {
+        void dispatchMeetSafetyPushAsync(cleanSlug, result.meet.weatherStatus).catch(() => void 0);
+      }
       res.json({
         ok: true,
         meet: result.meet,
@@ -41406,6 +42013,44 @@ publicMeetRouter.post(
       res.status(500).json({
         ok: false,
         error: err instanceof Error ? err.message : "Failed to apply timer pulse update."
+      });
+    }
+  }
+);
+publicMeetRouter.post(
+  "/api/meets/public/:slug/push-topic",
+  async (req, res) => {
+    try {
+      const cleanSlug = sanitizePublicMeetSlug(String(req.params.slug || ""));
+      if (!cleanSlug) {
+        res.status(400).json({ ok: false, error: "Invalid meet slug." });
+        return;
+      }
+      const ip = getClientRateLimitIp(req);
+      const rl = await checkDistributedRateLimitAsync(`meet_push_topic:${ip}`, 30, 10 * 6e4);
+      if (!rl.allowed) {
+        res.status(429).json({
+          ok: false,
+          error: "Too many safety alert registrations. Please retry shortly."
+        });
+        return;
+      }
+      const body = req.body || {};
+      const platform = body.platform === "android" ? "android" : "ios";
+      const sub = await subscribeNativeTokenToMeetTopic({
+        meetSlug: cleanSlug,
+        platform,
+        token: String(body.token || "")
+      });
+      if (!sub.ok) {
+        res.status(400).json({ ok: false, error: sub.error || "Invalid native push token." });
+        return;
+      }
+      res.json({ ok: true, meetSlug: cleanSlug, subscriberCount: sub.subscriberCount });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed subscribing device to meet safety alerts."
       });
     }
   }
@@ -41539,9 +42184,225 @@ publicMeetRouter.post(
   }
 );
 
+// server/routers/healthBiometricsRouter.ts
+import express25 from "express";
+
+// src/utils/nativeHealthSync.ts
+function clamp3(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+function computeMeanAndStd(values) {
+  if (values.length === 0) return null;
+  const mean2 = values.reduce((a, b) => a + b, 0) / values.length;
+  if (values.length < 2) {
+    return { mean: mean2, std: Math.max(4, mean2 * 0.12) };
+  }
+  const variance = values.reduce((acc, v) => acc + (v - mean2) * (v - mean2), 0) / (values.length - 1);
+  return { mean: mean2, std: Math.max(3.5, Math.sqrt(variance)) };
+}
+function deriveSleepScoreFromStages(params) {
+  if (typeof params.explicitScore === "number" && Number.isFinite(params.explicitScore) && params.explicitScore > 0) {
+    return Math.round(clamp3(params.explicitScore, 1, 100));
+  }
+  if (typeof params.sleepSecs !== "number" || !Number.isFinite(params.sleepSecs) || params.sleepSecs <= 0) {
+    return void 0;
+  }
+  const hours = params.sleepSecs / 3600;
+  let score = clamp3(hours / 8 * 84, 30, 94);
+  if (typeof params.deepSleepSecs === "number" && typeof params.remSleepSecs === "number" && params.sleepSecs > 0) {
+    const restorativeRatio = (params.deepSleepSecs + params.remSleepSecs) / params.sleepSecs;
+    score += clamp3((restorativeRatio - 0.35) * 40, -6, 8);
+  }
+  return Math.round(clamp3(score, 25, 100));
+}
+function normalizeNativeHealthSamples(samples, nowIso = (/* @__PURE__ */ new Date()).toISOString()) {
+  const dedupedByDate = /* @__PURE__ */ new Map();
+  for (const raw of samples) {
+    const date = String(raw.date || "").trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    dedupedByDate.set(date, { ...raw, date });
+  }
+  const sorted = Array.from(dedupedByDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  const sdnnVals = sorted.map((s) => s.hrvSdnnMs).filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 5 && v <= 300);
+  const rmssdVals = sorted.map((s) => s.hrvRmssdMs).filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 5 && v <= 300);
+  const sdnnStats = computeMeanAndStd(sdnnVals.slice(-14));
+  const rmssdStats = computeMeanAndStd(rmssdVals.slice(-14));
+  const records = sorted.map((s) => {
+    const sleepSecs = typeof s.sleepSecs === "number" && Number.isFinite(s.sleepSecs) && s.sleepSecs >= 600 && s.sleepSecs <= 72e3 ? Math.round(s.sleepSecs) : void 0;
+    const deepSleepSecs = typeof s.deepSleepSecs === "number" && Number.isFinite(s.deepSleepSecs) && s.deepSleepSecs >= 0 ? Math.round(s.deepSleepSecs) : void 0;
+    const remSleepSecs = typeof s.remSleepSecs === "number" && Number.isFinite(s.remSleepSecs) && s.remSleepSecs >= 0 ? Math.round(s.remSleepSecs) : void 0;
+    const restingHR = typeof s.restingHR === "number" && Number.isFinite(s.restingHR) && s.restingHR >= 28 && s.restingHR <= 130 ? Math.round(s.restingHR) : void 0;
+    const hrvRmssdMs = typeof s.hrvRmssdMs === "number" && Number.isFinite(s.hrvRmssdMs) && s.hrvRmssdMs >= 5 && s.hrvRmssdMs <= 300 ? Math.round(s.hrvRmssdMs * 10) / 10 : void 0;
+    const hrvSdnnMs = typeof s.hrvSdnnMs === "number" && Number.isFinite(s.hrvSdnnMs) && s.hrvSdnnMs >= 5 && s.hrvSdnnMs <= 300 ? Math.round(s.hrvSdnnMs * 10) / 10 : void 0;
+    let hrvMetricType;
+    let hrvBaselineMs;
+    let hrvBaselineZScore;
+    let normalizedHrvEquivalentMs;
+    if (hrvRmssdMs !== void 0 && rmssdStats) {
+      hrvMetricType = "RMSSD";
+      hrvBaselineMs = Math.round(rmssdStats.mean * 10) / 10;
+      hrvBaselineZScore = Math.round((hrvRmssdMs - rmssdStats.mean) / rmssdStats.std * 100) / 100;
+      normalizedHrvEquivalentMs = Math.round(hrvRmssdMs);
+    } else if (hrvSdnnMs !== void 0 && sdnnStats) {
+      hrvMetricType = "SDNN";
+      hrvBaselineMs = Math.round(sdnnStats.mean * 10) / 10;
+      hrvBaselineZScore = Math.round((hrvSdnnMs - sdnnStats.mean) / sdnnStats.std * 100) / 100;
+      normalizedHrvEquivalentMs = Math.round(clamp3(62 + hrvBaselineZScore * 12, 24, 120));
+    }
+    const sleepScore = deriveSleepScoreFromStages({
+      sleepSecs,
+      deepSleepSecs,
+      remSleepSecs,
+      explicitScore: s.sleepScore
+    });
+    return {
+      date: s.date,
+      source: s.source === "HEALTH_CONNECT" ? "HEALTH_CONNECT" : "APPLE_HEALTHKIT",
+      ...sleepSecs !== void 0 ? { sleepSecs } : {},
+      ...deepSleepSecs !== void 0 ? { deepSleepSecs } : {},
+      ...remSleepSecs !== void 0 ? { remSleepSecs } : {},
+      ...sleepScore !== void 0 ? { sleepScore } : {},
+      ...restingHR !== void 0 ? { restingHR } : {},
+      ...hrvSdnnMs !== void 0 ? { hrvSdnnMs } : {},
+      ...hrvRmssdMs !== void 0 ? { hrvRmssdMs } : {},
+      ...hrvMetricType ? { hrvMetricType } : {},
+      ...hrvBaselineMs !== void 0 ? { hrvBaselineMs } : {},
+      ...hrvBaselineZScore !== void 0 ? { hrvBaselineZScore } : {},
+      ...normalizedHrvEquivalentMs !== void 0 ? { normalizedHrvEquivalentMs } : {},
+      syncedAt: nowIso
+    };
+  });
+  return {
+    records,
+    sdnnBaselineMs: sdnnStats ? Math.round(sdnnStats.mean * 10) / 10 : null,
+    rmssdBaselineMs: rmssdStats ? Math.round(rmssdStats.mean * 10) / 10 : null
+  };
+}
+
+// server/routers/healthBiometricsRouter.ts
+var healthBiometricsRouter = express25.Router();
+function resolveHealthVaultKey(req) {
+  const claims = getVerifiedSessionClaims(req);
+  if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) return null;
+  const sub = String(claims.sub || "").trim();
+  const anchor = sub.startsWith("usr_") ? sub : claims.sid;
+  return `native_health_biometrics_${sanitizeTenantId(anchor)}`;
+}
+healthBiometricsRouter.get("/api/health/biometrics/status", async (req, res) => {
+  const vaultKey = resolveHealthVaultKey(req);
+  if (!vaultKey) {
+    res.status(401).json({ ok: false, error: "Authentication required." });
+    return;
+  }
+  const stored = await loadTenantVaultAsync(vaultKey, null);
+  if (!stored || !Array.isArray(stored.records) || stored.records.length === 0) {
+    const empty = {
+      connected: false,
+      source: null,
+      lastSyncedAt: null,
+      daysSynced: 0,
+      latestDay: null,
+      sdnnBaselineMs: null,
+      rmssdBaselineMs: null
+    };
+    res.json({ ok: true, summary: empty, records: [] });
+    return;
+  }
+  const summary = {
+    connected: true,
+    source: stored.source,
+    lastSyncedAt: stored.lastSyncedAt,
+    daysSynced: stored.records.length,
+    latestDay: stored.records[stored.records.length - 1] || null,
+    sdnnBaselineMs: stored.sdnnBaselineMs,
+    rmssdBaselineMs: stored.rmssdBaselineMs
+  };
+  res.json({ ok: true, summary, records: stored.records });
+});
+healthBiometricsRouter.post("/api/health/biometrics/sync", async (req, res) => {
+  const vaultKey = resolveHealthVaultKey(req);
+  if (!vaultKey) {
+    res.status(401).json({ ok: false, error: "Authentication required." });
+    return;
+  }
+  const body = req.body || {};
+  const source = body.source === "HEALTH_CONNECT" ? "HEALTH_CONNECT" : "APPLE_HEALTHKIT";
+  const rawSamples = Array.isArray(body.samples) ? body.samples : [];
+  if (rawSamples.length === 0) {
+    res.status(400).json({ ok: false, error: "At least one daily sleep/HRV recovery sample is required." });
+    return;
+  }
+  const sanitizedInputs = rawSamples.slice(0, 45).map((item) => {
+    const obj = item && typeof item === "object" ? item : {};
+    return {
+      date: String(obj.date || "").slice(0, 10),
+      source,
+      ...typeof obj.sleepSecs === "number" ? { sleepSecs: obj.sleepSecs } : {},
+      ...typeof obj.deepSleepSecs === "number" ? { deepSleepSecs: obj.deepSleepSecs } : {},
+      ...typeof obj.remSleepSecs === "number" ? { remSleepSecs: obj.remSleepSecs } : {},
+      ...typeof obj.sleepScore === "number" ? { sleepScore: obj.sleepScore } : {},
+      ...typeof obj.restingHR === "number" ? { restingHR: obj.restingHR } : {},
+      ...typeof obj.hrvSdnnMs === "number" ? { hrvSdnnMs: obj.hrvSdnnMs } : {},
+      ...typeof obj.hrvRmssdMs === "number" ? { hrvRmssdMs: obj.hrvRmssdMs } : {}
+    };
+  });
+  const existing = await loadTenantVaultAsync(vaultKey, null);
+  const combinedRaw = [
+    ...(existing?.records || []).map((r) => ({
+      date: r.date,
+      source: r.source,
+      sleepSecs: r.sleepSecs,
+      deepSleepSecs: r.deepSleepSecs,
+      remSleepSecs: r.remSleepSecs,
+      sleepScore: r.sleepScore,
+      restingHR: r.restingHR,
+      hrvSdnnMs: r.hrvSdnnMs,
+      hrvRmssdMs: r.hrvRmssdMs
+    })),
+    ...sanitizedInputs
+  ];
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const normalized = normalizeNativeHealthSamples(combinedRaw, nowIso);
+  if (normalized.records.length === 0) {
+    res.status(400).json({ ok: false, error: "No valid YYYY-MM-DD biometric samples provided." });
+    return;
+  }
+  const trimmedRecords = normalized.records.slice(-60);
+  const envelope = {
+    source,
+    lastSyncedAt: nowIso,
+    sdnnBaselineMs: normalized.sdnnBaselineMs,
+    rmssdBaselineMs: normalized.rmssdBaselineMs,
+    records: trimmedRecords
+  };
+  await saveTenantVaultAsync(vaultKey, envelope);
+  const summary = {
+    connected: true,
+    source,
+    lastSyncedAt: nowIso,
+    daysSynced: trimmedRecords.length,
+    latestDay: trimmedRecords[trimmedRecords.length - 1] || null,
+    sdnnBaselineMs: normalized.sdnnBaselineMs,
+    rmssdBaselineMs: normalized.rmssdBaselineMs
+  };
+  res.json({ ok: true, summary, records: trimmedRecords });
+});
+healthBiometricsRouter.delete(
+  "/api/health/biometrics/disconnect",
+  async (req, res) => {
+    const vaultKey = resolveHealthVaultKey(req);
+    if (!vaultKey) {
+      res.status(401).json({ ok: false, error: "Authentication required." });
+      return;
+    }
+    await deleteTenantVault(vaultKey).catch(() => void 0);
+    res.json({ ok: true });
+  }
+);
+
 // server/apiRouter.ts
 var SERVER_BOOT_ISO = (/* @__PURE__ */ new Date()).toISOString();
-var apiRouter = express25.Router();
+var apiRouter = express26.Router();
 var SAFE_CSRF_METHODS = /* @__PURE__ */ new Set(["GET", "HEAD", "OPTIONS"]);
 function isOriginAllowedForCsrf(req, rawOrigin) {
   const safeOrigin = resolveSafeOrigin(rawOrigin);
@@ -41566,7 +42427,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
     next();
     return;
   }
-  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook") {
+  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/auth/apple/callback" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook") {
     next();
     return;
   }
@@ -41597,7 +42458,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
 }
 apiRouter.use(securityHeadersMiddleware);
 apiRouter.use(csrfOriginCheckMiddleware);
-apiRouter.use(express25.urlencoded({ extended: false }));
+apiRouter.use(express26.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
@@ -41618,7 +42479,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-04T09:51:21Z" ? "2026-12-04T09:51:21Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-04T14:44:30Z" ? "2026-12-04T14:44:30Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -41632,6 +42493,9 @@ apiRouter.get("/api/health", async (_req, res) => {
     buildTimestamp,
     integrations: {
       googleAuth: Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()),
+      appleAuth: Boolean(
+        env.APPLE_CLIENT_ID?.trim() && env.APPLE_TEAM_ID?.trim() && env.APPLE_KEY_ID?.trim() && env.APPLE_PRIVATE_KEY?.trim()
+      ),
       strava: Boolean(env.STRAVA_CLIENT_ID?.trim() && env.STRAVA_CLIENT_SECRET?.trim()),
       garmin: Boolean(env.GARMIN_CLIENT_ID?.trim() && env.GARMIN_CLIENT_SECRET?.trim()),
       coros: Boolean(env.COROS_CLIENT_ID?.trim() && env.COROS_CLIENT_SECRET?.trim()),
@@ -41645,6 +42509,9 @@ apiRouter.get("/api/health", async (_req, res) => {
         (env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY || "").trim()
       ),
       webPushVapid: Boolean(env.VAPID_PUBLIC_KEY?.trim() && env.VAPID_PRIVATE_KEY?.trim()),
+      nativePush: Boolean(
+        env.FCM_SERVER_KEY?.trim() || env.APNS_KEY_ID?.trim() && env.APNS_TEAM_ID?.trim() && env.APNS_PRIVATE_KEY?.trim()
+      ),
       sentryObservability: Boolean(parseSentryDsn(env.SENTRY_DSN)),
       cronAuth: Boolean(env.CRON_SECRET?.trim())
     },
@@ -41688,12 +42555,13 @@ apiRouter.use(coachRouter);
 apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
+apiRouter.use(healthBiometricsRouter);
 
 // server/routers/ogPreviewRouter.ts
 import fs9 from "node:fs";
 import path3 from "node:path";
 import { fileURLToPath } from "node:url";
-import express26 from "express";
+import express27 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -42043,7 +42911,7 @@ function buildFieldPassOgMetadata(passCode, pass) {
   };
 }
 function createOgPreviewRouter(options = {}) {
-  const router = express26.Router();
+  const router = express27.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -42161,10 +43029,10 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express27();
+var app = express28();
 app.disable("x-powered-by");
 app.use(
-  express27.json({
+  express28.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {

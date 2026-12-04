@@ -489,8 +489,12 @@ export function resolveSafeOrigin(rawOrigin?: string): string | null {
   if (!rawOrigin || typeof rawOrigin !== 'string') return null;
   try {
     const parsed = new URL(rawOrigin.trim());
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     if (parsed.username || parsed.password) return null;
+    if (parsed.protocol === 'capacitor:' || parsed.protocol === 'ionic:') {
+      if (parsed.hostname.toLowerCase() !== 'localhost' || parsed.port) return null;
+      return `${parsed.protocol}//localhost`;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     return `${parsed.protocol}//${parsed.host}`;
   } catch {
     return null;
@@ -504,6 +508,10 @@ const TRUSTED_PROD_CORS_ORIGINS = new Set<string>([
   'https://aeropulse-eta.vercel.app',
   'https://thresh.app',
   'https://thresh.fit',
+  // Native Capacitor iOS / Android WebView shells (exact localhost origin only)
+  'capacitor://localhost',
+  'ionic://localhost',
+  'https://localhost',
 ]);
 
 function normalizeVercelHostToOrigin(host?: string): string | null {

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Timer } from '../icons/PhosphorIcons';
 import { ActionTooltip } from '../ui/ActionTooltip';
+import {
+  acquireNativeKeepAwake,
+  releaseNativeKeepAwake,
+  triggerNativeHaptic,
+} from '../../utils/nativeMobileBridge';
 import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
 import {
   CHUTE_100M_START_X,
@@ -108,6 +113,15 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     }
   }, [running, confirmTouchPause]);
 
+  // Keep screen awake on native iOS/Android & web browsers while live heat clock is running
+  useEffect(() => {
+    if (!running) return;
+    void acquireNativeKeepAwake();
+    return () => {
+      void releaseNativeKeepAwake();
+    };
+  }, [running]);
+
   const handleResetClick = () => {
     const hasLiveData = running || elapsedMs > 0 || totalRecordedRunners > 0;
     if (!hasLiveData) {
@@ -142,11 +156,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
     const last = lastTapTimeByRunnerRef.current[entryId] || 0;
     if (now - last < 350) return;
     lastTapTimeByRunnerRef.current[entryId] = now;
-    try {
-      navigator.vibrate?.(10);
-    } catch {
-      // ignore unsupported vibrate
-    }
+    triggerNativeHaptic('LIGHT');
     onTapRunnerSplit(entryId);
   };
 
@@ -716,11 +726,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   onClick={() => {
                     if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
                       setConfirmTouchPause(true);
-                      try {
-                        navigator.vibrate?.([15, 35, 15]);
-                      } catch {
-                        // ignore unsupported vibrate
-                      }
+                      triggerNativeHaptic('WARNING');
                       if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
                         window.clearTimeout(confirmTouchPauseTimerRef.current);
                       }
@@ -737,11 +743,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       confirmTouchPauseTimerRef.current = null;
                     }
                     setConfirmTouchPause(false);
-                    try {
-                      navigator.vibrate?.(15);
-                    } catch {
-                      // ignore unsupported vibrate
-                    }
+                    triggerNativeHaptic('MEDIUM');
                     onToggleGun();
                   }}
                   className="ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"

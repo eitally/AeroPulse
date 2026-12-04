@@ -17,6 +17,11 @@ import {
   saveUserPushSubscription,
 } from '../../pushNotificationService.ts';
 import {
+  listUserNativePushDevices,
+  removeUserNativePushDevice,
+  saveUserNativePushDevice,
+} from '../../nativePushService.ts';
+import {
   acknowledgeTeamMessage,
   deleteTeamCustomSubgroup,
   flagTeamMessageForReview,
@@ -418,16 +423,27 @@ messagingAndPushRouter.get('/api/push/status', async (req: Request, res: Respons
       res.status(401).json({ ok: false, error: 'Authentication required.' });
       return;
     }
-    const subs = await listUserPushSubscriptions(claims.sid);
+    const [subs, nativeDevices] = await Promise.all([
+      listUserPushSubscriptions(claims.sid),
+      listUserNativePushDevices(claims.sid),
+    ]);
     res.json({
       ok: true,
-      subscriptionCount: subs.length,
+      subscriptionCount: subs.length + nativeDevices.length,
+      webPushCount: subs.length,
+      nativeDeviceCount: nativeDevices.length,
       subscriptions: subs.map((s) => ({
         id: s.id,
         endpointPreview: `${s.endpoint.slice(0, 42)}…`,
         userAgent: s.userAgent,
         updatedAt: s.updatedAt,
         muteQuietHours: Boolean(s.muteQuietHours),
+      })),
+      nativeDevices: nativeDevices.map((d) => ({
+        id: d.id,
+        platform: d.platform,
+        updatedAt: d.updatedAt,
+        muteQuietHours: Boolean(d.muteQuietHours),
       })),
     });
   } catch (err) {
@@ -518,6 +534,76 @@ messagingAndPushRouter.post('/api/push/test', async (req: Request, res: Response
     res.status(400).json({
       ok: false,
       error: err instanceof Error ? err.message : 'Failed sending test notification.',
+    });
+  }
+});
+
+// Native APNs (iOS) / FCM (Android) Push Device Registration
+messagingAndPushRouter.post('/api/push/native/register', async (req: Request, res: Response) => {
+  try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    const body = (req.body || {}) as {
+      platform?: unknown;
+      token?: unknown;
+      appVersion?: unknown;
+      muteQuietHours?: unknown;
+      meetTopics?: unknown;
+    };
+    const platform = body.platform === 'android' ? 'android' : 'ios';
+    const result = await saveUserNativePushDevice({
+      userSid: claims.sid,
+      platform,
+      token: String(body.token || ''),
+      appVersion: typeof body.appVersion === 'string' ? body.appVersion : undefined,
+      muteQuietHours: body.muteQuietHours === true,
+      meetTopics: Array.isArray(body.meetTopics)
+        ? body.meetTopics.map((t) => String(t))
+        : undefined,
+    });
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error || 'Invalid native push token.' });
+      return;
+    }
+    const webSubs = await listUserPushSubscriptions(claims.sid);
+    res.json({
+      ok: true,
+      nativeDeviceCount: result.deviceCount,
+      subscriptionCount: webSubs.length + result.deviceCount,
+    });
+  } catch (err) {
+    res.status(400).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed registering native device push token.',
+    });
+  }
+});
+
+messagingAndPushRouter.delete('/api/push/native/register', async (req: Request, res: Response) => {
+  try {
+    const claims = getVerifiedSessionClaims(req);
+    if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+      res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    const body = (req.body || {}) as { token?: unknown };
+    const result = await removeUserNativePushDevice({
+      userSid: claims.sid,
+      token: typeof body.token === 'string' ? body.token : undefined,
+    });
+    const webSubs = await listUserPushSubscriptions(claims.sid);
+    res.json({
+      ok: true,
+      remainingNativeCount: result.remainingCount,
+      remainingCount: webSubs.length + result.remainingCount,
+    });
+  } catch (err) {
+    res.status(400).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed removing native device push token.',
     });
   }
 });

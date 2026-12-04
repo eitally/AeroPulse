@@ -10,6 +10,7 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import type { StravaOAuthJoinContext } from '../components/StravaAuthGate';
+import { isNativeCapacitorApp, openNativeOAuthUrl } from '../utils/nativeMobileBridge';
 import {
   type OAuthUrlResponse,
   type ServerConfigStatusResponse,
@@ -433,12 +434,13 @@ export function useTelemetryConnectors({
   }, [completeStravaAuthHandshake, setSyncError, stopStravaOAuthPoll]);
 
   const launchProviderOAuth = async (urlPath: string, providerLabel: string, flow = 'popup') => {
+    const useNativeBrowser = isNativeCapacitorApp();
     const popupWidth = 600;
     const popupHeight = 720;
     const left = Math.max(0, window.screenX + (window.outerWidth - popupWidth) / 2);
     const top = Math.max(0, window.screenY + (window.outerHeight - popupHeight) / 2);
     const popup =
-      flow === 'popup'
+      !useNativeBrowser && flow === 'popup'
         ? window.open(
             'about:blank',
             'aeropulse_oauth_popup',
@@ -447,13 +449,17 @@ export function useTelemetryConnectors({
         : null;
     try {
       setSyncError(null);
-      const resp = await fetch(`${urlPath}?flow=${encodeURIComponent(flow)}`, {
+      const effectiveFlow = useNativeBrowser ? 'redirect' : flow;
+      const resp = await fetch(`${urlPath}?flow=${encodeURIComponent(effectiveFlow)}`, {
         credentials: 'include',
       });
       const data = await safeParseResponseJson<OAuthUrlResponse>(resp);
       if (!resp.ok || !data.url) {
         if (popup && !popup.closed) popup.close();
         throw new Error(data.error || `Failed to start ${providerLabel} OAuth`);
+      }
+      if (useNativeBrowser && (await openNativeOAuthUrl(data.url))) {
+        return;
       }
       if (flow === 'popup' && popup && !popup.closed) {
         popup.location.href = data.url;
@@ -740,7 +746,9 @@ export function useTelemetryConnectors({
       Boolean((window.navigator as Navigator & { standalone?: boolean })?.standalone);
     const isMobileViewport =
       window.innerWidth < 680 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-    const shouldUsePopup = mode === 'localhost' || (!isStandalonePwa && !isMobileViewport);
+    const isNativeShell = isNativeCapacitorApp();
+    const shouldUsePopup =
+      !isNativeShell && (mode === 'localhost' || (!isStandalonePwa && !isMobileViewport));
 
     let popup: Window | null = null;
     if (shouldUsePopup) {
@@ -821,6 +829,13 @@ export function useTelemetryConnectors({
         // Poll /api/strava/auth/poll alongside postMessage, BroadcastChannel & storage for cross-browser resilience
         if (mode === 'cloud') {
           startStravaOAuthPoll(pollStateToken, popup);
+        }
+        return;
+      }
+
+      if (isNativeShell && (await openNativeOAuthUrl(data.url))) {
+        if (mode === 'cloud') {
+          startStravaOAuthPoll(pollStateToken, null);
         }
         return;
       }

@@ -7,6 +7,7 @@ import type {
 } from '../../types';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { navigateSpaPath } from '../../utils/nativeMobileBridge';
 import { requestAdditionalParentChildLinkApi } from '../../utils/teamLifecycleApi';
 import {
   AlertTriangle,
@@ -337,6 +338,12 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           <a
             href={fanStopwatchFromHubHref}
             data-testid="parent-workspace-fan-stopwatch-link"
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                navigateSpaPath(fanStopwatchFromHubHref);
+              }
+            }}
             className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />

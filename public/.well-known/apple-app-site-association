@@ -1,0 +1,22 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["TEAMID_PLACEHOLDER.app.meetready.mobile"],
+        "components": [
+          { "/": "/join/*" },
+          { "/": "/meet/*" },
+          { "/": "/fan*" },
+          { "/": "/field-pass/*" },
+          { "/": "/share/*" },
+          { "/": "/api/auth/magic-link/*" },
+          { "/": "/team/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["TEAMID_PLACEHOLDER.app.meetready.mobile"]
+  }
+}

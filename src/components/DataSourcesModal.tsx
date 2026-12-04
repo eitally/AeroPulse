@@ -25,6 +25,7 @@ import {
 } from '../types';
 import { useModalDialog } from '../hooks/useModalDialog';
 import { PWAInstallButton } from './PWAInstallButton';
+import { NativeHealthConnectCard } from './NativeHealthConnectCard';
 import {
   importWorkoutFilesOrArchive,
   type ArchiveImportProgress,
@@ -674,6 +675,11 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </details>
             )}
           </section>
+
+          {/* 1b. APPLE HEALTHKIT & ANDROID HEALTH CONNECT NOCTURNAL RECOVERY */}
+          <NativeHealthConnectCard
+            isSampleDemoMode={Boolean(status.mode === 'SANDBOX_CALIBRATION' && !status.stravaConnected)}
+          />
 
           {/* 2. GARMIN CONNECT (OFFICIAL PARTNER OAUTH 2.0 PKCE + READ-ONLY PERSONAL API KEY) */}
           <details

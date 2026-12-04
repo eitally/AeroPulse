@@ -26,6 +26,12 @@ import type {
 } from '../../types';
 import { sanitizeFieldPassCode } from '../../utils/publicMeetRoute';
 import {
+  acquireNativeKeepAwake,
+  registerNativeAppStateListener,
+  releaseNativeKeepAwake,
+  triggerNativeHaptic,
+} from '../../utils/nativeMobileBridge';
+import {
   generateFieldLynxLffExport,
   rankFieldOfficialMarks,
 } from '../../physiology/lynxAndMeetScoringEngine';
@@ -732,35 +738,20 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
     };
   }, [loadFieldPass, pinStorageKey]);
 
-  // Keep pit tablet / phone screen awake during live field flights
+  // Keep pit tablet / phone screen awake during live field flights (Capacitor KeepAwake + Web WakeLock)
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
-    let sentinel: { release?: () => Promise<void> } | null = null;
-    let cancelled = false;
-    const acquireWakeLock = async () => {
-      if (cancelled || document.visibilityState !== 'visible') return;
-      try {
-        const wl = (navigator as unknown as {
-          wakeLock?: { request?: (type: 'screen') => Promise<{ release?: () => Promise<void> }> };
-        }).wakeLock;
-        if (wl?.request) {
-          sentinel = await wl.request('screen');
-        }
-      } catch {
-        // WakeLock denied or unsupported on current browser
-      }
-    };
-    void acquireWakeLock();
+    void acquireNativeKeepAwake();
     const onVisChange = () => {
-      if (document.visibilityState === 'visible') void acquireWakeLock();
+      if (document.visibilityState === 'visible') void acquireNativeKeepAwake();
     };
     document.addEventListener('visibilitychange', onVisChange);
+    const unregisterResume = registerNativeAppStateListener((isActive) => {
+      if (isActive) void acquireNativeKeepAwake();
+    });
     return () => {
-      cancelled = true;
       document.removeEventListener('visibilitychange', onVisChange);
-      if (sentinel?.release) {
-        void sentinel.release().catch(() => {});
-      }
+      unregisterResume();
+      void releaseNativeKeepAwake();
     };
   }, []);
 
@@ -830,6 +821,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
   // Persist every local mutation immediately to localStorage + schedule online auto-flush
   const commitPassMutation = useCallback(
     (updater: (prev: PublicFieldOfficialPassPayload) => PublicFieldOfficialPassPayload) => {
+      triggerNativeHaptic('LIGHT');
       setPass((prev) => {
         if (!prev) return prev;
         const nowIso = new Date().toISOString();

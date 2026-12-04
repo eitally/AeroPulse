@@ -75,6 +75,11 @@ import {
   type ThreshUser,
   type ThreshPasskeyCredential,
 } from '../authService.ts';
+import {
+  buildAppleClientSecretJwt,
+  isAppleSignInConfigured,
+  verifyAppleIdTokenAsync,
+} from '../appleAuthHelper.ts';
 
 export const authRouter = express.Router();
 
@@ -196,8 +201,18 @@ function resolveGoogleCallbackUrl(req: Request): string {
 }
 
 function buildAuthReturnRedirectUrl(
-  stateClaims?: { joinCode?: string; slug?: string; inviteToken?: string } | null
+  stateClaims?: { joinCode?: string; slug?: string; inviteToken?: string; mode?: string } | null,
+  nativeSessionToken?: string
 ): string {
+  if (stateClaims?.mode === 'native' && nativeSessionToken) {
+    const params = new URLSearchParams();
+    params.set('auth_just_signed_in', '1');
+    params.set('sessionToken', nativeSessionToken);
+    if (stateClaims.slug) params.set('slug', stateClaims.slug);
+    if (stateClaims.joinCode && !stateClaims.slug) params.set('join', stateClaims.joinCode);
+    if (stateClaims.inviteToken) params.set('t', stateClaims.inviteToken);
+    return `meetready://auth-callback?${params.toString()}`;
+  }
   const basePath = stateClaims?.slug ? `/join/${encodeURIComponent(stateClaims.slug)}` : '/';
   const params = new URLSearchParams();
   params.set('auth_just_signed_in', '1');
@@ -208,6 +223,33 @@ function buildAuthReturnRedirectUrl(
     params.set('t', stateClaims.inviteToken);
   }
   return `${basePath}?${params.toString()}`;
+}
+
+function resolveAppleCallbackUrl(req: Request): string {
+  const explicitRedirect = (process.env.APPLE_REDIRECT_URI || '').trim();
+  if (explicitRedirect) {
+    try {
+      const parsed = new URL(explicitRedirect);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch {
+      // fall through
+    }
+  }
+  const reqOrigin = getAppBaseUrl(req);
+  const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const host = getRequestHostCandidate(req);
+  const trustedForwarded = host
+    ? resolveTrustedCorsOrigin(`${req.secure || rawProto === 'https' ? 'https' : 'http'}://${host}`)
+    : null;
+  if (trustedForwarded && !trustedForwarded.startsWith('capacitor://') && !trustedForwarded.startsWith('ionic://')) {
+    return `${trustedForwarded}/api/auth/apple/callback`;
+  }
+  return `${reqOrigin}/api/auth/apple/callback`;
 }
 
 function toCompactUserBackupPayload(user: ThreshUser): ThreshUser {
@@ -439,6 +481,7 @@ authRouter.get('/api/auth/google/url', async (req: Request, res: Response) => {
 
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: (req.query.flow as 'popup' | 'redirect') || 'redirect',
+    mode: req.query.native === '1' ? 'native' : undefined,
     joinCode,
     slug,
     inviteToken,
@@ -555,12 +598,247 @@ authRouter.get('/api/auth/google/callback', async (req: Request, res: Response) 
     }
 
     // 4. Set HttpOnly session & encrypted user cookies & auto-link team rosters by email
-    await finalizeUserAuthentication(req, res, user);
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
 
-    return res.redirect(buildAuthReturnRedirectUrl(stateClaims));
+    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken));
   } catch (err) {
     console.error('[MeetReady Auth] Google callback processing error:', err);
     return res.redirect('/?auth_error=internal_error');
+  }
+});
+
+/**
+ * GET /api/auth/apple/url
+ * Initiates Sign in with Apple OAuth (App Store Guideline 4.8 compliant).
+ */
+authRouter.get('/api/auth/apple/url', async (req: Request, res: Response) => {
+  const ageCheck = validateCoppaAgeInput({
+    birthMonthYear: req.query.birthMonthYear,
+    birthYear: req.query.birthYear,
+  });
+  if (!ageCheck.ok) {
+    return res.status(ageCheck.statusCode || 400).json({ ok: false, error: ageCheck.error });
+  }
+
+  const clientId = process.env.APPLE_CLIENT_ID?.trim();
+  const redirectUri = resolveAppleCallbackUrl(req);
+  if (!clientId || !isAppleSignInConfigured()) {
+    if (isProductionDeployment()) {
+      return res.json({
+        configured: false,
+        message: 'Sign in with Apple is not configured yet on this deployment.',
+      });
+    }
+    return res.json({
+      configured: false,
+      devMode: true,
+      message: 'APPLE_CLIENT_ID not configured; dev mock login available.',
+      devMockUrl: '/api/auth/mock-login?provider=apple',
+      devMockLoginUrl: '/api/auth/mock-login?provider=apple',
+    });
+  }
+
+  const joinCode =
+    String(req.query.joinCode || req.query.join || '').trim().slice(0, 32) || undefined;
+  const slug = String(req.query.slug || '').trim().slice(0, 64) || undefined;
+  const inviteToken =
+    String(req.query.inviteToken || req.query.t || '').trim().slice(0, 96) || undefined;
+
+  const { stateToken, nonce } = issueOAuthStateToken({
+    flow: (req.query.flow as 'popup' | 'redirect') || 'redirect',
+    mode: req.query.native === '1' ? 'native' : undefined,
+    joinCode,
+    slug,
+    inviteToken,
+  });
+  setOAuthStateCookie(req, res, nonce);
+  await savePendingSignupDob(`oauth_dob_${nonce}`, ageCheck.birthMonthYear);
+
+  const appleAuthUrl = new URL('https://appleid.apple.com/auth/authorize');
+  appleAuthUrl.searchParams.set('client_id', clientId);
+  appleAuthUrl.searchParams.set('redirect_uri', redirectUri);
+  appleAuthUrl.searchParams.set('response_type', 'code');
+  appleAuthUrl.searchParams.set('response_mode', 'form_post');
+  appleAuthUrl.searchParams.set('scope', 'name email');
+  appleAuthUrl.searchParams.set('state', stateToken);
+
+  const url = appleAuthUrl.toString();
+  return res.json({
+    configured: true,
+    url,
+    authUrl: url,
+    redirectUri,
+  });
+});
+
+/**
+ * POST /api/auth/apple/callback
+ * Receives Apple form_post callback, verifies signed state + Apple ID token via JWKS,
+ * enforces COPPA age checks, links/creates user, and redirects cleanly (web or native deep link).
+ */
+authRouter.post('/api/auth/apple/callback', async (req: Request, res: Response) => {
+  const code = String(req.body?.code || '').trim();
+  const state = String(req.body?.state || '').trim();
+  const error = String(req.body?.error || '').trim();
+  const rawUserJson = typeof req.body?.user === 'string' ? req.body.user : '';
+
+  if (error || !code) {
+    return res.redirect(303, `/?auth_error=${encodeURIComponent(error || 'missing_apple_code')}`);
+  }
+
+  const stateClaims = verifyOAuthStateToken(state);
+  const cookieNonce = getOAuthStateCookieNonce(req);
+  clearOAuthStateCookie(res);
+
+  // Apple form_post is cross-site so SameSite=Lax cookie may be omitted on older Safari;
+  // require valid HMAC-signed state token AND, if cookie is present, strict nonce equality.
+  if (!stateClaims || (cookieNonce && !timingSafeStringEqual(stateClaims.nonce, cookieNonce))) {
+    return res.redirect(303, '/?auth_error=invalid_state_csrf');
+  }
+
+  const clientId = process.env.APPLE_CLIENT_ID?.trim();
+  const teamId = process.env.APPLE_TEAM_ID?.trim();
+  const keyId = process.env.APPLE_KEY_ID?.trim();
+  const privateKeyPem = process.env.APPLE_PRIVATE_KEY?.trim();
+  const redirectUri = resolveAppleCallbackUrl(req);
+
+  if (!clientId || !teamId || !keyId || !privateKeyPem) {
+    return res.redirect(303, '/?auth_error=apple_not_configured');
+  }
+
+  try {
+    const clientSecret = buildAppleClientSecretJwt({
+      clientId,
+      teamId,
+      keyId,
+      privateKeyPem,
+    });
+    const tokenRes = await fetch('https://appleid.apple.com/auth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+      }),
+    });
+    if (!tokenRes.ok) {
+      console.error('[MeetReady Auth] Apple token exchange failed:', await tokenRes.text());
+      return res.redirect(303, '/?auth_error=apple_token_exchange_failed');
+    }
+
+    const tokenData = (await tokenRes.json()) as { id_token?: string };
+    const verifiedApple = tokenData.id_token
+      ? await verifyAppleIdTokenAsync(tokenData.id_token, [clientId, 'app.meetready.mobile'])
+      : null;
+    if (!verifiedApple?.sub) {
+      return res.redirect(303, '/?auth_error=apple_id_token_invalid');
+    }
+
+    let firstLoginName: string | undefined;
+    if (rawUserJson) {
+      try {
+        const parsedUser = JSON.parse(rawUserJson) as {
+          name?: { firstName?: string; lastName?: string };
+        };
+        const full = [parsedUser.name?.firstName, parsedUser.name?.lastName]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        if (full) firstLoginName = full;
+      } catch {
+        // ignore malformed optional user JSON
+      }
+    }
+
+    const pendingDob = await consumePendingSignupDob(`oauth_dob_${stateClaims.nonce}`);
+    const existingAppleUser =
+      (await getUserByProvider('apple', verifiedApple.sub)) ||
+      (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+    const ageCheck = validateCoppaAgeInput({
+      birthMonthYear: pendingDob,
+      existingBirthMonthYear: existingAppleUser?.birthMonthYear,
+    });
+    if (!ageCheck.ok) {
+      return res.redirect(303, `/?auth_error=${encodeURIComponent(ageCheck.error || 'coppa_under_13')}`);
+    }
+
+    let user = await findOrCreateUser('apple', verifiedApple.sub, {
+      email: verifiedApple.email,
+      name: firstLoginName,
+    });
+    if (ageCheck.birthMonthYear && !user.birthMonthYear) {
+      user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
+    }
+
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+  } catch (err) {
+    console.error('[MeetReady Auth] Apple callback processing error:', err);
+    return res.redirect(303, '/?auth_error=internal_error');
+  }
+});
+
+/**
+ * POST /api/auth/apple/native
+ * Native iOS ASAuthorizationAppleIDProvider token exchange for Capacitor / iOS app.
+ */
+authRouter.post('/api/auth/apple/native', async (req: Request, res: Response) => {
+  const identityToken = String(req.body?.identityToken || '').trim();
+  if (!identityToken) {
+    return res.status(400).json({ ok: false, error: 'Missing Apple identityToken.' });
+  }
+
+  const expectedAudiences = [
+    process.env.APPLE_CLIENT_ID?.trim(),
+    process.env.APPLE_NATIVE_BUNDLE_ID?.trim() || 'app.meetready.mobile',
+  ].filter((v): v is string => Boolean(v));
+
+  try {
+    const verifiedApple = await verifyAppleIdTokenAsync(identityToken, expectedAudiences);
+    if (!verifiedApple?.sub) {
+      return res.status(401).json({ ok: false, error: 'Invalid or expired Apple identity token.' });
+    }
+
+    const existingAppleUser =
+      (await getUserByProvider('apple', verifiedApple.sub)) ||
+      (verifiedApple.email ? await getUserByEmail(verifiedApple.email) : null);
+
+    const ageCheck = validateCoppaAgeInput({
+      birthMonthYear: req.body?.birthMonthYear,
+      birthYear: req.body?.birthYear,
+      existingBirthMonthYear: existingAppleUser?.birthMonthYear,
+    });
+    if (!ageCheck.ok) {
+      return res.status(ageCheck.statusCode || 403).json({ ok: false, error: ageCheck.error });
+    }
+
+    const rawName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : undefined;
+    let user = await findOrCreateUser('apple', verifiedApple.sub, {
+      email: verifiedApple.email,
+      name: rawName || undefined,
+    });
+    if (ageCheck.birthMonthYear && !user.birthMonthYear) {
+      user = (await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear)) || user;
+    }
+
+    const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    return res.json({
+      ok: true,
+      sessionToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        birthMonthYear: user.birthMonthYear,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    console.error('[MeetReady Auth] Native Apple Sign-In error:', err);
+    return res.status(500).json({ ok: false, error: 'Unable to complete Sign in with Apple.' });
   }
 });
 

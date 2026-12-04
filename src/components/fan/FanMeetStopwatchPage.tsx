@@ -6,6 +6,7 @@ import type { MeetDayQueueItem } from '../../utils/meetDayScheduleHelpers';
 import type { FanStopwatchHeatPreset, PublicTeamHubPayload } from '../../types';
 import type { SharedStopwatchSplitRow, SharedWorkoutPayload } from '../../utils/shareWorkoutCodec';
 import { formatLiveTimingDisplayLabel } from '../../utils/liveTimingUrl';
+import { navigateSpaPath } from '../../utils/nativeMobileBridge';
 import {
   consumeFanStopwatchHeatPreset,
   sanitizePublicMeetSlug,
@@ -828,12 +829,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   typeof window !== 'undefined' &&
                   new URLSearchParams(window.location.search).get('from') === 'hub';
                 if (fromHub && typeof window !== 'undefined') {
-                  window.location.assign('/');
+                  navigateSpaPath('/');
                   return;
                 }
                 const resolvedSlug = linkedTeamHub?.brand?.slug || teamSlug;
                 if (resolvedSlug && typeof window !== 'undefined') {
-                  window.location.assign(`/team/${encodeURIComponent(resolvedSlug)}`);
+                  navigateSpaPath(`/team/${encodeURIComponent(resolvedSlug)}`);
                   return;
                 }
                 onBackToSignIn();
