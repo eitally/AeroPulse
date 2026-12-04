@@ -1,3 +1,9 @@
+import {
+  getSeasonalThemeTokens,
+  resolveActiveSeasonEdition,
+  type SeasonEditionId,
+} from './seasonalThemeEngine';
+
 export interface SchoolAccentPreset {
   id: string;
   label: string;
@@ -251,21 +257,57 @@ export function computeSchoolThemeTokens(rawHex?: string | null): ComputedSchool
   };
 }
 
-export function applyTeamSchoolTheme(primaryHex?: string | null): ComputedSchoolThemeTokens {
-  const tokens = computeSchoolThemeTokens(primaryHex);
+export interface ApplySchoolThemeOptions {
+  seasonalFallback?: SeasonEditionId | null;
+  useSeasonalFallbackWhenUnbranded?: boolean;
+}
+
+function writeThemeVariablesToDocument(tokens: ComputedSchoolThemeTokens): void {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const style = document.documentElement.style;
+  style.setProperty('--ap-school-accent-light', tokens.accentLight);
+  style.setProperty('--ap-school-accent-light-hover', tokens.accentLightHover);
+  style.setProperty('--ap-school-accent-light-ink', tokens.accentLightInk);
+  style.setProperty('--ap-school-accent-light-tint', tokens.accentLightTint);
+  style.setProperty('--ap-school-accent-text-light', tokens.accentTextLight);
+  style.setProperty('--ap-school-accent-dark-fill', tokens.accentDark);
+  style.setProperty('--ap-school-accent-dark-hover', tokens.accentDarkHover);
+  style.setProperty('--ap-school-accent-dark-ink', tokens.accentDarkInk);
+  style.setProperty('--ap-school-accent-dark-tint', tokens.accentDarkTint);
+  style.setProperty('--ap-school-accent-text-dark', tokens.accentTextDark);
+  style.setProperty('--ap-school-accent-dark', tokens.accentDarkInstrument);
+}
+
+export function applyTeamSchoolTheme(
+  primaryHex?: string | null,
+  options?: ApplySchoolThemeOptions
+): ComputedSchoolThemeTokens {
+  const hasExplicitSchoolHex = Boolean(primaryHex && parseHexRgb(primaryHex));
+  let tokens: ComputedSchoolThemeTokens;
+  let themeSource: 'school' | 'seasonal' | 'canonical';
+  let activeSeason: SeasonEditionId | null = null;
+
+  if (hasExplicitSchoolHex) {
+    tokens = computeSchoolThemeTokens(primaryHex);
+    themeSource = 'school';
+  } else if (options?.useSeasonalFallbackWhenUnbranded !== false) {
+    activeSeason = options?.seasonalFallback ?? resolveActiveSeasonEdition();
+    tokens = getSeasonalThemeTokens(activeSeason);
+    themeSource = 'seasonal';
+  } else {
+    tokens = computeSchoolThemeTokens(null);
+    themeSource = 'canonical';
+  }
+
+  writeThemeVariablesToDocument(tokens);
   if (typeof document !== 'undefined' && document.documentElement) {
-    const style = document.documentElement.style;
-    style.setProperty('--ap-school-accent-light', tokens.accentLight);
-    style.setProperty('--ap-school-accent-light-hover', tokens.accentLightHover);
-    style.setProperty('--ap-school-accent-light-ink', tokens.accentLightInk);
-    style.setProperty('--ap-school-accent-light-tint', tokens.accentLightTint);
-    style.setProperty('--ap-school-accent-text-light', tokens.accentTextLight);
-    style.setProperty('--ap-school-accent-dark-fill', tokens.accentDark);
-    style.setProperty('--ap-school-accent-dark-hover', tokens.accentDarkHover);
-    style.setProperty('--ap-school-accent-dark-ink', tokens.accentDarkInk);
-    style.setProperty('--ap-school-accent-dark-tint', tokens.accentDarkTint);
-    style.setProperty('--ap-school-accent-text-dark', tokens.accentTextDark);
-    style.setProperty('--ap-school-accent-dark', tokens.accentDarkInstrument);
+    const dataset = document.documentElement.dataset;
+    dataset.themeSource = themeSource;
+    if (activeSeason) {
+      dataset.seasonEdition = activeSeason;
+    } else {
+      delete dataset.seasonEdition;
+    }
   }
   return tokens;
 }

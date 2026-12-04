@@ -25,9 +25,8 @@ import {
   HeroSeasonArtwork,
   type HomepageSeasonEditionId,
   getHomepageSeasonEdition,
-  resolveAutoSeasonEdition,
-  resolveInitialHomepageEdition,
 } from './homepageSeasonalThemes';
+import { useSeasonalTheme } from '../../utils/seasonalThemeEngine';
 import {
   GoogleGIcon,
   PENDING_TEAM_JOIN_STORAGE_KEY,
@@ -147,26 +146,22 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   const [isSendingMagicLink, setIsSendingMagicLink] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
   const [authTab, setAuthTab] = useState<'COACH' | 'ATHLETE' | 'PARENT'>(onboardingRole);
-  const autoSeasonId = useMemo(() => resolveAutoSeasonEdition(), []);
-  const [seasonEditionId, setSeasonEditionId] = useState<HomepageSeasonEditionId>(() =>
-    resolveInitialHomepageEdition()
-  );
+  const {
+    activeSeasonEdition,
+    autoSeasonEdition: autoSeasonId,
+    setSeasonalPreference,
+  } = useSeasonalTheme();
   const [pendingSharedWorkout, setPendingSharedWorkout] = useState(() =>
     peekPendingSharedWorkout()
   );
 
   const activeEdition = useMemo(
-    () => getHomepageSeasonEdition(activeBrand ? 'track' : seasonEditionId),
-    [activeBrand, seasonEditionId]
+    () => getHomepageSeasonEdition(activeBrand ? 'track' : activeSeasonEdition),
+    [activeBrand, activeSeasonEdition]
   );
 
   const handleSelectSeasonEdition = (next: HomepageSeasonEditionId) => {
-    setSeasonEditionId(next);
-    try {
-      sessionStorage.setItem('thresh_homepage_edition', next);
-    } catch {
-      // ignore storage errors
-    }
+    setSeasonalPreference(next);
   };
 
   const effectiveAuthTab: 'COACH' | 'ATHLETE' | 'PARENT' =

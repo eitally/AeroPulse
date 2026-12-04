@@ -11,6 +11,12 @@ import type {
   EffectiveThemeVariant,
   SundownPolicy,
 } from '../utils/sundownThemeEngine';
+import {
+  SEASONAL_PALETTES,
+  SEASONAL_PALETTE_LIST,
+  type SeasonEditionId,
+  type SeasonalColorSchemePreference,
+} from '../utils/seasonalThemeEngine';
 import { TracksideLiveHeaderPill } from './TracksideLiveHeaderPill';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { RosterTab } from './AthleteRosterModal';
@@ -120,6 +126,10 @@ export interface CockpitHeaderProps {
   sundownPolicy?: SundownPolicy;
   onSelectSundownPolicy?: (policy: SundownPolicy) => void;
   sunsetLabel12h?: string;
+  seasonalPreference?: SeasonalColorSchemePreference;
+  activeSeasonEdition?: SeasonEditionId;
+  autoSeasonEdition?: SeasonEditionId;
+  onSelectSeasonalPreference?: (pref: SeasonalColorSchemePreference) => void;
   currentUser: ThreshUser | null;
   effectiveActivities: UnifiedActivity[];
   effectiveAthleteProfile: AthleteProfile;
@@ -172,6 +182,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   sundownPolicy = 'AUTO_MIDNIGHT_SLATE',
   onSelectSundownPolicy,
   sunsetLabel12h = '6:00 PM',
+  seasonalPreference = 'auto',
+  activeSeasonEdition = 'track',
+  autoSeasonEdition = 'track',
+  onSelectSeasonalPreference,
   combinedRoster,
   anySourceConnected,
   onOpenDataSources,
@@ -1278,6 +1292,98 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                                 </button>
                               ))}
                             </div>
+                          </div>
+                        )}
+
+                        {onSelectSeasonalPreference && (
+                          <div
+                            data-testid="appearance-seasonal-scheme"
+                            className="pt-1.5 space-y-1.5 border-t border-ap-frame/10 dark:border-white/10"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="text-ap-muted dark:text-ap-muted-dark font-medium"
+                                title="Seasonal accent color scheme for unbranded & personal workspaces"
+                              >
+                                Color Scheme
+                              </span>
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={seasonalPreference === 'auto'}
+                                data-testid="seasonal-scheme-auto"
+                                onClick={() => onSelectSeasonalPreference('auto')}
+                                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md text-2xs transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                                  seasonalPreference === 'auto'
+                                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                    : 'liquid-capsule-track text-ap-muted dark:text-ap-muted-dark'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
+                                  style={{
+                                    backgroundColor:
+                                      SEASONAL_PALETTES[autoSeasonEdition].swatchHex,
+                                  }}
+                                />
+                                <span>
+                                  Auto · {SEASONAL_PALETTES[autoSeasonEdition].shortLabel}
+                                </span>
+                              </button>
+                            </div>
+                            <div
+                              role="group"
+                              aria-label="Seasonal color schemes"
+                              className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs"
+                            >
+                              {SEASONAL_PALETTE_LIST.map((ed) => {
+                                const isExplicit = seasonalPreference === ed.id;
+                                const isAutoActive =
+                                  seasonalPreference === 'auto' && activeSeasonEdition === ed.id;
+                                return (
+                                  <button
+                                    key={ed.id}
+                                    type="button"
+                                    role="menuitemradio"
+                                    aria-checked={isExplicit}
+                                    data-testid={`seasonal-scheme-${ed.id}`}
+                                    title={`${ed.label} (${ed.seasonWindow})`}
+                                    onClick={() => onSelectSeasonalPreference(ed.id)}
+                                    className={`min-h-[44px] sm:min-h-[32px] px-1 py-1 rounded-md transition-all cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${
+                                      isExplicit
+                                        ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
+                                        : isAutoActive
+                                          ? 'text-ap-ink dark:text-ap-chalk font-semibold underline decoration-2 underline-offset-4'
+                                          : 'text-ap-muted dark:text-ap-muted-dark'
+                                    }`}
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
+                                      style={{ backgroundColor: ed.swatchHex }}
+                                    />
+                                    <span>{ed.shortLabel}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {Boolean(activeTeam?.brand?.primaryHex) && (
+                              <p
+                                data-testid="seasonal-scheme-team-override-note"
+                                className="flex items-center gap-1.5 text-[11px] leading-snug text-ap-muted dark:text-ap-muted-dark"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
+                                  style={{ backgroundColor: activeTeam!.brand.primaryHex }}
+                                />
+                                <span>
+                                  School color active in team view; seasonal colors apply in
+                                  Personal mode.
+                                </span>
+                              </p>
+                            )}
                           </div>
                         )}
                       </div>

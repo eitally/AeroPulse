@@ -1,6 +1,13 @@
 import React from 'react';
+import {
+  readSeasonalColorSchemePreference,
+  resolveActiveSeasonEdition,
+  resolveAutoSeasonEdition,
+  type SeasonEditionId,
+} from '../../utils/seasonalThemeEngine';
 
-export type HomepageSeasonEditionId = 'xc' | 'indoor' | 'track' | 'championship';
+export type HomepageSeasonEditionId = SeasonEditionId;
+export { resolveAutoSeasonEdition };
 
 export interface SeasonalSpotlightFeature {
   tag: string;
@@ -185,38 +192,8 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
   },
 ];
 
-/**
- * Resolves the canonical US scholastic & collegiate athletic season from a calendar date:
- * - Aug 1 - Nov 30: Fall Cross Country (`xc`)
- * - Dec 1 - Feb 29: Winter Indoor 200m (`indoor`)
- * - Mar 1 - May 14 (and Jul summer meets): Spring Track (`track`)
- * - May 15 - Jun 30: Championship / State Finals (`championship`)
- */
-export function resolveAutoSeasonEdition(now: Date = new Date()): HomepageSeasonEditionId {
-  const month = now.getMonth(); // 0 = Jan ... 11 = Dec
-  const day = now.getDate();
-  if (month >= 7 && month <= 10) return 'xc';
-  if (month === 11 || month <= 1) return 'indoor';
-  if ((month === 4 && day >= 15) || month === 5) return 'championship';
-  return 'track';
-}
-
 export function resolveInitialHomepageEdition(now: Date = new Date()): HomepageSeasonEditionId {
-  if (typeof window === 'undefined') return resolveAutoSeasonEdition(now);
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const param = params.get('edition')?.trim().toLowerCase();
-    if (param === 'track' || param === 'xc' || param === 'indoor' || param === 'championship') {
-      return param;
-    }
-    const stored = sessionStorage.getItem('thresh_homepage_edition');
-    if (stored === 'track' || stored === 'xc' || stored === 'indoor' || stored === 'championship') {
-      return stored;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return resolveAutoSeasonEdition(now);
+  return resolveActiveSeasonEdition(readSeasonalColorSchemePreference(), now);
 }
 
 export function getHomepageSeasonEdition(id: HomepageSeasonEditionId): HomepageSeasonEdition {

@@ -16,6 +16,11 @@
   --focus-ring: #b83a24;
   --callout-bg: #faf8f4;
   --callout-border: #b83a24;
+  --header-accent: #b83a24;
+  --btn-primary-bg: #b83a24;
+  --btn-primary-hover: #9e2e1a;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #9e2e1a;
 }
 
 html.dark {
@@ -36,6 +41,89 @@ html.dark {
   --focus-ring: #f07a65;
   --callout-bg: #151816;
   --callout-border: #c23f28;
+  --header-accent: #c23f28;
+  --btn-primary-bg: #c23f28;
+  --btn-primary-hover: #a8321e;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #df5a42;
+}
+
+html[data-season-edition='xc'] {
+  --accent-link: #1e4d36;
+  --badge-bg: #ecfdf5;
+  --badge-fg: #1e4d36;
+  --focus-ring: #1e4d36;
+  --callout-border: #1e4d36;
+  --header-accent: #1e4d36;
+  --btn-primary-bg: #1e4d36;
+  --btn-primary-hover: #163a28;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #163a28;
+}
+
+html.dark[data-season-edition='xc'] {
+  --accent-link: #86efac;
+  --badge-bg: #172b21;
+  --badge-fg: #86efac;
+  --focus-ring: #86efac;
+  --callout-border: #245d41;
+  --header-accent: #245d41;
+  --btn-primary-bg: #245d41;
+  --btn-primary-hover: #1b4731;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #4ade80;
+}
+
+html[data-season-edition='indoor'] {
+  --accent-link: #1d3557;
+  --badge-bg: #eff6ff;
+  --badge-fg: #1d3557;
+  --focus-ring: #1d3557;
+  --callout-border: #1d3557;
+  --header-accent: #1d3557;
+  --btn-primary-bg: #1d3557;
+  --btn-primary-hover: #152740;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #152740;
+}
+
+html.dark[data-season-edition='indoor'] {
+  --accent-link: #7dd3fc;
+  --badge-bg: #162436;
+  --badge-fg: #7dd3fc;
+  --focus-ring: #38bdf8;
+  --callout-border: #255585;
+  --header-accent: #255585;
+  --btn-primary-bg: #255585;
+  --btn-primary-hover: #1d446b;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-border: #38bdf8;
+}
+
+html[data-season-edition='championship'] {
+  --accent-link: #92400e;
+  --badge-bg: #fef3c7;
+  --badge-fg: #78350f;
+  --focus-ring: #121413;
+  --callout-border: #b8860b;
+  --header-accent: #121413;
+  --btn-primary-bg: #121413;
+  --btn-primary-hover: #272a28;
+  --btn-primary-ink: #d8ff2a;
+  --btn-primary-border: #121413;
+}
+
+html.dark[data-season-edition='championship'] {
+  --accent-link: #f5d061;
+  --badge-bg: #242115;
+  --badge-fg: #f5d061;
+  --focus-ring: #d8ff2a;
+  --callout-border: #d8ff2a;
+  --header-accent: #d8ff2a;
+  --btn-primary-bg: #d8ff2a;
+  --btn-primary-hover: #c4eb1f;
+  --btn-primary-ink: #121413;
+  --btn-primary-border: #d8ff2a;
 }
 
 html.dark.theme-slate {
@@ -126,7 +214,7 @@ html.dark .doc-logo-light {
   top: 0;
   z-index: 40;
   background-color: #faf8f4;
-  border-top: 3px solid #b83a24;
+  border-top: 3px solid var(--header-accent);
   border-bottom: 1px solid var(--content-border);
   padding: 0.75rem 1.25rem;
   display: flex;
@@ -138,7 +226,7 @@ html.dark .doc-logo-light {
 
 html.dark .legal-header {
   background-color: #161917;
-  border-top-color: #b83a24;
+  border-top-color: var(--header-accent);
 }
 
 .legal-brand {
@@ -187,13 +275,13 @@ html.dark .legal-header {
 }
 
 .legal-btn-primary {
-  background: #b83a24;
-  color: #ffffff;
-  border-color: #9e2e1a;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-border);
 }
 
 .legal-btn-primary:hover {
-  background: #9e2e1a;
+  background: var(--btn-primary-hover);
 }
 
 html.dark .legal-nav-link[aria-current='page'] {
@@ -204,13 +292,13 @@ html.dark .legal-nav-link[aria-current='page'] {
 }
 
 html.dark .legal-btn-primary {
-  background: #c23f28;
-  color: #ffffff;
-  border-color: #df5a42;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-border);
 }
 
 html.dark .legal-btn-primary:hover {
-  background: #a8321e;
+  background: var(--btn-primary-hover);
 }
 
 .legal-shell {

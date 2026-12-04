@@ -42,6 +42,37 @@
               : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', Boolean(isDark));
         document.documentElement.classList.toggle('theme-slate', Boolean(isDark && variant === 'slate'));
+        var edParam = '';
+        try {
+          edParam = (new URLSearchParams(window.location.search).get('edition') || '').trim().toLowerCase();
+        } catch (err) {}
+        var edPref =
+          edParam === 'auto' || edParam === 'xc' || edParam === 'indoor' || edParam === 'track' || edParam === 'championship'
+            ? edParam
+            : localStorage.getItem('thresh_seasonal_color_scheme') ||
+              (function () {
+                try {
+                  return sessionStorage.getItem('thresh_homepage_edition');
+                } catch (err) {
+                  return null;
+                }
+              })() ||
+              'auto';
+        var ed = edPref;
+        if (ed !== 'xc' && ed !== 'indoor' && ed !== 'track' && ed !== 'championship') {
+          var now = new Date();
+          var m = now.getMonth();
+          var d = now.getDate();
+          ed =
+            m >= 7 && m <= 10
+              ? 'xc'
+              : m === 11 || m <= 1
+                ? 'indoor'
+                : (m === 4 && d >= 15) || m === 5
+                  ? 'championship'
+                  : 'track';
+        }
+        document.documentElement.dataset.seasonEdition = ed;
       } catch (e) {}
     })();
   </script>

@@ -44,6 +44,37 @@
               : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', Boolean(isDark));
         document.documentElement.classList.toggle('theme-slate', Boolean(isDark && variant === 'slate'));
+        var edParam = '';
+        try {
+          edParam = (new URLSearchParams(window.location.search).get('edition') || '').trim().toLowerCase();
+        } catch (err) {}
+        var edPref =
+          edParam === 'auto' || edParam === 'xc' || edParam === 'indoor' || edParam === 'track' || edParam === 'championship'
+            ? edParam
+            : localStorage.getItem('thresh_seasonal_color_scheme') ||
+              (function () {
+                try {
+                  return sessionStorage.getItem('thresh_homepage_edition');
+                } catch (err) {
+                  return null;
+                }
+              })() ||
+              'auto';
+        var ed = edPref;
+        if (ed !== 'xc' && ed !== 'indoor' && ed !== 'track' && ed !== 'championship') {
+          var now = new Date();
+          var m = now.getMonth();
+          var d = now.getDate();
+          ed =
+            m >= 7 && m <= 10
+              ? 'xc'
+              : m === 11 || m <= 1
+                ? 'indoor'
+                : (m === 4 && d >= 15) || m === 5
+                  ? 'championship'
+                  : 'track';
+        }
+        document.documentElement.dataset.seasonEdition = ed;
       } catch (e) {}
     })();
   </script>
@@ -85,6 +116,24 @@
       --text-secondary: #CBD5E1;
       --text-muted: #94A3B8;
       --border-hairline: rgba(148, 163, 184, 0.24);
+    }
+    html[data-season-edition='xc'] {
+      --accent-cobalt: #1e4d36;
+    }
+    html.dark[data-season-edition='xc'] {
+      --accent-cobalt: #86EFAC;
+    }
+    html[data-season-edition='indoor'] {
+      --accent-cobalt: #1D3557;
+    }
+    html.dark[data-season-edition='indoor'] {
+      --accent-cobalt: #7DD3FC;
+    }
+    html[data-season-edition='championship'] {
+      --accent-cobalt: #92400E;
+    }
+    html.dark[data-season-edition='championship'] {
+      --accent-cobalt: #D8FF2A;
     }
     :focus-visible {
       outline: 2px solid var(--accent-cobalt);
@@ -139,7 +188,7 @@
       top: 0;
       z-index: 40;
       background-color: #FAF8F4;
-      border-top: 3px solid #B83A24;
+      border-top: 3px solid var(--accent-cobalt);
       border-bottom: 1px solid var(--content-border);
       padding: 0.75rem 1.25rem;
       display: flex;
@@ -150,7 +199,7 @@
     }
     html.dark header {
       background-color: #161917;
-      border-top-color: #D8FF2A;
+      border-top-color: var(--accent-cobalt);
     }
     .brand {
       display: flex;

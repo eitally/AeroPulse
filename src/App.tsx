@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconContext } from './components/icons/PhosphorIcons';
 import { useSundownTheme } from './utils/sundownThemeEngine';
+import { useSeasonalTheme } from './utils/seasonalThemeEngine';
 import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
 import type {
   ActiveTab,
@@ -227,6 +228,12 @@ export default function App() {
     sunsetLabel12h,
     toggleQuickLightDark,
   } = useSundownTheme();
+  const {
+    seasonalPreference,
+    autoSeasonEdition,
+    activeSeasonEdition,
+    setSeasonalPreference,
+  } = useSeasonalTheme();
   const [plainLanguageMode, setPlainLanguageMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.PLAIN_LANGUAGE) === '1';
@@ -524,8 +531,10 @@ export default function App() {
   );
 
   useEffect(() => {
-    applyTeamSchoolTheme(effectiveActiveTeam?.brand?.primaryHex);
-  }, [effectiveActiveTeam?.brand?.primaryHex]);
+    applyTeamSchoolTheme(effectiveActiveTeam?.brand?.primaryHex, {
+      seasonalFallback: activeSeasonEdition,
+    });
+  }, [effectiveActiveTeam?.brand?.primaryHex, activeSeasonEdition]);
 
   const effectiveOnTeamsUpdated = useCallback(
     (nextTeams: TeamSummaryWithRole[], nextActiveId?: string | null) => {
@@ -1649,6 +1658,10 @@ export default function App() {
           sundownPolicy={sundownPolicy}
           onSelectSundownPolicy={setSundownPolicy}
           sunsetLabel12h={sunsetLabel12h}
+          seasonalPreference={seasonalPreference}
+          activeSeasonEdition={activeSeasonEdition}
+          autoSeasonEdition={autoSeasonEdition}
+          onSelectSeasonalPreference={setSeasonalPreference}
           currentUser={currentUser}
           effectiveActivities={effectiveActivities}
           effectiveAthleteProfile={effectiveAthleteProfile}

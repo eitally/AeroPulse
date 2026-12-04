@@ -119,9 +119,9 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 
   useEffect(() => {
     const saved = readSavedSchoolAccent(activeTeam?.brand.teamId);
-    const resolved = saved || activeTeam?.brand.primaryHex || SCHOOL_ACCENT_PRESETS[0].lightHex;
-    setSchoolAccentHex(resolved);
-    applyTeamSchoolTheme(resolved);
+    const brandHex = saved || activeTeam?.brand.primaryHex || null;
+    setSchoolAccentHex(brandHex || SCHOOL_ACCENT_PRESETS[0].lightHex);
+    applyTeamSchoolTheme(brandHex);
   }, [activeTeam?.brand.teamId, activeTeam?.brand.primaryHex]);
 
   const handleSelectTextScale = (next: MeetReadyTextScale) => {
