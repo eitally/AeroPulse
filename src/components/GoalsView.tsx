@@ -840,12 +840,12 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
             {/* Top Mode Switch */}
             <div
               role="group"
               aria-label="Plan Builder Mode"
-              className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track"
+              className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track shrink-0"
             >
               <button
                 type="button"
@@ -894,7 +894,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   .getElementById('plans-race-simulator')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Gauge className="w-3.5 h-3.5 ap-text-brand" />
               <span>Race &amp; Fueling Simulator</span>
@@ -907,7 +907,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   .getElementById('plans-gear-closet')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Gear Closet</span>
             </button>
@@ -1058,7 +1058,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <span>Choose Discipline &amp; Goal Plan ({visibleArchetypes.length} Plans)</span>
                 </h2>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
                   {(
                     [
                       { id: 'ALL', label: 'All Goals' },
@@ -1085,10 +1085,10 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             handleSelectArchetype(nextList[0]);
                           }
                         }}
-                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           active
-                            ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt font-bold'
-                            : 'bg-white/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-ap-cobalt/50'
+                            ? 'bg-ap-cobalt text-white border-ap-cobalt font-bold'
+                            : 'bg-white/80 dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border-[var(--ap-card-border)] hover:border-ap-cobalt/50'
                         }`}
                       >
                         {cat.label}
@@ -1190,7 +1190,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 {/* Start Anchor */}
                 <div>
                   <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Start Date Anchor
+                    When to Start
                   </div>
                   <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg liquid-capsule-track font-medium">
                     {(
@@ -1261,7 +1261,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 {/* Primary Long Session Day + Environment */}
                 <div>
                   <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    Long Day &amp; Modality
+                    Long Day &amp; Setting
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <select
@@ -1306,7 +1306,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                     onChange={(e) => setVolumeTier(e.target.value as PlanVolumeTier)}
                     className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs text-slate-900 dark:text-white"
                   >
-                    <option value="AUTO">Auto (From Fitness CTL {Math.round(currentCtl)})</option>
+                    <option value="AUTO">Recommended for Your Fitness (CTL {Math.round(currentCtl)})</option>
                     <option value="STARTER">Starter (~3–5 hrs/wk)</option>
                     <option value="INTERMEDIATE">Intermediate (~6–9 hrs/wk)</option>
                     <option value="COMPETITIVE">Competitive (~9–13 hrs/wk)</option>
@@ -1350,7 +1350,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     3
                   </span>
-                  <span>Preview Structure, Customize &amp; Populate Calendar</span>
+                  <span>Preview Your Plan &amp; Add to Calendar</span>
                 </h2>
 
                 <button
@@ -1363,7 +1363,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>
                     {isPopulatingCalendar
-                      ? 'Publishing...'
+                      ? 'Scheduling...'
                       : (() => {
                           const preview = selectSessionsForPublishCadence(
                             generatedPlanWeeks,
@@ -1376,7 +1376,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             }
                           );
                           return publishAudience === 'SELF' && publishCadence === 'FULL_BLOCK'
-                            ? `Populate ${blockWeeks}-Week Block to Calendar`
+                            ? `Start My ${blockWeeks}-Week Plan`
                             : `Publish ${preview.sessions.length} Sessions (${preview.cohort.cohortLabel})`;
                         })()}
                   </span>

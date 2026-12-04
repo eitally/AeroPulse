@@ -450,9 +450,31 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-0.5 min-w-0">
-              <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand block">
-                {isXcOnlyTeam ? "Today's Workout" : "Today's Workout"} · {formatFriendlyDay(todayIso)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
+                  Today&apos;s Workout · {formatFriendlyDay(todayIso)}
+                </span>
+                {nextMeet && (() => {
+                  const daysAway = Math.max(
+                    0,
+                    Math.round(
+                      (Date.parse(`${nextMeet.date.slice(0, 10)}T12:00:00Z`) -
+                        Date.parse(`${todayIso}T12:00:00Z`)) /
+                        86_400_000
+                    )
+                  );
+                  return (
+                    <span
+                      data-testid="school-athlete-meet-countdown"
+                      className="px-2 py-0.5 rounded-md bg-ap-inset dark:bg-ap-turf font-mono text-2xs font-bold text-ap-ink dark:text-ap-volt"
+                    >
+                      {daysAway === 0
+                        ? `Race Day · ${nextMeet.title}`
+                        : `D-${daysAway} · ${nextMeet.title}`}
+                    </span>
+                  );
+                })()}
+              </div>
               <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk leading-tight">
                 {todayWorkout?.name || 'Rest / Recovery Day'}
               </h1>

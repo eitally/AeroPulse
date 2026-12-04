@@ -279,8 +279,42 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
           ))}
         </div>
 
-        {/* Chat Message History + Interactive Proposed Calendar Workout Cards */}
+        {/* Chat Message History + Proactive Morning Briefing Card + Interactive Proposed Calendar Cards */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {chatMessages.length <= 1 && latestWellness && (
+            <div
+              data-testid="ai-coach-morning-briefing-card"
+              className="rounded-xl border border-ap-clay/25 dark:border-ap-edge-dark bg-[#FAF8F4] dark:bg-ap-carbon p-3.5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-clay dark:text-ap-volt">
+                  Live Daily Briefing
+                </span>
+                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                  CTL {latestWellness.ctl} · Form {latestWellness.tsb >= 0 ? `+${latestWellness.tsb}` : latestWellness.tsb}
+                </span>
+              </div>
+              <p className="text-xs text-ap-ink dark:text-ap-chalk leading-snug">
+                Your overnight markers (
+                {latestWellness.hrvRMSSD > 0 ? `HRV ${latestWellness.hrvRMSSD}ms` : 'biometrics ready'}
+                {latestWellness.sleepScore > 0 ? `, Sleep ${latestWellness.sleepScore}` : ''}) are synced. Want a quick decision on whether to push today&apos;s session or swap to zero-impact aerobic work?
+              </p>
+              <button
+                type="button"
+                disabled={isSendingChat}
+                onClick={() =>
+                  onSendChatMessage(
+                    'Give me a concise recommendation for today: should I run my scheduled session as planned or swap to a zero-impact aerobic ride? Include exact paces/watts.'
+                  )
+                }
+                className="w-full min-h-[40px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Analyze Today&apos;s Workout &amp; Guardrail</span>
+              </button>
+            </div>
+          )}
+
           {chatMessages.map((msg) => (
             <div
               key={msg.id}
