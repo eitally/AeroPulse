@@ -386,7 +386,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               className={`${
                 isCoachMode
                   ? 'ap-btn-primary'
-                  : 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] rounded-lg hover:opacity-90'
+                  : 'ap-btn-strava rounded-lg'
               } !min-h-[36px] sm:!min-h-[32px] px-2.5 sm:px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-opacity`}
             >
               {isCoachMode ? 'Start Free Pilot' : 'Connect Strava'}

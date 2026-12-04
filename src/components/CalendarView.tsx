@@ -1314,7 +1314,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                 title={`Copy Week ${week.isoWeekNum} planned workouts`}
                               >
                                 <Copy className="w-3 h-3" />
-                                <span>Copy Week</span>
+                                <span className="whitespace-nowrap">Copy Week</span>
                               </button>
                             )}
                             <button
@@ -1537,9 +1537,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                             {/* Day Header + Compact Morning Wellness Strip + Planned Workout Effort Stripe */}
                             <div className="space-y-1 text-center border-b border-slate-200/60 dark:border-slate-800/60 pb-1.5">
                               <div className="flex items-center justify-between gap-1">
-                                {plannedStripe ? (
+                                {plannedStripe && cell.dayActivities.length > 0 ? (
                                   <span
-                                    className={`text-2xs font-mono font-bold px-1 py-0.5 rounded-xs leading-tight bg-white/85 dark:bg-[#0B110E]/80 border border-slate-300/70 dark:border-white/15 ${plannedStripe.dominantZone.inkClass}`}
+                                    className={`text-2xs font-mono font-bold px-1 py-0.5 rounded-xs leading-tight bg-white/85 dark:bg-[#0B110E]/80 border border-[var(--ap-card-border)] ${plannedStripe.dominantZone.inkClass}`}
                                     title={`Planned Target Zone: ${plannedStripe.dominantZone.code} ${plannedStripe.dominantZone.name}`}
                                   >
                                     {plannedStripe.dominantZone.code}
@@ -1550,8 +1550,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                 <span
                                   className={`text-2xs font-mono ${
                                     isToday
-                                      ? 'font-bold text-blue-600 dark:text-sky-400'
-                                      : 'font-medium text-slate-500 dark:text-slate-400'
+                                      ? 'font-extrabold text-ap-clay dark:text-ap-volt'
+                                      : 'font-medium text-ap-muted dark:text-ap-muted-dark'
                                   }`}
                                 >
                                   {formatIntervalsDayHeader(cell.dateStr)}
@@ -1758,7 +1758,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     key={act.id}
                                     type="button"
                                     onClick={() => onSelectActivity(act)}
-                                    className="w-full text-left rounded-lg bg-white dark:bg-slate-900/95 border border-slate-300/85 dark:border-slate-700/85 shadow-xs hover:shadow-md hover:border-blue-500/70 transition-all overflow-hidden flex flex-col"
+                                    className="w-full text-left rounded-lg bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] shadow-xs hover:shadow-md hover:border-ap-clay/60 dark:hover:border-ap-volt/60 transition-all overflow-hidden flex flex-col"
                                   >
                                     {/* 1. Sport-Colored Top Bar (or Gold Championship Bar for Official FAT Races) */}
                                     <div

@@ -513,7 +513,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
               {ftp}W{' '}
               {!effectiveSafeSportHideWeight && safeWeightForWkg > 0 && (
-                <span className="text-xs font-semibold text-sky-500">({outdoorWkg} W/kg)</span>
+                <span className="text-xs font-semibold text-ap-clay dark:text-ap-volt whitespace-nowrap">({outdoorWkg} W/kg)</span>
               )}
             </div>
             <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
@@ -529,7 +529,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
               {indoorFtp}W{' '}
               {!effectiveSafeSportHideWeight && safeWeightForWkg > 0 && (
-                <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-400">({indoorWkg} W/kg)</span>
+                <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">({indoorWkg} W/kg)</span>
               )}
             </div>
             <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">

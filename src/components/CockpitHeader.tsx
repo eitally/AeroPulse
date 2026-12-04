@@ -324,7 +324,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   }, [isAccountMenuOpen, accountMenuRef, accountTriggerRef, setIsAccountMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full liquid-glass-header">
+    <header className="sticky top-0 z-40 w-full liquid-glass-header ap-header-safe">
       <div className="ap-container py-1.5 sm:py-2">
         <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
           {/* 1. Brand Wordmark — Single non-truncating School/Club name next to mark-only crest */}
@@ -1319,14 +1319,13 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile (< md) Context Strip: hidden on >= md/lg, during live timing, and when School Athlete / Parent has only 1 team */}
+        {/* Mobile (< md) Context Strip: shown ONLY during live timing, multi-team, viewing another athlete, or non-demo coach roster switching (reclaims ~56px above the fold for solo/demo athletes!) */}
         {activeTab !== 'stopwatch' &&
           !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') &&
           (hasActiveStopwatchPill ||
             (activeTab !== 'coach' &&
-              ((myTeams.length > 0 &&
-                (myTeams.length > 1 || (!isSchoolAthleteMode && !isParentMode))) ||
-                (showMobileAthleteSwitcher && !isSchoolAthleteMode && !isParentMode) ||
+              ((myTeams.length > 1 && !isSchoolAthleteMode && !isParentMode) ||
+                (showMobileAthleteSwitcher && !isSampleDemoMode && !isSchoolAthleteMode && !isParentMode) ||
                 activeViewedAthleteId !== 'SELF'))) && (
           <div className="md:hidden mt-2 pt-2 border-t border-ap-frame/15 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {hasActiveStopwatchPill && (
