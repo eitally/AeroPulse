@@ -25,10 +25,20 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
   const hasMapRoute =
     (Array.isArray(activity.routeLatLngs) && activity.routeLatLngs.length >= 2) ||
     Boolean(activity.summaryPolyline);
+  const hasDistance = (activity.distanceMeters || 0) > 10;
+  const hasPowerZones =
+    Array.isArray(activity.zoneSecs?.power) && activity.zoneSecs.power.some((s) => s > 0);
+  const availableZoneTabs: Array<'HR' | 'PACE' | 'POWER'> = hasDistance
+    ? ['HR', 'PACE', 'POWER']
+    : hasPowerZones
+      ? ['HR', 'POWER']
+      : ['HR'];
+  const activeZoneTab = availableZoneTabs.includes(zoneTab) ? zoneTab : 'HR';
+  const activityTypeLabel = activity.subType || activity.sportCategory;
 
   const zoneRows = useMemo(
-    () => buildActivityZoneRows(activity, zoneTab, athleteProfile, distanceUnit),
-    [activity, zoneTab, athleteProfile, distanceUnit]
+    () => buildActivityZoneRows(activity, activeZoneTab, athleteProfile, distanceUnit),
+    [activity, activeZoneTab, athleteProfile, distanceUnit]
   );
 
   const topSegments = useMemo(() => {
@@ -52,6 +62,8 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           : `${((activity.distanceMeters / 1000) / (activity.movingTimeSecs / 3600)).toFixed(1)} km/h`
         : '—';
 
+  const hasCalories = typeof activity.calories === 'number' && activity.calories > 0;
+
   return (
     <section
       data-testid="today-last-run-strip"
@@ -64,6 +76,8 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           </h3>
           <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
             · {(activity.startDateLocal || '').slice(0, 10)}
+            {(!hasMapRoute || activity.sportCategory !== 'Running') &&
+              ` · ${activityTypeLabel}${activity.environment === 'INDOOR' ? ' · Indoor' : ''}`}
             {activity.quickLog?.rpe ? ` · RPE ${activity.quickLog.rpe}/10` : ''}
           </span>
         </div>
@@ -89,9 +103,9 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Square Map (4 cols) */}
-        <div className="lg:col-span-4">
-          {hasMapRoute ? (
+        {/* Square Map (4 cols — only rendered when a real GPS route exists) */}
+        {hasMapRoute && (
+          <div className="lg:col-span-4">
             <div className="aspect-square w-full rounded-xl overflow-hidden border border-[var(--ap-card-border)]">
               <Suspense
                 fallback={
@@ -111,78 +125,69 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                 />
               </Suspense>
             </div>
-          ) : (
-            <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-[var(--ap-card-border)]">
-              <img
-                src={
-                  activity.subType === 'Trail'
-                    ? '/media/hero-xc.webp'
-                    : activity.environment === 'INDOOR'
-                      ? '/media/hero-indoor.webp'
-                      : '/media/hero-track.webp'
-                }
-                alt="Session surface"
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#121413]/75 via-transparent to-transparent flex items-end p-3">
-                <span className="text-xs font-mono text-[#F6F3EC]">
-                  {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)} ·{' '}
-                  {formatDuration(activity.movingTimeSecs || 0)}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Workout Zones (4 cols) */}
-        <div className="lg:col-span-4 rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-3">
+        {/* Workout Zones */}
+        <div
+          className={`${hasMapRoute ? 'lg:col-span-4' : 'lg:col-span-6'} rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-3`}
+        >
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">Zones</span>
-              <div className="inline-flex rounded-md p-0.5 text-xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)]">
-                {(['HR', 'PACE', 'POWER'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setZoneTab(t)}
-                    className={`px-2 py-0.5 rounded cursor-pointer ${
-                      zoneTab === t
-                        ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
-                        : 'text-ap-muted dark:text-ap-muted-dark'
-                    }`}
-                  >
-                    {t === 'HR' ? 'HR' : t === 'PACE' ? 'Pace' : 'Power'}
-                  </button>
-                ))}
-              </div>
+              <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                {availableZoneTabs.length > 1 ? 'Zones' : 'HR Zones'}
+              </span>
+              {availableZoneTabs.length > 1 && (
+                <div className="inline-flex rounded-md p-0.5 text-xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)]">
+                  {availableZoneTabs.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setZoneTab(t)}
+                      className={`px-2 py-0.5 rounded cursor-pointer ${
+                        activeZoneTab === t
+                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      {t === 'HR' ? 'HR' : t === 'PACE' ? 'Pace' : 'Power'}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="space-y-2 text-xs">
-              {zoneRows.map((r) => (
-                <div key={r.z} className="space-y-1">
-                  <div className="flex items-center justify-between font-mono tabular-nums">
-                    <span className="text-ap-ink dark:text-ap-chalk">
-                      <strong>{r.z}</strong>{' '}
-                      <span className="text-ap-muted dark:text-ap-muted-dark">{r.range}</span>
-                    </span>
-                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
-                      {r.mins}{' '}
-                      <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
-                        {r.pct}%
-                      </span>
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full overflow-hidden bg-white dark:bg-ap-carbon">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${Math.max(r.pct > 0 ? 5 : 0, Math.min(100, r.pct * 2))}%`,
-                        backgroundColor: r.color,
-                      }}
-                    />
-                  </div>
+              {zoneRows.length === 0 ? (
+                <div className="rounded-lg bg-white/70 dark:bg-ap-carbon/60 border border-[var(--ap-card-border)] px-3 py-3 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
+                  No {activeZoneTab === 'HR' ? 'heart-rate' : activeZoneTab === 'PACE' ? 'pace' : 'power'} zone stream recorded.
                 </div>
-              ))}
+              ) : (
+                zoneRows.map((r) => (
+                  <div key={r.z} className="space-y-1">
+                    <div className="flex items-center justify-between font-mono tabular-nums">
+                      <span className="text-ap-ink dark:text-ap-chalk">
+                        <strong>{r.z}</strong>{' '}
+                        <span className="text-ap-muted dark:text-ap-muted-dark">{r.range}</span>
+                      </span>
+                      <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                        {r.mins}{' '}
+                        <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
+                          {r.pct}%
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden bg-white dark:bg-ap-carbon">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(r.pct > 0 ? 5 : 0, Math.min(100, r.pct * 2))}%`,
+                          backgroundColor: r.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -206,36 +211,73 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           </div>
         </div>
 
-        {/* Stats + Top Segments (4 cols) */}
-        <div className="lg:col-span-4 flex flex-col justify-between gap-3">
-          <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
-            <div className="rounded-lg ap-card-inset p-2.5">
-              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Distance</div>
-              <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
-                {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)}
+        {/* Stats + Top Segments */}
+        <div
+          className={`${hasMapRoute ? 'lg:col-span-4' : 'lg:col-span-6'} flex flex-col justify-between gap-3`}
+        >
+          {hasDistance ? (
+            <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Distance</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)}
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {formatDuration(activity.movingTimeSecs || 0)}
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
+                  {activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
+                </div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {paceOrSpeed}
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Elev</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {elevDisplay}
+                </div>
               </div>
             </div>
-            <div className="rounded-lg ap-card-inset p-2.5">
-              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
-              <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
-                {formatDuration(activity.movingTimeSecs || 0)}
+          ) : (
+            <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {formatDuration(activity.movingTimeSecs || 0)}
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Training Load</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {Math.round(activity.trainingLoad || 0)} TSS
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Avg HR</div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {activity.avgHr ? `${Math.round(activity.avgHr)} bpm` : '—'}
+                </div>
+              </div>
+              <div className="rounded-lg ap-card-inset p-2.5">
+                <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
+                  {hasCalories ? 'Calories' : 'Max HR'}
+                </div>
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
+                  {hasCalories
+                    ? `${Math.round(activity.calories!)} kcal`
+                    : activity.maxHr
+                      ? `${Math.round(activity.maxHr)} bpm`
+                      : '—'}
+                </div>
               </div>
             </div>
-            <div className="rounded-lg ap-card-inset p-2.5">
-              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
-                {activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
-              </div>
-              <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
-                {paceOrSpeed}
-              </div>
-            </div>
-            <div className="rounded-lg ap-card-inset p-2.5">
-              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Elev</div>
-              <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
-                {elevDisplay}
-              </div>
-            </div>
-          </div>
+          )}
 
           {topSegments.length > 0 ? (
             <div className="space-y-1.5 text-xs flex-1">
@@ -281,11 +323,18 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                 );
               })}
             </div>
-          ) : (
+          ) : hasDistance ? (
             <div className="rounded-lg ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark flex-1 flex items-center justify-between">
               <span>Training Load</span>
               <strong className="font-mono text-ap-ink dark:text-ap-chalk">
                 {Math.round(activity.trainingLoad || 0)} TSS
+              </strong>
+            </div>
+          ) : (
+            <div className="rounded-lg ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark flex items-center justify-between">
+              <span>Session</span>
+              <strong className="font-mono text-ap-ink dark:text-ap-chalk">
+                {activity.deviceName || activity.sourceBadges?.[0] || activityTypeLabel}
               </strong>
             </div>
           )}

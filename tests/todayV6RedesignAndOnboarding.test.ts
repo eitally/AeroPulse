@@ -9,6 +9,8 @@ import {
   formatTrackSplitFromPacePerKm,
 } from '../src/components/today/TodayWorkoutBlockEditor';
 import { TodayVolumeSplineChart } from '../src/components/today/TodayVolumeSplineChart';
+import { TodayLatestActivityCard } from '../src/components/today/TodayLatestActivityCard';
+import { TodayPostSessionCard } from '../src/components/today/TodayPostSessionCard';
 import { OnboardingAthleticNetCard } from '../src/components/auth/OnboardingAthleticNetCard';
 import {
   getOnboardingTourStorageKey,
@@ -172,5 +174,92 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
       })
     );
     expect(tourHtml).toBe('');
+  });
+
+  it('omits oversized fallback stock photo and adapts stats for non-GPS HIIT workouts while keeping GPS maps', () => {
+    const todayIso = getLocalDateIso();
+    const ds = buildSampleDemoDataset(todayIso);
+    const hiitWorkout = {
+      ...ds.activities[0],
+      id: 'garmin-hiit-1',
+      name: 'Garmin HIIT Circuit',
+      startDateLocal: `${todayIso}T08:15:00`,
+      sportCategory: 'Strength' as const,
+      subType: 'HIIT & Circuit' as const,
+      environment: 'INDOOR' as const,
+      distanceMeters: 0,
+      elevationGainMeters: 0,
+      movingTimeSecs: 2100,
+      avgHr: 148,
+      maxHr: 176,
+      trainingLoad: 44,
+      calories: 380,
+      avgPaceSecsPerKm: undefined,
+      gapPaceSecsPerKm: undefined,
+      avgPower: undefined,
+      normalizedPower: undefined,
+      gearId: undefined,
+      gearName: undefined,
+      routeLatLngs: undefined,
+      summaryPolyline: undefined,
+      segmentEfforts: [],
+      zoneSecs: { hr: [180, 600, 720, 480, 120] },
+    };
+
+    const latestHtml = renderToStaticMarkup(
+      React.createElement(TodayLatestActivityCard, {
+        activity: hiitWorkout,
+        athleteProfile: ds.athleteProfile,
+        distanceUnit: 'mi',
+        onOpenPostSession: () => {},
+      })
+    );
+    expect(latestHtml).toContain('Garmin HIIT Circuit');
+    expect(latestHtml).toContain('44 TSS');
+    expect(latestHtml).toContain('148 bpm');
+    expect(latestHtml).toContain('380 kcal');
+    expect(latestHtml).not.toContain('/media/hero-');
+    expect(latestHtml).not.toContain('aspect-square');
+    expect(latestHtml).not.toContain('0.00 mi');
+
+    const postSessionHtml = renderToStaticMarkup(
+      React.createElement(TodayPostSessionCard, {
+        todayIso,
+        activities: [hiitWorkout],
+        plannedEvents: ds.plannedEvents,
+        sessionReceipt: null,
+        athleteProfile: ds.athleteProfile,
+        distanceUnit: 'mi',
+      })
+    );
+    expect(postSessionHtml).toContain('Garmin HIIT Circuit');
+    expect(postSessionHtml).toContain('44 TSS');
+    expect(postSessionHtml).toContain('148 bpm');
+    expect(postSessionHtml).toContain('380 kcal');
+    expect(postSessionHtml).not.toContain('/media/hero-');
+    expect(postSessionHtml).not.toContain('aspect-square');
+    expect(postSessionHtml).not.toContain('0.00 mi');
+
+    const gpsRun = {
+      ...ds.activities[0],
+      id: 'outdoor-gps-run-1',
+      name: 'Morning Tempo Run',
+      sportCategory: 'Running' as const,
+      distanceMeters: 8047,
+      routeLatLngs: [
+        [37.3, -121.9],
+        [37.31, -121.89],
+      ] as Array<[number, number]>,
+    };
+    const gpsHtml = renderToStaticMarkup(
+      React.createElement(TodayLatestActivityCard, {
+        activity: gpsRun,
+        athleteProfile: ds.athleteProfile,
+        distanceUnit: 'mi',
+        onOpenPostSession: () => {},
+      })
+    );
+    expect(gpsHtml).toContain('aspect-square');
+    expect(gpsHtml).toContain('Distance');
   });
 });

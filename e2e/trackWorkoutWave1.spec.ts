@@ -148,7 +148,16 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       await expect(viewCalBtn).toBeVisible();
       await viewCalBtn.click();
 
+      await expect(page.getByTestId('calendar-mobile-week-strip')).toBeVisible({ timeout: 15000 });
       const calLaunchBtn = page.locator('[data-testid="calendar-launch-stopwatch"]:visible').first();
+      for (let step = 0; step < 2 && (await calLaunchBtn.count()) === 0; step++) {
+        const nextWeekBtn = page.getByRole('button', { name: 'Next week' });
+        if (await nextWeekBtn.isEnabled()) {
+          await nextWeekBtn.click();
+        } else {
+          await page.getByRole('button', { name: 'Next Month' }).click();
+        }
+      }
       await expect(calLaunchBtn).toBeVisible({ timeout: 15000 });
       await calLaunchBtn.scrollIntoViewIfNeeded();
       const calLaunchBox = await calLaunchBtn.boundingBox();

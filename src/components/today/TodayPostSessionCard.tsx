@@ -279,10 +279,23 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
     return segmentsExpanded ? base : base.slice(0, 3);
   }, [sortedSegments, segmentsPrOnly, segmentsExpanded]);
 
+  const hasDistance = (activeSession?.distanceMeters || 0) > 10;
+  const hasPowerZones =
+    Array.isArray(activeSession?.zoneSecs?.power) &&
+    activeSession.zoneSecs.power.some((s) => s > 0);
+  const availableZoneTabs: Array<'HR' | 'PACE' | 'POWER'> = hasDistance
+    ? ['HR', 'PACE', 'POWER']
+    : hasPowerZones
+      ? ['HR', 'POWER']
+      : ['HR'];
+  const activeZoneTab = availableZoneTabs.includes(zoneTab) ? zoneTab : 'HR';
+
   const zoneRows = useMemo(
     () =>
-      activeSession ? buildActivityZoneRows(activeSession, zoneTab, athleteProfile, distanceUnit) : [],
-    [activeSession, zoneTab, athleteProfile, distanceUnit]
+      activeSession
+        ? buildActivityZoneRows(activeSession, activeZoneTab, athleteProfile, distanceUnit)
+        : [],
+    [activeSession, activeZoneTab, athleteProfile, distanceUnit]
   );
 
   const lockIn = useMemo(
@@ -541,6 +554,8 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
   const hasMapRoute =
     (Array.isArray(activeSession.routeLatLngs) && activeSession.routeLatLngs.length >= 2) ||
     Boolean(activeSession.summaryPolyline);
+  const activityTypeLabel = activeSession.subType || activeSession.sportCategory;
+  const hasCalories = typeof activeSession.calories === 'number' && activeSession.calories > 0;
   const elevFeet = Math.round((activeSession.elevationGainMeters || 0) * 3.28084);
   const elevDisplay =
     distanceUnit === 'mi'
@@ -584,7 +599,12 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                         : 'text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
-                    {idx + 1}. {sess.sportCategory === 'Cycling' ? 'Bike' : 'Run'}
+                    {idx + 1}.{' '}
+                    {sess.sportCategory === 'Cycling'
+                      ? 'Bike'
+                      : sess.sportCategory === 'Running'
+                        ? 'Run'
+                        : sess.subType || sess.sportCategory}
                   </button>
                 ))}
               </div>
@@ -592,51 +612,88 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
           </div>
         )}
 
-        {/* Activity Title + Gear/Date */}
+        {/* Activity Title + Gear/Type/Date */}
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
             {activeSession.name}
           </h2>
           <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
             {(activeSession.startDateLocal || '').slice(0, 10)}
+            {(!hasMapRoute || activeSession.sportCategory !== 'Running') &&
+              ` · ${activityTypeLabel}${activeSession.environment === 'INDOOR' ? ' · Indoor' : ''}`}
             {activeSession.gearName ? ` · ${activeSession.gearName}` : ''}
           </span>
         </div>
 
-        {/* Strava 4-Stat Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-xs">
-          <div className="rounded-lg ap-card-inset p-2.5">
-            <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Distance</div>
-            <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
-              {formatDistance(activeSession.distanceMeters || 0, distanceUnit, 2)}
+        {/* 4-Stat Strip (Distance-aware for Run/Ride vs Time/Load/HR/Calories for HIIT/Strength) */}
+        {hasDistance ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-xs">
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Distance</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {formatDistance(activeSession.distanceMeters || 0, distanceUnit, 2)}
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {formatDuration(activeSession.movingTimeSecs || 0)}
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
+                {activeSession.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
+              </div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {speedOrPaceDisplay}
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Elev</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {elevDisplay}
+              </div>
             </div>
           </div>
-          <div className="rounded-lg ap-card-inset p-2.5">
-            <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
-            <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
-              {formatDuration(activeSession.movingTimeSecs || 0)}
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-xs">
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Time</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {formatDuration(activeSession.movingTimeSecs || 0)}
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Training Load</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {Math.round(activeSession.trainingLoad || 0)} TSS
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Avg HR</div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {activeSession.avgHr ? `${Math.round(activeSession.avgHr)} bpm` : '—'}
+              </div>
+            </div>
+            <div className="rounded-lg ap-card-inset p-2.5">
+              <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
+                {hasCalories ? 'Calories' : 'Max HR'}
+              </div>
+              <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+                {hasCalories
+                  ? `${Math.round(activeSession.calories!)} kcal`
+                  : activeSession.maxHr
+                    ? `${Math.round(activeSession.maxHr)} bpm`
+                    : '—'}
+              </div>
             </div>
           </div>
-          <div className="rounded-lg ap-card-inset p-2.5">
-            <div className="font-sans text-ap-muted dark:text-ap-muted-dark">
-              {activeSession.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
-            </div>
-            <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
-              {speedOrPaceDisplay}
-            </div>
-          </div>
-          <div className="rounded-lg ap-card-inset p-2.5">
-            <div className="font-sans text-ap-muted dark:text-ap-muted-dark">Elev</div>
-            <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
-              {elevDisplay}
-            </div>
-          </div>
-        </div>
+        )}
 
-        {/* Square Interactive Map + Workout Zones (HR | Pace | Power) */}
+        {/* Square Interactive Map (only when GPS route exists) + Workout Zones */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
-          <div className="md:col-span-6">
-            {hasMapRoute ? (
+          {hasMapRoute && (
+            <div className="md:col-span-6">
               <div className="aspect-square w-full rounded-xl overflow-hidden border border-[var(--ap-card-border)]">
                 <Suspense
                   fallback={
@@ -656,55 +713,41 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
                   />
                 </Suspense>
               </div>
-            ) : (
-              <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-[var(--ap-card-border)]">
-                <img
-                  src={
-                    activeSession.subType === 'Trail'
-                      ? '/media/hero-xc.webp'
-                      : activeSession.environment === 'INDOOR'
-                        ? '/media/hero-indoor.webp'
-                        : '/media/hero-track.webp'
-                  }
-                  alt="Session environment"
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#121413]/80 via-transparent to-transparent flex items-end p-3">
-                  <span className="text-xs font-mono font-semibold text-[#F6F3EC]">
-                    {activeSession.environment === 'INDOOR' ? 'Indoor session' : 'No GPS route attached'}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="md:col-span-6 rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-3">
+          <div
+            className={`${hasMapRoute ? 'md:col-span-6' : 'md:col-span-12'} rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-3`}
+          >
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">Zones</span>
-                <div className="inline-flex rounded-md p-0.5 text-xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)]">
-                  {(['HR', 'PACE', 'POWER'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setZoneTab(t)}
-                      className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
-                        zoneTab === t
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {t === 'HR' ? 'HR' : t === 'PACE' ? 'Pace' : 'Power'}
-                    </button>
-                  ))}
-                </div>
+                <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                  {availableZoneTabs.length > 1 ? 'Zones' : 'HR Zones'}
+                </span>
+                {availableZoneTabs.length > 1 && (
+                  <div className="inline-flex rounded-md p-0.5 text-xs font-mono font-semibold bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)]">
+                    {availableZoneTabs.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setZoneTab(t)}
+                        className={`min-h-[44px] sm:min-h-[28px] px-2.5 sm:px-2 py-0.5 rounded cursor-pointer ${
+                          activeZoneTab === t
+                            ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {t === 'HR' ? 'HR' : t === 'PACE' ? 'Pace' : 'Power'}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2 text-xs">
                 {zoneRows.length === 0 ? (
                   <div className="rounded-lg bg-white/70 dark:bg-ap-carbon/60 border border-[var(--ap-card-border)] px-3 py-4 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
-                    No {zoneTab === 'HR' ? 'heart-rate' : zoneTab === 'PACE' ? 'pace' : 'power'} zone stream recorded for this session.
+                    No {activeZoneTab === 'HR' ? 'heart-rate' : activeZoneTab === 'PACE' ? 'pace' : 'power'} zone stream recorded for this session.
                   </div>
                 ) : (
                   zoneRows.map((r) => (
@@ -747,10 +790,10 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
               </div>
               <div>
                 <span className="font-sans block text-ap-muted dark:text-ap-muted-dark">
-                  {zoneTab === 'POWER' && activeSession.normalizedPower ? 'Norm Power' : 'Drift'}
+                  {activeZoneTab === 'POWER' && activeSession.normalizedPower ? 'Norm Power' : 'Drift'}
                 </span>
                 <strong className="ap-ink-emerald">
-                  {zoneTab === 'POWER' && activeSession.normalizedPower
+                  {activeZoneTab === 'POWER' && activeSession.normalizedPower
                     ? `${Math.round(activeSession.normalizedPower)} W`
                     : typeof activeSession.aerobicDecouplingPct === 'number'
                       ? `${activeSession.aerobicDecouplingPct.toFixed(1)}%`
