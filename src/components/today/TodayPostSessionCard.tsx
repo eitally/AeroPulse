@@ -133,6 +133,8 @@ interface TodayPostSessionCardProps {
   athleteProfile?: AthleteProfile | null;
   distanceUnit: DistanceUnit;
   sessionCheckIns?: SessionCheckInRecord[];
+  initialCompareActivityId?: string | null;
+  autoOpenCompare?: boolean;
   onRecordSessionCheckIn?: (
     input: Omit<SessionCheckInRecord, 'id' | 'createdAt'>,
     safetySwapEvent?: SafetySwapEventInput | null
@@ -148,6 +150,8 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
   athleteProfile,
   distanceUnit,
   sessionCheckIns = [],
+  initialCompareActivityId = null,
+  autoOpenCompare = false,
   onRecordSessionCheckIn,
   onSelectActivity,
 }) => {
@@ -204,12 +208,17 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
     return `${parts.join(' + ')}${parts.length > 0 ? ' · ' : ''}${formatDuration(totalSecs)}`;
   }, [todayAndRecentSessions, distanceUnit]);
 
+  const safeSportHideWeight = Boolean(athleteProfile?.safeSportHideWeight);
+  const schoolMode = Boolean(
+    athleteProfile?.academicDivision && athleteProfile.academicDivision !== 'CLUB_OPEN'
+  );
+
   // Watchless fallback when no session synced today or in last 24h unreviewed window
   if (!activeSession) {
     return (
       <div
         data-testid="today-post-session-empty"
-        className="rounded-xl liquid-glass-subtle p-4 sm:p-5 space-y-3"
+        className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -236,11 +245,11 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
   return (
     <div className="space-y-2.5">
       {todayAndRecentSessions.length > 1 && (
-        <div className="rounded-lg ap-card-inset px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="border-b border-[var(--ap-card-border)] pb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
             <strong className="font-sans">Day Total:</strong> {aggregateDaySummary}
           </span>
-          <div className="inline-flex rounded-md p-0.5 bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] text-xs font-semibold">
+          <div className="mr-detent-bank inline-flex items-center p-0.5 text-xs font-semibold">
             {todayAndRecentSessions.map((sess, idx) => (
               <button
                 key={sess.id}
@@ -268,7 +277,11 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
         gearItems={gearItems}
         distanceUnit={distanceUnit}
         sessionCheckIns={sessionCheckIns}
+        schoolMode={schoolMode}
+        safeSportHideWeight={safeSportHideWeight}
         collapsibleSpotlight={false}
+        initialCompareActivityId={initialCompareActivityId}
+        autoOpenCompare={autoOpenCompare}
         onLoadActivityStreams={onLoadActivityStreams}
         onRecordSessionCheckIn={onRecordSessionCheckIn}
         onUpdateActivityQuickLog={onUpdateActivityQuickLog}

@@ -13,6 +13,34 @@ describe('UnifiedWorkoutReviewStudio & ProgressSummaryHub SSR UI invariants', ()
       ds.activities[0];
     const runWithSeg = {
       ...streamingRun,
+      intervals: [
+        {
+          id: 'lap-1',
+          type: 'WORK' as const,
+          label: 'Lap 1 Warmup',
+          startTimeSecs: 0,
+          durationSecs: 480,
+          distanceMeters: 1609,
+          avgWatts: 255,
+          avgHr: 142,
+          avgPaceSecsPerKm: 298,
+          gapPaceSecsPerKm: 294,
+          avgCadence: 174,
+        },
+        {
+          id: 'lap-2',
+          type: 'WORK' as const,
+          label: 'Lap 2 Tempo',
+          startTimeSecs: 480,
+          durationSecs: 440,
+          distanceMeters: 1609,
+          avgWatts: 288,
+          avgHr: 158,
+          avgPaceSecsPerKm: 273,
+          gapPaceSecsPerKm: 270,
+          avgCadence: 180,
+        },
+      ],
       segmentEfforts: [
         {
           id: 'eff-ui-1',
@@ -47,9 +75,13 @@ describe('UnifiedWorkoutReviewStudio & ProgressSummaryHub SSR UI invariants', ()
 
     const checkInMatches = html.match(/data-testid="athlete-session-checkin-card"/g) || [];
     expect(checkInMatches.length).toBe(1);
+    expect(html).toContain('mr-telemetry-sheet');
+    expect(html).toContain('mr-detent-bank');
     expect(html).toContain('data-testid="series-toggle-pace"');
     expect(html).toContain('data-testid="series-toggle-hr"');
     expect(html).toContain('data-testid="diverging-splits-panel"');
+    expect(html).toContain('data-testid="splits-tab-laps"');
+    expect(html).toContain('Halves');
     expect(html).toContain('data-testid="post-session-segments"');
     expect(html).toContain('Park Perimeter Loop');
     expect(html).toContain('TSS');
@@ -136,6 +168,9 @@ describe('UnifiedWorkoutReviewStudio & ProgressSummaryHub SSR UI invariants', ()
     expect(html).toContain('data-testid="progress-scatter-chart"');
     expect(html).toContain('data-testid="progress-pr-ladder"');
     expect(html).toContain('Load (TSS)');
+    expect(html).toContain('Longest run');
+    expect(html).toContain('2026 Volume:');
+    expect(html).toContain('Consistency:');
     expect(html).not.toContain('Performance Index');
   });
 });

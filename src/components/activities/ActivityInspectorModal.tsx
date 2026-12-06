@@ -407,6 +407,11 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                   gearItems={effectiveGearItems}
                   distanceUnit={distanceUnit}
                   sessionCheckIns={effectiveSessionCheckIns}
+                  schoolMode={Boolean(
+                    athleteProfile?.academicDivision &&
+                      athleteProfile.academicDivision !== 'CLUB_OPEN'
+                  )}
+                  safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
                   collapsibleSpotlight={false}
                   initialCompareActivityId={effectiveCompareActivityId}
                   onLoadActivityStreams={onLoadActivityStreams}

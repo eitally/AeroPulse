@@ -10,16 +10,28 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
+    // Default Analytics-First Overview surfaces Latest Activity & drillable Volume Spline immediately
+    await expect(page.getByTestId('today-last-run-strip')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('today-volume-line-chart')).toBeVisible();
+
     await page.getByTestId('today-tab-post-session').click();
     await expect(page.getByTestId('today-post-session-card')).toBeVisible({ timeout: 15000 });
 
     // Single non-duplicated check-in card with 1-10 RPE rail
     await expect(page.getByTestId('athlete-session-checkin-card')).toHaveCount(1);
 
-    // Interactive stream series toggles & diverging split click
+    // Interactive stream series toggles, click-to-pin crosshair & diverging split click
     await expect(page.getByTestId('activity-stream-canvas')).toBeVisible();
     await page.getByTestId('series-toggle-hr').click();
     await page.getByTestId('series-toggle-hr').click();
+
+    const streamSvg = page.getByTestId('activity-stream-canvas').getByRole('img', { name: 'Activity Telemetry Streams' }).first().or(
+      page.getByTestId('activity-stream-canvas').locator('svg[aria-label="Activity Telemetry Streams"]').first()
+    );
+    await streamSvg.click();
+    await expect(page.getByTestId('stream-unpin-btn')).toBeVisible();
+    await page.getByTestId('stream-unpin-btn').click();
+    await expect(page.getByTestId('stream-unpin-btn')).toHaveCount(0);
 
     await expect(page.getByTestId('diverging-splits-panel')).toBeVisible();
     await page.getByTestId('split-row-0').click();
@@ -27,8 +39,10 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     // Activate inline Head-to-Head Compare Mode
     await page.getByTestId('review-compare-toggle-btn').click();
     await expect(page.getByTestId('inline-compare-selector-bar')).toBeVisible();
+    await expect(page.getByTestId('compare-timeline-track')).toBeVisible();
     await expect(page.getByTestId('stream-compare-overlay-chart')).toBeVisible();
     await expect(page.getByTestId('diverging-splits-compare-table')).toBeVisible();
+    await page.getByTestId('compare-split-row-0').click();
 
     // Expand interactive route & split map drawer and switch color overlay
     await page.getByTestId('review-compare-toggle-btn').click();

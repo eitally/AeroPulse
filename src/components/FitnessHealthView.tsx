@@ -889,10 +889,10 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
   const [collapsedSections, setCollapsedSections] = useState<
     Record<'pmc' | 'ledger', boolean>
-  >({
-    pmc: true,
+  >(() => ({
+    pmc: typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
     ledger: true,
-  });
+  }));
   const isStudentContext = Boolean(
     athleteProfile?.academicDivision && athleteProfile.academicDivision !== 'CLUB_OPEN' ||
       isMinorAthleteContext
@@ -1017,21 +1017,21 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           data-testid="mobile-team-status-toggle"
           aria-expanded={isMobileTeamCardOpen}
           onClick={() => setIsMobileTeamCardOpen((prev) => !prev)}
-          className="md:hidden w-full min-h-[44px] rounded-2xl liquid-glass px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+          className="md:hidden w-full min-h-[44px] mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <span className="flex items-center gap-2 min-w-0">
             <span
-              className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase shrink-0 ${
-                promoteTeamCardAboveHero ? 'ap-status-caution' : 'ap-status-info'
+              className={`font-mono text-[11px] font-extrabold uppercase tracking-wider shrink-0 ${
+                promoteTeamCardAboveHero ? 'ap-text-brand' : 'ap-ink-emerald'
               }`}
             >
               {promoteTeamCardAboveHero ? 'Team Update' : 'Team Hub'}
             </span>
-            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+            <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
               {activeTeam.brand.shortName || activeTeam.brand.name} · Schedule, RSVP &amp; Notes
             </span>
           </span>
-          <span className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
+          <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark whitespace-nowrap shrink-0">
             <span>{isMobileTeamCardOpen ? 'Hide' : 'Expand'}</span>
             {isMobileTeamCardOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </span>
@@ -1053,24 +1053,6 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]">
-      {/* Only surface Auto-Rebalance shortcut when changes exist (AI Coach lives once in top navbar) */}
-      {weeklyGitDiffProposal && weeklyGitDiffProposal.dayChanges.length > 0 && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            data-testid="today-rebalance-week-shortcut-btn"
-            onClick={() => {
-              setGuardrailsBarOverride(true);
-              setIsGitDiffOpen(true);
-            }}
-            className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
-          >
-            <Calendar className="w-3.5 h-3.5 ap-text-brand" />
-            <span>Auto-Rebalance Week ({weeklyGitDiffProposal.dayChanges.length})</span>
-          </button>
-        </div>
-      )}
-
       {promoteTeamCardAboveHero && teamStatusCard}
 
       {/* ==========================================================================
@@ -1177,29 +1159,44 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           0C. PROGRESSIVE DISCLOSURE GUARDRAIL & SCHEDULE TOOLS (Collapsed when Clear)
          ========================================================================== */}
       {orthopedicSummary && (
-        <section className="rounded-2xl liquid-glass px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-3">
+        <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span
-                className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase ${
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider shrink-0 ${
                   orthopedicSummary.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
                   studentGuardrail.status === 'BONE_STRESS_STOP'
-                    ? 'ap-status-strained'
+                    ? 'ap-text-brand'
                     : orthopedicSummary.riskTier === 'ELEVATED_IMPACT' ||
                         studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
-                      ? 'ap-status-caution'
-                      : 'ap-status-prime'
+                      ? 'text-[#D97706] dark:text-[#FBBF24]'
+                      : 'ap-ink-emerald'
                 }`}
               >
-                {orthopedicSummary.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
-                studentGuardrail.status === 'BONE_STRESS_STOP'
-                  ? 'Guardrail Active'
-                  : orthopedicSummary.riskTier === 'ELEVATED_IMPACT' ||
-                      studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
-                    ? 'Elevated Load'
-                    : 'All Clear'}
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      orthopedicSummary.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
+                      studentGuardrail.status === 'BONE_STRESS_STOP'
+                        ? '#B83A24'
+                        : orthopedicSummary.riskTier === 'ELEVATED_IMPACT' ||
+                            studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
+                          ? '#D97706'
+                          : '#1E4D36',
+                  }}
+                />
+                <span>
+                  {orthopedicSummary.riskTier === 'HIGH_IMPACT_GUARDRAIL' ||
+                  studentGuardrail.status === 'BONE_STRESS_STOP'
+                    ? 'Guardrail Active'
+                    : orthopedicSummary.riskTier === 'ELEVATED_IMPACT' ||
+                        studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
+                      ? 'Elevated Load'
+                      : 'All Clear'}
+                </span>
               </span>
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                 Injury Guardrails, Cross-Training &amp; Plan vs. Actual Ledger
               </span>
               {dualSportLatest && (
@@ -1208,28 +1205,44 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              data-testid="toggle-guardrails-tools"
-              aria-expanded={isGuardrailsBarOpen}
-              onClick={() => {
-                const nextOpen = !isGuardrailsBarOpen;
-                setGuardrailsBarOverride(nextOpen);
-                if (!nextOpen) {
-                  setOrthoDrawerOverride(false);
-                  setIsGitDiffOpen(false);
-                  setIsStudentCheckInOpen(false);
-                }
-              }}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 sm:px-2.5 py-1 rounded-xl liquid-capsule-track text-2xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:opacity-90 cursor-pointer"
-            >
-              <span>{isGuardrailsBarOpen ? 'Hide Tools' : 'Open Tools'}</span>
-              {isGuardrailsBarOpen ? (
-                <ChevronUp className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+            <div className="flex flex-wrap items-center gap-2">
+              {weeklyGitDiffProposal && weeklyGitDiffProposal.dayChanges.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="today-rebalance-week-shortcut-btn"
+                  onClick={() => {
+                    setGuardrailsBarOverride(true);
+                    setIsGitDiffOpen(true);
+                  }}
+                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5 ap-text-brand" />
+                  <span>Auto-Rebalance Week ({weeklyGitDiffProposal.dayChanges.length})</span>
+                </button>
               )}
-            </button>
+              <button
+                type="button"
+                data-testid="toggle-guardrails-tools"
+                aria-expanded={isGuardrailsBarOpen}
+                onClick={() => {
+                  const nextOpen = !isGuardrailsBarOpen;
+                  setGuardrailsBarOverride(nextOpen);
+                  if (!nextOpen) {
+                    setOrthoDrawerOverride(false);
+                    setIsGitDiffOpen(false);
+                    setIsStudentCheckInOpen(false);
+                  }
+                }}
+                className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 sm:px-2.5 py-1 rounded-xl liquid-capsule-track text-2xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:opacity-90 cursor-pointer"
+              >
+                <span>{isGuardrailsBarOpen ? 'Hide Tools' : 'Open Tools'}</span>
+                {isGuardrailsBarOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                )}
+              </button>
+            </div>
           </div>
 
           {isGuardrailsBarOpen && (
@@ -1695,31 +1708,29 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
          ========================================================================== */}
       <div id="fitness-sec-pmc" className="scroll-mt-28 space-y-2">
         {collapsedSections.pmc ? (
-          <div className="rounded-2xl liquid-glass px-5 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Activity className="w-4 h-4 text-sky-700 dark:text-sky-400" />
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
+          <div className="mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <Activity className="w-4 h-4 ap-text-brand shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 Fitness, Fatigue &amp; Freshness
               </span>
-              <span className="text-xs font-mono text-sky-700 dark:text-sky-400">
+              <span className="text-2xs sm:text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
                 CTL {latestDay.ctl.toFixed(1)} · TSB {latestDay.tsb.toFixed(1)}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                data-testid="today-expand-pmc-btn"
-                aria-expanded={false}
-                onClick={() => toggleSection('pmc')}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-pill-active text-xs font-mono font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <span>Expand Chart</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              data-testid="today-expand-pmc-btn"
+              aria-expanded={false}
+              onClick={() => toggleSection('pmc')}
+              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 text-ap-ink dark:text-ap-chalk text-xs font-mono font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:text-[#B83A24]"
+            >
+              <span>Expand Chart</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
           </div>
         ) : (
-      <section className="rounded-2xl liquid-glass overflow-hidden">
+      <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] overflow-hidden">
         {/* Top Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-2.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200/70 dark:border-white/10 bg-white/40 dark:bg-slate-900/40">
           {/* Left: Plain-English Title + Info Icon + Date Range Picker */}
@@ -2147,13 +2158,13 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
          ========================================================================== */}
       <div id="fitness-sec-ledger" className="scroll-mt-28 space-y-4 sm:space-y-5">
         {collapsedSections.ledger ? (
-          <div className="rounded-2xl liquid-glass px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+              <Calendar className="w-4 h-4 ap-ink-emerald shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 14-Day Readiness Ledger &amp; Key Biometrics
               </span>
-              <span className="text-2xs sm:text-xs font-mono text-emerald-700 dark:text-emerald-400">
+              <span className="text-2xs sm:text-xs font-mono ap-ink-emerald">
                 HRV {latestWithHrv.hrvRMSSD > 0 ? `${latestWithHrv.hrvRMSSD}ms` : '—'} · EF{' '}
                 {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
               </span>
@@ -2162,9 +2173,9 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               type="button"
               aria-expanded={false}
               onClick={() => toggleSection('ledger')}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 text-ap-ink dark:text-ap-chalk text-xs font-mono font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:text-[#B83A24]"
             >
-              <span>Expand Ledger &amp; KPIs</span>
+              <span>Expand Ledger</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
           </div>

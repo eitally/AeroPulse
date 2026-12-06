@@ -259,7 +259,7 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
         onOpenPostSession: () => {},
       })
     );
-    expect(gpsHtml).toContain('aspect-square');
+    expect(gpsHtml).toMatch(/aspect-(square|\[4\/3\])/);
     expect(gpsHtml).toContain('Distance');
   });
 });

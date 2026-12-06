@@ -178,5 +178,144 @@ describe('workoutReviewAndProgressEngine', () => {
       schoolMode: true,
     });
     expect(schoolPrs.personalRecords.some((p) => p.label.includes('5K XC'))).toBe(true);
+    expect(yearSummary.longestRunActivityId).toBeTruthy();
+    expect(yearSummary.longestRunDistanceMeters).toBeGreaterThan(0);
+    expect(yearSummary.activeSpanWeeks).toBeGreaterThanOrEqual(1);
+  });
+
+  it('interpolates exact split crossing times and normalizes running splitEf by Minetti GAP', () => {
+    const hillRun = makeStreamingRun({
+      id: 'hill-gap-ef',
+      distanceMeters: 2000,
+      movingTimeSecs: 500,
+      streams: {
+        time: [0, 125, 250, 375, 400, 410, 500],
+        distance: [0, 500, 1000, 1500, 1600, 1640, 2000],
+        altitude: [100, 112, 124, 136, 140, 141, 150],
+        heartrate: [155, 155, 155, 155, 155, 155, 155],
+        watts: [280, 280, 280, 280, 280, 280, 280],
+      },
+    });
+    const mileSplits = computeActivitySplits(hillRun, 'mi');
+    expect(mileSplits.length).toBeGreaterThanOrEqual(2);
+    // Target 1609.344m crosses between t=400 (1600m) and t=410 (1640m) -> ~402s (not snapped 410s)
+    expect(mileSplits[0].durationSecs).toBeGreaterThanOrEqual(401);
+    expect(mileSplits[0].durationSecs).toBeLessThanOrEqual(404);
+    expect(mileSplits[0].gapSecsPerKm!).toBeLessThan(mileSplits[0].paceSecsPerKm!);
+    const expectedGapEf = Number((((1000 / mileSplits[0].gapSecsPerKm!) * 60) / 155).toFixed(2));
+    expect(mileSplits[0].splitEf).toBe(expectedGapEf);
+  });
+
+  it('reslices head-to-head comparison curves on zoomRange and spans commonDistance [0..1] across unequal runs', () => {
+    const ds = buildSampleDemoDataset('2026-12-06');
+    const streamingActs = ds.activities.filter(
+      (a) => a.sportCategory === 'Running' && a.streams?.time && a.streams.time.length > 60
+    );
+    const runA = { ...streamingActs[0], id: 'uneq-a', subType: 'Road' as const, distanceMeters: 10000, movingTimeSecs: 2400 };
+    const roadSimStream = {
+      ...(streamingActs[1] || streamingActs[0]),
+      id: 'road-sim-stream',
+      subType: 'Road' as const,
+      distanceMeters: 10300,
+      movingTimeSecs: 2500,
+    };
+    const runBLong = {
+      ...(streamingActs[1] || streamingActs[0]),
+      id: 'uneq-long-b',
+      subType: 'Road' as const,
+      distanceMeters: 16000,
+      movingTimeSecs: 4000,
+    };
+    const trailOther = {
+      ...(streamingActs[2] || streamingActs[0]),
+      id: 'trail-no-stream',
+      subType: 'Trail' as const,
+      distanceMeters: 10100,
+      movingTimeSecs: 2450,
+      streams: undefined,
+    };
+
+    const ranked = findBestCompareCandidates(runA, [runA, trailOther, roadSimStream]);
+    expect(ranked[0].activity.id).toBe('road-sim-stream');
+
+    const zoomed = computeHeadToHeadComparison(runA, runBLong, 'mi', [0.25, 0.75], 96);
+    expect(zoomed.points.length).toBe(96);
+    expect(zoomed.points[0].frac).toBeCloseTo(0.25, 3);
+    expect(zoomed.points[95].frac).toBeCloseTo(0.75, 3);
+    expect(zoomed.splitDeltas[0].startFrac).toBe(0);
+    expect(zoomed.splitDeltas[zoomed.splitDeltas.length - 1].endFrac).toBeCloseTo(1, 2);
+  });
+
+  it('guards officialRaceData FAT times per exact bracket, admits >45s 800m stream efforts, and blocks short PR inflation', () => {
+    const stepTime: number[] = [];
+    const stepDist: number[] = [];
+    for (let s = 0; s <= 1200; s++) {
+      stepTime.push(s);
+      stepDist.push(s * 5.4); // 5.4 m/s -> 800m in ~148s (~2:28)
+    }
+    const fiveKRace = makeStreamingRun({
+      id: 'official-5k-race',
+      name: 'Conference 5K',
+      distanceMeters: 5000,
+      movingTimeSecs: 990,
+      startDateLocal: '2026-10-12T09:00:00',
+      officialRaceData: {
+        platform: 'Athletic.net',
+        meetName: 'Conference 5K',
+        eventLabel: '5000m',
+        eventDistanceMeters: 5000,
+        fatTimeSecs: 990.42,
+        displayFatTime: '16:30.42',
+        trackType: 'OUTDOOR_400M',
+        lapSplitsSecs: [196, 198, 199, 200, 197.42],
+        vdotScore: 61,
+        includeWarmupCooldown: false,
+      },
+      streams: {
+        time: stepTime,
+        distance: stepDist,
+      },
+    });
+    // 20,300m is < 99% of 21,097.5m (20,886.5m) -> must NOT qualify for Half Marathon PR
+    const shortHm = makeStreamingRun({
+      id: 'short-hm-test',
+      distanceMeters: 20300,
+      movingTimeSecs: 4900,
+      startDateLocal: '2026-11-01T08:00:00',
+      streams: undefined,
+    });
+
+    const prs = computePeriodProgressAnalytics([fiveKRace, shortHm], {
+      period: 'ALL',
+      year: 2026,
+      monthIndex: 11,
+      sport: 'Running',
+      distanceUnit: 'mi',
+      schoolMode: true,
+    });
+
+    const row800 = prs.personalRecords.find((r) => r.bracketKey === '800m');
+    expect(row800).toBeDefined();
+    expect(row800!.displayTime).toBe('2:28');
+    // Official FAT string applies to 5K, NOT bled onto 800m or 1600m
+    const row1600 = prs.personalRecords.find((r) => r.bracketKey === '1600m');
+    expect(row1600).toBeDefined();
+    expect(row1600!.displayTime).not.toBe('16:30.42');
+    const row5k = prs.personalRecords.find((r) => r.bracketKey === '5k');
+    expect(row5k?.displayTime).toBe('16:30.42');
+
+    const roadPrs = computePeriodProgressAnalytics([fiveKRace, shortHm], {
+      period: 'ALL',
+      year: 2026,
+      monthIndex: 11,
+      sport: 'Running',
+      distanceUnit: 'mi',
+      schoolMode: false,
+    });
+    expect(roadPrs.personalRecords.some((r) => r.bracketKey === 'hm')).toBe(false);
+    const mi1 = roadPrs.personalRecords.find((r) => r.bracketKey === '1mi');
+    expect(mi1).toBeDefined();
+    // Direct unit-pace formatting matches stopwatch display without /km double-rounding drift
+    expect(mi1!.displayPace).toBe(`${mi1!.displayTime} /mi`);
   });
 });

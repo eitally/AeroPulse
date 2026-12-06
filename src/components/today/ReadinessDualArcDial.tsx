@@ -33,7 +33,6 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
   const hasImpact = typeof impactAcwr === 'number' && Number.isFinite(impactAcwr) && impactAcwr > 0;
   const impactFrac = hasImpact ? Math.max(0.08, Math.min(1, impactAcwr / 2.0)) : 0;
   const isElevated = hasImpact && impactAcwr >= 1.25;
-  const impactColor = isElevated ? '#D8FF2A' : '#0D9488';
 
   return (
     <div
@@ -80,20 +79,24 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
               cy={cy}
               r={innerR}
               fill="none"
-              stroke={isElevated ? 'rgba(18, 20, 19, 0.24)' : 'currentColor'}
+              stroke="currentColor"
               strokeWidth={strokeInner}
-              className={isElevated ? '' : 'text-stone-300/55 dark:text-white/10'}
+              className="text-stone-300/60 dark:text-white/10"
             />
             <circle
               cx={cx}
               cy={cy}
               r={innerR}
               fill="none"
-              stroke={impactColor}
+              stroke="currentColor"
               strokeWidth={strokeInner}
               strokeLinecap="round"
               strokeDasharray={`${(innerCirc * impactFrac).toFixed(1)} ${innerCirc.toFixed(1)}`}
-              className="transition-all duration-500"
+              className={
+                isElevated
+                  ? 'text-[#B83A24] dark:text-[#F07A65] transition-all duration-500'
+                  : 'text-[#0D9488] dark:text-[#2DD4BF] transition-all duration-500'
+              }
             />
           </>
         )}

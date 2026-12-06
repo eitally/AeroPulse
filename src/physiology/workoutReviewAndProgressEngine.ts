@@ -1,5 +1,6 @@
 import type {
   ActivityInterval,
+  AthleteProfile,
   DistanceUnit,
   SessionCheckInRecord,
   SportCategory,
@@ -7,6 +8,7 @@ import type {
 } from '../types';
 import { resolveActivityStartEpochMs } from '../utils/activityTimestamp';
 import { formatDistance, formatPace, formatStopwatch } from '../utils/formatters';
+import { computeSlidingWindowPeaks } from './mmpCurves';
 
 export type SplitsMetricDeltaTone = 'FASTER' | 'SLOWER' | 'EVEN';
 
@@ -20,9 +22,12 @@ export interface ComputedActivitySplit {
   elevGainMeters: number;
   elevLossMeters: number;
   netElevMeters: number;
+  avgGradePct: number;
   avgPower: number | null;
   avgHr: number | null;
   avgCadence: number | null;
+  splitEf: number | null;
+  strideLengthMeters: number | null;
   /** Percentage delta vs session average pace (negative = faster than average, positive = slower). */
   paceDeltaPct: number;
   paceDeltaSecsPerUnit: number;
@@ -109,14 +114,17 @@ export interface CompareSplitDeltaRow {
   durationBSecs: number;
   deltaSecs: number;
   cumDeltaSecs: number;
-  elevDeltaMeters: number;
+  elevDeltaMeters: number | null;
   powerDeltaW: number | null;
   hrDeltaBpm: number | null;
+  startFrac: number;
+  endFrac: number;
 }
 
 export interface HeadToHeadComparisonResult {
   actA: UnifiedActivity;
   actB: UnifiedActivity;
+  runBHasStreams: boolean;
   alignedBy: 'DISTANCE' | 'PERCENT';
   commonDistanceMeters: number;
   points: AlignedComparePoint[];
@@ -157,6 +165,7 @@ export interface HeatmapBucketCell {
   sessions: number;
   tier: 0 | 1 | 2 | 3 | 4;
   topActivityId: string | null;
+  activityIds: string[];
   label: string;
 }
 
@@ -169,12 +178,14 @@ export interface ScatterActivityPoint {
   activityId: string;
   name: string;
   date: string;
+  sportCategory: SportCategory;
   distanceMeters: number;
   movingTimeSecs: number;
   paceSecsPerKm: number;
   avgHr: number;
   trainingLoad: number;
   elevationGainMeters: number;
+  efficiencyFactor: number | null;
   isRecent90d: boolean;
   isLatest: boolean;
 }
@@ -193,25 +204,46 @@ export interface PersonalRecordRow {
   attemptCount: number;
 }
 
+export interface PeriodBarBucket {
+  label: string;
+  valueMeters: number;
+  loadTss: number;
+  movingSecs: number;
+  sessionCount: number;
+  activityIds: string[];
+  isCurrent: boolean;
+  monthIdx?: number;
+}
+
 export interface PeriodProgressAnalyticsResult {
   periodLabel: string;
   totalDistanceMeters: number;
+  runDistanceMeters: number;
+  bikeDistanceMeters: number;
+  runCount: number;
+  bikeCount: number;
   activityCount: number;
   totalMovingSecs: number;
   avgPaceSecsPerKm: number | null;
   totalElevGainMeters: number;
   totalLoadTss: number;
+  weeklyAvgTss: number;
+  periodDeltaPct: number | null;
+  prevPeriodLabel: string | null;
   avgRunMeters: number;
   longestActivityId: string | null;
   longestDistanceMeters: number;
+  longestRunActivityId: string | null;
+  longestRunDistanceMeters: number;
+  activeSpanWeeks: number;
   amCount: number;
   pmCount: number;
   goalTargetMeters: number;
   goalProgressPct: number;
   remainingMeters: number;
-  trailingYearlySeries: Array<{ label: string; valueMeters: number; loadTss: number; isCurrent: boolean }>;
-  monthlySeries: Array<{ label: string; monthIdx: number; valueMeters: number; loadTss: number; isCurrent: boolean }>;
-  weeklySeries: Array<{ label: string; valueMeters: number; loadTss: number; isCurrent: boolean }>;
+  trailingYearlySeries: PeriodBarBucket[];
+  monthlySeries: Array<PeriodBarBucket & { monthIdx: number }>;
+  weeklySeries: PeriodBarBucket[];
   heatmapRows: YearHeatmapRow[];
   scatterPoints: ScatterActivityPoint[];
   personalRecords: PersonalRecordRow[];
@@ -283,11 +315,71 @@ function estimateGapSecsPerKm(rawPaceSecsKm: number, gradeFrac: number): number 
   return Math.round(rawPaceSecsKm / multiplier);
 }
 
+function computeSplitEfAndStride(
+  distMeters: number,
+  durSecs: number,
+  avgPower: number | null,
+  avgHr: number | null,
+  avgCadence: number | null,
+  sport: SportCategory,
+  gapSecsPerKm?: number | null
+): { splitEf: number | null; strideLengthMeters: number | null } {
+  let splitEf: number | null = null;
+  if (avgHr && avgHr > 45 && durSecs > 10) {
+    if (sport === 'Cycling' && avgPower && avgPower > 20) {
+      splitEf = Number((avgPower / avgHr).toFixed(2));
+    } else if (sport === 'Running' && gapSecsPerKm && gapSecsPerKm > 60) {
+      // Grade-adjusted speed (m/min) normalized by HR removes terrain bias from split EF
+      const gapSpeedMpm = (1000 / gapSecsPerKm) * 60;
+      splitEf = Number((gapSpeedMpm / avgHr).toFixed(2));
+    } else if (distMeters > 20) {
+      const speedMpm = distMeters / (durSecs / 60);
+      splitEf = Number((speedMpm / avgHr).toFixed(2));
+    }
+  }
+  let strideLengthMeters: number | null = null;
+  if (sport === 'Running' && avgCadence && avgCadence > 25 && distMeters > 20 && durSecs > 10) {
+    // Strava/Garmin running cadence may arrive as single-foot cycles (~75-95) or full SPM (~150-190).
+    const spm = avgCadence < 120 ? avgCadence * 2 : avgCadence;
+    const stride = ((distMeters / durSecs) * 60) / spm;
+    if (stride >= 0.45 && stride <= 2.75) {
+      strideLengthMeters = Number(stride.toFixed(2));
+    }
+  }
+  return { splitEf, strideLengthMeters };
+}
+
+function smoothAltitudeArray(raw: Array<number | null | undefined>): number[] | null {
+  const n = raw.length;
+  if (n === 0) return null;
+  let validCount = 0;
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let cnt = 0;
+    for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) {
+      const v = raw[j];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        sum += v;
+        cnt++;
+      }
+    }
+    if (cnt > 0) {
+      validCount++;
+      out[i] = sum / cnt;
+    } else {
+      out[i] = Number.NaN;
+    }
+  }
+  return validCount >= 2 ? out : null;
+}
+
 function buildSplitFromIntervals(
   intervals: ActivityInterval[],
   sessionAvgPaceKm: number,
   sessionAvgPower: number,
-  unitMeters: number
+  unitMeters: number,
+  sport: SportCategory
 ): ComputedActivitySplit[] {
   const totalDur = Math.max(
     1,
@@ -337,6 +429,14 @@ function buildSplitFromIntervals(
     const startTimeSecs = Math.round(it.startTimeSecs ?? elapsedCursor);
     const endTimeSecs = startTimeSecs + dur;
     elapsedCursor = endTimeSecs;
+    const { splitEf, strideLengthMeters } = computeSplitEfAndStride(
+      dist,
+      dur,
+      avgPower,
+      avgHr,
+      avgCadence,
+      sport
+    );
 
     return {
       index: idx,
@@ -348,9 +448,12 @@ function buildSplitFromIntervals(
       elevGainMeters: 0,
       elevLossMeters: 0,
       netElevMeters: 0,
+      avgGradePct: 0,
       avgPower,
       avgHr,
       avgCadence,
+      splitEf,
+      strideLengthMeters,
       paceDeltaPct,
       paceDeltaSecsPerUnit,
       powerDeltaPct,
@@ -395,7 +498,12 @@ export function computeActivitySplits(
       const splitCount = Math.min(40, Math.max(1, Math.ceil(totalDist / unitMeters)));
       const splits: ComputedActivitySplit[] = [];
 
+      const smoothedAlt =
+        Array.isArray(s.altitude) && s.altitude.length === n ? smoothAltitudeArray(s.altitude) : null;
+
       let startIdx = 0;
+      let prevEndDist = distArr[0] || 0;
+      let prevEndTimeSecs = s.time[0] || 0;
       for (let sp = 0; sp < splitCount && startIdx < n - 1; sp++) {
         const targetEndDist = distArr[0] + Math.min(totalDist, (sp + 1) * unitMeters);
         let endIdx = startIdx;
@@ -404,8 +512,29 @@ export function computeActivitySplits(
         }
         if (endIdx <= startIdx) endIdx = Math.min(n - 1, startIdx + 1);
 
-        const segDist = Math.max(1, distArr[endIdx] - distArr[startIdx]);
-        const segDur = Math.max(1, Math.round(s.time[endIdx] - s.time[startIdx]));
+        let exactEndTime = s.time[endIdx] || 0;
+        let actualEndDist = distArr[endIdx] || prevEndDist;
+        if (
+          endIdx > startIdx &&
+          distArr[endIdx] > targetEndDist &&
+          distArr[endIdx] > distArr[endIdx - 1]
+        ) {
+          const prevD = distArr[endIdx - 1];
+          const frac = Math.max(
+            0,
+            Math.min(1, (targetEndDist - prevD) / Math.max(1e-3, distArr[endIdx] - prevD))
+          );
+          exactEndTime =
+            (s.time[endIdx - 1] || 0) + frac * ((s.time[endIdx] || 0) - (s.time[endIdx - 1] || 0));
+          actualEndDist = targetEndDist;
+        }
+
+        const segDist = Math.max(1, actualEndDist - prevEndDist);
+        const segDur = Math.max(1, Math.round(exactEndTime - prevEndTimeSecs));
+        const splitStartTimeRel = prevEndTimeSecs - s.time[0];
+        const splitEndTimeRel = exactEndTime - s.time[0];
+        prevEndDist = actualEndDist;
+        prevEndTimeSecs = exactEndTime;
         const isPartial = segDist < unitMeters * 0.92;
         const unitPrefix = distanceUnit === 'mi' ? 'M' : 'K';
         const label = isPartial
@@ -421,6 +550,9 @@ export function computeActivitySplits(
         let gainM = 0;
         let lossM = 0;
 
+        // 0.8m hysteresis band filters 1Hz barometric/GPS jitter while preserving gentle continuous grades
+        let anchorAlt =
+          smoothedAlt && Number.isFinite(smoothedAlt[startIdx]) ? smoothedAlt[startIdx] : Number.NaN;
         for (let k = startIdx; k <= endIdx; k++) {
           const hr = s.heartrate?.[k];
           if (hr != null && hr > 35) {
@@ -437,23 +569,53 @@ export function computeActivitySplits(
             cadSum += cad;
             cadCnt++;
           }
-          if (k > startIdx && s.altitude && s.altitude[k] != null && s.altitude[k - 1] != null) {
-            const dz = (s.altitude[k] as number) - (s.altitude[k - 1] as number);
-            if (dz > 0.3) gainM += dz;
-            else if (dz < -0.3) lossM += -dz;
+          if (smoothedAlt && Number.isFinite(smoothedAlt[k])) {
+            if (!Number.isFinite(anchorAlt)) {
+              anchorAlt = smoothedAlt[k];
+            } else {
+              const dz = smoothedAlt[k] - anchorAlt;
+              if (dz >= 0.8) {
+                gainM += dz;
+                anchorAlt = smoothedAlt[k];
+              } else if (dz <= -0.8) {
+                lossM += -dz;
+                anchorAlt = smoothedAlt[k];
+              }
+            }
+          }
+        }
+
+        // Preserve gentle endpoint net delta if sub-threshold slope never crossed hysteresis inside a short split
+        let unroundedNet = gainM - lossM;
+        if (smoothedAlt && Number.isFinite(smoothedAlt[startIdx]) && Number.isFinite(smoothedAlt[endIdx])) {
+          const endNet = smoothedAlt[endIdx] - smoothedAlt[startIdx];
+          if (gainM === 0 && lossM === 0 && Math.abs(endNet) >= 0.4) {
+            if (endNet > 0) gainM = endNet;
+            else lossM = -endNet;
+            unroundedNet = endNet;
           }
         }
 
         const paceSecsPerKm = segDist > 20 ? Math.round(segDur / (segDist / 1000)) : null;
-        const netElev = Math.round(gainM - lossM);
+        const netElev = Math.round(unroundedNet);
+        const avgGradePct = Number(((unroundedNet / Math.max(10, segDist)) * 100).toFixed(1));
         const gapSecsPerKm =
           paceSecsPerKm != null && activity.sportCategory === 'Running'
-            ? estimateGapSecsPerKm(paceSecsPerKm, netElev / segDist)
+            ? estimateGapSecsPerKm(paceSecsPerKm, unroundedNet / segDist)
             : paceSecsPerKm;
 
         const avgPower = powCnt > 0 ? Math.round(powSum / powCnt) : null;
         const avgHr = hrCnt > 0 ? Math.round(hrSum / hrCnt) : null;
         const avgCadence = cadCnt > 0 ? Math.round(cadSum / cadCnt) : null;
+        const { splitEf, strideLengthMeters } = computeSplitEfAndStride(
+          segDist,
+          segDur,
+          avgPower,
+          avgHr,
+          avgCadence,
+          activity.sportCategory,
+          gapSecsPerKm
+        );
 
         let paceDeltaPct = 0;
         let paceDeltaSecsPerUnit = 0;
@@ -471,8 +633,8 @@ export function computeActivitySplits(
         const tone: SplitsMetricDeltaTone =
           paceDeltaPct <= -1.2 ? 'FASTER' : paceDeltaPct >= 1.2 ? 'SLOWER' : 'EVEN';
 
-        const startTimeSecs = Math.round(s.time[startIdx] - s.time[0]);
-        const endTimeSecs = Math.round(s.time[endIdx] - s.time[0]);
+        const startTimeSecs = Math.round(splitStartTimeRel);
+        const endTimeSecs = Math.round(splitEndTimeRel);
 
         splits.push({
           index: sp,
@@ -484,20 +646,23 @@ export function computeActivitySplits(
           elevGainMeters: Math.round(gainM),
           elevLossMeters: Math.round(lossM),
           netElevMeters: netElev,
+          avgGradePct,
           avgPower,
           avgHr,
           avgCadence,
+          splitEf,
+          strideLengthMeters,
           paceDeltaPct,
           paceDeltaSecsPerUnit,
           powerDeltaPct,
           tone,
           startTimeSecs,
           endTimeSecs,
-          startFrac: startTimeSecs / totalTimeSecs,
-          endFrac: endTimeSecs / totalTimeSecs,
+          startFrac: splitStartTimeRel / totalTimeSecs,
+          endFrac: splitEndTimeRel / totalTimeSecs,
         });
 
-        startIdx = endIdx;
+        startIdx = endIdx > startIdx && distArr[endIdx] > targetEndDist ? endIdx - 1 : endIdx;
       }
 
       if (splits.length > 0) return splits;
@@ -537,6 +702,15 @@ export function computeActivitySplits(
           ? Number((((avgPower - sessionAvgPower) / sessionAvgPower) * 100).toFixed(1))
           : hrDeltaPct;
 
+      const { splitEf } = computeSplitEfAndStride(
+        0,
+        Math.round(bucketDur),
+        avgPower,
+        avgHr,
+        null,
+        activity.sportCategory
+      );
+
       splits.push({
         index: b,
         label: `B${b + 1}`,
@@ -547,9 +721,12 @@ export function computeActivitySplits(
         elevGainMeters: 0,
         elevLossMeters: 0,
         netElevMeters: 0,
+        avgGradePct: 0,
         avgPower,
         avgHr,
         avgCadence: null,
+        splitEf,
+        strideLengthMeters: null,
         paceDeltaPct: hrDeltaPct,
         paceDeltaSecsPerUnit: 0,
         powerDeltaPct,
@@ -568,11 +745,235 @@ export function computeActivitySplits(
       activity.intervals,
       sessionAvgPaceKm,
       sessionAvgPower,
-      unitMeters
+      unitMeters,
+      activity.sportCategory
     );
   }
 
   return [];
+}
+
+export interface SessionPeakEffortChip {
+  durationSecs: number;
+  label: string;
+  valueDisplay: string;
+  startSec: number;
+  endSec: number;
+  startFrac: number;
+  endFrac: number;
+}
+
+export interface SessionPacingAndPeaksSummary {
+  firstHalfPaceSecsKm: number | null;
+  secondHalfPaceSecsKm: number | null;
+  pacingDeltaPct: number | null;
+  pacingVerdict: 'Negative Split' | 'Even Split' | 'Positive Fade' | null;
+  paceCvPct: number | null;
+  decouplingPct: number | null;
+  wPrimeMinPct: number | null;
+  hrr60Bpm: number | null;
+  peakEfforts: SessionPeakEffortChip[];
+}
+
+/**
+ * Computes session-level exercise-science diagnostics (1st vs 2nd half split/fade, pacing CV%,
+ * aerobic decoupling, Skiba W' reserve nadir, HRR60 recovery, and peak 1m/5m/20m windows).
+ */
+export function computeSessionPacingAndPeaks(
+  activity: UnifiedActivity,
+  distanceUnit: DistanceUnit,
+  profile?: AthleteProfile
+): SessionPacingAndPeaksSummary {
+  const splits = computeActivitySplits(activity, distanceUnit);
+  const fullPacedSplits = splits.filter(
+    (s) => s.paceSecsPerKm != null && s.distanceMeters >= 350 && s.durationSecs >= 45
+  );
+
+  let firstHalfPaceSecsKm: number | null = null;
+  let secondHalfPaceSecsKm: number | null = null;
+  let pacingDeltaPct: number | null = null;
+  let pacingVerdict: 'Negative Split' | 'Even Split' | 'Positive Fade' | null = null;
+  let paceCvPct: number | null = null;
+
+  if (fullPacedSplits.length >= 2) {
+    const mid = Math.floor(fullPacedSplits.length / 2);
+    const first = fullPacedSplits.slice(0, mid);
+    const second = fullPacedSplits.slice(mid);
+    const dist1 = first.reduce((acc, s) => acc + s.distanceMeters, 0);
+    const dur1 = first.reduce((acc, s) => acc + s.durationSecs, 0);
+    const dist2 = second.reduce((acc, s) => acc + s.distanceMeters, 0);
+    const dur2 = second.reduce((acc, s) => acc + s.durationSecs, 0);
+    if (dist1 > 100 && dist2 > 100) {
+      firstHalfPaceSecsKm = Math.round(dur1 / (dist1 / 1000));
+      secondHalfPaceSecsKm = Math.round(dur2 / (dist2 / 1000));
+      // Positive % here means 2nd half was slower (fade); negative % means 2nd half was faster (negative split)
+      pacingDeltaPct = Number(
+        (((secondHalfPaceSecsKm - firstHalfPaceSecsKm) / firstHalfPaceSecsKm) * 100).toFixed(1)
+      );
+      pacingVerdict =
+        pacingDeltaPct <= -1.2
+          ? 'Negative Split'
+          : pacingDeltaPct >= 1.5
+            ? 'Positive Fade'
+            : 'Even Split';
+    }
+
+    const paces = fullPacedSplits.map((s) => s.paceSecsPerKm as number);
+    const mean = paces.reduce((a, b) => a + b, 0) / paces.length;
+    if (mean > 0) {
+      const variance = paces.reduce((acc, p) => acc + (p - mean) ** 2, 0) / paces.length;
+      paceCvPct = Number(((Math.sqrt(variance) / mean) * 100).toFixed(1));
+    }
+  }
+
+  let decouplingPct: number | null =
+    typeof activity.aerobicDecouplingPct === 'number' &&
+    Number.isFinite(activity.aerobicDecouplingPct)
+      ? Number(activity.aerobicDecouplingPct.toFixed(1))
+      : null;
+
+  if (decouplingPct == null && splits.length >= 2) {
+    const efSplits = splits.filter((s) => s.splitEf != null && s.durationSecs >= 90);
+    if (efSplits.length >= 2) {
+      const half = Math.floor(efSplits.length / 2);
+      const ef1 =
+        efSplits.slice(0, half).reduce((a, s) => a + (s.splitEf || 0), 0) / half;
+      const ef2 =
+        efSplits.slice(half).reduce((a, s) => a + (s.splitEf || 0), 0) /
+        (efSplits.length - half);
+      if (ef1 > 0) {
+        decouplingPct = Number((((ef1 - ef2) / ef1) * 100).toFixed(1));
+      }
+    }
+  }
+
+  const s = activity.streams;
+  const totalSec =
+    s?.time && s.time.length >= 2
+      ? Math.max(1, s.time[s.time.length - 1] - s.time[0])
+      : Math.max(1, activity.movingTimeSecs || 1);
+
+  // Lightweight Skiba W' minimum reserve pass over streams
+  let wPrimeMinPct: number | null = null;
+  if (s && Array.isArray(s.time) && Array.isArray(s.watts) && s.watts.length === s.time.length && s.watts.some((w) => w > 40)) {
+    const cp =
+      activity.sportCategory === 'Running'
+        ? profile?.runFtp || profile?.ftp || 295
+        : activity.environment === 'INDOOR'
+          ? profile?.indoorFtp || 255
+          : profile?.ftp || 265;
+    const wCap = profile?.wPrime && profile.wPrime > 4000 ? profile.wPrime : 18000;
+    let wBal = wCap;
+    let minW = wCap;
+    for (let i = 1; i < s.time.length; i++) {
+      const dt = Math.max(1, (s.time[i] ?? i) - (s.time[i - 1] ?? i - 1));
+      const p = s.watts[i] || 0;
+      if (p > cp) {
+        wBal = Math.max(0, wBal - (p - cp) * dt);
+      } else {
+        const dCp = Math.max(15, cp - p);
+        const tau = 546 * Math.exp(-0.01 * dCp) + 316;
+        wBal = wCap - (wCap - wBal) * Math.exp(-dt / tau);
+      }
+      if (wBal < minW) minW = wBal;
+    }
+    wPrimeMinPct = Math.max(0, Math.min(100, Math.round((minW / wCap) * 100)));
+  }
+
+  // Inter-rep HRR60 recovery drop (when structured intervals + HR stream exist)
+  let hrr60Bpm: number | null = null;
+  if (s?.time && s?.heartrate && Array.isArray(activity.intervals)) {
+    for (const iv of activity.intervals) {
+      if (iv.type !== 'WORK') continue;
+      const tEnd = (iv.startTimeSecs || 0) + (iv.durationSecs || 0);
+      const t60 = tEnd + 60;
+      let startHr: number | null = null;
+      let endHr: number | null = null;
+      for (let i = 0; i < s.time.length; i++) {
+        const relT = (s.time[i] || 0) - (s.time[0] || 0);
+        if (startHr === null && relT >= tEnd) startHr = s.heartrate[i] ?? null;
+        if (relT >= t60) {
+          endHr = s.heartrate[i] ?? null;
+          break;
+        }
+      }
+      if (startHr && endHr && startHr - endHr >= 6) {
+        const drop = Math.round(startHr - endHr);
+        if (hrr60Bpm === null || drop > hrr60Bpm) hrr60Bpm = drop;
+      }
+    }
+  }
+
+  const peakEfforts: SessionPeakEffortChip[] = [];
+  if (s && Array.isArray(s.time) && s.time.length >= 30) {
+    const step =
+      s.time.length > 2
+        ? Math.max(1, (s.time[s.time.length - 1] - s.time[0]) / (s.time.length - 1))
+        : 1;
+    const windows = [
+      { secs: 60, label: '1m Peak' },
+      { secs: 300, label: '5m Peak' },
+      { secs: 1200, label: '20m Peak' },
+    ];
+    const hasWatts = Array.isArray(s.watts) && s.watts.some((w) => w > 30);
+    const hasVel =
+      activity.sportCategory === 'Running' &&
+      Array.isArray(s.velocitySmooth) &&
+      s.velocitySmooth.some((v) => v > 1.0);
+
+    if (hasVel && s.velocitySmooth) {
+      const velPeaks = computeSlidingWindowPeaks(
+        s.velocitySmooth,
+        windows.map((w) => w.secs),
+        step
+      );
+      for (const pk of velPeaks) {
+        const wMeta = windows.find((w) => w.secs === pk.durationSecs);
+        const paceSecKm = Math.round(1000 / Math.max(0.5, pk.bestValue));
+        const endSec = Math.min(totalSec, pk.startSecondOffset + pk.durationSecs);
+        peakEfforts.push({
+          durationSecs: pk.durationSecs,
+          label: wMeta?.label || `${Math.round(pk.durationSecs / 60)}m`,
+          valueDisplay: formatPace(paceSecKm, distanceUnit),
+          startSec: pk.startSecondOffset,
+          endSec,
+          startFrac: Math.max(0, Math.min(1, pk.startSecondOffset / totalSec)),
+          endFrac: Math.max(0, Math.min(1, endSec / totalSec)),
+        });
+      }
+    } else if (hasWatts && s.watts) {
+      const wattPeaks = computeSlidingWindowPeaks(
+        s.watts,
+        windows.map((w) => w.secs),
+        step
+      );
+      for (const pk of wattPeaks) {
+        const wMeta = windows.find((w) => w.secs === pk.durationSecs);
+        const endSec = Math.min(totalSec, pk.startSecondOffset + pk.durationSecs);
+        peakEfforts.push({
+          durationSecs: pk.durationSecs,
+          label: wMeta?.label || `${Math.round(pk.durationSecs / 60)}m`,
+          valueDisplay: `${Math.round(pk.bestValue)} W`,
+          startSec: pk.startSecondOffset,
+          endSec,
+          startFrac: Math.max(0, Math.min(1, pk.startSecondOffset / totalSec)),
+          endFrac: Math.max(0, Math.min(1, endSec / totalSec)),
+        });
+      }
+    }
+  }
+
+  return {
+    firstHalfPaceSecsKm,
+    secondHalfPaceSecsKm,
+    pacingDeltaPct,
+    pacingVerdict,
+    paceCvPct,
+    decouplingPct,
+    wPrimeMinPct,
+    hrr60Bpm,
+    peakEfforts,
+  };
 }
 
 /**
@@ -875,18 +1276,22 @@ function sampleActivityStreamAtFrac(
 export function computeHeadToHeadComparison(
   actA: UnifiedActivity,
   actB: UnifiedActivity,
-  distanceUnit: DistanceUnit
+  distanceUnit: DistanceUnit,
+  zoomRange: [number, number] | null = null,
+  steps = 48
 ): HeadToHeadComparisonResult {
   const alignByDistance = actA.distanceMeters > 300 && actB.distanceMeters > 300;
   const commonDistanceMeters = alignByDistance
     ? Math.min(actA.distanceMeters, actB.distanceMeters)
     : 0;
 
-  const STEPS = 48;
+  const z0 = zoomRange ? Math.max(0, Math.min(0.96, zoomRange[0])) : 0;
+  const z1 = zoomRange ? Math.max(z0 + 0.04, Math.min(1, zoomRange[1])) : 1;
+  const stepCount = Math.max(12, steps);
   const points: AlignedComparePoint[] = [];
 
-  for (let i = 0; i < STEPS; i++) {
-    const frac = i / (STEPS - 1);
+  for (let i = 0; i < stepCount; i++) {
+    const frac = z0 + (i / (stepCount - 1)) * (z1 - z0);
     const dMeters = alignByDistance ? Math.round(frac * commonDistanceMeters) : 0;
     const pA = sampleActivityStreamAtFrac(actA, frac, alignByDistance ? dMeters : null);
     const pB = sampleActivityStreamAtFrac(actB, frac, alignByDistance ? dMeters : null);
@@ -952,21 +1357,30 @@ export function computeHeadToHeadComparison(
         elevGainMeters: elevGain,
         elevLossMeters: 0,
         netElevMeters: elevGain,
+        avgGradePct: 0,
         avgPower: act.avgPower ? Math.round(act.avgPower) : null,
         avgHr: act.avgHr > 40 ? Math.round(act.avgHr) : null,
         avgCadence: act.avgCadence ? Math.round(act.avgCadence) : null,
+        splitEf: null,
+        strideLengthMeters: null,
         paceDeltaPct: 0,
         paceDeltaSecsPerUnit: 0,
         powerDeltaPct: 0,
         tone: 'EVEN',
         startTimeSecs: accTime,
         endTimeSecs: accTime + durSecs,
+        startFrac: accTime / Math.max(1, act.movingTimeSecs || 1),
+        endFrac: Math.min(1, (accTime + durSecs) / Math.max(1, act.movingTimeSecs || 1)),
       });
       accDist += segDist;
       accTime += durSecs;
     }
     return out;
   };
+
+  const runBHasStreams = Boolean(actB.streams?.time && actB.streams.time.length >= 6);
+  const runAHasAlt = Boolean(actA.streams?.altitude && actA.streams.altitude.length >= 6);
+  const runBHasAlt = Boolean(actB.streams?.altitude && actB.streams.altitude.length >= 6);
 
   const effSplitsA =
     splitsA.length > 0 ? splitsA : synthesizeEvenBaselineSplits(splitsB, actA, paceA);
@@ -976,24 +1390,45 @@ export function computeHeadToHeadComparison(
   const splitRowsCount = Math.min(effSplitsA.length, effSplitsB.length);
   const splitDeltas: CompareSplitDeltaRow[] = [];
   let runningCumDelta = 0;
+  let cumDist = 0;
 
   for (let i = 0; i < splitRowsCount; i++) {
     const sa = effSplitsA[i];
     const sb = effSplitsB[i];
-    const deltaSecs = sa.durationSecs - sb.durationSecs;
+    const splitDist = Math.min(
+      sa.distanceMeters,
+      sb.distanceMeters,
+      Math.max(1, commonDistanceMeters - cumDist)
+    );
+    const durA =
+      sa.distanceMeters > 0 ? Math.round(sa.durationSecs * (splitDist / sa.distanceMeters)) : sa.durationSecs;
+    const durB =
+      sb.distanceMeters > 0 ? Math.round(sb.durationSecs * (splitDist / sb.distanceMeters)) : sb.durationSecs;
+    const deltaSecs = durA - durB;
     runningCumDelta += deltaSecs;
+    const startFrac =
+      commonDistanceMeters > 0 ? Math.max(0, Math.min(0.99, cumDist / commonDistanceMeters)) : sa.startFrac;
+    const nextDist = cumDist + splitDist;
+    const endFrac =
+      commonDistanceMeters > 0
+        ? Math.max(startFrac + 0.005, Math.min(1, nextDist / commonDistanceMeters))
+        : sa.endFrac;
+    cumDist = nextDist;
+
     splitDeltas.push({
       index: i,
       label: sa.label,
       paceASecsKm: sa.paceSecsPerKm,
       paceBSecsKm: sb.paceSecsPerKm,
-      durationASecs: sa.durationSecs,
-      durationBSecs: sb.durationSecs,
+      durationASecs: durA,
+      durationBSecs: durB,
       deltaSecs,
       cumDeltaSecs: runningCumDelta,
-      elevDeltaMeters: sa.elevGainMeters - sb.elevGainMeters,
+      elevDeltaMeters: runAHasAlt && runBHasAlt ? sa.elevGainMeters - sb.elevGainMeters : null,
       powerDeltaW: sa.avgPower != null && sb.avgPower != null ? sa.avgPower - sb.avgPower : null,
       hrDeltaBpm: sa.avgHr != null && sb.avgHr != null ? sa.avgHr - sb.avgHr : null,
+      startFrac,
+      endFrac,
     });
   }
 
@@ -1002,6 +1437,7 @@ export function computeHeadToHeadComparison(
   return {
     actA,
     actB,
+    runBHasStreams,
     alignedBy: alignByDistance ? 'DISTANCE' : 'PERCENT',
     commonDistanceMeters,
     points,
@@ -1024,7 +1460,8 @@ export function computeHeadToHeadComparison(
 }
 
 /**
- * Ranks ideal head-to-head comparison candidates for `activity` (PR similar, recent similar, shared segment, same sport).
+ * Ranks ideal head-to-head comparison candidates for `activity` prioritizing stream-rich
+ * same-archetype & similar-distance baselines (`PR Similar`, `Recent Similar`, `Shared Segment`, `Same Sport`).
  */
 export function findBestCompareCandidates(
   activity: UnifiedActivity,
@@ -1035,26 +1472,62 @@ export function findBestCompareCandidates(
   );
   if (others.length === 0) return [];
 
+  const hasStreams = (a: UnifiedActivity) => Boolean(a.streams?.time && a.streams.time.length >= 10);
+  const actSubType = (activity.subType || '').toLowerCase();
+  const isSameArchetype = (a: UnifiedActivity) => {
+    if (!actSubType) return false;
+    const subB = (a.subType || '').toLowerCase();
+    return Boolean(subB && subB === actSubType);
+  };
+
+  const scoreCandidate = (a: UnifiedActivity): number => {
+    let score = 0;
+    if (hasStreams(a)) score += 100;
+    if (isSameArchetype(a)) score += 60;
+    const maxDist = Math.max(1, activity.distanceMeters || 0, a.distanceMeters || 0);
+    const distDiffFrac = Math.abs((activity.distanceMeters || 0) - (a.distanceMeters || 0)) / maxDist;
+    score += Math.max(0, 40 - distDiffFrac * 80);
+    return score;
+  };
+
   const result: CompareCandidateEntry[] = [];
   const usedIds = new Set<string>();
 
   const similar = collectSimilarDistanceRuns(activity, allActivities).filter((r) => !r.isCurrent);
-  const fastestSimilar = similar[0];
-  if (fastestSimilar) {
-    const match = others.find((a) => a.id === fastestSimilar.activityId);
-    if (match) {
-      result.push({ activity: match, badge: 'PR Similar' });
-      usedIds.add(match.id);
-    }
+  const matchById = new Map(others.map((o) => [o.id, o]));
+  // Rank similar-distance candidates prioritizing streams + same subtype/archetype + close pace
+  const scoredSimilar = [...similar]
+    .map((r) => {
+      const m = matchById.get(r.activityId);
+      if (!m) return null;
+      return {
+        entry: r,
+        act: m,
+        score: scoreCandidate(m) + Math.max(0, 30 - r.rank * 4),
+      };
+    })
+    .filter((x): x is { entry: SimilarDistanceRankEntry; act: UnifiedActivity; score: number } => Boolean(x))
+    .sort((a, b) => b.score - a.score || a.entry.paceSecsPerKm - b.entry.paceSecsPerKm);
+
+  const primarySimilar = scoredSimilar[0];
+  if (primarySimilar) {
+    result.push({
+      activity: primarySimilar.act,
+      badge: primarySimilar.entry.rank === 1 ? 'PR Similar' : 'Recent Similar',
+    });
+    usedIds.add(primarySimilar.act.id);
   }
 
-  const mostRecentSimilar = [...similar].sort((a, b) => b.date.localeCompare(a.date))[0];
-  if (mostRecentSimilar && !usedIds.has(mostRecentSimilar.activityId)) {
-    const match = others.find((a) => a.id === mostRecentSimilar.activityId);
-    if (match) {
-      result.push({ activity: match, badge: 'Recent Similar' });
-      usedIds.add(match.id);
-    }
+  const secondaryRecentSimilar = scoredSimilar
+    .filter((s) => !usedIds.has(s.act.id))
+    .sort((a, b) => {
+      const streamDiff = Number(hasStreams(b.act)) - Number(hasStreams(a.act));
+      if (streamDiff !== 0) return streamDiff;
+      return b.entry.date.localeCompare(a.entry.date);
+    })[0];
+  if (secondaryRecentSimilar) {
+    result.push({ activity: secondaryRecentSimilar.act, badge: 'Recent Similar' });
+    usedIds.add(secondaryRecentSimilar.act.id);
   }
 
   const actSegIds = new Set((activity.segmentEfforts || []).map((s) => String(s.segmentId)));
@@ -1065,7 +1538,10 @@ export function findBestCompareCandidates(
           !usedIds.has(a.id) &&
           (a.segmentEfforts || []).some((s) => actSegIds.has(String(s.segmentId)))
       )
-      .sort((a, b) => resolveActivityStartEpochMs(b) - resolveActivityStartEpochMs(a))[0];
+      .sort((a, b) => {
+        const sDiff = scoreCandidate(b) - scoreCandidate(a);
+        return sDiff !== 0 ? sDiff : resolveActivityStartEpochMs(b) - resolveActivityStartEpochMs(a);
+      })[0];
     if (segMatch) {
       result.push({ activity: segMatch, badge: 'Shared Segment' });
       usedIds.add(segMatch.id);
@@ -1074,7 +1550,12 @@ export function findBestCompareCandidates(
 
   const rest = others
     .filter((a) => !usedIds.has(a.id))
-    .sort((a, b) => resolveActivityStartEpochMs(b) - resolveActivityStartEpochMs(a));
+    .sort((a, b) => {
+      const sDiff = scoreCandidate(b) - scoreCandidate(a);
+      return Math.abs(sDiff) >= 15
+        ? sDiff
+        : resolveActivityStartEpochMs(b) - resolveActivityStartEpochMs(a);
+    });
   for (const act of rest.slice(0, 30)) {
     result.push({ activity: act, badge: 'Same Sport' });
   }
@@ -1162,6 +1643,8 @@ export function computePeriodProgressAnalytics(
   let totalLoadTss = 0;
   let longestActivityId: string | null = null;
   let longestDistanceMeters = 0;
+  let longestRunActivityId: string | null = null;
+  let longestRunDistanceMeters = 0;
   let amCount = 0;
   let pmCount = 0;
 
@@ -1174,6 +1657,10 @@ export function computePeriodProgressAnalytics(
       longestDistanceMeters = a.distanceMeters || 0;
       longestActivityId = a.id;
     }
+    if (a.sportCategory === 'Running' && (a.distanceMeters || 0) > longestRunDistanceMeters) {
+      longestRunDistanceMeters = a.distanceMeters || 0;
+      longestRunActivityId = a.id;
+    }
     const hour = Number((a.startDateLocal || '').slice(11, 13));
     if (Number.isFinite(hour)) {
       if (hour < 12) amCount++;
@@ -1184,22 +1671,38 @@ export function computePeriodProgressAnalytics(
   const runOnlyActs =
     sport === 'ALL'
       ? periodActs.filter((a) => a.sportCategory === 'Running')
-      : periodActs;
-  const runDistanceMeters = runOnlyActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0);
+      : periodActs.filter((a) => a.sportCategory === 'Running');
+  const bikeOnlyActs = periodActs.filter((a) => a.sportCategory === 'Cycling');
+  const runDistanceMeters = Math.round(
+    runOnlyActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)
+  );
+  const bikeDistanceMeters = Math.round(
+    bikeOnlyActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)
+  );
   const runMovingSecs = runOnlyActs.reduce((acc, a) => acc + (a.movingTimeSecs || 0), 0);
 
   const avgPaceSecsPerKm =
     runDistanceMeters > 50 && runMovingSecs > 0
       ? Math.round(runMovingSecs / (runDistanceMeters / 1000))
-      : totalDistanceMeters > 50 && totalMovingSecs > 0
+      : sport !== 'ALL' && totalDistanceMeters > 50 && totalMovingSecs > 0
         ? Math.round(totalMovingSecs / (totalDistanceMeters / 1000))
         : null;
 
-  const avgRunMeters = periodActs.length > 0 ? Math.round(totalDistanceMeters / periodActs.length) : 0;
+  const avgRunMeters =
+    sport === 'ALL' && runOnlyActs.length > 0
+      ? Math.round(runDistanceMeters / runOnlyActs.length)
+      : periodActs.length > 0
+        ? Math.round(totalDistanceMeters / periodActs.length)
+        : 0;
 
+  // Running distance drives annual running mileage goal when Viewing ALL so cycling km never skew run goals
+  const goalSportPool =
+    sport === 'ALL'
+      ? sportFiltered.filter((a) => a.sportCategory === 'Running')
+      : sportFiltered;
   const defaultGoal = distanceUnit === 'mi' ? 1000 * MILE_METERS : 1600 * KM_METERS;
   const resolvedGoalMeters = annualGoalMeters > 0 ? annualGoalMeters : defaultGoal;
-  const ytdYearDist = sportFiltered
+  const ytdYearDist = goalSportPool
     .filter((a) => Number((a.startDateLocal || '').slice(0, 4)) === year)
     .reduce((acc, a) => acc + (a.distanceMeters || 0), 0);
   const goalProgressPct =
@@ -1208,35 +1711,108 @@ export function computePeriodProgressAnalytics(
       : 0;
   const remainingMeters = Math.max(0, Math.round(resolvedGoalMeters - ytdYearDist));
 
+  // Accurate elapsed weeks for Weekly Avg TSS + prior-period delta comparison
+  let elapsedWeeksInPeriod = 1;
+  let prevPeriodActs: UnifiedActivity[] = [];
+  let prevPeriodLabel: string | null = null;
+
+  if (period === 'WEEK') {
+    elapsedWeeksInPeriod = 1;
+    const prevWeekEnd = currentWeekStartMs - 1;
+    const prevWeekStart = currentWeekStartMs - 7 * DAY_MS;
+    prevPeriodActs = sportFiltered.filter((a) => {
+      const ms = resolveActivityStartEpochMs(a);
+      return ms >= prevWeekStart && ms <= prevWeekEnd;
+    });
+    prevPeriodLabel = 'vs Prior 7d';
+  } else if (period === 'MONTH') {
+    const isCurrentMonth = year === nowDate.getFullYear() && monthIndex === nowDate.getMonth();
+    const daysInMonth = isCurrentMonth
+      ? Math.max(1, nowDate.getDate())
+      : new Date(year, monthIndex + 1, 0).getDate();
+    elapsedWeeksInPeriod = Math.max(1, daysInMonth / 7);
+    const prevM = monthIndex === 0 ? 11 : monthIndex - 1;
+    const prevY = monthIndex === 0 ? year - 1 : year;
+    prevPeriodActs = sportFiltered.filter((a) => {
+      const ds = (a.startDateLocal || '').slice(0, 10);
+      return Number(ds.slice(0, 4)) === prevY && Number(ds.slice(5, 7)) - 1 === prevM;
+    });
+    prevPeriodLabel = `vs ${MONTH_SHORT[prevM] || 'Prior'}`;
+  } else if (period === 'YEAR') {
+    const isCurrentYear = year === nowDate.getFullYear();
+    const startOfYearMs = Date.UTC(year, 0, 1);
+    const periodActTimestamps = periodActs
+      .map((a) => resolveActivityStartEpochMs(a))
+      .filter((ms) => Number.isFinite(ms) && ms > 0);
+    const firstActMs =
+      periodActTimestamps.length > 0 ? Math.min(...periodActTimestamps) : startOfYearMs;
+    const effectiveStartMs = Math.max(startOfYearMs, firstActMs);
+    const daysElapsed = isCurrentYear
+      ? Math.max(7, Math.floor((nowMs - effectiveStartMs) / DAY_MS) + 1)
+      : Math.max(7, Math.floor((Date.UTC(year + 1, 0, 1) - effectiveStartMs) / DAY_MS));
+    elapsedWeeksInPeriod = Math.max(1, daysElapsed / 7);
+    prevPeriodActs = sportFiltered.filter(
+      (a) => Number((a.startDateLocal || '').slice(0, 4)) === year - 1
+    );
+    prevPeriodLabel = `vs ${year - 1}`;
+  } else {
+    const earliestMs =
+      sportFiltered.length > 0
+        ? Math.min(...sportFiltered.map((a) => resolveActivityStartEpochMs(a) || nowMs))
+        : nowMs;
+    elapsedWeeksInPeriod = Math.max(1, (nowMs - earliestMs) / (7 * DAY_MS));
+  }
+
+  const activeSpanWeeks = Number(elapsedWeeksInPeriod.toFixed(1));
+  const weeklyAvgTss = Math.round(totalLoadTss / Math.max(1, elapsedWeeksInPeriod));
+  let periodDeltaPct: number | null = null;
+  if (prevPeriodActs.length > 0) {
+    const prevTss = prevPeriodActs.reduce((acc, a) => acc + (a.trainingLoad || 0), 0);
+    const prevDist = prevPeriodActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0);
+    if (prevTss > 0) {
+      periodDeltaPct = Number((((totalLoadTss - prevTss) / prevTss) * 100).toFixed(0));
+    } else if (prevDist > 0) {
+      periodDeltaPct = Number((((totalDistanceMeters - prevDist) / prevDist) * 100).toFixed(0));
+    }
+  }
+
   // Yearly series (trailing bars)
   const trailingYears = [...availableYears].sort((a, b) => a - b).slice(-9);
-  const trailingYearlySeries = trailingYears.map((yr) => {
+  const trailingYearlySeries: PeriodBarBucket[] = trailingYears.map((yr) => {
     const yrActs = sportFiltered.filter((a) => Number((a.startDateLocal || '').slice(0, 4)) === yr);
     return {
       label: String(yr).slice(-2),
       valueMeters: Math.round(yrActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)),
       loadTss: Math.round(yrActs.reduce((acc, a) => acc + (a.trainingLoad || 0), 0)),
+      movingSecs: Math.round(yrActs.reduce((acc, a) => acc + (a.movingTimeSecs || 0), 0)),
+      sessionCount: yrActs.length,
+      activityIds: yrActs.map((a) => a.id),
       isCurrent: yr === year,
     };
   });
 
   // Monthly series for selectedYear
-  const monthlySeries = MONTH_SHORT.map((lbl, idx) => {
-    const mActs = sportFiltered.filter((a) => {
-      const ds = (a.startDateLocal || '').slice(0, 10);
-      return Number(ds.slice(0, 4)) === year && Number(ds.slice(5, 7)) - 1 === idx;
-    });
-    return {
-      label: lbl[0],
-      monthIdx: idx,
-      valueMeters: Math.round(mActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)),
-      loadTss: Math.round(mActs.reduce((acc, a) => acc + (a.trainingLoad || 0), 0)),
-      isCurrent: idx === (period === 'MONTH' ? monthIndex : nowDate.getMonth()),
-    };
-  });
+  const monthlySeries: Array<PeriodBarBucket & { monthIdx: number }> = MONTH_SHORT.map(
+    (lbl, idx) => {
+      const mActs = sportFiltered.filter((a) => {
+        const ds = (a.startDateLocal || '').slice(0, 10);
+        return Number(ds.slice(0, 4)) === year && Number(ds.slice(5, 7)) - 1 === idx;
+      });
+      return {
+        label: lbl[0],
+        monthIdx: idx,
+        valueMeters: Math.round(mActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)),
+        loadTss: Math.round(mActs.reduce((acc, a) => acc + (a.trainingLoad || 0), 0)),
+        movingSecs: Math.round(mActs.reduce((acc, a) => acc + (a.movingTimeSecs || 0), 0)),
+        sessionCount: mActs.length,
+        activityIds: mActs.map((a) => a.id),
+        isCurrent: idx === (period === 'MONTH' ? monthIndex : nowDate.getMonth()),
+      };
+    }
+  );
 
   // Recent 10 rolling weeks
-  const weeklySeries: Array<{ label: string; valueMeters: number; loadTss: number; isCurrent: boolean }> = [];
+  const weeklySeries: PeriodBarBucket[] = [];
   for (let w = 9; w >= 0; w--) {
     const wEnd = nowMs - w * 7 * DAY_MS;
     const wStart = wEnd - 6 * DAY_MS;
@@ -1249,6 +1825,9 @@ export function computePeriodProgressAnalytics(
       label: `${dt.getMonth() + 1}/${dt.getDate()}`,
       valueMeters: Math.round(wActs.reduce((acc, a) => acc + (a.distanceMeters || 0), 0)),
       loadTss: Math.round(wActs.reduce((acc, a) => acc + (a.trainingLoad || 0), 0)),
+      movingSecs: Math.round(wActs.reduce((acc, a) => acc + (a.movingTimeSecs || 0), 0)),
+      sessionCount: wActs.length,
+      activityIds: wActs.map((a) => a.id),
       isCurrent: w === 0,
     });
   }
@@ -1290,6 +1869,7 @@ export function computePeriodProgressAnalytics(
           sessions: bucketActs.length,
           tier,
           topActivityId: topAct?.id ?? null,
+          activityIds: bucketActs.map((a) => a.id),
           label: `${MONTH_SHORT[m]} ${minDay}–${maxDay}, ${yr}`,
         });
       }
@@ -1315,45 +1895,104 @@ export function computePeriodProgressAnalytics(
       activityId: a.id,
       name: a.name,
       date: (a.startDateLocal || '').slice(0, 10),
+      sportCategory: a.sportCategory,
       distanceMeters: Math.round(a.distanceMeters),
       movingTimeSecs: Math.round(a.movingTimeSecs),
       paceSecsPerKm: pace,
       avgHr: Math.round(a.avgHr || 0),
       trainingLoad: Math.round(a.trainingLoad || 0),
       elevationGainMeters: Math.round(a.elevationGainMeters || 0),
+      efficiencyFactor:
+        typeof a.efficiencyFactor === 'number' && a.efficiencyFactor > 0.2
+          ? Number(a.efficiencyFactor.toFixed(2))
+          : a.avgHr > 45 && a.movingTimeSecs > 120 && a.distanceMeters > 200
+            ? Number(((a.distanceMeters / (a.movingTimeSecs / 60)) / a.avgHr).toFixed(2))
+            : null,
       isRecent90d: ms >= recentThresholdMs,
       isLatest: a.id === latestActId,
     };
   });
 
-  // Exact Personal Records Ladder
+  // Exact Personal Records Ladder (strict full-distance qualification + sliding 1Hz distance-segment scan)
   const brackets = schoolMode ? SCHOOL_TRACK_PR_BRACKETS : ROAD_PR_BRACKETS;
   const personalRecords: PersonalRecordRow[] = [];
   const runPool = sport === 'Cycling' ? sportFiltered : activities.filter((a) => a.sportCategory === 'Running');
 
-  for (const br of brackets) {
-    const matching = runPool.filter(
-      (a) =>
-        (a.officialRaceData &&
-          Math.abs(a.officialRaceData.eventDistanceMeters - br.targetMeters) <= br.targetMeters * 0.06) ||
-        (a.distanceMeters >= br.min && a.distanceMeters <= br.max && a.movingTimeSecs > 30)
-    );
-    if (matching.length === 0) continue;
+  const scanBestDistanceSegmentSecs = (act: UnifiedActivity, targetDistMeters: number): number | null => {
+    const s = act.streams;
+    if (!s || !Array.isArray(s.time) || !Array.isArray(s.distance) || s.time.length !== s.distance.length || s.time.length < 10) {
+      return null;
+    }
+    const dist = s.distance;
+    const time = s.time;
+    const totalD = (dist[dist.length - 1] || 0) - (dist[0] || 0);
+    if (totalD < targetDistMeters * 0.995) return null;
+    let bestDur = Number.POSITIVE_INFINITY;
+    let right = 0;
+    for (let left = 0; left < dist.length - 1; left++) {
+      const goalD = dist[left] + targetDistMeters;
+      while (right < dist.length && dist[right] < goalD) right++;
+      if (right >= dist.length) break;
+      const dPrev = dist[right - 1];
+      const dCurr = dist[right];
+      const frac = dCurr > dPrev ? (goalD - dPrev) / (dCurr - dPrev) : 1;
+      const exactEndT = (time[right - 1] || 0) + frac * ((time[right] || 0) - (time[right - 1] || 0));
+      const dur = exactEndT - (time[left] || 0);
+      if (dur > 45 && dur < bestDur) bestDur = dur;
+    }
+    return Number.isFinite(bestDur) ? Math.round(bestDur) : null;
+  };
 
-    let bestAct = matching[0];
+  for (const br of brackets) {
+    let bestAct: UnifiedActivity | null = null;
     let bestSecs = Number.POSITIVE_INFINITY;
-    for (const m of matching) {
-      const secs =
-        m.officialRaceData && m.officialRaceData.fatTimeSecs > 0
-          ? m.officialRaceData.fatTimeSecs
-          : m.movingTimeSecs;
-      if (secs > 0 && secs < bestSecs) {
-        bestSecs = secs;
-        bestAct = m;
+    let attemptCount = 0;
+
+    for (const a of runPool) {
+      const matchesWhole =
+        Boolean(
+          a.officialRaceData &&
+            Math.abs(a.officialRaceData.eventDistanceMeters - br.targetMeters) <= br.targetMeters * 0.03
+        ) ||
+        (a.distanceMeters >= br.targetMeters * 0.99 && a.distanceMeters <= br.max && a.movingTimeSecs > 30);
+
+      let candSecs: number | null = null;
+      if (matchesWhole) {
+        attemptCount++;
+        const rawWhole =
+          a.officialRaceData && a.officialRaceData.fatTimeSecs > 0
+            ? a.officialRaceData.fatTimeSecs
+            : a.movingTimeSecs;
+        // Scale to exact targetMeters if whole run slightly exceeded bracket distance
+        const actualDist = a.officialRaceData?.eventDistanceMeters || a.distanceMeters;
+        candSecs =
+          actualDist > br.targetMeters
+            ? Math.round(rawWhole * (br.targetMeters / actualDist))
+            : Math.round(rawWhole);
+      } else if (br.targetMeters <= 10000 && a.distanceMeters >= br.targetMeters * 1.01) {
+        const segBest = scanBestDistanceSegmentSecs(a, br.targetMeters);
+        if (segBest != null) {
+          attemptCount++;
+          candSecs = segBest;
+        }
+      }
+
+      if (candSecs != null && candSecs > 0 && candSecs < bestSecs) {
+        bestSecs = candSecs;
+        bestAct = a;
       }
     }
-    if (!Number.isFinite(bestSecs)) continue;
+
+    if (!bestAct || !Number.isFinite(bestSecs)) continue;
+    const isExactOfficialRace = Boolean(
+      bestAct.officialRaceData &&
+        Math.abs(bestAct.officialRaceData.eventDistanceMeters - br.targetMeters) <=
+          br.targetMeters * 0.03
+    );
     const paceKm = Math.round(bestSecs / (br.targetMeters / 1000));
+    const unitMeters = distanceUnit === 'mi' ? 1609.344 : 1000;
+    const exactUnitPaceSecs = Math.round(bestSecs / (br.targetMeters / unitMeters));
+    const exactDisplayPace = `${Math.floor(exactUnitPaceSecs / 60)}:${String(exactUnitPaceSecs % 60).padStart(2, '0')} /${distanceUnit}`;
     personalRecords.push({
       bracketKey: br.key,
       label: br.label,
@@ -1363,23 +2002,36 @@ export function computePeriodProgressAnalytics(
       date: (bestAct.startDateLocal || '').slice(0, 10),
       bestSecs: Math.round(bestSecs),
       paceSecsPerKm: paceKm,
-      displayTime: bestAct.officialRaceData?.displayFatTime || formatStopwatch(Math.round(bestSecs)),
-      displayPace: formatPace(paceKm, distanceUnit),
-      attemptCount: matching.length,
+      displayTime:
+        isExactOfficialRace && bestAct.officialRaceData?.displayFatTime
+          ? bestAct.officialRaceData.displayFatTime
+          : formatStopwatch(Math.round(bestSecs)),
+      displayPace: exactDisplayPace,
+      attemptCount,
     });
   }
 
   return {
     periodLabel,
     totalDistanceMeters: Math.round(totalDistanceMeters),
+    runDistanceMeters,
+    bikeDistanceMeters,
+    runCount: runOnlyActs.length,
+    bikeCount: bikeOnlyActs.length,
     activityCount: periodActs.length,
     totalMovingSecs: Math.round(totalMovingSecs),
     avgPaceSecsPerKm,
     totalElevGainMeters: Math.round(totalElevGainMeters),
     totalLoadTss: Math.round(totalLoadTss),
+    weeklyAvgTss,
+    periodDeltaPct,
+    prevPeriodLabel,
     avgRunMeters,
     longestActivityId,
     longestDistanceMeters: Math.round(longestDistanceMeters),
+    longestRunActivityId,
+    longestRunDistanceMeters: Math.round(longestRunDistanceMeters),
+    activeSpanWeeks,
     amCount,
     pmCount,
     goalTargetMeters: Math.round(resolvedGoalMeters),

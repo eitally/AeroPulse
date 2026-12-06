@@ -43,6 +43,7 @@ interface PhysiologicalTrendsViewProps {
   onSelectActivity?: (activity: UnifiedActivity) => void;
   onCompareActivities?: (primary: UnifiedActivity, compareActivityId: string) => void;
   onOpenCoachWithPrompt: (prompt: string) => void;
+  subViewToggle?: React.ReactNode;
 }
 
 type TrendSpan = '6M' | '1Y' | '2Y' | 'ALL';
@@ -167,6 +168,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   onSelectActivity: onSelectActivityProp,
   onCompareActivities: onCompareActivitiesProp,
   onOpenCoachWithPrompt,
+  subViewToggle,
 }) => {
   let wsCtx: TelemetryWorkspaceContextValue | null = null;
   try {
@@ -196,6 +198,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   }, [hideWeight, selectedMetrics]);
   const [scaleMode, setScaleMode] = useState<'RAW' | 'PCT_CHANGE'>('RAW');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
   const [showSeasonTable, setShowSeasonTable] = useState<boolean>(true);
 
   const toggleMetric = (key: TrendMetricKey) => {
@@ -558,14 +561,15 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
       {/* ==========================================================================
           1. UNIFIED INTERACTIVE MULTI-METRIC PHYSIOLOGICAL TRENDS CHART
          ========================================================================== */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-5">
+      <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-5">
         {/* Top Header, Tooltip, Presets & Scale Controls */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/70 dark:border-white/10 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
-                Custom Multi-Metric Physiological Explorer
-              </span>
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--ap-card-border)] pb-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="font-display font-bold uppercase tracking-[-0.015em] text-2xl text-ap-ink dark:text-ap-chalk">
+                Long-Term Physiological Trends
+              </h2>
+              {subViewToggle}
               <ChartInfoTooltip
                 title="Long-Term Physiological Adaptation & Ceiling Explorer"
                 subtitle="Exercise Physiologist Multi-System Trend Analysis"
@@ -614,12 +618,23 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                 coachingAction="Toggle 2–3 complementary metrics below (e.g., Bike eFTP + HRV rMSSD, or VO2max + Aerobic EF) to verify that threshold gains are backed by autonomic stability rather than sympathetic overreaching."
               />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-              Long-Term Physiological Trends
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Click any metric pill below to include or remove it from the graph, or switch to{' '}
-              <strong>% Change Mode</strong> to compare relative adaptation rates on a unified axis
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 flex flex-wrap items-center gap-2">
+              <span>
+                Toggle metrics below to compare trajectories or switch to{' '}
+                <strong>% Change Mode</strong> for unified scaling
+              </span>
+              {pinnedIdx !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinnedIdx(null);
+                    setHoverIdx(null);
+                  }}
+                  className="min-h-[44px] sm:min-h-0 px-2 py-0.5 border border-[var(--ap-card-border)] font-mono text-[11px] font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer hover:border-[#B83A24]"
+                >
+                  Unpin
+                </button>
+              )}
             </p>
           </div>
 
@@ -629,7 +644,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
               value={scaleMode}
               aria-label="Scale mode"
               onChange={(e) => setScaleMode(e.target.value as 'RAW' | 'PCT_CHANGE')}
-              className="min-h-[44px] sm:min-h-[34px] rounded-xl liquid-glass-subtle px-2.5 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="RAW">Auto-Scaled Units</option>
               <option value="PCT_CHANGE">% Change vs Start</option>
@@ -638,8 +653,12 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
             <select
               value={trendSpan}
               aria-label="Physiological trends horizon"
-              onChange={(e) => setTrendSpan(e.target.value as TrendSpan)}
-              className="min-h-[44px] sm:min-h-[34px] rounded-xl liquid-glass-subtle px-2.5 py-1 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+              onChange={(e) => {
+                setTrendSpan(e.target.value as TrendSpan);
+                setPinnedIdx(null);
+                setHoverIdx(null);
+              }}
+              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt px-2.5 py-1 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="6M">6 Months</option>
               <option value="1Y">1 Year</option>
@@ -675,21 +694,21 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
           </div>
         </div>
 
-        {/* Interactive Metric Toggle Pills + Quick Coaching Bundles */}
+        {/* Interactive Metric Toggle Strip + Quick Coaching Bundles */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk">
               <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Toggle Metrics Included on Graph ({effectiveSelectedMetrics.length} active):</span>
+              <span>Metrics on Graph ({effectiveSelectedMetrics.length} active):</span>
             </div>
 
             {/* Quick Physiologist Presets */}
-            <div className="flex flex-wrap items-center gap-1.5 text-2xs">
-              <span className="text-slate-600 dark:text-slate-400 font-mono uppercase">Quick Combos:</span>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-ap-muted dark:text-ap-muted-dark font-mono uppercase">Combos:</span>
               <button
                 type="button"
                 onClick={() => setSelectedMetrics(['vo2Max', 'rideEftp'])}
-                className="ap-touch-row px-2.5 py-1 rounded-md liquid-glass-subtle hover:border-ap-cobalt/45 dark:hover:border-ap-volt/45 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
               >
                 Ceiling + Bike eFTP
               </button>
@@ -702,21 +721,21 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                       : ['rideEftp', 'wPerKg', 'efficiencyFactor']
                   )
                 }
-                className="ap-touch-row px-2.5 py-1 rounded-md liquid-glass-subtle hover:border-ap-cobalt/45 dark:hover:border-ap-volt/45 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
               >
                 {hideWeight ? 'Power + EF' : 'Power + W/kg + EF'}
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMetrics(['hrvRMSSD', 'restingHR'])}
-                className="ap-touch-row px-2.5 py-1 rounded-md liquid-glass-subtle hover:border-ap-cobalt/45 dark:hover:border-ap-volt/45 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
               >
                 Autonomic (HRV + RHR)
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMetrics(['rideEftp', 'runEftp'])}
-                className="ap-touch-row px-2.5 py-1 rounded-md liquid-glass-subtle hover:border-ap-cobalt/45 dark:hover:border-ap-volt/45 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
               >
                 Bike vs Run eFTP
               </button>
@@ -743,29 +762,28 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   type="button"
                   onClick={() => toggleMetric(meta.key)}
                   title={meta.description}
-                  className={`text-left rounded-xl p-2.5 transition-all border ${
+                  className={`text-left rounded p-2.5 transition-all border cursor-pointer ${
                     isSelected
-                      ? 'bg-white/85 dark:bg-slate-900/90 border-slate-300 dark:border-white/20 shadow-sm ring-1 ring-inset'
-                      : 'bg-slate-100/40 dark:bg-slate-900/30 border-slate-200/50 dark:border-white/5 opacity-55 hover:opacity-90'
+                      ? 'bg-ap-paper dark:bg-ap-asphalt border-[var(--ap-card-border)]'
+                      : 'border-[var(--ap-card-border)] opacity-55 hover:opacity-90'
                   }`}
-                  style={isSelected ? { borderColor: `${meta.color}66` } : undefined}
+                  style={isSelected ? { borderColor: meta.color } : undefined}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{
                           backgroundColor: isSelected ? meta.color : '#94A3B8',
-                          boxShadow: isSelected ? `0 0 8px ${meta.color}80` : 'none',
                         }}
                       />
                       <span className="truncate">{meta.shortLabel}</span>
                     </span>
                     <span
-                      className={`text-2xs font-mono px-1.5 py-0.5 rounded ${
+                      className={`text-[11px] font-mono px-1 rounded ${
                         isSelected
-                          ? 'bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold'
-                          : 'text-slate-600 dark:text-slate-400'
+                          ? 'text-ap-ink dark:text-ap-chalk font-semibold'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
                       }`}
                     >
                       {isSelected ? 'ON' : 'OFF'}
@@ -780,16 +798,16 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                       {formatMetricDisplay(activePoint, meta)}
                     </span>
                     <span
-                      className={`text-2xs font-semibold ${
+                      className={`text-[11px] font-semibold ${
                         pctDelta === null
-                          ? 'text-slate-500 dark:text-slate-400'
+                          ? 'text-ap-muted dark:text-ap-muted-dark'
                           : meta.key === 'restingHR'
                             ? delta <= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              ? 'ap-ink-emerald'
+                              : 'ap-text-brand'
                             : delta >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              ? 'ap-ink-emerald'
+                              : 'ap-text-brand'
                       }`}
                     >
                       {pctDelta === null
@@ -806,16 +824,16 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
         </div>
 
         {/* Live Scrubber Readout Strip */}
-        <div className="rounded-xl liquid-glass-subtle px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums">
+        <div className="border-t border-b border-[var(--ap-card-border)] py-2 flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums">
           <div className="flex items-center gap-2">
-            <Activity className="w-3.5 h-3.5 text-blue-500" />
-            <span className="font-sans font-semibold text-slate-700 dark:text-slate-300">
-              Inspected Date:
+            <Activity className="w-3.5 h-3.5 ap-text-brand" />
+            <span className="font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Date:
             </span>
-            <span className="font-bold text-slate-900 dark:text-white">{activePoint.date}</span>
-            <span className="text-slate-600 dark:text-slate-400">|</span>
-            <span className="text-slate-500">
-              Fitness CTL: <strong className="text-sky-500">{activePoint.ctl}</strong>
+            <span className="font-bold text-ap-ink dark:text-ap-chalk">{activePoint.date}</span>
+            <span className="text-ap-muted dark:text-ap-muted-dark">|</span>
+            <span className="text-ap-muted dark:text-ap-muted-dark">
+              CTL: <strong className="text-ap-ink dark:text-ap-chalk">{activePoint.ctl}</strong>
             </span>
           </div>
 
@@ -833,14 +851,14 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     className="w-2 h-2 rounded-full"
                     style={{ backgroundColor: meta.color }}
                   />
-                  <span className="font-sans text-slate-500 dark:text-slate-400">
+                  <span className="font-sans text-ap-muted dark:text-ap-muted-dark">
                     {meta.shortLabel}:
                   </span>
-                  <strong className="text-slate-900 dark:text-white">
+                  <strong className="text-ap-ink dark:text-ap-chalk">
                     {formatMetricDisplay(activePoint, meta)}
                   </strong>
                   {pct !== null && (
-                    <span className="text-2xs text-slate-500">
+                    <span className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                       ({pct >= 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`})
                     </span>
                   )}
@@ -850,17 +868,17 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
           </div>
         </div>
 
-        {/* Large Unified SVG Multi-Metric Canvas */}
-        <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/40 dark:bg-ap-turf/45 p-2 sm:p-3">
+        {/* Large Unified SVG Multi-Metric Canvas with Pointer/Touch Scrub */}
+        <div className="border border-[var(--ap-card-border)] p-2 sm:p-3">
           {!hasAnyActiveChartData ? (
             <div
               data-testid="trends-empty-state"
               className="py-12 px-4 text-center space-y-2"
             >
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              <p className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 No observed readings yet for the selected metric(s)
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
                 Sync a wearable (Garmin, Polar, Wahoo, or Intervals.icu) or record threshold workouts to populate genuine trend curves without placeholder numbers.
               </p>
             </div>
@@ -869,10 +887,24 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
             viewBox={`0 0 ${svgW} ${svgH}`}
             className={
               isMobile
-                ? 'w-full h-auto select-none overflow-visible'
-                : 'w-full h-[440px] select-none overflow-visible'
+                ? 'w-full h-auto select-none overflow-visible touch-none cursor-crosshair'
+                : 'w-full h-[440px] select-none overflow-visible touch-none cursor-crosshair'
             }
-            onMouseLeave={() => setHoverIdx(null)}
+            onPointerMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const svgX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * svgW;
+              const f = Math.max(0, Math.min(1, (svgX - plotLeft) / Math.max(1, plotW)));
+              setHoverIdx(Math.round(f * Math.max(0, trendSeries.length - 1)));
+            }}
+            onPointerDown={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const svgX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * svgW;
+              const f = Math.max(0, Math.min(1, (svgX - plotLeft) / Math.max(1, plotW)));
+              const picked = Math.round(f * Math.max(0, trendSeries.length - 1));
+              setPinnedIdx(picked);
+              setHoverIdx(picked);
+            }}
+            onPointerLeave={() => setHoverIdx(pinnedIdx)}
           >
             <defs>
               {TREND_METRICS.map((m) => (
@@ -1143,14 +1175,14 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
       </section>
 
       {/* ==========================================================================
-          2. MULTI-YEAR SEASON COMPARISON TABLE (WITH VIRTUAL VS OUTDOOR BREAKDOWN)
+          2. MULTI-YEAR SEASON COMPARISON TABLE (WITH STICKY HEADERS & SEASON COLUMN)
          ========================================================================== */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--ap-card-border)]">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-blue-500" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Multi-Year Season Comparison (Outdoor + Virtual Cycling &amp; Running Totals)
+            <TrendingUp className="w-4 h-4 ap-text-brand" />
+            <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+              Multi-Year Season Comparison
             </h2>
             <ChartInfoTooltip
               title="Multi-Year Macrocycle Progression Ledger"
@@ -1164,7 +1196,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
           <button
             type="button"
             onClick={() => setShowSeasonTable((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl liquid-glass-subtle text-xs font-semibold text-slate-700 dark:text-slate-300"
+            className="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded border border-[var(--ap-card-border)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
           >
             <span>{showSeasonTable ? 'Hide Season Table' : 'Show Season Table'}</span>
             {showSeasonTable ? (
@@ -1176,22 +1208,24 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
         </div>
 
         {showSeasonTable && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/10">
+          <div className="mr-scroll-track max-h-[380px] overflow-auto border border-[var(--ap-card-border)]">
             <table className="w-full text-left border-collapse text-xs sm:text-sm font-mono tabular-nums">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/60 text-xs font-sans font-semibold text-slate-500 dark:text-slate-400">
-                  <th className="py-2.5 px-3">Season</th>
-                  <th className="py-2.5 px-3 text-right">Total Sessions</th>
-                  <th className="py-2.5 px-3 text-right">Bike (Virtual / Outdoor)</th>
-                  <th className="py-2.5 px-3 text-right">Run Sessions</th>
-                  <th className="py-2.5 px-3 text-right">Moving Hours</th>
+              <thead className="sticky top-0 z-20 bg-ap-paper dark:bg-ap-asphalt">
+                <tr className="border-b border-[var(--ap-card-border)] text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <th className="sticky left-0 z-30 bg-ap-paper dark:bg-ap-asphalt py-2.5 px-3 border-r border-[var(--ap-card-border)]">
+                    Season
+                  </th>
+                  <th className="py-2.5 px-3 text-right">Sessions</th>
+                  <th className="py-2.5 px-3 text-right">Bike (Virt / Out)</th>
+                  <th className="py-2.5 px-3 text-right">Runs</th>
+                  <th className="py-2.5 px-3 text-right">Hours</th>
                   <th className="py-2.5 px-3 text-right">Distance</th>
-                  <th className="py-2.5 px-3 text-right">Cumulative Load</th>
+                  <th className="py-2.5 px-3 text-right">Load</th>
                   <th className="py-2.5 px-3 text-right">Peak Bike / Run eFTP</th>
-                  <th className="py-2.5 px-3 text-right">Avg Aerobic EF</th>
+                  <th className="py-2.5 px-3 text-right">Avg EF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+              <tbody className="divide-y divide-[var(--ap-card-border)]">
                 {yearlyComparison.map((yr) => {
                   const outdoorBikes = Math.max(
                     0,
@@ -1200,40 +1234,38 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   return (
                     <tr
                       key={yr.year}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
+                      className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="py-2.5 px-3 font-sans font-bold text-slate-900 dark:text-slate-100">
+                      <td className="sticky left-0 z-10 bg-ap-paper dark:bg-ap-asphalt py-2.5 px-3 font-sans font-bold text-ap-ink dark:text-ap-chalk border-r border-[var(--ap-card-border)]">
                         {yr.year}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-slate-800 dark:text-slate-200">
+                      <td className="py-2.5 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                         {yr.sessions}
                       </td>
                       <td className="py-2.5 px-3 text-right">
-                        <span className="text-indigo-600 dark:text-indigo-400 font-semibold">
-                          {yr.virtualCyclingSessions} Virtual
+                        <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
+                          {yr.virtualCyclingSessions}V
                         </span>
-                        <span className="text-slate-600 dark:text-slate-400"> · </span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                          {outdoorBikes} Outdoor
-                        </span>
+                        <span className="text-ap-muted dark:text-ap-muted-dark"> / </span>
+                        <span className="ap-ink-emerald font-semibold">{outdoorBikes}O</span>
                       </td>
-                      <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-400">
+                      <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                         {yr.runningSessions}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-blue-600 dark:text-sky-400 font-semibold">
+                      <td className="py-2.5 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                         {(yr.totalSecs / 3600).toFixed(1)}h
                       </td>
-                      <td className="py-2.5 px-3 text-right text-slate-800 dark:text-slate-200">
+                      <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                         {formatDistance(yr.totalDistanceMeters, distanceUnit, 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-amber-600 dark:text-amber-400 font-semibold">
+                      <td className="py-2.5 px-3 text-right text-[#D97706] font-semibold">
                         {yr.totalLoad.toLocaleString()} TSS
                       </td>
-                      <td className="py-2.5 px-3 text-right text-orange-600 dark:text-orange-400 font-semibold">
+                      <td className="py-2.5 px-3 text-right ap-text-brand font-semibold">
                         {yr.peakRideEftp > 0 ? `${yr.peakRideEftp}W` : '—'} /{' '}
                         {yr.peakRunEftp > 0 ? `${yr.peakRunEftp}W` : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-bold">
+                      <td className="py-2.5 px-3 text-right ap-ink-emerald font-bold">
                         {yr.avgEfCount > 0 ? (yr.avgEfSum / yr.avgEfCount).toFixed(2) : '—'}
                       </td>
                     </tr>

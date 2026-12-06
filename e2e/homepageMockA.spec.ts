@@ -195,7 +195,7 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
       timeout: 15000,
     });
     if (!isMobile) {
-      await expect(page.getByTestId('workspace-surface-badge')).toContainText('Individual');
+      await expect(page.getByTestId('workspace-surface-badge')).toContainText(/Personal|Individual/i);
     }
 
     expect(pageErrors).toEqual([]);

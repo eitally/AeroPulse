@@ -56,8 +56,18 @@ function buildParkLoopRoute(
   return coords;
 }
 
+type StreamProfileShape =
+  | 'AEROBIC_STEADY'
+  | 'THRESHOLD_CRUISE'
+  | 'PROGRESSIVE_LONG'
+  | 'TRACK_400S'
+  | 'TIME_TRIAL_5K';
+
 function buildSample1HzStream(opts: {
   durationSecs: number;
+  targetDistanceMeters: number;
+  elevationGainMeters: number;
+  profileShape: StreamProfileShape;
   sport: 'Running' | 'Cycling';
   baseWatts: number;
   intervalWatts: number;
@@ -71,63 +81,138 @@ function buildSample1HzStream(opts: {
   const stepSecs = 5;
   const samples = Math.floor(opts.durationSecs / stepSecs);
   const time: number[] = [];
-  const distance: number[] = [];
+  const rawDist: number[] = [0];
   const watts: number[] = [];
   const heartrate: number[] = [];
-  const velocitySmooth: number[] = [];
+  const rawSpeeds: number[] = [];
   const cadence: number[] = [];
   const altitude: number[] = [];
   const latlng: [number, number][] = [];
 
-  let distAcc = 0;
+  const altAmp =
+    opts.elevationGainMeters > 30
+      ? Math.min(18, opts.elevationGainMeters / 9)
+      : Math.min(2.5, opts.elevationGainMeters / 5);
+  const altAt = (p: number): number => {
+    const th = p * Math.PI * 4;
+    return Number((142 + altAmp * Math.sin(th * 1.35) + altAmp * 0.35 * Math.cos(th * 2.5)).toFixed(1));
+  };
+
   for (let i = 0; i <= samples; i++) {
     const t = i * stepSecs;
-    const inWarmup = t < 600;
-    const inCooldown = t > opts.durationSecs - 480;
-    const cyclePos = (t - 600) % 420;
-    const inRep = !inWarmup && !inCooldown && cyclePos >= 0 && cyclePos < 300;
+    const prog = t / Math.max(1, opts.durationSecs);
+    const elevNow = altAt(prog);
+    const dtHorizM = Math.max(12, opts.baseSpeedMps * opts.durationSecs * 0.01);
+    const localGrade = (altAt(Math.min(1, prog + 0.005)) - altAt(Math.max(0, prog - 0.005))) / dtHorizM;
 
-    const w = inWarmup
-      ? Math.round(opts.baseWatts * 0.85)
-      : inCooldown
-        ? Math.round(opts.baseWatts * 0.78)
-        : inRep
-          ? Math.round(opts.intervalWatts + 8 * Math.sin(i * 0.35))
-          : Math.round(opts.baseWatts * 0.82);
+    let w = opts.baseWatts;
+    let hr = opts.baseHr;
+    let spd = opts.baseSpeedMps;
+    let cad = opts.sport === 'Running' ? 174 : 88;
+    let isWork = false;
 
-    const hr = inWarmup
-      ? Math.round(opts.baseHr - 12 + (t / 600) * 12)
-      : inCooldown
-        ? Math.round(opts.baseHr - 8)
-        : inRep
-          ? Math.round(opts.intervalHr + 3 * Math.sin(i * 0.2))
-          : Math.round(opts.baseHr - 4);
-
-    const spd = inWarmup
-      ? Number((opts.baseSpeedMps * 0.9).toFixed(2))
-      : inCooldown
-        ? Number((opts.baseSpeedMps * 0.86).toFixed(2))
-        : inRep
-          ? Number((opts.intervalSpeedMps + 0.08 * Math.sin(i * 0.25)).toFixed(2))
-          : Number((opts.baseSpeedMps * 0.88).toFixed(2));
-
-    if (i > 0) {
-      distAcc += spd * stepSecs;
+    if (opts.profileShape === 'AEROBIC_STEADY') {
+      // Gentle negative split (~7:45 -> 7:25/mi) with realistic terrain coupling (slows uphill, speeds downhill)
+      const gradeFactor = Math.max(0.84, Math.min(1.16, 1 - localGrade * 3.6));
+      spd = opts.baseSpeedMps * (0.97 + 0.06 * prog) * gradeFactor;
+      w = Math.round(opts.baseWatts * (0.95 + 0.08 * prog + localGrade * 1.1));
+      hr = Math.round(opts.baseHr - 8 + 13 * Math.min(1, prog * 1.35) + localGrade * 120);
+      cad = Math.round(173 + 5 * prog);
+    } else if (opts.profileShape === 'PROGRESSIVE_LONG') {
+      // Aerobic 12.5mi closing down toward marathon/half-marathon tempo in final third
+      const finishKick = prog > 0.65 ? (prog - 0.65) / 0.35 : 0;
+      spd = opts.baseSpeedMps * (0.92 + 0.12 * prog + 0.14 * finishKick) + 0.1 * Math.cos(prog * Math.PI * 8);
+      w = Math.round(opts.baseWatts * (0.92 + 0.16 * prog + 0.15 * finishKick));
+      hr = Math.round(opts.baseHr - 11 + 19 * prog + 8 * finishKick);
+      cad = Math.round(172 + 10 * finishKick);
+    } else if (opts.profileShape === 'TRACK_400S') {
+      // 10 x ~85s fast 400m repeats (above VO2 / CP) + ~75s floats between warmup and cooldown
+      const inWu = t < 720;
+      const inCd = t > opts.durationSecs - 660;
+      const cyclePos = (t - 720) % 160;
+      isWork = !inWu && !inCd && cyclePos >= 0 && cyclePos < 85;
+      spd = inWu
+        ? opts.baseSpeedMps * 0.88
+        : inCd
+          ? opts.baseSpeedMps * 0.84
+          : isWork
+            ? opts.intervalSpeedMps + 0.08 * Math.sin(i * 0.5)
+            : opts.baseSpeedMps * 0.82;
+      w = inWu
+        ? Math.round(opts.baseWatts * 0.82)
+        : inCd
+          ? Math.round(opts.baseWatts * 0.78)
+          : isWork
+            ? Math.round(opts.intervalWatts + 10 * Math.sin(i * 0.4))
+            : Math.round(opts.baseWatts * 0.72);
+      hr = inWu
+        ? Math.round(opts.baseHr - 18 + (t / 720) * 14)
+        : inCd
+          ? Math.round(opts.baseHr - Math.min(24, ((t - (opts.durationSecs - 660)) / 180) * 20))
+          : isWork
+            ? Math.round(opts.intervalHr + 3 * Math.min(1, cyclePos / 75))
+            : Math.round(opts.intervalHr - 26 + 4 * Math.sin(i * 0.3));
+      cad = inWu || inCd ? 170 : isWork ? 190 : 164;
+    } else if (opts.profileShape === 'TIME_TRIAL_5K') {
+      // High sustained output + fast final 800m kick
+      const lastKick = prog > 0.8 ? (prog - 0.8) / 0.2 : 0;
+      spd = opts.baseSpeedMps * (0.98 + 0.08 * lastKick) - 0.08 * Math.sin(prog * Math.PI * 3);
+      w = Math.round(opts.intervalWatts * (0.97 + 0.1 * lastKick));
+      hr = Math.round(opts.baseHr - 12 + 20 * Math.min(1, prog * 3.5) + 4 * lastKick);
+      cad = Math.round(186 + 6 * lastKick);
+    } else {
+      // THRESHOLD_CRUISE (5 x 1600m LT2 reps)
+      const inWu = t < 600;
+      const inCd = t > opts.durationSecs - 480;
+      const cyclePos = (t - 600) % 450;
+      isWork = !inWu && !inCd && cyclePos >= 0 && cyclePos < 360;
+      spd = inWu
+        ? opts.baseSpeedMps * 0.84
+        : inCd
+          ? opts.baseSpeedMps * 0.8
+          : isWork
+            ? opts.intervalSpeedMps + 0.06 * Math.sin(i * 0.3)
+            : opts.baseSpeedMps * 0.78;
+      w = inWu
+        ? Math.round(opts.baseWatts * 0.82)
+        : inCd
+          ? Math.round(opts.baseWatts * 0.78)
+          : isWork
+            ? Math.round(opts.intervalWatts + 8 * Math.sin(i * 0.35))
+            : Math.round(opts.baseWatts * 0.74);
+      hr = inWu
+        ? Math.round(opts.baseHr - 14 + (t / 600) * 14)
+        : inCd
+          ? Math.round(opts.baseHr - 16)
+          : isWork
+            ? Math.round(opts.intervalHr + 3 * (cyclePos / 360))
+            : Math.round(opts.intervalHr - 22);
+      cad = isWork ? 184 : 170;
     }
 
-    const theta = (t / Math.max(1, opts.durationSecs)) * Math.PI * 4;
+    spd = Number(Math.max(1.8, spd).toFixed(2));
+    rawSpeeds.push(spd);
+    if (i > 0) {
+      rawDist.push(rawDist[i - 1] + spd * stepSecs);
+    }
+
+    const theta = prog * Math.PI * 4;
     time.push(t);
-    distance.push(Math.round(distAcc));
     watts.push(w);
     heartrate.push(hr);
-    velocitySmooth.push(spd);
-    cadence.push(opts.sport === 'Running' ? (inRep ? 182 : 172) : inRep ? 94 : 86);
-    altitude.push(Number((142 + 9 * Math.sin(theta)).toFixed(1)));
+    cadence.push(cad);
+    altitude.push(elevNow);
     latlng.push([
       Number((opts.centerLat + 0.009 * Math.sin(theta)).toFixed(5)),
       Number((opts.centerLng + 0.012 * Math.cos(theta)).toFixed(5)),
     ]);
   }
+
+  // Scale integrated velocity & cumulative distance to match template distanceMeters accurately
+  const rawTotal = Math.max(1, rawDist[rawDist.length - 1]);
+  const distScale = opts.targetDistanceMeters > 0 ? opts.targetDistanceMeters / rawTotal : 1;
+  const distance = rawDist.map((d) => Math.round(d * distScale));
+  const velocitySmooth = rawSpeeds.map((s) => Number((s * distScale).toFixed(2)));
 
   return {
     time,
@@ -1856,7 +1941,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       avgPaceSecsPerKm: 283,
       gapPaceSecsPerKm: 277,
       decouplingPct: 2.4,
-      ef: 1.48,
+      ef: 1.46,
       zoneHr: [420, 2160, 420, 60, 0, 0, 0],
       zonePowerOrPace: [360, 2220, 420, 60, 0, 0, 0],
       withStreams: true,
@@ -1925,6 +2010,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       ef: 1.5,
       zoneHr: [540, 3120, 1320, 420, 0, 0, 0],
       zonePowerOrPace: [480, 3060, 1380, 480, 0, 0, 0],
+      withStreams: true,
     },
     {
       offsetDays: -8,
@@ -1967,6 +2053,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       ef: 1.52,
       zoneHr: [600, 1080, 420, 480, 480, 120, 0],
       zonePowerOrPace: [540, 1080, 360, 420, 540, 240, 0],
+      withStreams: true,
     },
     {
       offsetDays: -13,
@@ -1989,6 +2076,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       ef: 1.64,
       zoneHr: [60, 60, 120, 300, 408, 60, 0],
       zonePowerOrPace: [0, 0, 60, 300, 528, 120, 0],
+      withStreams: true,
       official5k: true,
     },
     {
@@ -2010,6 +2098,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       ef: 1.49,
       zoneHr: [480, 1860, 180, 0, 60, 0, 0],
       zonePowerOrPace: [420, 1860, 180, 0, 60, 60, 0],
+      withStreams: true,
     },
     {
       offsetDays: -20,
@@ -2057,16 +2146,44 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
 
   const activities: UnifiedActivity[] = rawTemplates.map((tpl) => {
     const dateIso = shiftDateIso(todayIso, tpl.offsetDays);
+    const targetAvgMps =
+      tpl.distanceMeters > 0 && tpl.movingTimeSecs > 0
+        ? tpl.distanceMeters / tpl.movingTimeSecs
+        : 3.55;
+    const profileShape: StreamProfileShape =
+      tpl.idSuffix === 'run-lt2-cruise'
+        ? 'THRESHOLD_CRUISE'
+        : tpl.idSuffix === 'run-long-progression'
+          ? 'PROGRESSIVE_LONG'
+          : tpl.idSuffix === 'run-vo2-400s'
+            ? 'TRACK_400S'
+            : tpl.idSuffix === 'run-fat-5000m'
+              ? 'TIME_TRIAL_5K'
+              : 'AEROBIC_STEADY';
+    const intervalWattsBoost =
+      profileShape === 'TRACK_400S' || profileShape === 'TIME_TRIAL_5K'
+        ? 62
+        : profileShape === 'THRESHOLD_CRUISE'
+          ? 44
+          : 18;
     const streams = tpl.withStreams
       ? buildSample1HzStream({
           durationSecs: tpl.movingTimeSecs,
+          targetDistanceMeters: tpl.distanceMeters,
+          elevationGainMeters: tpl.elevationGainMeters,
+          profileShape,
           sport: tpl.sport,
           baseWatts: tpl.avgPower || 240,
-          intervalWatts: tpl.normalizedPower ? tpl.normalizedPower + 18 : 285,
+          intervalWatts: (tpl.normalizedPower || tpl.avgPower || 280) + intervalWattsBoost,
           baseHr: tpl.avgHr,
-          intervalHr: Math.min(tpl.maxHr - 3, tpl.avgHr + 14),
-          baseSpeedMps: tpl.sport === 'Running' ? 3.55 : 8.9,
-          intervalSpeedMps: tpl.sport === 'Running' ? 4.35 : 10.4,
+          intervalHr: Math.min(tpl.maxHr - 2, tpl.avgHr + 15),
+          baseSpeedMps: targetAvgMps,
+          intervalSpeedMps:
+            profileShape === 'TRACK_400S'
+              ? targetAvgMps * 1.28
+              : profileShape === 'THRESHOLD_CRUISE'
+                ? targetAvgMps * 1.12
+                : targetAvgMps * 1.06,
           centerLat: 37.4275,
           centerLng: -122.1697,
         })
@@ -2112,7 +2229,75 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
       routeLatLngs: loopCoords,
       startLatLng: loopCoords[0],
       endLatLng: loopCoords[loopCoords.length - 1],
-      segmentEfforts: [],
+      segmentEfforts:
+        tpl.sport === 'Running' && tpl.distanceMeters >= 9000
+          ? [
+              {
+                id: `eff-${tpl.idSuffix}-park`,
+                segmentId: 'seg-demo-park-mile',
+                name: 'Baylands Perimeter Straightaway',
+                sportCategory: 'Running',
+                distanceMeters: 1609,
+                averageGradePct: 0.4,
+                elapsedTimeSecs:
+                  tpl.idSuffix === 'run-easy-50'
+                    ? 404
+                    : tpl.idSuffix === 'run-lt2-cruise'
+                      ? 352
+                      : tpl.idSuffix === 'run-long-progression'
+                        ? 392
+                        : 416,
+                movingTimeSecs:
+                  tpl.idSuffix === 'run-easy-50'
+                    ? 404
+                    : tpl.idSuffix === 'run-lt2-cruise'
+                      ? 352
+                      : tpl.idSuffix === 'run-long-progression'
+                        ? 392
+                        : 416,
+                avgWatts: tpl.avgPower || 250,
+                avgPaceSecsPerKm: tpl.avgPaceSecsPerKm || 255,
+                avgHr: tpl.avgHr,
+                prRank: tpl.idSuffix === 'run-lt2-cruise' ? 1 : tpl.idSuffix === 'run-long-progression' ? 2 : null,
+                komRank: null,
+                startDateLocal: `${dateIso}T07:24:00`,
+                activityId: `sample-demo-${tpl.idSuffix}`,
+                activityName: tpl.name.trim(),
+                startTimeSecs: Math.round(tpl.movingTimeSecs * 0.2),
+                endTimeSecs: Math.round(tpl.movingTimeSecs * 0.2) + 404,
+              },
+              {
+                id: `eff-${tpl.idSuffix}-climb`,
+                segmentId: 'seg-demo-ridge-rise',
+                name: 'Junipero Hill Grade Check',
+                sportCategory: 'Running',
+                distanceMeters: 1120,
+                averageGradePct: 3.8,
+                elapsedTimeSecs:
+                  tpl.idSuffix === 'run-easy-50'
+                    ? 312
+                    : tpl.idSuffix === 'run-lt2-cruise'
+                      ? 289
+                      : 306,
+                movingTimeSecs:
+                  tpl.idSuffix === 'run-easy-50'
+                    ? 312
+                    : tpl.idSuffix === 'run-lt2-cruise'
+                      ? 289
+                      : 306,
+                avgWatts: (tpl.avgPower || 250) + 22,
+                avgPaceSecsPerKm: (tpl.avgPaceSecsPerKm || 255) + 12,
+                avgHr: Math.min(192, tpl.avgHr + 9),
+                prRank: tpl.idSuffix === 'run-lt2-cruise' ? 1 : 2,
+                komRank: null,
+                startDateLocal: `${dateIso}T07:38:00`,
+                activityId: `sample-demo-${tpl.idSuffix}`,
+                activityName: tpl.name.trim(),
+                startTimeSecs: Math.round(tpl.movingTimeSecs * 0.55),
+                endTimeSecs: Math.round(tpl.movingTimeSecs * 0.55) + 312,
+              },
+            ]
+          : [],
       ...(streams ? { streams } : {}),
       ...(tpl.official5k
         ? {

@@ -104,11 +104,13 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('1b. PMC Interactive Dashboard (uPlot) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
 
-      // Expand collapsed Fitness & Form (90d) PMC drawer
+      // PMC defaults expanded on Desktop (>= 1024px) under Analytics-First IA; expand if collapsed
       const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
-      await expect(expandPmcBtn).toBeVisible({ timeout: 15000 });
-      await expandPmcBtn.scrollIntoViewIfNeeded();
-      await expandPmcBtn.click();
+      await expect(page.locator('#main-content')).toBeVisible({ timeout: 15000 });
+      if (await expandPmcBtn.isVisible().catch(() => false)) {
+        await expandPmcBtn.scrollIntoViewIfNeeded();
+        await expandPmcBtn.click();
+      }
 
       // Verify PMC dashboard controls (Load Bars, Ramp, eFTP) are mounted
       const loadBarsBtn = page.getByRole('button', { name: 'Load Bars', exact: true });
@@ -330,16 +332,19 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify mobile header & today content
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify Today v6 Mobile layout: Action card sits first in viewport above Morning Readiness with edge-to-edge fit
-      const actionCard = page.locator('[data-testid="today-plan-card"], [data-testid="today-post-session-card"]').first();
+      // Verify Analytics-First Today Mobile layout: Latest session / post-session hero sits first in viewport above Morning Readiness
+      const analyticsHeroCard = page.locator(
+        '[data-testid="today-last-run-strip"], [data-testid="today-post-session-card"], [data-testid="today-plan-card"]'
+      ).first();
       const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
-      await expect(actionCard).toBeInViewport();
+      await expect(analyticsHeroCard).toBeInViewport();
       await expect(readinessHeading).toBeVisible();
-      const actionBox = await actionCard.boundingBox();
+      const actionBox = await analyticsHeroCard.boundingBox();
       const readinessBox = await readinessHeading.boundingBox();
       if (actionBox && readinessBox) {
         expect(actionBox.y).toBeLessThan(readinessBox.y);
       }
+      await expect(page.getByTestId('today-plan-card')).toBeAttached();
 
       // Mobile Light mode capture
       await page.screenshot({

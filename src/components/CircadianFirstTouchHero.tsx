@@ -144,6 +144,10 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     );
   }, [activities]);
 
+  // Interactive Compare hand-off from Today Analytics cards directly into Post-Session Studio
+  const [requestedCompareId, setRequestedCompareId] = useState<string | null>(null);
+  const [activeSessionIdx] = useState<number>(0);
+
   // Default to POST_SESSION whenever a workout already synced today or a 24h unreviewed activity exists
   const [internalMode, setInternalMode] = useState<'MORNING' | 'POST_SESSION'>(() =>
     hasCompletedToday || pending24hCount > 0 ? 'POST_SESSION' : 'MORNING'
@@ -155,6 +159,20 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const setActiveTab = (next: 'MORNING' | 'POST_SESSION') => {
     setInternalMode(next);
     onModeChange?.(next);
+  };
+
+  const handleOpenCompareInStudio = (compareActivity?: UnifiedActivity | null) => {
+    if (compareActivity) {
+      setRequestedCompareId(compareActivity.id);
+    } else if (activities.length >= 2 && latestActivity) {
+      const otherSameSport = activities.find(
+        (a) => a.id !== latestActivity.id && a.sportCategory === latestActivity.sportCategory
+      );
+      setRequestedCompareId(otherSameSport?.id || '__AUTO__');
+    } else {
+      setRequestedCompareId('__AUTO__');
+    }
+    setActiveTab('POST_SESSION');
   };
 
   // Auto-open Post-Session immediately when a newly synced workout lands today or within 24h
@@ -424,19 +442,26 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   return (
     <div className="space-y-4">
       {/* Main Unified Hero Container */}
-      <section className="relative rounded-none sm:rounded-xl liquid-glass overflow-hidden">
+      <section className="relative mr-telemetry-sheet border border-[var(--ap-card-border)] overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
 
-        {/* Ultra-Clean Header: Title + 2-Tab Switcher (Plan | Post-Session) */}
-        <div className="relative px-3 sm:px-5 py-3 border-b border-[var(--ap-card-border)] bg-[#FAF8F4] dark:bg-ap-carbon flex items-center justify-between gap-3">
-          <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
-            Today
-          </h1>
+        {/* Bespoke Editorial Header: Display Title + Hairline Underline Tab Rail */}
+        <div className="relative px-3 sm:px-5 pt-2.5 pb-0 border-b border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt flex items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2.5 pb-2.5">
+            <h1 className="font-display font-bold uppercase tracking-[-0.015em] text-2xl sm:text-3xl leading-none text-ap-ink dark:text-ap-chalk">
+              Today
+            </h1>
+            {activeTab === 'POST_SESSION' && latestActivity && (
+              <span className="hidden sm:inline text-xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                · {(latestActivity.startDateLocal || '').slice(0, 10)} · Studio
+              </span>
+            )}
+          </div>
 
           <div
             role="tablist"
             aria-label="Today workspace view"
-            className="p-1 rounded-xl liquid-capsule-track inline-flex items-center text-xs"
+            className="mr-tab-rail inline-flex items-center text-xs"
           >
             <button
               type="button"
@@ -444,13 +469,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               data-testid="today-tab-plan"
               aria-selected={activeTab === 'MORNING'}
               onClick={() => setActiveTab('MORNING')}
-              className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+              className={`mr-tab-item min-h-[44px] sm:min-h-[34px] px-3 sm:px-3.5 text-xs font-semibold cursor-pointer ${
                 activeTab === 'MORNING'
-                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
+                  ? 'mr-tab-item-active'
                   : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
               }`}
             >
-              Plan
+              Overview
             </button>
             <button
               type="button"
@@ -458,13 +483,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               data-testid="today-tab-post-session"
               aria-selected={activeTab === 'POST_SESSION'}
               onClick={() => setActiveTab('POST_SESSION')}
-              className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-all cursor-pointer ${
+              className={`mr-tab-item min-h-[44px] sm:min-h-[34px] px-3 sm:px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                 activeTab === 'POST_SESSION'
-                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
+                  ? 'mr-tab-item-active'
                   : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
               }`}
             >
-              <span>Post-Session</span>
+              <span>Session Analysis</span>
               {hasCompletedToday && (
                 <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
               )}
@@ -472,17 +497,10 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           </div>
         </div>
 
-        {/* Full-Width 12-Col Post-Session Review Studio (Layout B Spotlight) vs 7/5 Grid in Plan Mode */}
-        <div className="p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-          {/* ACTION STAGE (12 cols in Post-Session when an activity is present, else 7 cols) */}
-          <div
-            className={
-              activeTab === 'POST_SESSION' && (hasCompletedToday || pending24hCount > 0)
-                ? 'lg:col-span-12'
-                : 'lg:col-span-7'
-            }
-          >
-            {activeTab === 'POST_SESSION' ? (
+        {/* Analytics-First Body Stage */}
+        {activeTab === 'POST_SESSION' ? (
+          <div className="p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+            <div className={latestActivity ? 'lg:col-span-12' : 'lg:col-span-7'}>
               <TodayPostSessionCard
                 todayIso={todayIso}
                 activities={activities}
@@ -491,47 +509,115 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 athleteProfile={athleteProfile}
                 distanceUnit={distanceUnit}
                 sessionCheckIns={sessionCheckIns}
+                initialCompareActivityId={
+                  requestedCompareId === '__AUTO__' ? null : requestedCompareId
+                }
+                autoOpenCompare={requestedCompareId !== null}
                 onRecordSessionCheckIn={onRecordSessionCheckIn}
                 onSelectActivity={onSelectActivity}
               />
-            ) : (
-              <div
-                data-testid="today-plan-card"
-                className="rounded-xl liquid-glass-subtle p-4 sm:p-5 flex flex-col justify-between gap-4 h-full"
-              >
-                <div className="space-y-3.5">
-                  {/* Prescribed-First Title + Concise Metadata */}
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-0.5 min-w-0">
-                      <h2 className="text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk leading-snug">
-                        {baseTitle}
-                      </h2>
-                      <div className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-                        {totalMins} min · {activeSport === 'Cycling' ? 'Cycling' : 'Run'}
-                        {recommendedShoe && activeSport === 'Running'
-                          ? ` · ${recommendedShoe.name} (${Math.round(
-                              distanceUnit === 'mi'
-                                ? recommendedShoe.distanceMeters / 1609.344
-                                : recommendedShoe.distanceMeters / 1000
-                            )}/${Math.round(
-                              distanceUnit === 'mi'
-                                ? recommendedShoe.maxRecommendedMeters / 1609.344
-                                : recommendedShoe.maxRecommendedMeters / 1000
-                            )} ${distanceUnit})`
-                          : ''}
-                      </div>
-                    </div>
+            </div>
 
-                    {loadedBikeAlternative && (
-                      <button
-                        type="button"
-                        onClick={() => setLoadedBikeAlternative(false)}
-                        className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
-                      >
-                        ← Prescribed Run
-                      </button>
+            <div className={latestActivity ? 'lg:col-span-12' : 'lg:col-span-5'}>
+              <TodayReadinessPanel
+                productivity={productivity}
+                orthopedicSummary={orthopedicSummary}
+                studentGuardrail={studentGuardrail}
+                activities={activities}
+                distanceUnit={distanceUnit}
+                primarySport={activeSport}
+                onOpenDataSources={onOpenDataSources}
+                onOpenAthleteProfileModal={onOpenAthleteProfileModal}
+                onSelectActivity={onSelectActivity}
+                onCompareActivities={(_a, b) => handleOpenCompareInStudio(b)}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="p-2 sm:p-5 space-y-4">
+            {/* TOP STAGE (Analytics First): Latest Session Telemetry + Interactive Readiness/Volume */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+              {latestActivity && (
+                <div className="lg:col-span-7">
+                  <TodayLatestActivityCard
+                    activity={latestActivity}
+                    athleteProfile={athleteProfile}
+                    distanceUnit={distanceUnit}
+                    onOpenPostSession={() => {
+                      setRequestedCompareId(null);
+                      setActiveTab('POST_SESSION');
+                    }}
+                    onOpenCompare={() => handleOpenCompareInStudio(null)}
+                    onSelectActivity={onSelectActivity}
+                  />
+                </div>
+              )}
+
+              <div className={latestActivity ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                <TodayReadinessPanel
+                  productivity={productivity}
+                  orthopedicSummary={orthopedicSummary}
+                  studentGuardrail={studentGuardrail}
+                  activities={activities}
+                  distanceUnit={distanceUnit}
+                  primarySport={activeSport}
+                  onOpenDataSources={onOpenDataSources}
+                  onOpenAthleteProfileModal={onOpenAthleteProfileModal}
+                  onSelectActivity={onSelectActivity}
+                  onCompareActivities={(_a, b) => handleOpenCompareInStudio(b)}
+                />
+              </div>
+            </div>
+
+            {/* SECONDARY SCHEDULE TARGET (Preserved Below Analytics Stage) */}
+            <div
+              data-testid="today-plan-card"
+              className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-3.5">
+                {/* Concise Title + Optional Plan Metadata */}
+                <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-[var(--ap-card-border)]">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                        Scheduled Target
+                      </span>
+                      <span className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                        · {totalMins} min · {activeSport === 'Cycling' ? 'Cycling' : 'Run'}
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk leading-snug">
+                      {baseTitle}
+                    </h2>
+                    {recommendedShoe && activeSport === 'Running' && (
+                      <div className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                        {recommendedShoe.name} (
+                        {Math.round(
+                          distanceUnit === 'mi'
+                            ? recommendedShoe.distanceMeters / 1609.344
+                            : recommendedShoe.distanceMeters / 1000
+                        )}
+                        /
+                        {Math.round(
+                          distanceUnit === 'mi'
+                            ? recommendedShoe.maxRecommendedMeters / 1609.344
+                            : recommendedShoe.maxRecommendedMeters / 1000
+                        )}{' '}
+                        {distanceUnit})
+                      </div>
                     )}
                   </div>
+
+                  {loadedBikeAlternative && (
+                    <button
+                      type="button"
+                      onClick={() => setLoadedBikeAlternative(false)}
+                      className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+                    >
+                      ← Prescribed Run
+                    </button>
+                  )}
+                </div>
 
                   {/* Double-Day Switcher if Multiple Sessions Scheduled Today */}
                   {todayScheduledList.length > 1 && !loadedBikeAlternative && (
@@ -598,11 +684,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </ul>
                   )}
 
-                  {/* Live Target Splits (Balances Card Height with High Trackside Utility) */}
+                  {/* Live Target Splits (Hairline KPI Strip) */}
                   {activeSport === 'Running' && (
                     <div
                       data-testid="today-target-splits"
-                      className="rounded-xl ap-card-inset p-3 space-y-2 text-xs"
+                      className="space-y-1.5 text-xs pt-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -612,8 +698,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           {isHotWeather ? '84°F (+4%)' : 'Optimal'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-4 gap-2 font-mono tabular-nums">
-                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                      <div className="mr-hairline-kpi-strip grid grid-cols-4 font-mono tabular-nums">
+                        <div className="mr-hairline-kpi-cell px-2.5 py-1.5">
                           <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
                             400m
                           </div>
@@ -621,7 +707,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
                           </div>
                         </div>
-                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                        <div className="mr-hairline-kpi-cell px-2.5 py-1.5">
                           <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
                             800m
                           </div>
@@ -629,7 +715,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 800)}
                           </div>
                         </div>
-                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                        <div className="mr-hairline-kpi-cell px-2.5 py-1.5">
                           <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
                             {distanceUnit === 'mi' ? '1 mi' : '1 km'}
                           </div>
@@ -642,7 +728,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             ).replace(`/${distanceUnit}`, '')}
                           </div>
                         </div>
-                        <div className="rounded-md bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-2 py-1.5">
+                        <div className="mr-hairline-kpi-cell px-2.5 py-1.5">
                           <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
                             Easy
                           </div>
@@ -657,14 +743,14 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   )}
 
-                  {/* Suggested Bike Alternative Placed BELOW Prescribed Workout (No "zero-impact bike" copy!) */}
+                  {/* Suggested Bike Alternative Placed BELOW Prescribed Workout */}
                   {shouldOfferBikeAlternative && !loadedBikeAlternative && orthopedicSummary && (
                     <div
                       data-testid="today-suggested-alternative"
-                      className="rounded-xl ap-card-inset px-3 py-2.5 flex items-center justify-between gap-2 text-xs border-l-[3px] border-l-[#D8FF2A]"
+                      className="border-t border-b border-[var(--ap-card-border)] border-l-2 border-l-[#D8FF2A] px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-1.5 py-0.5 rounded font-mono font-extrabold uppercase bg-[#D8FF2A] text-[#121413]">
+                        <span className="px-1.5 py-0.5 rounded border border-[#121413]/25 bg-[#D8FF2A]/75 font-mono text-[11px] font-extrabold uppercase text-[#121413]">
                           Alternative
                         </span>
                         <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -849,43 +935,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       {rxToast}
                     </div>
                   )}
-                </div>
               </div>
-            )}
+            </div>
           </div>
-
-          {/* RIGHT RAIL / READINESS PANEL (Below full-width Post-Session Spotlight or 5 cols beside Plan) */}
-          <div
-            className={
-              activeTab === 'POST_SESSION' && (hasCompletedToday || pending24hCount > 0)
-                ? 'lg:col-span-12'
-                : 'lg:col-span-5'
-            }
-          >
-            <TodayReadinessPanel
-              productivity={productivity}
-              orthopedicSummary={orthopedicSummary}
-              studentGuardrail={studentGuardrail}
-              activities={activities}
-              distanceUnit={distanceUnit}
-              primarySport={activeSport}
-              onOpenDataSources={onOpenDataSources}
-              onOpenAthleteProfileModal={onOpenAthleteProfileModal}
-            />
-          </div>
-        </div>
+        )}
       </section>
-
-      {/* Default Latest Activity Card Below Plan Tab (So Fitness & Form Can Stay Collapsed!) */}
-      {activeTab === 'MORNING' && latestActivity && (
-        <TodayLatestActivityCard
-          activity={latestActivity}
-          athleteProfile={athleteProfile}
-          distanceUnit={distanceUnit}
-          onOpenPostSession={() => setActiveTab('POST_SESSION')}
-          onSelectActivity={onSelectActivity}
-        />
-      )}
     </div>
   );
 };

@@ -404,14 +404,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               )}
             </a>
 
-            {isIndependentAthleteView && (
+            {isIndependentAthleteView && !activeTeam && (
               <span
                 data-testid="workspace-surface-badge"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#121413] text-[#F6F3EC] dark:bg-[#1E221F] dark:text-[#D8FF2A] border border-[#121413] dark:border-[#D8FF2A]/45 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-mono text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 rounded"
                 title="Individual Athlete Analytics Workspace"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D8FF2A]" aria-hidden="true" />
-                <span>Individual</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B83A24]" aria-hidden="true" />
+                <span>Personal</span>
               </span>
             )}
 
@@ -433,10 +433,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   }
                   setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
                 }}
-                className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   activeTab === 'coach'
-                    ? 'ap-card-inset text-ap-ink dark:text-ap-chalk border border-ap-frame/20 dark:border-white/20'
-                    : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:bg-[#e3dfd3] dark:hover:bg-[#242826]'
+                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                    : 'text-ap-ink dark:text-ap-chalk hover:bg-[#EDE9DF] dark:hover:bg-[#242826]'
                 }`}
                 title={
                   activeTab === 'coach'
@@ -706,7 +706,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <span
               data-testid="header-today-date"
-              className="hidden sm:inline-flex items-center px-2 py-1 rounded-lg ap-card-inset whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
+              className="hidden sm:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums"
               title={`Today: ${todayHeaderDate}`}
             >
               {todayHeaderDate}
@@ -761,14 +761,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 onClick={onOpenTeamMessages}
                 aria-label="Open Team Messaging"
                 title="Open Team Chat & Announcements"
-                className="relative min-h-[44px] w-[44px] sm:min-h-[36px] sm:w-[36px] xl:w-auto inline-flex items-center justify-center gap-1.5 py-1 xl:px-2.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] w-auto inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
               >
                 <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" />
                 <span className="hidden xl:inline">Chat</span>
                 {(activeTeam.teamMessages?.length || 0) > 0 && (
                   <span
                     data-testid="header-team-chat-count"
-                    className="absolute -top-1 -right-1 xl:static px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] xl:bg-[#EDE9DF] xl:text-[#121413] xl:dark:bg-[#242826] xl:dark:text-[#F6F3EC]"
+                    className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-[#EDE9DF] text-[#121413] dark:bg-[#242826] dark:text-[#F6F3EC]"
                   >
                     {activeTeam.teamMessages!.length}
                   </span>

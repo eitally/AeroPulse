@@ -241,7 +241,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
   return (
     <section
       data-testid="practice-attendance-checkin-card"
-      className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2"
+      className="mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-3 sm:px-4 space-y-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0 space-y-0.5">

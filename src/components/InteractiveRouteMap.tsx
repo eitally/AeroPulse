@@ -839,39 +839,46 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
       )}
 
       {/* Map Canvas Container */}
-      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full' : ''}`}>
+      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : ''}`}>
         <div
           ref={mapContainerRef}
           className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 bg-slate-900`}
         />
 
-        {/* Compact Floating Style & Fit Controls */}
-        {isCompact && (
-          <div className="absolute top-2 right-2 z-[20] flex items-center gap-1">
-            {(['DARK', 'STREET', 'TOPO', 'SATELLITE'] as MapTileStyle[]).map((styleKey) => (
+        {/* Compact Floating Style Cycling & Fit Controls */}
+        {isCompact && (() => {
+          const styleOrder: MapTileStyle[] = ['DARK', 'STREET', 'TOPO', 'SATELLITE'];
+          const styleLabels: Record<MapTileStyle, string> = {
+            DARK: 'Dark',
+            STREET: 'Map',
+            TOPO: 'Topo',
+            SATELLITE: 'Sat',
+          };
+          const cycleTileStyle = () => {
+            const idx = styleOrder.indexOf(tileStyle);
+            setTileStyle(styleOrder[(idx + 1) % styleOrder.length]);
+          };
+          return (
+            <div className="absolute top-2 right-2 z-[20] inline-flex border border-white/20 bg-[#121413]/90 text-[#F6F3EC] divide-x divide-white/20 text-[11px] font-mono font-bold">
               <button
-                key={styleKey}
                 type="button"
-                onClick={() => setTileStyle(styleKey)}
-                className={`min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
-                  tileStyle === styleKey
-                    ? 'bg-[#121413] text-[#D8FF2A] border-[#D8FF2A]/50'
-                    : 'bg-[#121413]/85 text-[#F6F3EC] border-white/15 hover:bg-[#121413]'
-                }`}
+                aria-label="Cycle map style"
+                onClick={cycleTileStyle}
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer hover:bg-white/10"
               >
-                {styleKey === 'SATELLITE' ? 'Sat' : styleKey === 'STREET' ? 'Map' : styleKey === 'TOPO' ? 'Topo' : 'Dark'}
+                Map: {styleLabels[tileStyle]} ▾
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={handleRecenter}
-              aria-label="Recenter route"
-              className="min-h-[44px] sm:min-h-[30px] px-2.5 sm:px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[#121413]/85 text-[#F6F3EC] border border-white/15 hover:bg-[#121413] cursor-pointer"
-            >
-              Fit
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={handleRecenter}
+                aria-label="Recenter route"
+                className="min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer hover:bg-white/10"
+              >
+                Fit
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Legend Overlay Pill in Bottom-Left */}
         {!isCompact && (
