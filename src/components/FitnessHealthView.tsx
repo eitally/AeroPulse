@@ -24,6 +24,7 @@ import {
   UnifiedWellnessDay,
 } from '../types';
 import { getIntervalsFormZone } from './FourteenDayReadinessLedger';
+import { findPendingUnreviewedActivities } from '../physiology/workoutReviewAndProgressEngine';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import {
   AcwrThreeChannelBullets,
@@ -245,17 +246,30 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
     () => activities.filter((a) => (a.startDateLocal || '').slice(0, 10) === todayIso).length,
     [activities, todayIso]
   );
+  const pendingLive24hCount = useMemo(
+    () =>
+      findPendingUnreviewedActivities(
+        activities.filter((a) => !a.id.startsWith('sample-demo-')),
+        sessionCheckIns,
+        Date.now(),
+        24
+      ).length,
+    [activities, sessionCheckIns]
+  );
   const hasCompletedToday = todayCompletedCount > 0;
   const [circadianMode, setCircadianMode] = useState<CircadianHeroMode>(() =>
-    hasCompletedToday ? 'POST_SESSION' : 'MORNING'
+    hasCompletedToday || pendingLive24hCount > 0 ? 'POST_SESSION' : 'MORNING'
   );
-  const prevTodayCompletedCountRef = useRef<number>(todayCompletedCount);
+  const prevPendingPostSessionRef = useRef<string>(
+    `${todayCompletedCount}:${pendingLive24hCount}`
+  );
   useEffect(() => {
-    if (todayCompletedCount > prevTodayCompletedCountRef.current) {
+    const [prevToday, prev24h] = prevPendingPostSessionRef.current.split(':').map(Number);
+    if (todayCompletedCount > (prevToday || 0) || pendingLive24hCount > (prev24h || 0)) {
       setCircadianMode('POST_SESSION');
     }
-    prevTodayCompletedCountRef.current = todayCompletedCount;
-  }, [todayCompletedCount]);
+    prevPendingPostSessionRef.current = `${todayCompletedCount}:${pendingLive24hCount}`;
+  }, [todayCompletedCount, pendingLive24hCount]);
   const [isDuskMode, setIsDuskMode] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('thresh_dusk_mode') === '1';

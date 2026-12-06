@@ -6,6 +6,7 @@ import {
   fetchDirectGarminProfileAndWellness,
   getEffectiveGarminClientConfig,
   loadGarminSession,
+  loadGarminWebhookActivitiesAsync,
   normalizeGarminPersonalApiActivities,
   pushWorkoutToGarminConnect,
   saveGarminSession,
@@ -314,7 +315,7 @@ garminRouter.get('/api/garmin/sync', async (req: Request, res: Response) => {
       [...prelimActivities, ...sActs]
     );
 
-    const normalizedActivities = normalizeGarminPersonalApiActivities(
+    const directNormalized = normalizeGarminPersonalApiActivities(
       garminData.activities || [],
       syncedProfile.ftp || 250,
       {
@@ -323,6 +324,23 @@ garminRouter.get('/api/garmin/sync', async (req: Request, res: Response) => {
         thresholdPaceSecsPerKm: syncedProfile.thresholdPaceSecsPerKm,
         restingHr: syncedProfile.restingHr,
       }
+    );
+
+    const scopeKeyForWebhook = getGarminScopeKey(req);
+    const webhookPushed = await loadGarminWebhookActivitiesAsync(
+      session.garminUserId || scopeKeyForWebhook
+    ).catch(() => []);
+    const normalizedActivities = [...directNormalized];
+    for (const pushed of webhookPushed) {
+      const alreadyPresent = normalizedActivities.some(
+        (existing) =>
+          existing.id === pushed.id ||
+          areActivityTimestampsClose(existing, pushed, 300)
+      );
+      if (!alreadyPresent) normalizedActivities.push(pushed);
+    }
+    normalizedActivities.sort((a, b) =>
+      String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || ''))
     );
 
     runtimeStore.athleteFtp = syncedProfile.ftp;

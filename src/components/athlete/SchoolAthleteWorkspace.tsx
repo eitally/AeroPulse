@@ -11,11 +11,14 @@ import type {
 import type { SafetySwapEventInput } from '../../physiology/sessionCheckInAndDigestEngine';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { useTeamEvents } from '../../hooks/useTeamEvents';
+import { useTelemetryWorkspace, type TelemetryWorkspaceContextValue } from '../../contexts/TelemetryWorkspaceContext';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { findPendingUnreviewedActivities } from '../../physiology/workoutReviewAndProgressEngine';
 import {
   AthleteSessionCheckInCard,
   type WatchlessCompletionInput,
 } from '../AthleteSessionCheckInCard';
+import { UnifiedWorkoutReviewStudio } from '../review/UnifiedWorkoutReviewStudio';
 import { AthleteTeamStatusAndNotesCard } from '../today/AthleteTeamStatusAndNotesCard';
 import { PracticeAttendanceCheckInCard } from '../today/PracticeAttendanceCheckInCard';
 import {
@@ -115,6 +118,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   activeTeam,
   myTeams,
   isSampleDemoMode = false,
+  athleteProfile,
   plannedEvents,
   activities,
   sessionCheckIns,
@@ -130,6 +134,27 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
       activeTeam.brand.teamId.startsWith('demo_team_') ||
       activeTeam.brand.teamId.startsWith('demo-team-')
   );
+
+  let wsCtx: TelemetryWorkspaceContextValue | null = null;
+  try {
+    wsCtx = useTelemetryWorkspace();
+  } catch {
+    wsCtx = null;
+  }
+
+  // Watch-synced activities within 24h (excluding watchless manual check-in logs) get immediate Review Studio
+  const watchSyncedRecent = useMemo(() => {
+    const watchOnly = activities.filter(
+      (a) =>
+        !a.sourceBadges?.includes('Self-Logged') &&
+        ((a.startDateLocal || '').slice(0, 10) === todayIso ||
+          findPendingUnreviewedActivities([a], sessionCheckIns, Date.now(), 24).length > 0)
+    );
+    return watchOnly.sort((a, b) =>
+      String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || ''))
+    );
+  }, [activities, sessionCheckIns, todayIso]);
+  const primaryWatchActivity = watchSyncedRecent[0] || null;
 
   const teamEventsState = useTeamEvents(activeTeam, isDemoTeam);
 
@@ -369,9 +394,11 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                       ? `${eventLabel} · ${act.name}`
                       : act.name;
                   return (
-                    <div
+                    <button
                       key={act.id || `${act.startDateLocal}-${act.name}`}
-                      className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                      type="button"
+                      onClick={() => wsCtx?.handleSelectActivityAndOpenTab?.(act)}
+                      className="w-full text-left rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] hover:bg-[#FAF8F4] dark:hover:bg-[#1F2421] px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer"
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -386,7 +413,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                           {markDisplay}
                         </span>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -440,8 +467,32 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
   return (
     <div
       data-testid="school-athlete-home"
-      className="max-w-[1200px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start pb-24 md:pb-6"
+      className="max-w-[1200px] mx-auto w-full space-y-3.5 pb-24 md:pb-6"
     >
+      {/* Full-Width Watch Post-Workout Review Spotlight when a school athlete's GPS/HR watch synced */}
+      {primaryWatchActivity && (
+        <div data-testid="school-watch-post-workout-spotlight">
+          <UnifiedWorkoutReviewStudio
+            activity={primaryWatchActivity}
+            allActivities={wsCtx?.effectiveActivities ?? activities}
+            todayIso={todayIso}
+            plannedEvents={plannedEvents}
+            athleteProfile={athleteProfile}
+            distanceUnit="mi"
+            sessionCheckIns={sessionCheckIns}
+            schoolMode={true}
+            safeSportHideWeight={true}
+            collapsibleSpotlight={true}
+            onLoadActivityStreams={wsCtx?.loadStreamsForActivity}
+            onRecordSessionCheckIn={onRecordSessionCheckIn}
+            onUpdateActivityQuickLog={wsCtx?.handleUpdateActivityQuickLog}
+            onSelectActivity={wsCtx?.handleSelectActivityAndOpenTab}
+            onOpenFullTelemetryLab={wsCtx?.handleSelectActivityAndOpenTab}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
       {/* LEFT COLUMN (7 cols): #1 Today's Workout (+ compact 1-line Practice Check-In) & Streamlined Check-In */}
       <div className="lg:col-span-7 space-y-3.5 min-w-0">
         <section
@@ -557,36 +608,38 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           )}
         </section>
 
-        {/* Streamlined Check-In & 1-Tap Watchless Completion */}
-        <AthleteSessionCheckInCard
-          todayIso={todayIso}
-          activities={activities}
-          plannedEvents={plannedEvents}
-          todayWorkoutFallback={
-            todayWorkout
-              ? {
-                  id: `broadcast-${todayIso}`,
-                  date: todayIso,
-                  name: todayWorkout.name,
-                  sportCategory: 'Running',
-                  description: todayWorkout.description || '',
-                  workoutSyntax: todayWorkout.workoutSyntax || '',
-                  plannedDurationSecs: 2700,
-                  plannedLoad: 55,
-                  environmentPreference: 'OUTDOOR',
-                  targetZoneSummary: 'Team Practice',
-                  ...(todayWorkout.locationName ? { locationName: todayWorkout.locationName } : {}),
-                }
-              : null
-          }
-          sessionCheckIns={sessionCheckIns}
-          activeTeam={activeTeam}
-          myTeams={myTeams}
-          isDemoTeam={isDemoTeam}
-          onTeamsUpdated={onTeamsUpdated}
-          onRecordCheckIn={onRecordSessionCheckIn}
-          onLogWatchlessCompletion={onLogWatchlessCompletion}
-        />
+        {/* Streamlined Watchless Check-In when no watch activity synced today */}
+        {!primaryWatchActivity && (
+          <AthleteSessionCheckInCard
+            todayIso={todayIso}
+            activities={activities}
+            plannedEvents={plannedEvents}
+            todayWorkoutFallback={
+              todayWorkout
+                ? {
+                    id: `broadcast-${todayIso}`,
+                    date: todayIso,
+                    name: todayWorkout.name,
+                    sportCategory: 'Running',
+                    description: todayWorkout.description || '',
+                    workoutSyntax: todayWorkout.workoutSyntax || '',
+                    plannedDurationSecs: 2700,
+                    plannedLoad: 55,
+                    environmentPreference: 'OUTDOOR',
+                    targetZoneSummary: 'Team Practice',
+                    ...(todayWorkout.locationName ? { locationName: todayWorkout.locationName } : {}),
+                  }
+                : null
+            }
+            sessionCheckIns={sessionCheckIns}
+            activeTeam={activeTeam}
+            myTeams={myTeams}
+            isDemoTeam={isDemoTeam}
+            onTeamsUpdated={onTeamsUpdated}
+            onRecordCheckIn={onRecordSessionCheckIn}
+            onLogWatchlessCompletion={onLogWatchlessCompletion}
+          />
+        )}
       </div>
 
       {/* RIGHT COLUMN (5 cols): #2 ONE Merged Next Race / Meet + Assignment + Rounded RSVP + #3 Coach Notes */}
@@ -730,6 +783,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           onTeamsUpdated={onTeamsUpdated}
           onLaunchDelegatedTiming={onLaunchDelegatedTiming}
         />
+      </div>
       </div>
     </div>
   );

@@ -1271,6 +1271,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   athleteWeightKg={athleteWeightKg}
                   primarySport={athleteProfile?.primarySport}
                   safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
+                  annualMileageGoals={annualMileageGoals}
+                  onSelectActivity={onSelectActivity}
                   distanceUnit={distanceUnit}
                   onOpenCoachWithPrompt={onOpenCoachWithPrompt}
                 />

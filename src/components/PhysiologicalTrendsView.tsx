@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   Activity,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "./icons/PhosphorIcons";
 import {
+  AnnualMileageGoal,
   AthleteProfile,
   DistanceUnit,
   EnvironmentFilter,
@@ -15,9 +16,19 @@ import {
   UnifiedWellnessDay,
 } from '../types';
 import { formatDistance } from '../utils/formatters';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { getLocalDateIso, shiftIsoDate } from '../physiology/stravaLoadCalibration';
+import {
+  useTelemetryWorkspace,
+  type TelemetryWorkspaceContextValue,
+} from '../contexts/TelemetryWorkspaceContext';
+
+const ProgressSummaryHub = lazyWithRetry(
+  () => import('./trends/ProgressSummaryHub').then((m) => ({ default: m.ProgressSummaryHub })),
+  { chunkKey: 'ProgressSummaryHub', restoreTab: 'trends' }
+);
 
 interface PhysiologicalTrendsViewProps {
   activities: UnifiedActivity[];
@@ -27,6 +38,10 @@ interface PhysiologicalTrendsViewProps {
   athleteWeightKg: number;
   primarySport?: AthleteProfile['primarySport'];
   safeSportHideWeight?: boolean;
+  annualMileageGoals?: AnnualMileageGoal[];
+  schoolMode?: boolean;
+  onSelectActivity?: (activity: UnifiedActivity) => void;
+  onCompareActivities?: (primary: UnifiedActivity, compareActivityId: string) => void;
   onOpenCoachWithPrompt: (prompt: string) => void;
 }
 
@@ -147,8 +162,22 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   athleteWeightKg,
   primarySport = 'Running',
   safeSportHideWeight = false,
+  annualMileageGoals: annualMileageGoalsProp,
+  schoolMode = false,
+  onSelectActivity: onSelectActivityProp,
+  onCompareActivities: onCompareActivitiesProp,
   onOpenCoachWithPrompt,
 }) => {
+  let wsCtx: TelemetryWorkspaceContextValue | null = null;
+  try {
+    wsCtx = useTelemetryWorkspace();
+  } catch {
+    wsCtx = null;
+  }
+  const effectiveAnnualMileageGoals = annualMileageGoalsProp ?? wsCtx?.effectiveAnnualMileageGoals ?? [];
+  const effectiveOnSelectActivity = onSelectActivityProp ?? wsCtx?.handleSelectActivityAndOpenTab;
+  const effectiveOnCompareActivities =
+    onCompareActivitiesProp ?? wsCtx?.handleInspectCompareActivities;
   const isMobile = useIsMobileViewport();
   const hideWeight = Boolean(safeSportHideWeight || athleteWeightKg <= 0);
   const visibleMetrics = useMemo(
@@ -513,6 +542,19 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
 
   return (
     <div className="space-y-6">
+      {/* Smashrun-Inspired Progress & Summary Hub (Week | Month | Year | All Time + Scatter + Segments + PRs) */}
+      <Suspense fallback={null}>
+        <ProgressSummaryHub
+          activities={activities}
+          distanceUnit={distanceUnit}
+          annualMileageGoals={effectiveAnnualMileageGoals}
+          schoolMode={schoolMode}
+          safeSportHideWeight={safeSportHideWeight}
+          onSelectActivity={effectiveOnSelectActivity}
+          onCompareActivities={effectiveOnCompareActivities}
+        />
+      </Suspense>
+
       {/* ==========================================================================
           1. UNIFIED INTERACTIVE MULTI-METRIC PHYSIOLOGICAL TRENDS CHART
          ========================================================================== */}

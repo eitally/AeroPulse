@@ -35,6 +35,8 @@ import type { StoredActivityStreamRecord } from '../../db/workoutStore';
 import { ChartInfoTooltip } from '../ChartInfoTooltip';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import { InteractiveRouteMap, UPlotStreamChart } from './activityLazyViews';
+import { UnifiedWorkoutReviewStudio } from '../review/UnifiedWorkoutReviewStudio';
+import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import {
   SegmentEffortOverTimeChart,
   type RepeatedSegmentSummary,
@@ -106,6 +108,12 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
   const effectiveGearItems = gearItemsProp ?? wsCtx?.effectiveGearItems ?? [];
   const effectiveOnUpdateActivityQuickLog =
     onUpdateActivityQuickLogProp ?? wsCtx?.handleUpdateActivityQuickLog;
+  const effectiveCompareActivityId = wsCtx?.inspectorCompareTargetId ?? null;
+  const effectiveOnClearCompareTarget = wsCtx?.clearInspectorCompareTargetId;
+  const effectivePlannedEvents = wsCtx?.effectivePlannedEvents ?? [];
+  const effectiveSessionCheckIns = wsCtx?.effectiveSessionCheckIns ?? [];
+  const effectiveOnRecordCheckIn = wsCtx?.onRecordSessionCheckIn;
+  const reviewTodayIso = useMemo(() => getLocalDateIso(), []);
   const [streamHoverIndex, setStreamHoverIndex] = useState<number | null>(null);
   const [streamZoomRange, setStreamZoomRange] = useState<[number, number] | null>(null);
   const [debriefZoomWindow, setDebriefZoomWindow] = useState<{
@@ -171,8 +179,8 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
     window.setTimeout(() => setQuickLogSavedMsg(null), 2600);
   };
 
-  const [inspectorTab, setInspectorTab] = useState<'SUMMARY' | 'STREAMS' | 'SPLITS_ZONES'>(
-    'SUMMARY'
+  const [inspectorTab, setInspectorTab] = useState<'REVIEW' | 'SUMMARY' | 'STREAMS' | 'SPLITS_ZONES'>(
+    'REVIEW'
   );
   const [modalSelectedSegmentId, setModalSelectedSegmentId] = useState<string | null>(null);
   const [modalCommentInput, setModalCommentInput] = useState<string>('');
@@ -221,7 +229,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
   useEffect(() => {
     setStreamZoomRange(null);
     setStreamHoverIndex(null);
-        setInspectorTab('SUMMARY');
+    setInspectorTab('REVIEW');
   }, [selectedActivity?.id]);
 
   // Helper to zoom stream chart to a specific elapsed time window [startSecs, endSecs]
@@ -340,7 +348,10 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSelectActivity(null)}
+                  onClick={() => {
+                    effectiveOnClearCompareTarget?.();
+                    onSelectActivity(null);
+                  }}
                   className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                   aria-label="Close inspector"
                 >
@@ -350,16 +361,17 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
             </div>
 
             <div className="p-4 sm:p-6 space-y-6">
-              {/* 3-Tab Segmented Navigation inside Activity Inspector (UX-06) */}
+              {/* 4-Tab Segmented Navigation inside Activity Inspector (UX-06 + Unified Review Studio) */}
               <div
                 data-testid="activity-inspector-tabs"
                 role="tablist"
                 aria-label="Activity Inspector Sections"
-                className="grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-xl liquid-capsule-track w-full sm:w-fit"
+                className="grid grid-cols-2 sm:flex items-center gap-1 p-1 rounded-xl liquid-capsule-track w-full sm:w-fit"
               >
                 {(
                   [
-                    { id: 'SUMMARY', label: 'Summary' },
+                    { id: 'REVIEW', label: 'Review & Compare' },
+                    { id: 'SUMMARY', label: 'Summary & EF' },
                     { id: 'STREAMS', label: 'Streams & Map' },
                     { id: 'SPLITS_ZONES', label: 'Splits & Zones' },
                   ] as const
@@ -380,6 +392,33 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                   </button>
                 ))}
               </div>
+
+              {inspectorTab === 'REVIEW' && (
+                <UnifiedWorkoutReviewStudio
+                  activity={
+                    activeSelectedStream && !selectedActivity.streams
+                      ? { ...selectedActivity, streams: activeSelectedStream }
+                      : selectedActivity
+                  }
+                  allActivities={activities}
+                  todayIso={reviewTodayIso}
+                  plannedEvents={effectivePlannedEvents}
+                  athleteProfile={athleteProfile}
+                  gearItems={effectiveGearItems}
+                  distanceUnit={distanceUnit}
+                  sessionCheckIns={effectiveSessionCheckIns}
+                  collapsibleSpotlight={false}
+                  initialCompareActivityId={effectiveCompareActivityId}
+                  onLoadActivityStreams={onLoadActivityStreams}
+                  onRecordSessionCheckIn={effectiveOnRecordCheckIn}
+                  onUpdateActivityQuickLog={effectiveOnUpdateActivityQuickLog}
+                  onSelectActivity={(act) => {
+                    effectiveOnClearCompareTarget?.();
+                    onSelectActivity(act);
+                  }}
+                  onOpenFullTelemetryLab={() => setInspectorTab('STREAMS')}
+                />
+              )}
 
               {inspectorTab === 'SUMMARY' && (
                 <>

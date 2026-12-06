@@ -11,6 +11,10 @@ import {
 import { loadTenantVaultAsync, saveTenantVaultAsync, warnServerFallback } from '../tokenVault.ts';
 import { getEffectiveIntervalsConfig, syncIntervalsAllHistory } from './intervalsRouter.ts';
 import { syncStravaAllHistory } from './stravaRouter.ts';
+import {
+  ingestSingleStravaActivityForOwner,
+  pruneStravaWebhookActivityForOwner,
+} from '../stravaSyncService.ts';
 import { extractStravaId } from '../stravaIdUtils.ts';
 
 export async function executeHourlyBackgroundPoll() {
@@ -212,13 +216,35 @@ webhookRouter.post('/api/webhooks/strava', async (req: Request, res: Response) =
       } catch (err: unknown) {
         warnServerFallback('webhook:activity-delete-archive-prune', err);
       }
+      const removedFromVault = await pruneStravaWebhookActivityForOwner(ownerId, objectId).catch(
+        () => false
+      );
       res.json({
         ok: true,
         source: 'strava-webhook',
         handled: 'activity-delete',
         objectId,
         ownerId,
-        removedFromArchive,
+        removedFromArchive: removedFromArchive || removedFromVault,
+      });
+      return;
+    }
+
+    // Fast single-owner, single-activity webhook ingestion (avoids global background polling & rate-limit waste)
+    if (
+      ownerId &&
+      objectType === 'activity' &&
+      (aspectType === 'create' || aspectType === 'update') &&
+      objectId
+    ) {
+      const ingestResult = await ingestSingleStravaActivityForOwner(ownerId, objectId);
+      res.json({
+        source: 'strava-webhook',
+        handled: 'activity-ingest',
+        aspectType: req.body?.aspect_type,
+        objectId,
+        ownerId,
+        ...ingestResult,
       });
       return;
     }

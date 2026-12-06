@@ -20,6 +20,7 @@ import {
 import { TodayReadinessPanel } from './today/TodayReadinessPanel';
 import { TodayPostSessionCard } from './today/TodayPostSessionCard';
 import { TodayLatestActivityCard } from './today/TodayLatestActivityCard';
+import { findPendingUnreviewedActivities } from '../physiology/workoutReviewAndProgressEngine';
 import type {
   AthleteGearItem,
   AthleteProfile,
@@ -123,6 +124,16 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     [activities, todayIso]
   );
   const hasCompletedToday = todayCompletedCount > 0;
+  const pending24hCount = useMemo(
+    () =>
+      findPendingUnreviewedActivities(
+        activities.filter((a) => !a.id.startsWith('sample-demo-')),
+        sessionCheckIns,
+        Date.now(),
+        24
+      ).length,
+    [activities, sessionCheckIns]
+  );
 
   const latestActivity = useMemo(() => {
     if (activities.length === 0) return null;
@@ -133,9 +144,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     );
   }, [activities]);
 
-  // Default to POST_SESSION whenever a workout already synced today so athletes see workout details immediately
+  // Default to POST_SESSION whenever a workout already synced today or a 24h unreviewed activity exists
   const [internalMode, setInternalMode] = useState<'MORNING' | 'POST_SESSION'>(() =>
-    hasCompletedToday ? 'POST_SESSION' : 'MORNING'
+    hasCompletedToday || pending24hCount > 0 ? 'POST_SESSION' : 'MORNING'
   );
   const rawMode = controlledMode ?? internalMode;
   const activeTab: 'MORNING' | 'POST_SESSION' =
@@ -146,15 +157,16 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
     onModeChange?.(next);
   };
 
-  // Auto-open Post-Session immediately when a newly synced workout lands today
-  const prevCompletedCountRef = useRef<number>(todayCompletedCount);
+  // Auto-open Post-Session immediately when a newly synced workout lands today or within 24h
+  const prevPendingKeyRef = useRef<string>(`${todayCompletedCount}:${pending24hCount}`);
   useEffect(() => {
-    if (todayCompletedCount > prevCompletedCountRef.current) {
+    const prevParts = prevPendingKeyRef.current.split(':').map(Number);
+    if (todayCompletedCount > (prevParts[0] || 0) || pending24hCount > (prevParts[1] || 0)) {
       setInternalMode('POST_SESSION');
       onModeChange?.('POST_SESSION');
     }
-    prevCompletedCountRef.current = todayCompletedCount;
-  }, [todayCompletedCount, onModeChange]);
+    prevPendingKeyRef.current = `${todayCompletedCount}:${pending24hCount}`;
+  }, [todayCompletedCount, pending24hCount, onModeChange]);
 
   const productivity = useMemo(
     () =>
@@ -460,10 +472,16 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           </div>
         </div>
 
-        {/* Fixed 7 / 5 Grid Across Both Modes (Action Left, Body Readiness Right) */}
+        {/* Full-Width 12-Col Post-Session Review Studio (Layout B Spotlight) vs 7/5 Grid in Plan Mode */}
         <div className="p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-          {/* LEFT STAGE (7 Cols): Plan OR Strava-Style Post-Session & Check-In */}
-          <div className="lg:col-span-7">
+          {/* ACTION STAGE (12 cols in Post-Session when an activity is present, else 7 cols) */}
+          <div
+            className={
+              activeTab === 'POST_SESSION' && (hasCompletedToday || pending24hCount > 0)
+                ? 'lg:col-span-12'
+                : 'lg:col-span-7'
+            }
+          >
             {activeTab === 'POST_SESSION' ? (
               <TodayPostSessionCard
                 todayIso={todayIso}
@@ -836,8 +854,14 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             )}
           </div>
 
-          {/* RIGHT RAIL (5 Cols): Deduplicated Morning Readiness Panel (Stable Across Both Tabs) */}
-          <div className="lg:col-span-5">
+          {/* RIGHT RAIL / READINESS PANEL (Below full-width Post-Session Spotlight or 5 cols beside Plan) */}
+          <div
+            className={
+              activeTab === 'POST_SESSION' && (hasCompletedToday || pending24hCount > 0)
+                ? 'lg:col-span-12'
+                : 'lg:col-span-5'
+            }
+          >
             <TodayReadinessPanel
               productivity={productivity}
               orthopedicSummary={orthopedicSummary}

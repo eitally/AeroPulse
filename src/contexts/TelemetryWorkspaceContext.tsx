@@ -61,6 +61,9 @@ export interface TelemetryWorkspaceContextValue {
   latestCtl: number;
   effectiveAthleteProfile: AthleteProfile;
   selectedActivity: UnifiedActivity | null;
+  inspectorCompareTargetId?: string | null;
+  clearInspectorCompareTargetId?: () => void;
+  handleInspectCompareActivities?: (act: UnifiedActivity, compareWithId?: string | null) => void;
   benchmarkSegments: BenchmarkSegmentHistory[];
   isScanningSegments: boolean;
   isHydratingRoutes: boolean;

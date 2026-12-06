@@ -4642,6 +4642,95 @@ function normalizeGarminPersonalApiActivities(rawActivities, ftpWatts = 250, cal
     };
   });
 }
+function toGarminRawFromWebhookRecord(rec) {
+  if (!rec || typeof rec !== "object") return null;
+  const r = rec;
+  const rawId = String(r.summaryId || r.activityId || r.id || "").trim();
+  if (!rawId) return null;
+  const startSecs = Number(r.startTimeInSeconds || 0);
+  const offsetSecs = Number(r.startTimeOffsetInSeconds || 0);
+  const derivedGmt = startSecs > 0 ? new Date(startSecs * 1e3).toISOString().slice(0, 19) : void 0;
+  const derivedLocal = startSecs > 0 ? new Date((startSecs + offsetSecs) * 1e3).toISOString().slice(0, 19) : void 0;
+  const activityTypeRaw = r.activityType;
+  const activityType = typeof activityTypeRaw === "string" ? { typeKey: activityTypeRaw } : activityTypeRaw;
+  return {
+    activityId: rawId,
+    ownerId: r.userId || r.ownerId || r.userAccessToken,
+    activityName: String(r.activityName || r.name || activityType?.typeKey || "Garmin Activity"),
+    activityType,
+    startTimeLocal: String(r.startTimeLocal || derivedLocal || ""),
+    startTimeGMT: String(r.startTimeGMT || derivedGmt || ""),
+    duration: Number(r.movingDuration ?? r.durationInSeconds ?? r.duration ?? r.elapsedDuration ?? 0),
+    distance: Number(r.distanceInMeters ?? r.distance ?? 0),
+    elevationGain: Number(r.totalElevationGainInMeters ?? r.elevationGain ?? 0),
+    averageHR: Number(r.averageHeartRateInBeatsPerMinute ?? r.averageHR ?? 0),
+    maxHR: Number(r.maxHeartRateInBeatsPerMinute ?? r.maxHR ?? 0),
+    calories: Number(r.activeKilocalories ?? r.calories ?? 0),
+    avgPower: Number(r.averagePowerInWatts ?? r.avgPower ?? 0) || void 0,
+    normPower: Number(r.normalizedPowerInWatts ?? r.normPower ?? 0) || void 0,
+    averageRunningCadenceInStepsPerMinute: Number(r.averageRunCadenceInStepsPerMinute ?? r.averageRunningCadenceInStepsPerMinute ?? 0) || void 0,
+    averageBikingCadenceInRevPerMinute: Number(
+      r.averageBikeCadenceInRoundsPerMinute ?? r.averageBikingCadenceInRevPerMinute ?? 0
+    ) || void 0,
+    startLatitude: r.startingLatitudeInDegree != null ? Number(r.startingLatitudeInDegree) : r.startLatitude != null ? Number(r.startLatitude) : void 0,
+    startLongitude: r.startingLongitudeInDegree != null ? Number(r.startingLongitudeInDegree) : r.startLongitude != null ? Number(r.startLongitude) : void 0
+  };
+}
+function sanitizeGarminPushKey(raw) {
+  const clean = String(raw || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  return clean || "default";
+}
+async function persistGarminWebhookActivitiesAsync(records) {
+  if (!Array.isArray(records) || records.length === 0) {
+    return { persistedCount: 0, keysUpdated: [] };
+  }
+  const grouped = /* @__PURE__ */ new Map();
+  for (const rec of records) {
+    const mapped = toGarminRawFromWebhookRecord(rec);
+    if (!mapped) continue;
+    const key = sanitizeGarminPushKey(mapped.ownerId != null ? String(mapped.ownerId) : "default");
+    const bucket = grouped.get(key) || [];
+    bucket.push(mapped);
+    grouped.set(key, bucket);
+  }
+  let persistedCount = 0;
+  const keysUpdated = [];
+  for (const [key, groupRaw] of grouped.entries()) {
+    const normalized = normalizeGarminPersonalApiActivities(groupRaw);
+    if (normalized.length === 0) continue;
+    const vaultKey = `garmin_push_${key}`;
+    const existing = await loadTenantVaultAsync(vaultKey, []);
+    const byId = /* @__PURE__ */ new Map();
+    for (const act of existing) {
+      if (act?.id) byId.set(String(act.id), act);
+    }
+    for (const act of normalized) {
+      if (act?.id) byId.set(String(act.id), act);
+    }
+    const nextList = Array.from(byId.values()).sort((a, b) => String(b.startDateLocal || "").localeCompare(String(a.startDateLocal || ""))).slice(0, 50);
+    await saveTenantVaultAsync(vaultKey, nextList);
+    persistedCount += normalized.length;
+    keysUpdated.push(key);
+  }
+  return { persistedCount, keysUpdated };
+}
+async function loadGarminWebhookActivitiesAsync(garminUserIdOrScope) {
+  const sanitized = sanitizeGarminPushKey(garminUserIdOrScope);
+  const keys = sanitized === "default" ? ["garmin_push_default"] : [`garmin_push_${sanitized}`, "garmin_push_default"];
+  const byId = /* @__PURE__ */ new Map();
+  for (const k of keys) {
+    const list = await loadTenantVaultAsync(k, []);
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (item?.id && !byId.has(String(item.id))) {
+        byId.set(String(item.id), item);
+      }
+    }
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => String(b.startDateLocal || "").localeCompare(String(a.startDateLocal || ""))
+  );
+}
 
 // server/sessionContext.ts
 var requestContext = new AsyncLocalStorage2();
@@ -8837,7 +8926,7 @@ webhooksAndExportRouter.get("/api/webhooks/:provider", (req, res, next) => {
   }
   res.status(200).json({ ok: true, provider: provider.toUpperCase(), verified: true });
 });
-webhooksAndExportRouter.post("/api/webhooks/:provider", (req, res, next) => {
+webhooksAndExportRouter.post("/api/webhooks/:provider", async (req, res, next) => {
   const provider = String(req.params.provider || "").trim().toLowerCase();
   if (provider === "strava" || provider === "intervals") {
     next();
@@ -8872,6 +8961,16 @@ webhooksAndExportRouter.post("/api/webhooks/:provider", (req, res, next) => {
     polarEvent = typeof payload.event === "string" ? payload.event : void 0;
     polarEntityId = payload.entity_id != null ? String(payload.entity_id) : void 0;
   }
+  let persistedCount;
+  if (provider === "garmin") {
+    try {
+      const garminPersist = await persistGarminWebhookActivitiesAsync(records);
+      persistedCount = garminPersist.persistedCount;
+    } catch (err) {
+      warnServerFallback("webhook:garmin-persist", err);
+      persistedCount = 0;
+    }
+  }
   res.status(200).json({
     ok: true,
     provider: provider.toUpperCase(),
@@ -8879,6 +8978,7 @@ webhooksAndExportRouter.post("/api/webhooks/:provider", (req, res, next) => {
     cleanRoomEligibleForAiAndCoaching: true,
     verifiedSignature: authResult.verifiedSignature,
     receivedCount: records.length,
+    ...persistedCount !== void 0 ? { persistedCount } : {},
     workoutId: wahooWorkoutId,
     fileUrl: wahooFileUrl,
     polarEvent,
@@ -29286,7 +29386,7 @@ authRouter.delete("/api/auth/account", async (req, res) => {
 // server/routers/configRouter.ts
 import { Router as Router8 } from "express";
 import crypto29 from "crypto";
-import fs7 from "fs";
+import fs8 from "fs";
 
 // server/secretManager.ts
 var SERVER_OWNED_SECRET_ENV_KEYS = [
@@ -31240,7 +31340,7 @@ activitiesRouter.post("/api/activities/hydrate-routes", async (req, res) => {
 // server/routers/stravaRouter.ts
 import express18 from "express";
 import crypto28 from "crypto";
-import fs6 from "fs";
+import fs7 from "fs";
 
 // server/stravaIdUtils.ts
 function extractStravaId(entity, strField = "id_str", numField = "id") {
@@ -31278,6 +31378,8 @@ async function readStravaResponseJson(resp) {
 }
 
 // server/stravaSyncService.ts
+import fs6 from "fs";
+import path2 from "path";
 function normalizeRawStravaActivity(a, calibration, options) {
   const detail = options?.detail || a;
   const idx = options?.idx ?? 0;
@@ -31803,6 +31905,40 @@ async function syncStravaAllHistory(req, forceFull = false, deltaOnly = false, e
     null,
     normalizedStravaActivities
   );
+  const mergedStravaActivities = [...normalizedStravaActivities];
+  if (!isCursorContinuation) {
+    try {
+      const candidateVaultKeys = /* @__PURE__ */ new Set();
+      const reqScope = resolveSessionScopeKey(req);
+      if (reqScope) candidateVaultKeys.add(`session_${reqScope}`);
+      const numericId = (stravaAthleteId || runtimeStore.stravaAthleteId || "").replace(/[^0-9]/g, "");
+      if (numericId) {
+        candidateVaultKeys.add(`session_${deriveStravaSessionSid(numericId).slice(0, 24)}`);
+      }
+      const seenStravaIds = new Set(
+        mergedStravaActivities.map((act) => String(act.stravaId || ""))
+      );
+      for (const vk of candidateVaultKeys) {
+        const vDoc = await loadTenantVaultAsync(vk, null);
+        const pushed = Array.isArray(vDoc?.stravaWebhookActivities) ? vDoc.stravaWebhookActivities : [];
+        for (const p of pushed) {
+          const sid = String(p?.stravaId || "");
+          if (!sid || seenStravaIds.has(sid)) continue;
+          if (deltaOnly && effectiveAfterEpoch > 0) {
+            const pEpoch = p.startDateUtcMs ? Math.floor(p.startDateUtcMs / 1e3) : Math.floor(new Date(p.startDateLocal || 0).getTime() / 1e3);
+            if (pEpoch > 0 && pEpoch < effectiveAfterEpoch) continue;
+          }
+          seenStravaIds.add(sid);
+          mergedStravaActivities.push(p);
+        }
+      }
+      mergedStravaActivities.sort(
+        (a, b) => String(b.startDateLocal || "").localeCompare(String(a.startDateLocal || ""))
+      );
+    } catch (err) {
+      warnServerFallback("strava:merge-webhook-activities", err);
+    }
+  }
   return {
     athleteId: stravaAthleteId || runtimeStore.stravaAthleteId || void 0,
     athleteName: stravaAthleteProfile.name !== "Athlete" ? stravaAthleteProfile.name : void 0,
@@ -31816,7 +31952,7 @@ async function syncStravaAllHistory(req, forceFull = false, deltaOnly = false, e
       gearItems: stravaGearItems
     } : void 0,
     gearItems: isCursorContinuation ? [] : stravaGearItems,
-    activities: normalizedStravaActivities,
+    activities: mergedStravaActivities,
     stravaTokens: getStravaTokenRotationPayload(req),
     starredSegments: starredSegments.map((s) => ({
       segmentId: String(s.id),
@@ -31828,6 +31964,148 @@ async function syncStravaAllHistory(req, forceFull = false, deltaOnly = false, e
       prElapsedTimeSecs: Number(s.athlete_pr_effort?.elapsed_time || 0)
     }))
   };
+}
+async function resolveStravaOwnerSessionVault(ownerId) {
+  const candidates = [`session_${deriveStravaSessionSid(ownerId).slice(0, 24)}`];
+  const user = await getUserByProvider("strava", ownerId).catch(() => null);
+  if (user?.id) {
+    const canonicalKey = `session_${deriveUserSessionSid(user.id).slice(0, 24)}`;
+    if (!candidates.includes(canonicalKey)) candidates.push(canonicalKey);
+  }
+  for (const key of candidates) {
+    const doc = await loadTenantVaultAsync(key, null);
+    if (doc && (doc.stravaAccessToken || doc.stravaRefreshToken)) {
+      return { vaultKey: key, vaultDoc: doc };
+    }
+  }
+  return null;
+}
+async function ingestSingleStravaActivityForOwner(ownerId, objectId) {
+  if (!/^\d{1,24}$/.test(ownerId) || !/^\d{1,24}$/.test(objectId)) {
+    return { ok: false, ingested: false, reason: "invalid-id" };
+  }
+  const found = await resolveStravaOwnerSessionVault(ownerId);
+  if (!found) {
+    return { ok: true, ingested: false, reason: "no-owner-vault" };
+  }
+  const { vaultKey, vaultDoc } = found;
+  let accessToken = String(vaultDoc.stravaAccessToken || "").trim();
+  const refreshToken = String(vaultDoc.stravaRefreshToken || "").trim();
+  const expiresAt = Number(vaultDoc.stravaExpiresAt || 0);
+  const nowEpoch = Math.floor(Date.now() / 1e3);
+  const clientId = String(vaultDoc.stravaClientId || process.env.STRAVA_CLIENT_ID || "").trim();
+  const clientSecret = String(
+    vaultDoc.stravaClientSecret || process.env.STRAVA_CLIENT_SECRET || ""
+  ).trim();
+  if ((!accessToken || expiresAt > 0 && expiresAt <= nowEpoch + 300) && refreshToken && clientId && clientSecret) {
+    try {
+      const refResp = await fetch("https://www.strava.com/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: "refresh_token",
+          refresh_token: refreshToken
+        }),
+        signal: AbortSignal.timeout(8e3)
+      });
+      if (refResp.ok) {
+        const refData = await refResp.json();
+        if (refData.access_token) {
+          accessToken = refData.access_token;
+          vaultDoc.stravaAccessToken = accessToken;
+          if (refData.refresh_token) vaultDoc.stravaRefreshToken = refData.refresh_token;
+          if (refData.expires_at) vaultDoc.stravaExpiresAt = refData.expires_at;
+        }
+      }
+    } catch (err) {
+      warnServerFallback("strava:webhook-token-refresh", err);
+    }
+  }
+  if (!accessToken) {
+    return { ok: true, ingested: false, reason: "missing-access-token" };
+  }
+  const actResp = await fetch(
+    `https://www.strava.com/api/v3/activities/${encodeURIComponent(objectId)}?include_all_efforts=true`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8e3)
+    }
+  );
+  if (!actResp.ok) {
+    return { ok: false, ingested: false, status: actResp.status, reason: "strava-fetch-failed" };
+  }
+  const rawDetail = await readStravaResponseJson(actResp);
+  const prof = vaultDoc.athleteProfile || {};
+  const normalized = normalizeRawStravaActivity(
+    rawDetail,
+    {
+      calibratedFtp: Math.max(120, Number(prof.ftp || 250)),
+      calibratedBikeLthr: Math.max(135, Number(prof.lthr || 163)),
+      calibratedRunLthr: Math.max(140, Number(prof.runLthr || 168)),
+      calibratedThresholdPaceSecsPerKm: Math.max(
+        155,
+        Number(prof.thresholdPaceSecsPerKm || 255)
+      ),
+      restingHr: Math.max(38, Math.min(78, Number(prof.restingHr || 54)))
+    },
+    { detail: rawDetail }
+  );
+  const existingPushed = Array.isArray(vaultDoc.stravaWebhookActivities) ? vaultDoc.stravaWebhookActivities : [];
+  const nextPushed = [
+    normalized,
+    ...existingPushed.filter((a) => String(a?.stravaId || "") !== String(normalized.stravaId))
+  ].sort((a, b) => String(b.startDateLocal || "").localeCompare(String(a.startDateLocal || ""))).slice(0, 25);
+  vaultDoc.stravaWebhookActivities = nextPushed;
+  await saveTenantVaultAsync(vaultKey, vaultDoc);
+  try {
+    const archivePath = path2.resolve("/tmp", `aeropulse-strava-archive-${ownerId}.json`);
+    if (archivePath.startsWith("/tmp/") && fs6.existsSync(archivePath)) {
+      const existingRaw = JSON.parse(fs6.readFileSync(archivePath, "utf8"));
+      if (Array.isArray(existingRaw)) {
+        const nextRaw = [
+          rawDetail,
+          ...existingRaw.filter((a) => extractStravaId(a) !== objectId)
+        ];
+        fs6.writeFileSync(archivePath, JSON.stringify(nextRaw), {
+          encoding: "utf8",
+          mode: 384
+        });
+      }
+    }
+  } catch (err) {
+    warnServerFallback("strava:webhook-archive-upsert", err);
+  }
+  return {
+    ok: true,
+    ingested: true,
+    activityName: normalized.name
+  };
+}
+async function pruneStravaWebhookActivityForOwner(ownerId, objectId) {
+  if (!/^\d{1,24}$/.test(ownerId) || !objectId) return false;
+  let removed = false;
+  const keys = [`session_${deriveStravaSessionSid(ownerId).slice(0, 24)}`];
+  const user = await getUserByProvider("strava", ownerId).catch(() => null);
+  if (user?.id) {
+    const k2 = `session_${deriveUserSessionSid(user.id).slice(0, 24)}`;
+    if (!keys.includes(k2)) keys.push(k2);
+  }
+  for (const key of keys) {
+    const vaultDoc = await loadTenantVaultAsync(key, null);
+    if (!vaultDoc || !Array.isArray(vaultDoc.stravaWebhookActivities)) continue;
+    const prev = vaultDoc.stravaWebhookActivities;
+    const filtered = prev.filter(
+      (a) => String(a?.stravaId || "") !== objectId && String(a?.id || "") !== `strava-${objectId}`
+    );
+    if (filtered.length !== prev.length) {
+      vaultDoc.stravaWebhookActivities = filtered;
+      await saveTenantVaultAsync(key, vaultDoc);
+      removed = true;
+    }
+  }
+  return removed;
 }
 
 // server/routers/stravaRouter.ts
@@ -33030,7 +33308,7 @@ stravaRouter.post("/api/strava/disconnect", async (req, res) => {
   if (cleanAthleteId) {
     try {
       const archivePath = `/tmp/aeropulse-strava-archive-${cleanAthleteId}.json`;
-      if (fs6.existsSync(archivePath)) fs6.unlinkSync(archivePath);
+      if (fs7.existsSync(archivePath)) fs7.unlinkSync(archivePath);
     } catch {
     }
   }
@@ -35134,7 +35412,7 @@ garminRouter.get("/api/garmin/sync", async (req, res) => {
       latestW,
       [...prelimActivities, ...sActs]
     );
-    const normalizedActivities = normalizeGarminPersonalApiActivities(
+    const directNormalized = normalizeGarminPersonalApiActivities(
       garminData.activities || [],
       syncedProfile.ftp || 250,
       {
@@ -35143,6 +35421,20 @@ garminRouter.get("/api/garmin/sync", async (req, res) => {
         thresholdPaceSecsPerKm: syncedProfile.thresholdPaceSecsPerKm,
         restingHr: syncedProfile.restingHr
       }
+    );
+    const scopeKeyForWebhook = getGarminScopeKey(req);
+    const webhookPushed = await loadGarminWebhookActivitiesAsync(
+      session.garminUserId || scopeKeyForWebhook
+    ).catch(() => []);
+    const normalizedActivities = [...directNormalized];
+    for (const pushed of webhookPushed) {
+      const alreadyPresent = normalizedActivities.some(
+        (existing) => existing.id === pushed.id || areActivityTimestampsClose(existing, pushed, 300)
+      );
+      if (!alreadyPresent) normalizedActivities.push(pushed);
+    }
+    normalizedActivities.sort(
+      (a, b) => String(b.startDateLocal || "").localeCompare(String(a.startDateLocal || ""))
     );
     runtimeStore.athleteFtp = syncedProfile.ftp;
     runtimeStore.athleteIndoorFtp = syncedProfile.indoorFtp;
@@ -36731,7 +37023,7 @@ configRouter.post("/api/auth/logout", async (req, res) => {
         ]);
         try {
           const sessionPath = getScopedSessionFilePath(scopeKey);
-          if (fs7.existsSync(sessionPath)) fs7.unlinkSync(sessionPath);
+          if (fs8.existsSync(sessionPath)) fs8.unlinkSync(sessionPath);
         } catch {
         }
       }
@@ -36749,8 +37041,8 @@ configRouter.post("/api/auth/logout", async (req, res) => {
 
 // server/routers/webhookRouter.ts
 import express22 from "express";
-import fs8 from "fs";
-import path2 from "path";
+import fs9 from "fs";
+import path3 from "path";
 async function executeHourlyBackgroundPoll() {
   const results = {
     triggeredAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -36876,7 +37168,7 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
     const ownerId = rawOwnerId;
     const resolveSafeStravaArchivePath = (numericOwnerId) => {
       if (!/^\d{1,24}$/.test(numericOwnerId)) return null;
-      const resolved = path2.resolve("/tmp", `aeropulse-strava-archive-${numericOwnerId}.json`);
+      const resolved = path3.resolve("/tmp", `aeropulse-strava-archive-${numericOwnerId}.json`);
       return resolved.startsWith("/tmp/") ? resolved : null;
     };
     const updates = req.body?.updates;
@@ -36895,7 +37187,7 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
       }
       try {
         const archivePath = resolveSafeStravaArchivePath(ownerId);
-        if (archivePath && fs8.existsSync(archivePath)) fs8.unlinkSync(archivePath);
+        if (archivePath && fs9.existsSync(archivePath)) fs9.unlinkSync(archivePath);
       } catch (err) {
         warnServerFallback("webhook:athlete-deauth-archive-unlink", err);
       }
@@ -36906,14 +37198,14 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
       let removedFromArchive = false;
       try {
         const archivePath = resolveSafeStravaArchivePath(ownerId);
-        if (archivePath && fs8.existsSync(archivePath)) {
-          const parsed = JSON.parse(fs8.readFileSync(archivePath, "utf8"));
+        if (archivePath && fs9.existsSync(archivePath)) {
+          const parsed = JSON.parse(fs9.readFileSync(archivePath, "utf8"));
           if (Array.isArray(parsed)) {
             const filtered = parsed.filter(
               (a) => String(a?.id || "") !== objectId && String(a?.stravaId || "") !== objectId
             );
             if (filtered.length !== parsed.length) {
-              fs8.writeFileSync(archivePath, JSON.stringify(filtered), {
+              fs9.writeFileSync(archivePath, JSON.stringify(filtered), {
                 encoding: "utf8",
                 mode: 384
               });
@@ -36924,13 +37216,28 @@ webhookRouter.post("/api/webhooks/strava", async (req, res) => {
       } catch (err) {
         warnServerFallback("webhook:activity-delete-archive-prune", err);
       }
+      const removedFromVault = await pruneStravaWebhookActivityForOwner(ownerId, objectId).catch(
+        () => false
+      );
       res.json({
         ok: true,
         source: "strava-webhook",
         handled: "activity-delete",
         objectId,
         ownerId,
-        removedFromArchive
+        removedFromArchive: removedFromArchive || removedFromVault
+      });
+      return;
+    }
+    if (ownerId && objectType === "activity" && (aspectType === "create" || aspectType === "update") && objectId) {
+      const ingestResult = await ingestSingleStravaActivityForOwner(ownerId, objectId);
+      res.json({
+        source: "strava-webhook",
+        handled: "activity-ingest",
+        aspectType: req.body?.aspect_type,
+        objectId,
+        ownerId,
+        ...ingestResult
       });
       return;
     }
@@ -42479,7 +42786,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-04T14:44:30Z" ? "2026-12-04T14:44:30Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-06T16:47:03Z" ? "2026-12-06T16:47:03Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -42558,8 +42865,8 @@ apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
 
 // server/routers/ogPreviewRouter.ts
-import fs9 from "node:fs";
-import path3 from "node:path";
+import fs10 from "node:fs";
+import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 import express27 from "express";
 
@@ -42726,17 +43033,17 @@ function resolveDistIndexHtml(customPath) {
   if (customPath) {
     candidates.push(customPath);
   }
-  candidates.push(path3.resolve(process.cwd(), "dist", "index.html"));
+  candidates.push(path4.resolve(process.cwd(), "dist", "index.html"));
   try {
-    const dir = path3.dirname(fileURLToPath(import.meta.url));
-    candidates.push(path3.resolve(dir, "../dist/index.html"));
-    candidates.push(path3.resolve(dir, "../../dist/index.html"));
+    const dir = path4.dirname(fileURLToPath(import.meta.url));
+    candidates.push(path4.resolve(dir, "../dist/index.html"));
+    candidates.push(path4.resolve(dir, "../../dist/index.html"));
   } catch {
   }
   for (const candidate of candidates) {
     try {
-      if (fs9.existsSync(candidate) && fs9.statSync(candidate).isFile()) {
-        return fs9.readFileSync(candidate, "utf8");
+      if (fs10.existsSync(candidate) && fs10.statSync(candidate).isFile()) {
+        return fs10.readFileSync(candidate, "utf8");
       }
     } catch {
     }

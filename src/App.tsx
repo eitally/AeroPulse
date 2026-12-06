@@ -344,6 +344,8 @@ export default function App() {
   const [tourReplayToken, setTourReplayToken] = useState<number>(0);
   const [benchmarkSegments] = useState<BenchmarkSegmentHistory[]>([]);
   const [selectedActivity, setSelectedActivity] = useState<UnifiedActivity | null>(null);
+  const [inspectorCompareTargetId, setInspectorCompareTargetId] = useState<string | null>(null);
+  const clearInspectorCompareTargetId = useCallback(() => setInspectorCompareTargetId(null), []);
   const [idbSavedAt, setIdbSavedAt] = useState<string | null>(null);
 
   const idbHydratedRef = useRef<boolean>(false);
@@ -974,34 +976,31 @@ export default function App() {
     setIsRosterModalOpen(false);
     setShowMetricsGuide(false);
     setSelectedActivity(null);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('thresh-close-popovers'));
-    }
+    setInspectorCompareTargetId(null);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('thresh-close-popovers'));
   }, []);
 
-  const handleSelectActivityMutex = useCallback(
-    (act: UnifiedActivity | null) => {
-      if (act) closeAllGlobalModals();
-      return handleSelectActivity(act);
-    },
-    [closeAllGlobalModals, handleSelectActivity]
-  );
+  const handleSelectActivityMutex = useCallback((act: UnifiedActivity | null) => {
+    if (act) closeAllGlobalModals();
+    else setInspectorCompareTargetId(null);
+    return handleSelectActivity(act);
+  }, [closeAllGlobalModals, handleSelectActivity]);
 
-  const handleSelectActivityAndOpenTab = useCallback(
-    (act: UnifiedActivity) => {
-      closeAllGlobalModals();
-      void handleSelectActivity(act);
-    },
-    [closeAllGlobalModals, handleSelectActivity]
-  );
+  const handleInspectCompareActivities = useCallback((primaryActivity: UnifiedActivity, compareWithId?: string | null) => {
+    closeAllGlobalModals();
+    setInspectorCompareTargetId(compareWithId || null);
+    void handleSelectActivity(primaryActivity);
+  }, [closeAllGlobalModals, handleSelectActivity]);
 
-  const handleOpenCoachPromptMutex = useCallback(
-    (prompt: string) => {
-      closeAllGlobalModals();
-      handleOpenCoachWithPrompt(prompt);
-    },
-    [closeAllGlobalModals, handleOpenCoachWithPrompt]
-  );
+  const handleSelectActivityAndOpenTab = useCallback((act: UnifiedActivity) => {
+    closeAllGlobalModals();
+    void handleSelectActivity(act);
+  }, [closeAllGlobalModals, handleSelectActivity]);
+
+  const handleOpenCoachPromptMutex = useCallback((prompt: string) => {
+    closeAllGlobalModals();
+    handleOpenCoachWithPrompt(prompt);
+  }, [closeAllGlobalModals, handleOpenCoachWithPrompt]);
 
   const handleCalendarCreatePlannedEvent = useCallback(
     async (evt: {
@@ -1284,6 +1283,9 @@ export default function App() {
       latestCtl,
       effectiveAthleteProfile,
       selectedActivity,
+      inspectorCompareTargetId,
+      clearInspectorCompareTargetId,
+      handleInspectCompareActivities,
       benchmarkSegments,
       isScanningSegments,
       isHydratingRoutes,
@@ -1351,6 +1353,9 @@ export default function App() {
       latestCtl,
       effectiveAthleteProfile,
       selectedActivity,
+      inspectorCompareTargetId,
+      clearInspectorCompareTargetId,
+      handleInspectCompareActivities,
       benchmarkSegments,
       isScanningSegments,
       isHydratingRoutes,
@@ -1796,29 +1801,9 @@ export default function App() {
           </div>
         </div>
 
-        <OnboardingTooltipTour
-          role={
-            activeTab === 'coach'
-              ? 'COACH'
-              : isParentMode
-                ? 'PARENT'
-                : isSchoolAthleteMode
-                  ? 'SCHOOL_ATHLETE'
-                  : 'ATHLETE'
-          }
-          isDemoMode={isSampleDemoMode}
-          forceOpenToken={tourReplayToken}
-        />
+        <OnboardingTooltipTour role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : isSchoolAthleteMode ? 'SCHOOL_ATHLETE' : 'ATHLETE'} isDemoMode={isSampleDemoMode} forceOpenToken={tourReplayToken} />
 
-        <MobileDock
-          activeTab={activeTab}
-          lastProgressTab={lastLabTabRef.current}
-          coachSubTab={coachSubTab}
-          onSelectCoachSubTab={setCoachSubTab}
-          isParentMode={isParentMode}
-          isSchoolAthleteMode={isSchoolAthleteMode}
-          onSelectTab={(tab) => setActiveTab(tab)}
-        />
+        <MobileDock activeTab={activeTab} lastProgressTab={lastLabTabRef.current} coachSubTab={coachSubTab} onSelectCoachSubTab={setCoachSubTab} isParentMode={isParentMode} isSchoolAthleteMode={isSchoolAthleteMode} onSelectTab={(tab) => setActiveTab(tab)} />
 
         <CockpitModals
           teamMessagesScope={teamMessagesScope} onCloseTeamMessages={() => setTeamMessagesScope(null)}

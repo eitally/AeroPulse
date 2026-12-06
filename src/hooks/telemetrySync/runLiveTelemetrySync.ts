@@ -64,9 +64,10 @@ export async function runLiveTelemetrySync(
   deps: RunLiveTelemetrySyncDeps,
   fullHistory = false,
   explicitStravaWindow?: StravaSyncWindow,
-  options?: { silent?: boolean }
+  options?: { silent?: boolean; recentOnly?: boolean }
 ): Promise<void> {
   const isSilent = Boolean(options?.silent);
+  const isRecentFastPathRequested = Boolean(options?.recentOnly);
   const {
     activitiesRef,
     setActivities,
@@ -121,7 +122,10 @@ export async function runLiveTelemetrySync(
     const activeHeaders = getSavedIntervalsHeaders();
     const hasPersistedArchive =
       !fullHistory && !needsPmcModelV2SyncRef.current && activitiesRef.current.length >= 10;
-    const deltaOldestDate = new Date(Date.now() - 60 * 86400 * 1000)
+    const isRecentOnly = isRecentFastPathRequested && hasPersistedArchive;
+    const deltaOldestDate = new Date(
+      Date.now() - (isRecentOnly ? 2 : 60) * 86400 * 1000
+    )
       .toISOString()
       .slice(0, 10);
 
@@ -357,7 +361,12 @@ export async function runLiveTelemetrySync(
         stravaActs.length > 0 &&
         latestStravaMs > 0;
       const syncQs = new URLSearchParams({ window: targetStravaWindow });
-      if (useDelta) {
+      if (isRecentOnly) {
+        // Tight 6-hour recent-arrival window for refocus / push-triggered fast polling
+        const recentAfterEpoch = Math.max(0, Math.floor(Date.now() / 1000) - 6 * 3600);
+        syncQs.set('deltaOnly', 'true');
+        syncQs.set('afterEpoch', String(recentAfterEpoch));
+      } else if (useDelta) {
         // 14-day overlap buffer catches any activity edits, late uploads, or kudos without re-pulling full history
         const deltaAfterEpoch = Math.max(
           0,
@@ -381,8 +390,9 @@ export async function runLiveTelemetrySync(
           const t = resolveActivityStartEpochMs(a);
           return Number.isFinite(t) && t > 0 && t < minMs ? t : minMs;
         }, Number.POSITIVE_INFINITY);
-        let cursorBeforeEpoch =
-          stravaData.hasMoreHistory && stravaData.nextBeforeEpoch
+        let cursorBeforeEpoch = isRecentOnly
+          ? 0
+          : stravaData.hasMoreHistory && stravaData.nextBeforeEpoch
             ? Number(stravaData.nextBeforeEpoch)
             : useDelta &&
                 stravaActs.length >= 1950 &&

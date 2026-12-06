@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { buildCorosWorkoutPayload } from '../corosConnectService.ts';
+import { persistGarminWebhookActivitiesAsync } from '../garminConnectService.ts';
 import { buildWahooPlanJson } from '../wahooConnectService.ts';
 import { checkMemoryRateLimitSync, getClientRateLimitIp } from '../rateLimiter.ts';
 import {
@@ -8,6 +9,7 @@ import {
   isProductionDeployment,
   timingSafeStringEqual,
 } from '../securityUtils.ts';
+import { warnServerFallback } from '../tokenVault.ts';
 import { computeFatigueSlicedDurability } from '../../src/physiology/durabilityEngine.ts';
 import { simulateCoursePacingAndFueling } from '../../src/physiology/raceSimulator.ts';
 import { generateVerifiedRacePassport } from '../../src/physiology/raceRubberBander.ts';
@@ -153,7 +155,7 @@ webhooksAndExportRouter.get('/api/webhooks/:provider', (req: Request, res: Respo
  * Accepts normalized activity & overnight recovery/HRV pushes from Garmin Connect Developer Program,
  * Wahoo Cloud, COROS, Polar, WHOOP v2, Oura v2, and Apple HealthKit Companion without touching Strava API.
  */
-webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Response, next: NextFunction) => {
+webhooksAndExportRouter.post('/api/webhooks/:provider', async (req: Request, res: Response, next: NextFunction) => {
   const provider = String(req.params.provider || '')
     .trim()
     .toLowerCase();
@@ -202,6 +204,17 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Resp
     polarEntityId = payload.entity_id != null ? String(payload.entity_id) : undefined;
   }
 
+  let persistedCount: number | undefined;
+  if (provider === 'garmin') {
+    try {
+      const garminPersist = await persistGarminWebhookActivitiesAsync(records);
+      persistedCount = garminPersist.persistedCount;
+    } catch (err: unknown) {
+      warnServerFallback('webhook:garmin-persist', err);
+      persistedCount = 0;
+    }
+  }
+
   res.status(200).json({
     ok: true,
     provider: provider.toUpperCase(),
@@ -209,6 +222,7 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', (req: Request, res: Resp
     cleanRoomEligibleForAiAndCoaching: true,
     verifiedSignature: authResult.verifiedSignature,
     receivedCount: records.length,
+    ...(persistedCount !== undefined ? { persistedCount } : {}),
     workoutId: wahooWorkoutId,
     fileUrl: wahooFileUrl,
     polarEvent,

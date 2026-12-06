@@ -195,7 +195,7 @@ export function useTelemetrySync({
     async (
       fullHistory = false,
       explicitStravaWindow?: StravaSyncWindow,
-      options?: { silent?: boolean }
+      options?: { silent?: boolean; recentOnly?: boolean }
     ) => {
       if (inFlightSyncRef.current) {
         if (!fullHistory && !explicitStravaWindow) {
@@ -484,12 +484,12 @@ export function useTelemetrySync({
     };
   }, [fetchServerConfigStatus, isSampleDemoMode, syncLiveTelemetry]);
 
-  // Automatic Stale-While-Revalidate sync on Tab Focus / Visibility Change + 10-min timer (offline-safe & silent)
+  // Automatic Stale-While-Revalidate fast 6h recent-arrival sync on Tab Focus / Visibility + 5-min timer
   useEffect(() => {
     if (isSampleDemoMode || !hasEnteredWorkspace || isSessionLoggedOut) return;
 
     let lastAutoSyncMs = Date.now();
-    const MIN_REFOCUS_INTERVAL_MS = 2 * 60 * 1000;
+    const MIN_REFOCUS_INTERVAL_MS = 60 * 1000;
 
     const canBackgroundSync = () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
@@ -503,15 +503,19 @@ export function useTelemetrySync({
       const now = Date.now();
       if (now - lastAutoSyncMs >= MIN_REFOCUS_INTERVAL_MS) {
         lastAutoSyncMs = now;
-        void syncLiveTelemetry(false, undefined, { silent: true }).catch(() => undefined);
+        void syncLiveTelemetry(false, undefined, { silent: true, recentOnly: true }).catch(
+          () => undefined
+        );
       }
     };
 
     const intervalId = window.setInterval(() => {
       if (!canBackgroundSync()) return;
       lastAutoSyncMs = Date.now();
-      void syncLiveTelemetry(false, undefined, { silent: true }).catch(() => undefined);
-    }, 10 * 60 * 1000);
+      void syncLiveTelemetry(false, undefined, { silent: true, recentOnly: true }).catch(
+        () => undefined
+      );
+    }, 5 * 60 * 1000);
 
     document.addEventListener('visibilitychange', triggerIfStale);
     window.addEventListener('focus', triggerIfStale);

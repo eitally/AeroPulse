@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   deleteTenantVault,
+  loadTenantVaultAsync,
   loadTenantVaultSync,
   saveTenantVaultAsync,
   saveTenantVaultSync,
@@ -1844,5 +1845,141 @@ export function normalizeGarminPersonalApiActivities(
         sourceBadges: ['Garmin'] as ('Intervals.icu' | 'Garmin' | 'Strava')[],
       };
     });
+}
+
+function toGarminRawFromWebhookRecord(rec: unknown): GarminRawActivity | null {
+  if (!rec || typeof rec !== 'object') return null;
+  const r = rec as Record<string, unknown>;
+  const rawId = String(r.summaryId || r.activityId || r.id || '').trim();
+  if (!rawId) return null;
+
+  const startSecs = Number(r.startTimeInSeconds || 0);
+  const offsetSecs = Number(r.startTimeOffsetInSeconds || 0);
+  const derivedGmt =
+    startSecs > 0 ? new Date(startSecs * 1000).toISOString().slice(0, 19) : undefined;
+  const derivedLocal =
+    startSecs > 0
+      ? new Date((startSecs + offsetSecs) * 1000).toISOString().slice(0, 19)
+      : undefined;
+
+  const activityTypeRaw = r.activityType;
+  const activityType =
+    typeof activityTypeRaw === 'string'
+      ? { typeKey: activityTypeRaw }
+      : (activityTypeRaw as GarminRawActivity['activityType']);
+
+  return {
+    activityId: rawId,
+    ownerId: (r.userId || r.ownerId || r.userAccessToken) as string | number | undefined,
+    activityName: String(r.activityName || r.name || activityType?.typeKey || 'Garmin Activity'),
+    activityType,
+    startTimeLocal: String(r.startTimeLocal || derivedLocal || ''),
+    startTimeGMT: String(r.startTimeGMT || derivedGmt || ''),
+    duration: Number(r.movingDuration ?? r.durationInSeconds ?? r.duration ?? r.elapsedDuration ?? 0),
+    distance: Number(r.distanceInMeters ?? r.distance ?? 0),
+    elevationGain: Number(r.totalElevationGainInMeters ?? r.elevationGain ?? 0),
+    averageHR: Number(r.averageHeartRateInBeatsPerMinute ?? r.averageHR ?? 0),
+    maxHR: Number(r.maxHeartRateInBeatsPerMinute ?? r.maxHR ?? 0),
+    calories: Number(r.activeKilocalories ?? r.calories ?? 0),
+    avgPower: Number(r.averagePowerInWatts ?? r.avgPower ?? 0) || undefined,
+    normPower: Number(r.normalizedPowerInWatts ?? r.normPower ?? 0) || undefined,
+    averageRunningCadenceInStepsPerMinute:
+      Number(r.averageRunCadenceInStepsPerMinute ?? r.averageRunningCadenceInStepsPerMinute ?? 0) ||
+      undefined,
+    averageBikingCadenceInRevPerMinute:
+      Number(
+        r.averageBikeCadenceInRoundsPerMinute ?? r.averageBikingCadenceInRevPerMinute ?? 0
+      ) || undefined,
+    startLatitude:
+      r.startingLatitudeInDegree != null
+        ? Number(r.startingLatitudeInDegree)
+        : r.startLatitude != null
+          ? Number(r.startLatitude)
+          : undefined,
+    startLongitude:
+      r.startingLongitudeInDegree != null
+        ? Number(r.startingLongitudeInDegree)
+        : r.startLongitude != null
+          ? Number(r.startLongitude)
+          : undefined,
+  };
+}
+
+function sanitizeGarminPushKey(raw?: string): string {
+  const clean = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 48);
+  return clean || 'default';
+}
+
+export async function persistGarminWebhookActivitiesAsync(
+  records: unknown[]
+): Promise<{ persistedCount: number; keysUpdated: string[] }> {
+  if (!Array.isArray(records) || records.length === 0) {
+    return { persistedCount: 0, keysUpdated: [] };
+  }
+
+  const grouped = new Map<string, GarminRawActivity[]>();
+  for (const rec of records) {
+    const mapped = toGarminRawFromWebhookRecord(rec);
+    if (!mapped) continue;
+    const key = sanitizeGarminPushKey(mapped.ownerId != null ? String(mapped.ownerId) : 'default');
+    const bucket = grouped.get(key) || [];
+    bucket.push(mapped);
+    grouped.set(key, bucket);
+  }
+
+  let persistedCount = 0;
+  const keysUpdated: string[] = [];
+
+  for (const [key, groupRaw] of grouped.entries()) {
+    const normalized = normalizeGarminPersonalApiActivities(groupRaw);
+    if (normalized.length === 0) continue;
+    const vaultKey = `garmin_push_${key}`;
+    const existing = await loadTenantVaultAsync<
+      ReturnType<typeof normalizeGarminPersonalApiActivities>
+    >(vaultKey, []);
+    const byId = new Map<string, ReturnType<typeof normalizeGarminPersonalApiActivities>[number]>();
+    for (const act of existing) {
+      if (act?.id) byId.set(String(act.id), act);
+    }
+    for (const act of normalized) {
+      if (act?.id) byId.set(String(act.id), act);
+    }
+    const nextList = Array.from(byId.values())
+      .sort((a, b) => String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || '')))
+      .slice(0, 50);
+    await saveTenantVaultAsync(vaultKey, nextList);
+    persistedCount += normalized.length;
+    keysUpdated.push(key);
+  }
+
+  return { persistedCount, keysUpdated };
+}
+
+export async function loadGarminWebhookActivitiesAsync(
+  garminUserIdOrScope?: string
+): Promise<ReturnType<typeof normalizeGarminPersonalApiActivities>> {
+  const sanitized = sanitizeGarminPushKey(garminUserIdOrScope);
+  const keys =
+    sanitized === 'default'
+      ? ['garmin_push_default']
+      : [`garmin_push_${sanitized}`, 'garmin_push_default'];
+  const byId = new Map<string, ReturnType<typeof normalizeGarminPersonalApiActivities>[number]>();
+  for (const k of keys) {
+    const list = await loadTenantVaultAsync<
+      ReturnType<typeof normalizeGarminPersonalApiActivities>
+    >(k, []);
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (item?.id && !byId.has(String(item.id))) {
+        byId.set(String(item.id), item);
+      }
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || ''))
+  );
 }
 

@@ -1,11 +1,17 @@
 import type { Request } from 'express';
+import fs from 'fs';
+import path from 'path';
 import {
   runtimeStore,
+  resolveSessionScopeKey,
   saveSessionCacheAsync,
   loadJsonFile,
   saveJsonFile,
   STRAVA_KUDOS_CACHE_FILE,
 } from './sessionContext.ts';
+import { deriveStravaSessionSid, deriveUserSessionSid } from './securityUtils.ts';
+import { loadTenantVaultAsync, saveTenantVaultAsync, warnServerFallback } from './tokenVault.ts';
+import { getUserByProvider } from './authService.ts';
 import {
   buildServerAthleteProfile,
   isGenericName,
@@ -904,6 +910,45 @@ export async function syncStravaAllHistory(
     normalizedStravaActivities
   );
 
+  const mergedStravaActivities = [...normalizedStravaActivities];
+  if (!isCursorContinuation) {
+    try {
+      const candidateVaultKeys = new Set<string>();
+      const reqScope = resolveSessionScopeKey(req);
+      if (reqScope) candidateVaultKeys.add(`session_${reqScope}`);
+      const numericId = (stravaAthleteId || runtimeStore.stravaAthleteId || '').replace(/[^0-9]/g, '');
+      if (numericId) {
+        candidateVaultKeys.add(`session_${deriveStravaSessionSid(numericId).slice(0, 24)}`);
+      }
+      const seenStravaIds = new Set(
+        mergedStravaActivities.map((act) => String(act.stravaId || ''))
+      );
+      for (const vk of candidateVaultKeys) {
+        const vDoc = await loadTenantVaultAsync<Record<string, unknown> | null>(vk, null);
+        const pushed = Array.isArray(vDoc?.stravaWebhookActivities)
+          ? (vDoc.stravaWebhookActivities as Array<ReturnType<typeof normalizeRawStravaActivity>>)
+          : [];
+        for (const p of pushed) {
+          const sid = String(p?.stravaId || '');
+          if (!sid || seenStravaIds.has(sid)) continue;
+          if (deltaOnly && effectiveAfterEpoch > 0) {
+            const pEpoch = p.startDateUtcMs
+              ? Math.floor(p.startDateUtcMs / 1000)
+              : Math.floor(new Date(p.startDateLocal || 0).getTime() / 1000);
+            if (pEpoch > 0 && pEpoch < effectiveAfterEpoch) continue;
+          }
+          seenStravaIds.add(sid);
+          mergedStravaActivities.push(p);
+        }
+      }
+      mergedStravaActivities.sort((a, b) =>
+        String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || ''))
+      );
+    } catch (err: unknown) {
+      warnServerFallback('strava:merge-webhook-activities', err);
+    }
+  }
+
   return {
     athleteId: stravaAthleteId || runtimeStore.stravaAthleteId || undefined,
     athleteName: stravaAthleteProfile.name !== 'Athlete' ? stravaAthleteProfile.name : undefined,
@@ -921,7 +966,7 @@ export async function syncStravaAllHistory(
           }
         : undefined,
     gearItems: isCursorContinuation ? [] : stravaGearItems,
-    activities: normalizedStravaActivities,
+    activities: mergedStravaActivities,
     stravaTokens: getStravaTokenRotationPayload(req),
     starredSegments: starredSegments.map((s) => ({
       segmentId: String(s.id),
@@ -933,4 +978,194 @@ export async function syncStravaAllHistory(
       prElapsedTimeSecs: Number(s.athlete_pr_effort?.elapsed_time || 0),
     })),
   };
+}
+
+async function resolveStravaOwnerSessionVault(ownerId: string): Promise<{
+  vaultKey: string;
+  vaultDoc: Record<string, unknown>;
+} | null> {
+  const candidates: string[] = [`session_${deriveStravaSessionSid(ownerId).slice(0, 24)}`];
+  const user = await getUserByProvider('strava', ownerId).catch(() => null);
+  if (user?.id) {
+    const canonicalKey = `session_${deriveUserSessionSid(user.id).slice(0, 24)}`;
+    if (!candidates.includes(canonicalKey)) candidates.push(canonicalKey);
+  }
+  for (const key of candidates) {
+    const doc = await loadTenantVaultAsync<Record<string, unknown> | null>(key, null);
+    if (doc && (doc.stravaAccessToken || doc.stravaRefreshToken)) {
+      return { vaultKey: key, vaultDoc: doc };
+    }
+  }
+  return null;
+}
+
+export async function ingestSingleStravaActivityForOwner(
+  ownerId: string,
+  objectId: string
+): Promise<{
+  ok: boolean;
+  ingested: boolean;
+  reason?: string;
+  status?: number;
+  activityName?: string;
+}> {
+  if (!/^\d{1,24}$/.test(ownerId) || !/^\d{1,24}$/.test(objectId)) {
+    return { ok: false, ingested: false, reason: 'invalid-id' };
+  }
+
+  const found = await resolveStravaOwnerSessionVault(ownerId);
+  if (!found) {
+    return { ok: true, ingested: false, reason: 'no-owner-vault' };
+  }
+
+  const { vaultKey, vaultDoc } = found;
+  let accessToken = String(vaultDoc.stravaAccessToken || '').trim();
+  const refreshToken = String(vaultDoc.stravaRefreshToken || '').trim();
+  const expiresAt = Number(vaultDoc.stravaExpiresAt || 0);
+  const nowEpoch = Math.floor(Date.now() / 1000);
+  const clientId = String(vaultDoc.stravaClientId || process.env.STRAVA_CLIENT_ID || '').trim();
+  const clientSecret = String(
+    vaultDoc.stravaClientSecret || process.env.STRAVA_CLIENT_SECRET || ''
+  ).trim();
+
+  if (
+    (!accessToken || (expiresAt > 0 && expiresAt <= nowEpoch + 300)) &&
+    refreshToken &&
+    clientId &&
+    clientSecret
+  ) {
+    try {
+      const refResp = await fetch('https://www.strava.com/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: 'refresh_token',
+          refresh_token: refreshToken,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (refResp.ok) {
+        const refData = (await refResp.json()) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_at?: number;
+        };
+        if (refData.access_token) {
+          accessToken = refData.access_token;
+          vaultDoc.stravaAccessToken = accessToken;
+          if (refData.refresh_token) vaultDoc.stravaRefreshToken = refData.refresh_token;
+          if (refData.expires_at) vaultDoc.stravaExpiresAt = refData.expires_at;
+        }
+      }
+    } catch (err: unknown) {
+      warnServerFallback('strava:webhook-token-refresh', err);
+    }
+  }
+
+  if (!accessToken) {
+    return { ok: true, ingested: false, reason: 'missing-access-token' };
+  }
+
+  const actResp = await fetch(
+    `https://www.strava.com/api/v3/activities/${encodeURIComponent(objectId)}?include_all_efforts=true`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
+    }
+  );
+  if (!actResp.ok) {
+    return { ok: false, ingested: false, status: actResp.status, reason: 'strava-fetch-failed' };
+  }
+
+  const rawDetail = await readStravaResponseJson<RawStravaActivity>(actResp);
+  const prof = (vaultDoc.athleteProfile || {}) as {
+    ftp?: number;
+    lthr?: number;
+    runLthr?: number;
+    thresholdPaceSecsPerKm?: number;
+    restingHr?: number;
+  };
+  const normalized = normalizeRawStravaActivity(
+    rawDetail,
+    {
+      calibratedFtp: Math.max(120, Number(prof.ftp || 250)),
+      calibratedBikeLthr: Math.max(135, Number(prof.lthr || 163)),
+      calibratedRunLthr: Math.max(140, Number(prof.runLthr || 168)),
+      calibratedThresholdPaceSecsPerKm: Math.max(
+        155,
+        Number(prof.thresholdPaceSecsPerKm || 255)
+      ),
+      restingHr: Math.max(38, Math.min(78, Number(prof.restingHr || 54))),
+    },
+    { detail: rawDetail }
+  );
+
+  const existingPushed = Array.isArray(vaultDoc.stravaWebhookActivities)
+    ? (vaultDoc.stravaWebhookActivities as Array<ReturnType<typeof normalizeRawStravaActivity>>)
+    : [];
+  const nextPushed = [
+    normalized,
+    ...existingPushed.filter((a) => String(a?.stravaId || '') !== String(normalized.stravaId)),
+  ]
+    .sort((a, b) => String(b.startDateLocal || '').localeCompare(String(a.startDateLocal || '')))
+    .slice(0, 25);
+
+  vaultDoc.stravaWebhookActivities = nextPushed;
+  await saveTenantVaultAsync(vaultKey, vaultDoc);
+
+  // Best-effort update to local single-instance /tmp archive when present
+  try {
+    const archivePath = path.resolve('/tmp', `aeropulse-strava-archive-${ownerId}.json`);
+    if (archivePath.startsWith('/tmp/') && fs.existsSync(archivePath)) {
+      const existingRaw = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
+      if (Array.isArray(existingRaw)) {
+        const nextRaw = [
+          rawDetail,
+          ...existingRaw.filter((a) => extractStravaId(a) !== objectId),
+        ];
+        fs.writeFileSync(archivePath, JSON.stringify(nextRaw), {
+          encoding: 'utf8',
+          mode: 0o600,
+        });
+      }
+    }
+  } catch (err: unknown) {
+    warnServerFallback('strava:webhook-archive-upsert', err);
+  }
+
+  return {
+    ok: true,
+    ingested: true,
+    activityName: normalized.name,
+  };
+}
+
+export async function pruneStravaWebhookActivityForOwner(
+  ownerId: string,
+  objectId: string
+): Promise<boolean> {
+  if (!/^\d{1,24}$/.test(ownerId) || !objectId) return false;
+  let removed = false;
+  const keys = [`session_${deriveStravaSessionSid(ownerId).slice(0, 24)}`];
+  const user = await getUserByProvider('strava', ownerId).catch(() => null);
+  if (user?.id) {
+    const k2 = `session_${deriveUserSessionSid(user.id).slice(0, 24)}`;
+    if (!keys.includes(k2)) keys.push(k2);
+  }
+  for (const key of keys) {
+    const vaultDoc = await loadTenantVaultAsync<Record<string, unknown> | null>(key, null);
+    if (!vaultDoc || !Array.isArray(vaultDoc.stravaWebhookActivities)) continue;
+    const prev = vaultDoc.stravaWebhookActivities as Array<{ id?: string; stravaId?: string }>;
+    const filtered = prev.filter(
+      (a) => String(a?.stravaId || '') !== objectId && String(a?.id || '') !== `strava-${objectId}`
+    );
+    if (filtered.length !== prev.length) {
+      vaultDoc.stravaWebhookActivities = filtered;
+      await saveTenantVaultAsync(key, vaultDoc);
+      removed = true;
+    }
+  }
+  return removed;
 }

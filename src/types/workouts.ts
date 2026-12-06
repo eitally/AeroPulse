@@ -160,6 +160,9 @@ export interface CustomChartConfig {
 export interface WorkoutQuickLog {
   rpe: number; // 1–10 Borg CR10
   feelRating: 'STRONG' | 'NORMAL' | 'HEAVY' | 'DEPLETED';
+  legFeel?: 'FRESH' | 'NORMAL' | 'HEAVY' | 'DEPLETED';
+  painFlag?: boolean;
+  painArea?: SessionCheckInRecord['painArea'];
   carbsGramsPerHour?: number;
   sodiumMgPerHour?: number;
   hydrationMl?: number;
@@ -168,6 +171,11 @@ export interface WorkoutQuickLog {
   footwearClass?: TrackFootwearClass;
   spikedDistanceMeters?: number;
   trackFacility?: NcaaTrackFacilityType;
+  linkedPlannedEventId?: string;
+  linkedPlannedEventName?: string;
+  customTitle?: string;
+  reviewedAt?: string;
+  dismissedReviewAt?: string;
   notes?: string;
   loggedAt: string;
 }
@@ -354,6 +362,7 @@ export type CoachWorkspaceSubTab =
 export interface SessionCheckInRecord {
   id: string;
   date: string; // YYYY-MM-DD
+  activityId?: string;
   plannedEventId?: string;
   workoutName?: string;
   rpe: number; // 0 (sleep-only) or 1..10
