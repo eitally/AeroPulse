@@ -153,14 +153,19 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
     const cadRaw: (number | null)[] = new Array(len);
     const altRaw: (number | null)[] = new Array(len);
 
+    const preferPaceForRunning =
+      sportCategory === 'Running' && Boolean(rawVel && rawVel.some((v) => v != null && v > 0.5));
+
     for (let i = 0; i < len; i++) {
       timeCol[i] = rawTime[i] ?? i;
-      if (hasWatts) {
+      if (hasWatts && !preferPaceForRunning) {
         primaryRaw[i] = rawWatts?.[i] ?? null;
       } else if (rawVel && rawVel[i] != null) {
         // Convert m/s to km/h or mph for continuous upward-is-faster chart curve
         const speedMult = distanceUnit === 'mi' ? 2.23694 : 3.6;
         primaryRaw[i] = Number((rawVel[i] * speedMult).toFixed(2));
+      } else if (hasWatts) {
+        primaryRaw[i] = rawWatts?.[i] ?? null;
       } else {
         primaryRaw[i] = null;
       }
@@ -179,12 +184,12 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
 
     return {
       data,
-      hasWatts,
+      hasWatts: hasWatts && !preferPaceForRunning,
       hasHr,
       hasCadence,
       hasAltitude,
     };
-  }, [streams, distanceUnit, smoothWindow]);
+  }, [streams, distanceUnit, smoothWindow, sportCategory]);
 
   // Instantiate uPlot and wire zero-re-render ResizeObserver
   useEffect(() => {

@@ -499,8 +499,8 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
 
         {/* Analytics-First Body Stage */}
         {activeTab === 'POST_SESSION' ? (
-          <div className="p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <div className={latestActivity ? 'lg:col-span-12' : 'lg:col-span-7'}>
+          <div className="p-2 sm:p-4 lg:p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:gap-2.5 items-start">
+            <div className={latestActivity ? 'lg:col-span-12 xl:col-span-9' : 'lg:col-span-7'}>
               <TodayPostSessionCard
                 todayIso={todayIso}
                 activities={activities}
@@ -518,7 +518,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               />
             </div>
 
-            <div className={latestActivity ? 'lg:col-span-12' : 'lg:col-span-5'}>
+            <div className={latestActivity ? 'lg:col-span-12 xl:col-span-3' : 'lg:col-span-5'}>
               <TodayReadinessPanel
                 productivity={productivity}
                 orthopedicSummary={orthopedicSummary}
@@ -534,9 +534,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             </div>
           </div>
         ) : (
-          <div className="p-2 sm:p-5 space-y-4">
+          <div className="p-2 sm:p-4 lg:p-2.5 space-y-3 lg:space-y-2.5">
             {/* TOP STAGE (Analytics First): Latest Session Telemetry + Interactive Readiness/Volume */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:gap-2.5 items-stretch">
               {latestActivity && (
                 <div className="lg:col-span-7">
                   <TodayLatestActivityCard
@@ -572,7 +572,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             {/* SECONDARY SCHEDULE TARGET (Preserved Below Analytics Stage) */}
             <div
               data-testid="today-plan-card"
-              className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 flex flex-col justify-between gap-4"
+              className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-4 sm:p-5 lg:p-3 flex flex-col justify-between gap-3"
             >
               <div className="space-y-3.5">
                 {/* Concise Title + Optional Plan Metadata */}

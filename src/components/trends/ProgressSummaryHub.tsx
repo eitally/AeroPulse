@@ -526,7 +526,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     <section
       data-testid="progress-summary-hub"
       aria-label="Training Progress and Summary Hub"
-      className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-4"
+      className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3 sm:p-4 lg:p-3 space-y-3"
     >
       {/* 1. PERIOD SCOPE + YEAR/MONTH + SPORT FILTER HEADER */}
       <div

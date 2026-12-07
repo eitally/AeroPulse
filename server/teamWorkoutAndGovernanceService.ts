@@ -29,6 +29,7 @@ import {
   canProgramWorkoutsRole,
   canViewAuditLogRole,
   canViewSafeguardingMedicalRole,
+  coarsenMinorActivityStartIso,
   getMemberGuardianEmails,
   loadTeamDocRaw,
   maskEmailForDisplay,
@@ -36,6 +37,7 @@ import {
   sanitizeTargetEventGroups,
   saveTeamDocRaw,
   teamDocVaultKey,
+  trimGpsPrivacyZones,
   userTeamsVaultKey,
   type StoredMembershipInternal,
   type StoredTeamDocument,
@@ -684,7 +686,8 @@ export async function recordCoachStopwatchActivities(params: {
 function buildConsentedCoachActivities(
   rawActivities: UnifiedActivity[] | undefined,
   sharingTier: CoachDataSharingTier,
-  allowGpsRoutes: boolean
+  allowGpsRoutes: boolean,
+  isMinorSafeguarded = false
 ): UnifiedActivity[] {
   if (!Array.isArray(rawActivities) || sharingTier === 'LOAD_ONLY') {
     return [];
@@ -710,18 +713,38 @@ function buildConsentedCoachActivities(
   return sourceList.map((act) => {
     const isFirstParty = firstPartyIds.has(String(act.id || ''));
     const includeGps = sharingTier === 'FULL_STREAMS' && allowGpsRoutes && isFirstParty;
+    const trimmedRoute = includeGps
+      ? isMinorSafeguarded
+        ? trimGpsPrivacyZones(act.routeLatLngs, 600)
+        : act.routeLatLngs
+      : undefined;
+    const trimmedStreamLatLng =
+      includeGps && act.streams?.latlng
+        ? isMinorSafeguarded
+          ? trimGpsPrivacyZones(act.streams.latlng, 600)
+          : act.streams.latlng
+        : undefined;
     const sanitized: UnifiedActivity = {
       ...act,
+      startDateLocal: isMinorSafeguarded
+        ? coarsenMinorActivityStartIso(act.startDateLocal)
+        : act.startDateLocal,
       // Always strip Strava social/segment/gear payloads from cross-user coach snapshots (Strava Nov 2024 Developer Agreement Sec 5.3)
       kudoers: undefined,
       comments: undefined,
       segmentEfforts: [],
       gearName: isFirstParty ? act.gearName : undefined,
-      summaryPolyline: includeGps ? act.summaryPolyline : undefined,
-      routeLatLngs: includeGps ? act.routeLatLngs : undefined,
-      startLatLng: includeGps ? act.startLatLng : undefined,
-      endLatLng: includeGps ? act.endLatLng : undefined,
-      streams: sharingTier === 'FULL_STREAMS' && isFirstParty ? act.streams : undefined,
+      summaryPolyline: includeGps && !isMinorSafeguarded ? act.summaryPolyline : undefined,
+      routeLatLngs: trimmedRoute,
+      startLatLng: includeGps && !isMinorSafeguarded ? act.startLatLng : undefined,
+      endLatLng: includeGps && !isMinorSafeguarded ? act.endLatLng : undefined,
+      streams:
+        sharingTier === 'FULL_STREAMS' && isFirstParty && act.streams
+          ? {
+              ...act.streams,
+              latlng: trimmedStreamLatLng,
+            }
+          : undefined,
     };
     return sanitized;
   });
@@ -819,13 +842,24 @@ export async function syncAthleteSnapshotAcrossTeams(params: {
 
       const priv = params.snapshot.privacySettings;
       const hidePrivateWellness = priv?.shareWellnessAndHrv === 'PRIVATE';
-      const allowGpsRoutes =
-        !priv || (priv.shareGpsRoutes !== 'PRIVATE' && !priv.stravaComplianceShield);
+      const isMinorSafeguarded = Boolean(
+        effectiveIsMinor || doc.brand.orgType === 'HIGH_SCHOOL'
+      );
+      // U18 / K-12 defaults GPS sharing to PRIVATE unless explicitly opted in on first-party hardware
+      const allowGpsRoutes = isMinorSafeguarded
+        ? Boolean(
+            priv &&
+              (priv.shareGpsRoutes === 'COACHES_ONLY' ||
+                priv.shareGpsRoutes === 'ALL_CONNECTIONS') &&
+              !priv.stravaComplianceShield
+          )
+        : !priv || (priv.shareGpsRoutes !== 'PRIVATE' && !priv.stravaComplianceShield);
 
       const rawCoachActivities = buildConsentedCoachActivities(
         params.snapshot.activities,
         effectiveTier,
-        allowGpsRoutes
+        allowGpsRoutes,
+        isMinorSafeguarded
       );
       const coachActivities = enforceHideWeight
         ? stripSafeSportWeightAndBodyCompFields(rawCoachActivities, {

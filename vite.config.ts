@@ -181,6 +181,7 @@ export default defineConfig(() => {
             '**/assets/themeTokens-*',
             '**/assets/raceTimingBadge-*',
             '**/assets/emergencyIceBinderHelper-*',
+            '**/assets/TelemetryStudioWorkbench-*',
           ],
           cleanupOutdatedCaches: true,
           clientsClaim: true,

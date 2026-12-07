@@ -1272,6 +1272,214 @@ html.dark.ap-midnight-slate .ap-pill-active {
   .ap-container {
     padding-inline: clamp(1.25rem, 2.2vw, 2rem);
   }
+
+  .ap-container-workbench {
+    max-width: none;
+    padding-inline: 0.75rem;
+  }
+
+  .ap-container-workbench-bleed {
+    max-width: none;
+    padding-inline: 0;
+  }
+}
+
+/* ========================================================================== */
+/* Option A — Editorial Telemetry Studio & Edge-to-Edge Desktop Workbench     */
+/* Canonical DESIGN.md tokens, 11px (0.6875rem) rem floor, zero box-in-box    */
+/* ========================================================================== */
+:root {
+  --mr-wb-hairline: #ddd8cc;
+  --mr-wb-hairline-strong: #c9c2b2;
+  --mr-wb-surface: #ffffff;
+  --mr-wb-inset: #f0ece2;
+  --mr-wb-clay: #b83a24;
+  --mr-wb-pine: #1e4d36;
+  --mr-wb-volt: #d8ff2a;
+  --mr-stream-pace: #1d4ed8;
+  --mr-stream-hr: #dc2626;
+  --mr-stream-pwr: #7c3aed;
+  --mr-stream-cad: #0f766e;
+  --mr-stream-elev-fill: rgba(18, 20, 19, 0.08);
+  --mr-stream-elev-stroke: rgba(18, 20, 19, 0.22);
+}
+
+.dark {
+  --mr-wb-hairline: #282d2b;
+  --mr-wb-hairline-strong: #373e3b;
+  --mr-wb-surface: #181b1a;
+  --mr-wb-inset: #1f2321;
+  --mr-wb-clay: #e05238;
+  --mr-wb-pine: #34d399;
+  --mr-wb-volt: #d8ff2a;
+  --mr-stream-pace: #60a5fa;
+  --mr-stream-hr: #f87171;
+  --mr-stream-pwr: #d8ff2a;
+  --mr-stream-cad: #34d399;
+  --mr-stream-elev-fill: rgba(246, 243, 236, 0.09);
+  --mr-stream-elev-stroke: rgba(246, 243, 236, 0.24);
+}
+
+.mr-wb-frame {
+  background: var(--mr-wb-surface);
+  border: 1px solid var(--mr-wb-hairline);
+  border-radius: 6px;
+}
+
+.mr-wb-pane-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border-bottom: 1px solid var(--mr-wb-hairline);
+  background: var(--mr-wb-inset);
+}
+
+.mr-wb-pane-title {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--ap-muted, #57534e);
+}
+
+.dark .mr-wb-pane-title {
+  color: var(--ap-muted-dark, #a1a8a4);
+}
+
+.mr-wb-kpi-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border-bottom: 1px solid var(--mr-wb-hairline);
+  background: var(--mr-wb-surface);
+}
+
+.mr-wb-kpi-cell {
+  flex: 1 1 92px;
+  min-width: 0;
+  padding: 0.375rem 0.625rem;
+  border-right: 1px solid var(--mr-wb-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+
+.mr-wb-kpi-cell:last-child {
+  border-right: none;
+}
+
+.mr-wb-kpi-k {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ap-muted, #57534e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dark .mr-wb-kpi-k {
+  color: var(--ap-muted-dark, #a1a8a4);
+}
+
+.mr-wb-kpi-v {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mr-wb-dense-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+}
+
+.mr-wb-dense-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mr-wb-inset);
+  color: var(--ap-muted, #57534e);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: right;
+  padding: 0.3125rem 0.5rem;
+  border-bottom: 1px solid var(--mr-wb-hairline);
+  white-space: nowrap;
+}
+
+.dark .mr-wb-dense-table th {
+  color: var(--ap-muted-dark, #a1a8a4);
+}
+
+.mr-wb-dense-table th:first-child,
+.mr-wb-dense-table td:first-child {
+  text-align: left;
+}
+
+.mr-wb-dense-table td {
+  padding: 0.25rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--mr-wb-hairline);
+  white-space: nowrap;
+}
+
+.mr-wb-dense-table tbody tr {
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+
+.mr-wb-dense-table tbody tr:hover {
+  background: rgba(184, 58, 36, 0.06);
+}
+
+.mr-wb-dense-table tbody tr[data-work='true'] {
+  background: rgba(184, 58, 36, 0.045);
+}
+
+.mr-wb-dense-table tbody tr[data-selected='true'] {
+  background: rgba(184, 58, 36, 0.14);
+  box-shadow: inset 3px 0 0 var(--mr-wb-clay);
+}
+
+.mr-wb-zone-row {
+  display: grid;
+  grid-template-columns: 28px 66px 1fr 48px 34px;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.6875rem;
+  padding: 0.15rem 0;
+}
+
+/* Desktop hairline tightening for Today, Calendar & Progress (keeps mobile <1024px untouched) */
+@media (min-width: 1024px) {
+  .mr-desktop-hairline-stage > main > div > section.liquid-glass,
+  .mr-desktop-hairline-stage > main > section.liquid-glass {
+    border-radius: 0.5rem;
+  }
+
+  .mr-desktop-hairline-stage .ap-grid-dashboard {
+    gap: 0.75rem;
+  }
+
+  .mr-desktop-hairline-stage .ap-grid-dashboard-12 {
+    gap: 0.75rem;
+  }
 }
 
 .ap-toolbar-scroll {

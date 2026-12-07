@@ -163,6 +163,7 @@ export const WorkspaceRouter: React.FC = () => {
       void import('./CalendarView');
       void import('./TracksideStopwatchView');
       void import('./ActivitiesView');
+      void import('./activities/studio/TelemetryStudioWorkbench');
       if (isStaffRole) {
         void import('./CoachWorkspaceView');
       }
@@ -179,7 +180,7 @@ export const WorkspaceRouter: React.FC = () => {
       <Suspense fallback={<ViewLoadingSkeleton />}>
       {/* Contextual Sub-Switcher inside Training Calendar (Calendar | Activity Log + quick Stopwatch / Plan Builder) */}
       {!isParentRole && (activeTab === 'calendar' || activeTab === 'activities') && (
-        <div className="rounded-2xl liquid-glass px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl lg:rounded-md liquid-glass px-2.5 py-1.5 lg:py-1 flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Training Calendar views"

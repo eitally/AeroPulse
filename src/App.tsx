@@ -1698,17 +1698,15 @@ export default function App() {
           }
           plainLanguageMode={plainLanguageMode}
           onTogglePlainLanguage={handleTogglePlainLanguage}
+          fluidWorkbench={!isSchoolAthleteMode && !isParentMode && activeTab !== 'totals' && activeTab !== 'stopwatch'}
           onLogoutSession={handleLogoutSession}
           onLogoutAndClearData={handleLogoutAndClearData}
         />
 
         {/* Global Content Container & Stage Banners */}
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="flex-1 ap-container py-3 sm:py-4 min-w-0 flex flex-col gap-3">
-            <div
-              data-testid="cockpit-content-stage"
-              className="ap-content-stage space-y-3 sm:space-y-4 min-w-0 flex-1 flex flex-col"
-            >
+          <div className={`flex-1 ap-container min-w-0 flex flex-col ${!isSchoolAthleteMode && !isParentMode && activeTab !== 'totals' && activeTab !== 'stopwatch' ? 'ap-container-workbench py-2 lg:py-2.5 gap-2' : 'py-3 sm:py-4 gap-3'}`}>
+            <div data-testid="cockpit-content-stage" className={`ap-content-stage min-w-0 flex-1 flex flex-col ${!isSchoolAthleteMode && !isParentMode && activeTab !== 'totals' && activeTab !== 'stopwatch' ? 'mr-desktop-hairline-stage space-y-2 lg:space-y-2.5' : 'space-y-3 sm:space-y-4'}`}>
               {billingNotice && (
                 <div data-testid="stripe-billing-return-banner" role="status" className={`rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold border ${billingNotice.tone === 'success' ? 'ap-status-prime' : 'bg-white/80 dark:bg-ap-carbon border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'}`}>
                   <span>{billingNotice.text}</span>

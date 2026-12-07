@@ -84,6 +84,61 @@ export function maskEmailForDisplay(email?: string): string | undefined {
   return `${local.slice(0, 2)}***@${domain}`;
 }
 
+function haversineMeters(a: [number, number], b: [number, number]): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const lat1 = toRad(a[0]);
+  const lat2 = toRad(b[0]);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+/**
+ * Strips start & end home-zone privacy buffers (default 600m) from a GPS route
+ * so a minor's home address / solo-run origin is never revealed to coaches.
+ */
+export function trimGpsPrivacyZones(
+  coords: [number, number][] | undefined,
+  trimMeters = 600
+): [number, number][] | undefined {
+  if (!Array.isArray(coords) || coords.length < 4) return undefined;
+  const cum: number[] = new Array(coords.length).fill(0);
+  for (let i = 1; i < coords.length; i++) {
+    cum[i] = cum[i - 1] + haversineMeters(coords[i - 1], coords[i]);
+  }
+  const totalMeters = cum[cum.length - 1];
+  if (totalMeters <= trimMeters * 2) return undefined;
+
+  let startIdx = 0;
+  while (startIdx < coords.length - 1 && cum[startIdx] < trimMeters) {
+    startIdx++;
+  }
+  let endIdx = coords.length - 1;
+  while (endIdx > startIdx && totalMeters - cum[endIdx] < trimMeters) {
+    endIdx--;
+  }
+  if (endIdx - startIdx < 2) return undefined;
+  return coords.slice(startIdx, endIdx + 1);
+}
+
+/**
+ * Coarsens exact solo-run clock timestamps for U18 minors viewed by non-owners
+ * (e.g. `2026-12-03T06:42:11` -> `2026-12-03T09:00:00` morning bucket) so exact
+ * daily solo-run routines are never exposed.
+ */
+export function coarsenMinorActivityStartIso(startDateLocal: string | undefined): string {
+  const raw = String(startDateLocal || '').trim();
+  const datePart = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return raw;
+  const hourMatch = raw.match(/T(\d{2})/);
+  const hour = hourMatch ? Number(hourMatch[1]) : 9;
+  const bucketHour = hour < 12 ? '09' : hour < 17 ? '14' : '19';
+  return `${datePart}T${bucketHour}:00:00`;
+}
+
 export interface TeamsDirectoryIndex {
   bySlug: Record<string, string>;
   byJoinCode: Record<string, string>;
@@ -611,6 +666,15 @@ export function projectTeamSummaryForCaller(
     });
     const effectiveIsMinor =
       ageResolved.ageTier === 'UNKNOWN' ? Boolean(m.isMinorU18) : ageResolved.isMinorU18;
+    const isYouthSchoolProgram =
+      effectiveIsMinor || doc.brand.orgType === 'HIGH_SCHOOL';
+    const hideGpsFromCoach =
+      !isSelf &&
+      Boolean(
+        priv?.shareGpsRoutes === 'PRIVATE' ||
+          priv?.stravaComplianceShield ||
+          (isYouthSchoolProgram && priv?.shareGpsRoutes !== 'COACHES_ONLY' && priv?.shareGpsRoutes !== 'ALL_CONNECTIONS')
+      );
     const safeSportShieldEnforced = Boolean(
       doc.brand.defaultSafeSportShield ||
         effectiveIsMinor ||
@@ -665,7 +729,45 @@ export function projectTeamSummaryForCaller(
         tsb: hidePmc ? 0 : m.liveSnapshot.tsb,
         // Never leak raw biometric wellnessDays or activity logs to fellow teammates
         wellnessDays: hideWellness ? undefined : m.liveSnapshot.wellnessDays,
-        activities: isSelf || isCoach ? m.liveSnapshot.activities : undefined,
+        activities:
+          isSelf
+            ? m.liveSnapshot.activities
+            : isCoach && Array.isArray(m.liveSnapshot.activities)
+              ? m.liveSnapshot.activities.map((act) => {
+                  const isStravaAct = Boolean(
+                    act.stravaId ||
+                      (Array.isArray(act.sourceBadges) && act.sourceBadges.includes('Strava'))
+                  );
+                  const stripGps = hideGpsFromCoach || isStravaAct;
+                  const trimmedRoute = !stripGps
+                    ? isYouthSchoolProgram
+                      ? trimGpsPrivacyZones(act.routeLatLngs, 600)
+                      : act.routeLatLngs
+                    : undefined;
+                  const trimmedLatLng = !stripGps && act.streams?.latlng
+                    ? isYouthSchoolProgram
+                      ? trimGpsPrivacyZones(act.streams.latlng, 600)
+                      : act.streams.latlng
+                    : undefined;
+                  return {
+                    ...act,
+                    startDateLocal: isYouthSchoolProgram
+                      ? coarsenMinorActivityStartIso(act.startDateLocal)
+                      : act.startDateLocal,
+                    segmentEfforts: [],
+                    summaryPolyline: stripGps || isYouthSchoolProgram ? undefined : act.summaryPolyline,
+                    routeLatLngs: trimmedRoute,
+                    startLatLng: stripGps || isYouthSchoolProgram ? undefined : act.startLatLng,
+                    endLatLng: stripGps || isYouthSchoolProgram ? undefined : act.endLatLng,
+                    streams: act.streams
+                      ? {
+                          ...act.streams,
+                          latlng: trimmedLatLng,
+                        }
+                      : undefined,
+                  };
+                })
+              : undefined,
         sessionCheckIns: hideWellness ? undefined : m.liveSnapshot.sessionCheckIns,
         safeSportWatch: projectedSafeSportWatch,
       };

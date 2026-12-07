@@ -11565,6 +11565,45 @@ function maskEmailForDisplay(email) {
   const domain = clean.slice(atIdx + 1);
   return `${local.slice(0, 2)}***@${domain}`;
 }
+function haversineMeters(a, b) {
+  const toRad = (deg) => deg * Math.PI / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const lat1 = toRad(a[0]);
+  const lat2 = toRad(b[0]);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
+  return 6371e3 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+function trimGpsPrivacyZones(coords, trimMeters = 600) {
+  if (!Array.isArray(coords) || coords.length < 4) return void 0;
+  const cum = new Array(coords.length).fill(0);
+  for (let i = 1; i < coords.length; i++) {
+    cum[i] = cum[i - 1] + haversineMeters(coords[i - 1], coords[i]);
+  }
+  const totalMeters = cum[cum.length - 1];
+  if (totalMeters <= trimMeters * 2) return void 0;
+  let startIdx = 0;
+  while (startIdx < coords.length - 1 && cum[startIdx] < trimMeters) {
+    startIdx++;
+  }
+  let endIdx = coords.length - 1;
+  while (endIdx > startIdx && totalMeters - cum[endIdx] < trimMeters) {
+    endIdx--;
+  }
+  if (endIdx - startIdx < 2) return void 0;
+  return coords.slice(startIdx, endIdx + 1);
+}
+function coarsenMinorActivityStartIso(startDateLocal) {
+  const raw = String(startDateLocal || "").trim();
+  const datePart = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return raw;
+  const hourMatch = raw.match(/T(\d{2})/);
+  const hour = hourMatch ? Number(hourMatch[1]) : 9;
+  const bucketHour = hour < 12 ? "09" : hour < 17 ? "14" : "19";
+  return `${datePart}T${bucketHour}:00:00`;
+}
 var TEAMS_DIRECTORY_KEY = "teams_index_v1";
 var EMAIL_DIRECTORY_KEY = "users_email_idx_v1";
 function teamDocVaultKey(teamId) {
@@ -11891,6 +11930,10 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
       now: nowRef
     });
     const effectiveIsMinor = ageResolved.ageTier === "UNKNOWN" ? Boolean(m.isMinorU18) : ageResolved.isMinorU18;
+    const isYouthSchoolProgram = effectiveIsMinor || doc.brand.orgType === "HIGH_SCHOOL";
+    const hideGpsFromCoach = !isSelf && Boolean(
+      priv?.shareGpsRoutes === "PRIVATE" || priv?.stravaComplianceShield || isYouthSchoolProgram && priv?.shareGpsRoutes !== "COACHES_ONLY" && priv?.shareGpsRoutes !== "ALL_CONNECTIONS"
+    );
     const safeSportShieldEnforced = Boolean(
       doc.brand.defaultSafeSportShield || effectiveIsMinor || m.liveSnapshot?.safeSportHideWeight
     );
@@ -11921,7 +11964,27 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
         tsb: hidePmc ? 0 : m.liveSnapshot.tsb,
         // Never leak raw biometric wellnessDays or activity logs to fellow teammates
         wellnessDays: hideWellness ? void 0 : m.liveSnapshot.wellnessDays,
-        activities: isSelf || isCoach ? m.liveSnapshot.activities : void 0,
+        activities: isSelf ? m.liveSnapshot.activities : isCoach && Array.isArray(m.liveSnapshot.activities) ? m.liveSnapshot.activities.map((act) => {
+          const isStravaAct = Boolean(
+            act.stravaId || Array.isArray(act.sourceBadges) && act.sourceBadges.includes("Strava")
+          );
+          const stripGps = hideGpsFromCoach || isStravaAct;
+          const trimmedRoute = !stripGps ? isYouthSchoolProgram ? trimGpsPrivacyZones(act.routeLatLngs, 600) : act.routeLatLngs : void 0;
+          const trimmedLatLng = !stripGps && act.streams?.latlng ? isYouthSchoolProgram ? trimGpsPrivacyZones(act.streams.latlng, 600) : act.streams.latlng : void 0;
+          return {
+            ...act,
+            startDateLocal: isYouthSchoolProgram ? coarsenMinorActivityStartIso(act.startDateLocal) : act.startDateLocal,
+            segmentEfforts: [],
+            summaryPolyline: stripGps || isYouthSchoolProgram ? void 0 : act.summaryPolyline,
+            routeLatLngs: trimmedRoute,
+            startLatLng: stripGps || isYouthSchoolProgram ? void 0 : act.startLatLng,
+            endLatLng: stripGps || isYouthSchoolProgram ? void 0 : act.endLatLng,
+            streams: act.streams ? {
+              ...act.streams,
+              latlng: trimmedLatLng
+            } : void 0
+          };
+        }) : void 0,
         sessionCheckIns: hideWellness ? void 0 : m.liveSnapshot.sessionCheckIns,
         safeSportWatch: projectedSafeSportWatch
       };
@@ -14269,7 +14332,7 @@ async function recordCoachStopwatchActivities(params) {
   }
   return summary;
 }
-function buildConsentedCoachActivities(rawActivities, sharingTier, allowGpsRoutes) {
+function buildConsentedCoachActivities(rawActivities, sharingTier, allowGpsRoutes, isMinorSafeguarded = false) {
   if (!Array.isArray(rawActivities) || sharingTier === "LOAD_ONLY") {
     return [];
   }
@@ -14288,18 +14351,24 @@ function buildConsentedCoachActivities(rawActivities, sharingTier, allowGpsRoute
   return sourceList.map((act) => {
     const isFirstParty = firstPartyIds.has(String(act.id || ""));
     const includeGps = sharingTier === "FULL_STREAMS" && allowGpsRoutes && isFirstParty;
+    const trimmedRoute = includeGps ? isMinorSafeguarded ? trimGpsPrivacyZones(act.routeLatLngs, 600) : act.routeLatLngs : void 0;
+    const trimmedStreamLatLng = includeGps && act.streams?.latlng ? isMinorSafeguarded ? trimGpsPrivacyZones(act.streams.latlng, 600) : act.streams.latlng : void 0;
     const sanitized = {
       ...act,
+      startDateLocal: isMinorSafeguarded ? coarsenMinorActivityStartIso(act.startDateLocal) : act.startDateLocal,
       // Always strip Strava social/segment/gear payloads from cross-user coach snapshots (Strava Nov 2024 Developer Agreement Sec 5.3)
       kudoers: void 0,
       comments: void 0,
       segmentEfforts: [],
       gearName: isFirstParty ? act.gearName : void 0,
-      summaryPolyline: includeGps ? act.summaryPolyline : void 0,
-      routeLatLngs: includeGps ? act.routeLatLngs : void 0,
-      startLatLng: includeGps ? act.startLatLng : void 0,
-      endLatLng: includeGps ? act.endLatLng : void 0,
-      streams: sharingTier === "FULL_STREAMS" && isFirstParty ? act.streams : void 0
+      summaryPolyline: includeGps && !isMinorSafeguarded ? act.summaryPolyline : void 0,
+      routeLatLngs: trimmedRoute,
+      startLatLng: includeGps && !isMinorSafeguarded ? act.startLatLng : void 0,
+      endLatLng: includeGps && !isMinorSafeguarded ? act.endLatLng : void 0,
+      streams: sharingTier === "FULL_STREAMS" && isFirstParty && act.streams ? {
+        ...act.streams,
+        latlng: trimmedStreamLatLng
+      } : void 0
     };
     return sanitized;
   });
@@ -14366,11 +14435,17 @@ async function syncAthleteSnapshotAcrossTeams(params) {
       );
       const priv = params.snapshot.privacySettings;
       const hidePrivateWellness = priv?.shareWellnessAndHrv === "PRIVATE";
-      const allowGpsRoutes = !priv || priv.shareGpsRoutes !== "PRIVATE" && !priv.stravaComplianceShield;
+      const isMinorSafeguarded = Boolean(
+        effectiveIsMinor || doc.brand.orgType === "HIGH_SCHOOL"
+      );
+      const allowGpsRoutes = isMinorSafeguarded ? Boolean(
+        priv && (priv.shareGpsRoutes === "COACHES_ONLY" || priv.shareGpsRoutes === "ALL_CONNECTIONS") && !priv.stravaComplianceShield
+      ) : !priv || priv.shareGpsRoutes !== "PRIVATE" && !priv.stravaComplianceShield;
       const rawCoachActivities = buildConsentedCoachActivities(
         params.snapshot.activities,
         effectiveTier,
-        allowGpsRoutes
+        allowGpsRoutes,
+        isMinorSafeguarded
       );
       const coachActivities = enforceHideWeight ? stripSafeSportWeightAndBodyCompFields(rawCoachActivities, {
         maskWellnessWeightKgZero: true
@@ -42786,7 +42861,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-06T16:47:03Z" ? "2026-12-06T16:47:03Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-07T15:41:17Z" ? "2026-12-07T15:41:17Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

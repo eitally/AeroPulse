@@ -9,3 +9,11 @@ export const UPlotStreamChart = lazyWithRetry(
   () => import('../charts/UPlotStreamChart').then((m) => ({ default: m.UPlotStreamChart })),
   { chunkKey: 'UPlotStreamChart', restoreTab: 'activities' }
 );
+
+export const TelemetryStudioWorkbench = lazyWithRetry(
+  () =>
+    import('./studio/TelemetryStudioWorkbench').then((m) => ({
+      default: m.TelemetryStudioWorkbench,
+    })),
+  { chunkKey: 'TelemetryStudioWorkbench', restoreTab: 'activities' }
+);

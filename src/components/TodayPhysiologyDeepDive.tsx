@@ -541,7 +541,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     <section
       data-testid={standalone ? 'standalone-progress-view' : 'today-physiology-deep-dive'}
       aria-label="Physiology & Telemetry Deep-Dive"
-      className="ap-dense-telemetry mr-telemetry-sheet border border-[var(--ap-card-border)] p-3 sm:p-5 space-y-3 sm:space-y-4 lg:[&_p]:max-w-[68ch]"
+      className="ap-dense-telemetry mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3 sm:p-4 lg:p-3 space-y-3 lg:space-y-2.5 lg:[&_p]:max-w-[68ch]"
     >
       <div
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}

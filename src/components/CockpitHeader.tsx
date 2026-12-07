@@ -146,6 +146,7 @@ export interface CockpitHeaderProps {
   onToggleAthleteViewMode?: () => void;
   plainLanguageMode?: boolean;
   onTogglePlainLanguage?: () => void;
+  fluidWorkbench?: boolean;
   onLogoutSession: () => void;
   onLogoutAndClearData: () => Promise<void>;
   isAccountMenuOpen?: boolean;
@@ -208,6 +209,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   onToggleAthleteViewMode,
   plainLanguageMode = false,
   onTogglePlainLanguage,
+  fluidWorkbench = false,
   onLogoutSession,
   onLogoutAndClearData,
   isAccountMenuOpen: controlledOpen,
@@ -361,7 +363,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full liquid-glass-header ap-header-safe">
-      <div className="ap-container py-1.5 sm:py-2">
+      <div className={`ap-container ${fluidWorkbench ? 'ap-container-workbench py-1 sm:py-1.5' : 'py-1.5 sm:py-2'}`}>
         <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
           {/* 1. Brand Wordmark — Single non-truncating School/Club name next to mark-only crest */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
@@ -774,6 +776,48 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   </span>
                 )}
               </button>
+            )}
+
+            {/* Desktop Simple | Pro Density & Language Toggle */}
+            {onTogglePlainLanguage && !isParentView && activeTab !== 'coach' && (
+              <div
+                role="group"
+                aria-label="Metrics detail level"
+                data-testid="header-density-toggle"
+                className="hidden lg:inline-flex items-center p-0.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] shrink-0"
+                title="Switch between Simple plain-English metrics and Pro telemetry density"
+              >
+                <button
+                  type="button"
+                  data-testid="density-mode-simple"
+                  aria-pressed={plainLanguageMode}
+                  onClick={() => {
+                    if (!plainLanguageMode) onTogglePlainLanguage();
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                    plainLanguageMode
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  Simple
+                </button>
+                <button
+                  type="button"
+                  data-testid="density-mode-pro"
+                  aria-pressed={!plainLanguageMode}
+                  onClick={() => {
+                    if (plainLanguageMode) onTogglePlainLanguage();
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                    !plainLanguageMode
+                      ? 'bg-[#B83A24] text-white'
+                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  Pro
+                </button>
+              </div>
             )}
 
             {/* 1-Click Theme Toggle (AI Coach lives exclusively inside Independent Athlete Analytics view) */}

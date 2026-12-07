@@ -181,6 +181,7 @@ interface SingleActivityMapProps {
   onOpenMapSettings?: () => void;
   heightClass?: string;
   compact?: boolean;
+  hideSatellite?: boolean;
 }
 
 interface MultiActivityMapProps {
@@ -206,9 +207,30 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
   const [tileStyle, setTileStyle] = useState<MapTileStyle>('DARK');
   const [colorMode, setColorMode] = useState<RouteColorMode>('STRAVA');
   const [autoFitZoomWindow, setAutoFitZoomWindow] = useState<boolean>(true);
+  const [isOfflineVectorMode, setIsOfflineVectorMode] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  );
   const [mapSettings, setMapSettings] = useState<{ apiKey: string; provider: MapTileProvider }>(
     () => getStoredMapTileSettings()
   );
+
+  const hideSatellite = props.mode === 'SINGLE' && Boolean(props.hideSatellite);
+  useEffect(() => {
+    if (hideSatellite && tileStyle === 'SATELLITE') {
+      setTileStyle('DARK');
+    }
+  }, [hideSatellite, tileStyle]);
+
+  useEffect(() => {
+    const onOffline = () => setIsOfflineVectorMode(true);
+    const onOnline = () => setIsOfflineVectorMode(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
 
   // Sync when user updates Mapbox / OpenStreetMap API key in DataSourcesModal
   useEffect(() => {
@@ -264,9 +286,15 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
     tl.on('tileerror', (errEvt: L.TileErrorEvent) => {
       const img = errEvt?.tile as HTMLImageElement | undefined;
       const coords = errEvt?.coords;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setIsOfflineVectorMode(true);
+        return;
+      }
       if (img && coords && !img.dataset.fallbackApplied) {
         img.dataset.fallbackApplied = '1';
         img.src = `https://tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png`;
+      } else {
+        setIsOfflineVectorMode(true);
       }
     });
     tl.addTo(map);
@@ -280,11 +308,27 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
     cursorLayerRef.current = cursorGroup;
 
     const resizeTimer = window.setTimeout(() => {
-      map.invalidateSize();
+      map.invalidateSize({ pan: false });
     }, 150);
+
+    let rafResizeId = 0;
+    const resizeObs =
+      typeof ResizeObserver !== 'undefined' && mapContainerRef.current
+        ? new ResizeObserver(() => {
+            if (rafResizeId) window.cancelAnimationFrame(rafResizeId);
+            rafResizeId = window.requestAnimationFrame(() => {
+              map.invalidateSize({ pan: false });
+            });
+          })
+        : null;
+    if (resizeObs && mapContainerRef.current) {
+      resizeObs.observe(mapContainerRef.current);
+    }
 
     return () => {
       window.clearTimeout(resizeTimer);
+      if (rafResizeId) window.cancelAnimationFrame(rafResizeId);
+      resizeObs?.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       tileLayerRef.current = null;
@@ -803,7 +847,9 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           {/* Map Tile Switcher */}
           <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-2xs">
             <Layers className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ml-1.5 mr-0.5" />
-            {(Object.keys(tileConfigs) as MapTileStyle[]).map((styleKey) => (
+            {(Object.keys(tileConfigs) as MapTileStyle[])
+              .filter((k) => !(hideSatellite && k === 'SATELLITE'))
+              .map((styleKey) => (
               <button
                 key={styleKey}
                 type="button"
@@ -845,9 +891,18 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 bg-slate-900`}
         />
 
+        {/* Offline Vector fallback indicator when map tiles are unreachable */}
+        {isOfflineVectorMode && (
+          <div className="absolute bottom-2 left-2 z-[20] px-2 py-0.5 rounded bg-[#121413]/90 border border-white/20 text-[#F6F3EC] font-mono text-[11px] font-bold">
+            Offline Vector
+          </div>
+        )}
+
         {/* Compact Floating Style Cycling & Fit Controls */}
         {isCompact && (() => {
-          const styleOrder: MapTileStyle[] = ['DARK', 'STREET', 'TOPO', 'SATELLITE'];
+          const styleOrder: MapTileStyle[] = hideSatellite
+            ? ['DARK', 'STREET', 'TOPO']
+            : ['DARK', 'STREET', 'TOPO', 'SATELLITE'];
           const styleLabels: Record<MapTileStyle, string> = {
             DARK: 'Dark',
             STREET: 'Map',

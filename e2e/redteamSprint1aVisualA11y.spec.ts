@@ -94,6 +94,8 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
       await expect(mobileCards).toBeVisible({ timeout: 15000 });
       await expect(desktopTable).toBeHidden();
     } else {
+      await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('activities-mode-log').click();
       await expect(desktopTable).toBeVisible({ timeout: 15000 });
       await expect(mobileCards).toBeHidden();
     }

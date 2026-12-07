@@ -755,9 +755,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
   }, [targetGoals, athleteProfile, athleteFtp, distanceUnit, selectedSport]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5 lg:space-y-2">
       {/* Primary Objective & Block Phase Ribbon (1-line compact) */}
-      <section className="rounded-2xl liquid-glass px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-2xl lg:rounded-md liquid-glass px-3.5 py-2 lg:px-3 lg:py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
             {primaryObjective.title}
@@ -801,7 +801,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       </section>
 
       {/* Top Calendar Header & Controls */}
-      <section className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-2.5">
+      <section className="rounded-2xl lg:rounded-md liquid-glass p-3.5 sm:p-4 lg:px-3 lg:py-2 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <CalendarIcon className="w-4 h-4 ap-text-brand" />
@@ -1249,22 +1249,23 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
       {/* Intervals.icu 8-Column Calendar Grid (Left Week Summary Column + 7 Day Columns) */}
       <section
+        data-testid="calendar-desktop-grid"
         className={`${
           mobileLayout === 'agenda' ? 'hidden xl:block' : 'block'
-        } rounded-2xl liquid-glass overflow-visible border border-slate-200/90 dark:border-slate-800/90`}
+        } rounded-2xl lg:rounded-md liquid-glass overflow-visible border border-[var(--mr-wb-hairline)]`}
       >
         <div className="overflow-x-auto xl:overflow-visible">
           <div className="min-w-[940px]">
             {/* Sticky 8-Column Day Header Row */}
-            <div className="grid grid-cols-8 border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/90 text-2xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
-              <div className="px-2.5 py-2.5 border-r border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1">
+            <div className="grid grid-cols-8 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-[11px] font-mono font-bold tracking-wider uppercase text-ap-muted dark:text-ap-muted-dark">
+              <div className="px-2.5 py-1.5 border-r border-[var(--mr-wb-hairline)] flex items-center justify-between gap-1">
                 <span>WEEK</span>
-                <span className="font-mono text-2xs text-slate-600 dark:text-slate-400 hidden 2xl:inline">CTL · TSB</span>
+                <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden 2xl:inline">CTL · TSB</span>
               </div>
               {WEEKDAYS.map((day) => (
                 <div
                   key={day}
-                  className="px-2.5 py-2.5 border-r last:border-r-0 border-slate-200 dark:border-slate-800 text-center"
+                  className="px-2.5 py-1.5 border-r last:border-r-0 border-[var(--mr-wb-hairline)] text-center"
                 >
                   {day}
                 </div>
@@ -1272,7 +1273,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </div>
 
             {/* Week Rows */}
-            <div className="divide-y divide-slate-300/80 dark:divide-slate-800">
+            <div className="divide-y divide-[var(--mr-wb-hairline)]">
               {calendarWeeks.map((week) => {
                 const eow = week.endOfWeekWellness;
                 const tsbVal = eow ? Math.round(eow.tsb) : null;
@@ -1290,10 +1291,10 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 return (
                   <div
                     key={week.weekIndex}
-                    className="grid grid-cols-8 min-h-[210px] bg-white/60 dark:bg-ap-turf/40"
+                    className="grid grid-cols-8 min-h-[164px] bg-[var(--mr-wb-surface)]"
                   >
                     {/* COLUMN 1 (LEFT): STREAMLINED WEEKLY SUMMARY COLUMN */}
-                    <div className="relative p-3 border-r border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 flex flex-col justify-between space-y-2.5 text-2xs">
+                    <div className="relative p-2 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/70 flex flex-col justify-between space-y-2 text-[11px]">
                       <div className="space-y-2">
                         {/* Week Number Title */}
                         <div className="flex items-center justify-between gap-1">

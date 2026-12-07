@@ -66,17 +66,13 @@ export function extractActivitySeries(
       const hr = smoothAt(rawHr, idx);
       const cad = smoothAt(rawCad, idx);
       const vel = rawVel && rawVel[idx] != null ? rawVel[idx] : undefined;
-      const eqWatts =
-        w !== undefined
-          ? w
-          : vel !== undefined && vel > 0
-            ? Math.round(vel * 78)
-            : undefined;
+      // Never fabricate fake running watts from velocity when real power is absent
+      const realWatts = w !== undefined && w > 0 ? w : undefined;
       const paceSecs = vel !== undefined && vel > 0.4 ? Math.round(1000 / vel) : undefined;
       return {
         timeSecs: Math.round(t),
         pct: Math.min(100, Math.max(0, (t / maxTime) * 100)),
-        power: eqWatts,
+        power: realWatts,
         hr,
         paceSecsPerKm: paceSecs,
         cadence: cad,

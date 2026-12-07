@@ -53,7 +53,10 @@ import { ActivitiesRoutesFeedPanel } from './activities/ActivitiesRoutesFeedPane
 import { ActivitiesComparePanel } from './activities/ActivitiesComparePanel';
 import { ActivityInspectorModal } from './activities/ActivityInspectorModal';
 import { type SegmentHistorySummary } from './activities/activitySeriesUtils';
-import { InteractiveRouteMap } from './activities/activityLazyViews';
+import { InteractiveRouteMap, TelemetryStudioWorkbench } from './activities/activityLazyViews';
+import { useSessionAuth, type SessionAuthContextValue } from '../contexts/SessionAuthContext';
+import { useTelemetryWorkspace, type TelemetryWorkspaceContextValue } from '../contexts/TelemetryWorkspaceContext';
+import { useTeamCoach, type TeamCoachContextValue } from '../contexts/TeamCoachContext';
 import {
   buildSample1HzGpxString,
   parseWorkoutFileInWorker,
@@ -125,6 +128,17 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   onOpenCompareView,
 }) => {
   const isMobile = useIsMobileViewport();
+  let authCtx: SessionAuthContextValue | null = null;
+  let wsCtx: TelemetryWorkspaceContextValue | null = null;
+  let teamCtx: TeamCoachContextValue | null = null;
+  try {
+    authCtx = useSessionAuth();
+    wsCtx = useTelemetryWorkspace();
+    teamCtx = useTeamCoach();
+  } catch {
+    // Allow standalone unit/story mounting outside providers
+  }
+
   const [searchQuery, setSearchQuery] = useState('');
   const [yearFilter, setYearFilter] = useState<string>('ALL');
   const [visibleLimit, setVisibleLimit] = useState<number>(60);
@@ -133,8 +147,18 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   const [archiveImportBanner, setArchiveImportBanner] = useState<string | null>(null);
   const [explorerSelectedSegmentId, setExplorerSelectedSegmentId] = useState<string | null>(null);
   const [activeWorkspace, setActiveWorkspace] = useState<
-    'LOG' | 'MAP_KUDOS' | 'SEGMENTS' | 'COMPARE'
-  >('LOG');
+    'STUDIO' | 'LOG' | 'MAP_KUDOS' | 'SEGMENTS' | 'COMPARE'
+  >(() =>
+    !inspectorOnly && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'STUDIO' : 'LOG'
+  );
+  const [studioSelectedActivityId, setStudioSelectedActivityId] = useState<string | null>(
+    () => selectedActivity?.id || null
+  );
+  useEffect(() => {
+    if (selectedActivity?.id) {
+      setStudioSelectedActivityId(selectedActivity.id);
+    }
+  }, [selectedActivity?.id]);
   const [compareIdA, setCompareIdA] = useState<string | null>(null);
   const [compareIdB, setCompareIdB] = useState<string | null>(null);
   const [selectedMatchedClusterKey, setSelectedMatchedClusterKey] = useState<string | null>(null);
@@ -572,13 +596,142 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   );
 
 
+  const studioActiveActivity = useMemo(() => {
+    if (studioSelectedActivityId) {
+      const match = activities.find((a) => a.id === studioSelectedActivityId);
+      if (match) return match;
+    }
+    return filteredActivities[0] || activities[0] || null;
+  }, [studioSelectedActivityId, activities, filteredActivities]);
+
+  const isStudioMode = !inspectorOnly && !isMobile && activeWorkspace === 'STUDIO';
+
   if (inspectorOnly && !selectedActivity) {
     return null;
   }
 
   return (
-    <div className={inspectorOnly ? undefined : 'space-y-6'}>
-      {!inspectorOnly && (
+    <div className={inspectorOnly ? undefined : isStudioMode ? 'space-y-2' : 'space-y-6'}>
+      {!inspectorOnly && isStudioMode && (
+        <>
+          {/* Compact 34px Hairline Studio Mode Switcher Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 mr-wb-frame">
+            <div
+              role="tablist"
+              aria-label="Activities views"
+              className="inline-flex items-center gap-1"
+            >
+              {(
+                [
+                  { id: 'STUDIO', label: 'Telemetry Studio' },
+                  { id: 'LOG', label: `Archive (${filteredActivities.length})` },
+                  { id: 'MAP_KUDOS', label: 'Map & Kudos' },
+                  { id: 'SEGMENTS', label: `Segments (${repeatedSegmentsList.length})` },
+                  { id: 'COMPARE', label: 'Compare' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`activities-mode-${tab.id.toLowerCase()}`}
+                  aria-selected={activeWorkspace === tab.id}
+                  onClick={() => {
+                    if (tab.id === 'COMPARE') {
+                      handleActivateSplitCompare();
+                    } else {
+                      setActiveWorkspace(tab.id);
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                    activeWorkspace === tab.id
+                      ? 'bg-[#B83A24] text-white'
+                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {onOpenTracksideStopwatch && (
+                <button
+                  type="button"
+                  data-testid="log-open-stopwatch-btn"
+                  onClick={onOpenTracksideStopwatch}
+                  className="px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#B83A24] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Timer className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#E05238]" />
+                  <span>Time Session</span>
+                </button>
+              )}
+              {onOpenOfficialRaceModal && (
+                <button
+                  type="button"
+                  onClick={onOpenOfficialRaceModal}
+                  className="px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#1E4D36] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#34D399]" />
+                  <span>Log Race</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <Suspense
+            fallback={
+              <div className="mr-wb-frame p-8 text-center font-mono text-xs text-ap-muted animate-pulse">
+                Loading Editorial Telemetry Studio...
+              </div>
+            }
+          >
+            <TelemetryStudioWorkbench
+              activities={filteredActivities.length > 0 ? filteredActivities : activities}
+              plannedEvents={plannedEvents}
+              selectedActivity={studioActiveActivity}
+              onSelectActivity={(act) => {
+                setStudioSelectedActivityId(act?.id || null);
+              }}
+              athleteProfile={athleteProfile}
+              distanceUnit={distanceUnit}
+              plainLanguageMode={Boolean(authCtx?.plainLanguageMode)}
+              onTogglePlainLanguage={authCtx?.onTogglePlainLanguage}
+              sessionCheckIns={wsCtx?.effectiveSessionCheckIns || []}
+              onRecordSessionCheckIn={wsCtx?.onRecordSessionCheckIn}
+              onLoadActivityStreams={onLoadActivityStreams}
+              onOpenCompare={handleActivateSplitCompare}
+              onOpenTracksideStopwatch={onOpenTracksideStopwatch}
+              onOpenTodayPlanEditor={() => wsCtx?.handleOpenTodayTab?.()}
+              onAddCoachComment={onAddComment}
+              isCoachMode={Boolean(
+                teamCtx?.activeTeam &&
+                  (teamCtx.activeTeam.myRole === 'HEAD_COACH' ||
+                    teamCtx.activeTeam.myRole === 'ASSISTANT_COACH' ||
+                    teamCtx.activeTeam.myRole === 'ORG_ADMIN' ||
+                    teamCtx.activeTeam.myRole === 'ATHLETIC_TRAINER')
+              )}
+              isNonOwnerView={Boolean(teamCtx?.activeViewedAthleteId && teamCtx.activeViewedAthleteId !== 'SELF')}
+              isMinorSafeguarded={Boolean(
+                teamCtx?.activeTeam?.brand?.defaultSafeSportShield ||
+                  teamCtx?.activeTeam?.brand?.orgType === 'HIGH_SCHOOL'
+              )}
+              safeSportHideWeight={Boolean(
+                teamCtx?.activeTeam?.brand?.defaultSafeSportShield ||
+                  teamCtx?.activeTeam?.brand?.orgType === 'HIGH_SCHOOL'
+              )}
+              activeTeam={teamCtx?.activeTeam || null}
+              combinedRoster={teamCtx?.combinedRoster || []}
+              activeViewedAthleteId={teamCtx?.activeViewedAthleteId || 'SELF'}
+              onSelectAthleteViewport={teamCtx?.onSelectAthleteViewportFromWorkspace}
+              latestCtl={wsCtx?.latestCtl ?? null}
+              latestHrvMs={wsCtx?.effectiveWellnessDays?.[wsCtx.effectiveWellnessDays.length - 1]?.hrvRMSSD ?? null}
+            />
+          </Suspense>
+        </>
+      )}
+
+      {!inspectorOnly && !isStudioMode && (
         <>
       {/* Filter, Summary KPI Strip & 4-Mode Workspace Switcher Header Card */}
       <section className="relative z-20 rounded-2xl liquid-glass p-5 space-y-4">
@@ -872,9 +1025,19 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           </div>
         </div>
 
-        {/* 4-Mode Tabbed Workspace Switcher (One Active Panel at a Time) */}
+        {/* Tabbed Workspace Switcher (One Active Panel at a Time) */}
         <div className="pt-2 border-t border-slate-200/70 dark:border-white/10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 p-1 rounded-xl liquid-capsule-track">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-1.5 p-1 rounded-xl liquid-capsule-track">
+            {!isMobile && (
+              <button
+                type="button"
+                data-testid="activities-mode-studio"
+                onClick={() => setActiveWorkspace('STUDIO')}
+                className="min-h-[38px] hidden lg:flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all text-[#B83A24] dark:text-[#E05238] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <span>Telemetry Studio</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveWorkspace('LOG')}
@@ -1582,7 +1745,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
       )}
 
       <ActivityInspectorModal
-        selectedActivity={selectedActivity}
+        selectedActivity={isStudioMode ? null : selectedActivity}
         activities={activities}
         distanceUnit={distanceUnit}
         athleteWeightKg={athleteWeightKg}
