@@ -9,6 +9,7 @@ describe('Native partner webhook secret verification (Intervals.icu, Garmin, COR
   const prevIntervals = process.env.INTERVALS_WEBHOOK_SECRET;
   const prevGarmin = process.env.GARMIN_WEBHOOK_SECRET;
   const prevCoros = process.env.COROS_WEBHOOK_SECRET;
+  const prevPolar = process.env.POLAR_WEBHOOK_SECRET;
 
   beforeAll(async () => {
     await new Promise<void>((resolve) => {
@@ -31,6 +32,8 @@ describe('Native partner webhook secret verification (Intervals.icu, Garmin, COR
     else process.env.GARMIN_WEBHOOK_SECRET = prevGarmin;
     if (prevCoros === undefined) delete process.env.COROS_WEBHOOK_SECRET;
     else process.env.COROS_WEBHOOK_SECRET = prevCoros;
+    if (prevPolar === undefined) delete process.env.POLAR_WEBHOOK_SECRET;
+    else process.env.POLAR_WEBHOOK_SECRET = prevPolar;
   });
 
   it('verifies Intervals.icu native req.body.secret and rejects bad secrets with 401', async () => {
@@ -85,5 +88,24 @@ describe('Native partner webhook secret verification (Intervals.icu, Garmin, COR
       body: JSON.stringify({ data: [] }),
     });
     expect(corosGood.status).toBe(200);
+  });
+
+  it('allows Polar initial PING handshake before POLAR_WEBHOOK_SECRET is configured, then requires HMAC once set', async () => {
+    delete process.env.POLAR_WEBHOOK_SECRET;
+
+    const pingBefore = await fetch(`${baseUrl}/api/webhooks/polar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Polar-Webhook-Event': 'PING' },
+      body: JSON.stringify({ event: 'PING', timestamp: '2026-12-07T19:00:00Z' }),
+    });
+    expect(pingBefore.status).toBe(200);
+
+    process.env.POLAR_WEBHOOK_SECRET = 'polar_hmac_key_abc';
+    const unsignedAfter = await fetch(`${baseUrl}/api/webhooks/polar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Polar-Webhook-Event': 'PING' },
+      body: JSON.stringify({ event: 'PING', timestamp: '2026-12-07T19:00:00Z' }),
+    });
+    expect(unsignedAfter.status).toBe(401);
   });
 });

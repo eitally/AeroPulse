@@ -8945,6 +8945,10 @@ webhooksAndExportRouter.post("/api/webhooks/:provider", async (req, res, next) =
     return;
   }
   const payload = req.body && typeof req.body === "object" ? req.body : {};
+  if (provider === "polar" && !String(process.env.POLAR_WEBHOOK_SECRET || "").trim() && readSingleHeader(req, "polar-webhook-event").toUpperCase() === "PING" && String(payload.event || "").toUpperCase() === "PING") {
+    res.status(200).json({ ok: true, provider: "POLAR", event: "PING", verified: true });
+    return;
+  }
   const authResult = verifyHardwareWebhookAuth(provider, req, payload);
   if (authResult.ok === false) {
     res.status(authResult.status).json({ ok: false, error: authResult.error });
@@ -42865,7 +42869,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-07T19:11:06Z" ? "2026-12-07T19:11:06Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-07T19:21:06Z" ? "2026-12-07T19:21:06Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

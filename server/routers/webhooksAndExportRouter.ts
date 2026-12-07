@@ -181,6 +181,20 @@ webhooksAndExportRouter.post('/api/webhooks/:provider', async (req: Request, res
 
   const payload: Record<string, unknown> =
     req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+
+  // Polar AccessLink sends an initial POST PING before returning `signature_secret_key`
+  // during POST /v3/webhooks registration. Allow only the no-op PING handshake while
+  // POLAR_WEBHOOK_SECRET is not yet provisioned; once configured, HMAC-SHA256 is required.
+  if (
+    provider === 'polar' &&
+    !String(process.env.POLAR_WEBHOOK_SECRET || '').trim() &&
+    readSingleHeader(req, 'polar-webhook-event').toUpperCase() === 'PING' &&
+    String(payload.event || '').toUpperCase() === 'PING'
+  ) {
+    res.status(200).json({ ok: true, provider: 'POLAR', event: 'PING', verified: true });
+    return;
+  }
+
   const authResult = verifyHardwareWebhookAuth(provider, req, payload);
   if (authResult.ok === false) {
     res.status(authResult.status).json({ ok: false, error: authResult.error });
