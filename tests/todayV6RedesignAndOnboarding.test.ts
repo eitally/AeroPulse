@@ -78,18 +78,35 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
       })
     );
 
-    expect(html).toContain('data-testid="today-post-session-card"');
+    // Status-first Today shows the compact <48h check-in interstitial with RPE 1-10 + Gear Used
+    expect(html).toContain('data-testid="today-pending-checkin-card"');
     expect(html).toContain('Morning 6x800m Cruise Threshold');
-    expect(html).toContain('data-testid="checkin-rpe-1"');
-    expect(html).toContain('data-testid="checkin-rpe-10"');
-    expect(html).toContain('data-testid="post-session-segments"');
-    expect(html).toContain('data-testid="post-session-share-card-btn"');
+    expect(html).toContain('data-testid="today-checkin-rpe-1"');
+    expect(html).toContain('data-testid="today-checkin-rpe-10"');
+    expect(html).toContain('data-testid="today-readiness-panel"');
+    // Explicit Post-Session tab continues to render full post-session analysis card
+    const studioHtml = renderToStaticMarkup(
+      React.createElement(CircadianFirstTouchHero, {
+        wellnessDays: ds.wellnessDays,
+        activities: [todayRun, ...ds.activities.slice(1)],
+        plannedEvents: ds.plannedEvents,
+        athleteProfile: ds.athleteProfile,
+        distanceUnit: 'mi',
+        isWorkbenchExpanded: false,
+        onToggleWorkbench: () => {},
+        onRecordSessionCheckIn: () => {},
+        mode: 'POST_SESSION',
+      })
+    );
+    expect(studioHtml).toContain('data-testid="today-post-session-card"');
+    expect(studioHtml).toContain('data-testid="post-session-segments"');
+    expect(studioHtml).toContain('data-testid="post-session-share-card-btn"');
     // Pro/Plain toggle & Tonight tab are retired
     expect(html).not.toContain('today-plain-pro-toggle');
     expect(html).not.toContain('circadian-mode-tonight');
   });
 
-  it('leads with prescribed workout on Plan tab with Target Splits, Customize, and Send to Watch', () => {
+  it('leads with status-first broadsheet and prescribed workout on Overview with Target Splits, Customize, and Send to Watch', () => {
     const todayIso = getLocalDateIso();
     const ds = buildSampleDemoDataset(todayIso);
     const nonTodayActs = ds.activities.filter((a) => (a.startDateLocal || '').slice(0, 10) !== todayIso);
@@ -107,12 +124,12 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
       })
     );
 
+    expect(html).toContain('data-testid="today-readiness-panel"');
     expect(html).toContain('data-testid="today-plan-card"');
     expect(html).toContain('data-testid="today-target-splits"');
     expect(html).toContain('Send to Watch');
     expect(html).toContain('Customize');
-    expect(html).toContain('data-testid="today-volume-line-chart"');
-    expect(html).toContain('data-testid="today-last-run-strip"');
+    expect(html).toContain('data-testid="today-recent-sessions-ledger"');
     expect(html).not.toContain('Zero-Impact Bike');
   });
 

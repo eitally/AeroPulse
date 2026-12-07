@@ -96,6 +96,10 @@ test.describe('THRESH Wave 1 Adaptive Track Engine E2E (TRK-01..04)', () => {
       await expect(viewCalBtn).toBeVisible();
       await viewCalBtn.click();
 
+      // Switch from default Split View to Full Calendar grid to launch Trackside Stopwatch from the scheduled card
+      await expect(page.getByTestId('calendar-subview-grid')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('calendar-subview-grid').click();
+
       // Click first visible planned "Time on Track" button inside Calendar
       const calLaunchBtn = page.locator('[data-testid="calendar-launch-stopwatch"]:visible').first();
       await expect(calLaunchBtn).toBeVisible({ timeout: 15000 });

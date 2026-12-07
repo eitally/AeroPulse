@@ -7,6 +7,7 @@ import {
   X,
 } from '../../icons/PhosphorIcons';
 import type {
+  AthleteGearItem,
   AthleteProfile,
   ConnectedAthleteRecord,
   DistanceUnit,
@@ -68,6 +69,15 @@ export interface TelemetryStudioWorkbenchProps {
   latestCtl?: number | null;
   latestAtl?: number | null;
   latestHrvMs?: number | null;
+  /** Hide internal left sidebar when mounted inside 46/54 Calendar+Studio Split View */
+  hideSidebar?: boolean;
+  /** Compact 6-col KPI strip and 2-pane lower layout for Split View */
+  compactSplit?: boolean;
+  /** Optional corner icon callback to expand from Split View into Full Studio */
+  onExpandFullStudio?: () => void;
+  /** Gear Locker items for inline Gear Used selector inside debrief */
+  gearItems?: AthleteGearItem[];
+  onUpdateActivityGear?: (activityId: string, gearId: string | null) => void;
 }
 
 const PAIN_CHIPS: Array<{ id: NonNullable<SessionCheckInRecord['painArea']>; label: string }> = [
@@ -118,6 +128,11 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   latestCtl = null,
   latestAtl = null,
   latestHrvMs = null,
+  hideSidebar = false,
+  compactSplit = false,
+  onExpandFullStudio,
+  gearItems = [],
+  onUpdateActivityGear,
 }) => {
   const todayIso = useMemo(() => getLocalDateIso(), []);
 
@@ -760,13 +775,22 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
       });
     }
 
-    return cells.slice(0, 9);
-  }, [activeActivity, physiology, intervalSummary, provenance, plainLanguageMode, distanceUnit, splitUnit]);
+    return cells.slice(0, compactSplit ? 6 : 9);
+  }, [activeActivity, physiology, intervalSummary, provenance, plainLanguageMode, distanceUnit, splitUnit, compactSplit]);
+
+  const activeGearChoices = useMemo(
+    () => (gearItems || []).filter((g) => !g.retired),
+    [gearItems]
+  );
 
   return (
     <section
       data-testid="telemetry-studio-workbench"
-      className="mr-wb-frame overflow-hidden flex flex-col xl:h-[calc(100dvh-180px)] xl:min-h-[580px] xl:max-h-[920px]"
+      className={
+        compactSplit
+          ? 'overflow-hidden flex flex-col h-full min-h-0 bg-[var(--mr-wb-surface)]'
+          : 'mr-wb-frame overflow-hidden flex flex-col xl:h-[calc(100dvh-180px)] xl:min-h-[580px] xl:max-h-[920px]'
+      }
     >
       {/* Tablet Slide-Over Sessions Drawer (<1280px) */}
       {drawerOpen && (
@@ -793,8 +817,8 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
 
       {/* Main 2-Column Edge-to-Edge Studio Grid (NO cryptic 44px 2-letter rail!) */}
       <div className="flex-1 min-h-0 flex">
-        {/* Desktop Collapsible 248px Sidebar (>=1280px) */}
-        {sidebarOpen && (
+        {/* Desktop Collapsible 248px Sidebar (>=1280px, hidden when Calendar is left split pane) */}
+        {!hideSidebar && sidebarOpen && (
           <aside
             data-testid="studio-desktop-sidebar"
             className="hidden xl:flex flex-col w-[248px] shrink-0 min-h-0 border-r border-[var(--mr-wb-hairline)]"
@@ -971,7 +995,21 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     </button>
                   )}
 
-                  {/* Context-Aware Primary CTA (Coach vs Athlete vs Watchless) */}
+                  {compactSplit && onExpandFullStudio && (
+                    <button
+                      type="button"
+                      data-testid="studio-expand-full-btn"
+                      onClick={onExpandFullStudio}
+                      aria-label="Expand to Full Session Studio"
+                      title="Expand to Full Session Studio"
+                      className="px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk hover:border-[#B83A24] cursor-pointer"
+                    >
+                      ⤢
+                    </button>
+                  )}
+
+                  {/* Context-Aware Primary CTA (Hidden in compact split to prevent button clutter) */}
+                  {!compactSplit && (
                   <button
                     type="button"
                     data-testid="studio-primary-cta"
@@ -995,6 +1033,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                           : 'Send Next to Watch'}
                     </span>
                   </button>
+                  )}
                 </div>
               </div>
 
@@ -1327,6 +1366,35 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                                 Swap Tomorrow → Z2 Bike
                               </button>
                             )}
+                          </div>
+                        )}
+                        {activeGearChoices.length > 0 && onUpdateActivityGear && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <label
+                              htmlFor="studio-gear-used-select"
+                              className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted shrink-0"
+                            >
+                              Gear Used
+                            </label>
+                            <select
+                              id="studio-gear-used-select"
+                              data-testid="studio-gear-used-select"
+                              value={activeActivity.quickLog?.gearId || activeActivity.gearId || ''}
+                              onChange={(e) =>
+                                onUpdateActivityGear(
+                                  activeActivity.id,
+                                  e.target.value ? e.target.value : null
+                                )
+                              }
+                              className="flex-1 min-w-0 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-[11px] text-ap-ink dark:text-ap-chalk cursor-pointer"
+                            >
+                              <option value="">No gear selected</option>
+                              {activeGearChoices.map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.name} ({g.type === 'BIKE' ? 'Bike' : 'Shoe'})
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         )}
                         {checkInSavedMsg && (

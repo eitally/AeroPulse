@@ -144,7 +144,11 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('2. Plan Screen — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page, '#calendar');
 
-      // DES-03: Verify consolidated toolbar has <= 4 control groups and exactly one solid Volt CTA (+ Schedule)
+      // Desktop defaults to 46/54 Split View; verify it loads cleanly, then switch to Full Calendar grid
+      await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('calendar-subview-grid').click();
+
+      // DES-03: Verify consolidated toolbar has <= 4 control groups and exactly one solid primary CTA (+ Schedule)
       const scheduleBtn = page.getByRole('button', { name: 'Schedule', exact: true });
       await expect(scheduleBtn).toBeVisible({ timeout: 15000 });
       await expect(scheduleBtn).toHaveClass(/ap-btn-primary/);
@@ -273,8 +277,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await context.setOffline(true);
       try {
         await desktopNav.getByRole('link', { name: 'Calendar' }).click();
-        await page.getByTestId('calendar-subview-log').click();
-        const openStopwatchBtn = page.getByTestId('log-open-stopwatch-btn');
+        const openStopwatchBtn = page.getByTestId('calendar-bar-stopwatch-btn');
         await expect(openStopwatchBtn).toBeVisible({ timeout: 10000 });
         await openStopwatchBtn.click();
         await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
@@ -332,19 +335,18 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Verify mobile header & today content
       await expect(page.locator('#main-content')).toBeVisible();
 
-      // Verify Analytics-First Today Mobile layout: Latest session / post-session hero sits first in viewport above Morning Readiness
-      const analyticsHeroCard = page.locator(
-        '[data-testid="today-last-run-strip"], [data-testid="today-post-session-card"], [data-testid="today-plan-card"]'
-      ).first();
+      // Verify Status-First Today Mobile layout: Morning Readiness broadsheet leads in viewport above Today's Prescription
+      const readinessPanel = page.getByTestId('today-readiness-panel');
       const readinessHeading = page.getByRole('heading', { name: 'Morning Readiness' });
-      await expect(analyticsHeroCard).toBeInViewport();
+      const planCard = page.getByTestId('today-plan-card');
+      await expect(readinessPanel).toBeInViewport();
       await expect(readinessHeading).toBeVisible();
-      const actionBox = await analyticsHeroCard.boundingBox();
-      const readinessBox = await readinessHeading.boundingBox();
-      if (actionBox && readinessBox) {
-        expect(actionBox.y).toBeLessThan(readinessBox.y);
+      await expect(planCard).toBeAttached();
+      const readinessBox = await readinessPanel.boundingBox();
+      const planBox = await planCard.boundingBox();
+      if (readinessBox && planBox) {
+        expect(readinessBox.y).toBeLessThan(planBox.y);
       }
-      await expect(page.getByTestId('today-plan-card')).toBeAttached();
 
       // Mobile Light mode capture
       await page.screenshot({

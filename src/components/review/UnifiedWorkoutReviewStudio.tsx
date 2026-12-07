@@ -57,7 +57,7 @@ const PAIN_AREAS: Array<{ id: NonNullable<SessionCheckInRecord['painArea']>; lab
   { id: 'SHOULDER', label: 'Shoulder' },
 ];
 
-const ZONE_COLORS = ['#94A3B8', '#0D9488', '#D97706', '#EA580C', '#DC2626', '#7C3AED'];
+const ZONE_COLORS = ['#8E99A8', '#2563EB', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
 
 function buildZoneDistRows(
   activity: UnifiedActivity,

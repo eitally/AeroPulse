@@ -55,9 +55,9 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
       await expect(nav.getByRole('link', { name: label })).toBeVisible();
     }
 
-    const lastRunStrip = page.getByTestId('today-last-run-strip');
-    await expect(lastRunStrip).toBeVisible({ timeout: 10000 });
-    await expect(lastRunStrip).toContainText('Morning Aerobic Base Loop');
+    const recentLedger = page.getByTestId('today-recent-sessions-ledger');
+    await expect(recentLedger).toBeVisible({ timeout: 10000 });
+    await expect(recentLedger).toContainText('Morning Aerobic Base Loop');
 
     // Account menu exposes Account, Teams & Privacy + Replay Quick Tour (Pro|Plain toggle retired in Today v6)
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
@@ -66,10 +66,9 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await expect(page.getByTestId('replay-quick-tour-btn')).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // Clicking Inspect on Last Session opens in-place Activity Inspector without leaving Today
-    await page.getByTestId('today-last-run-inspect-btn').click();
-    await expect(page.getByTestId('activity-inspector-tabs')).toBeVisible({ timeout: 10000 });
-    await page.keyboard.press('Escape');
+    // Clicking a session row in Recent Sessions opens Full-Width Session Studio directly (no duplicate modal)
+    await recentLedger.getByRole('button', { name: /Morning Aerobic Base Loop/i }).click();
+    await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 10000 });
 
     // 2. Clicking Progress navigates cleanly to standalone #curves without Today stacked above and with single visible H1
     await nav.getByRole('link', { name: 'Progress' }).click();

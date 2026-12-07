@@ -26,9 +26,11 @@ test.describe('Option A Editorial Telemetry Studio & Fluid Desktop Workbench', (
     await page.getByTestId('density-mode-pro').click();
     await expect(page.getByTestId('density-mode-pro')).toHaveAttribute('aria-pressed', 'true');
 
-    // Navigate to Calendar -> Activity Log -> Option A Editorial Telemetry Studio
+    // Navigate to Calendar (46/54 Split View default) -> Full Calendar Grid -> Full Studio
     const nav = page.locator('nav[aria-label="Primary workspaces"]');
     await nav.getByRole('link', { name: 'Calendar' }).click();
+    await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('calendar-subview-grid').click();
     await expect(page.getByTestId('calendar-desktop-grid')).toBeVisible({ timeout: 15000 });
     const calBox = await page.getByTestId('calendar-desktop-grid').boundingBox();
     expect(calBox).not.toBeNull();

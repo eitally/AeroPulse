@@ -141,6 +141,13 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [minDistFilter, setMinDistFilter] = useState<string>('');
+  const [maxPaceMinsFilter, setMaxPaceMinsFilter] = useState<string>('');
+  const [minSpeedFilter, setMinSpeedFilter] = useState<string>('');
+  const [minMaxHrFilter, setMinMaxHrFilter] = useState<string>('');
+  const [minLoadFilter, setMinLoadFilter] = useState<string>('');
+  const [rpeStatusFilter, setRpeStatusFilter] = useState<'ALL' | 'LOGGED' | 'UNLOGGED'>('ALL');
+  const [gearFilter, setGearFilter] = useState<string>('ALL');
   const [visibleLimit, setVisibleLimit] = useState<number>(60);
   const [archiveImportProgress, setArchiveImportProgress] =
     useState<ArchiveImportProgress | null>(null);
@@ -357,7 +364,34 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
     return { all, outdoor, indoor };
   }, [activities, selectedSport, yearFilter, searchQuery]);
 
+  const hasActiveMetricFilters = Boolean(
+    minDistFilter.trim() ||
+      maxPaceMinsFilter.trim() ||
+      minSpeedFilter.trim() ||
+      minMaxHrFilter.trim() ||
+      minLoadFilter.trim() ||
+      rpeStatusFilter !== 'ALL' ||
+      gearFilter !== 'ALL'
+  );
+
   const filteredActivities = useMemo(() => {
+    const unitMeters = distanceUnit === 'mi' ? 1609.344 : 1000;
+    const minDistVal = Number(minDistFilter);
+    const minSpeedVal = Number(minSpeedFilter);
+    const minMaxHrVal = Number(minMaxHrFilter);
+    const minLoadVal = Number(minLoadFilter);
+    // Parse "6:30" or "6.5" into seconds per selected unit
+    let maxPaceSecsPerUnit: number | null = null;
+    if (maxPaceMinsFilter.trim()) {
+      const colonMatch = maxPaceMinsFilter.trim().match(/^(\d+):(\d{1,2})$/);
+      if (colonMatch) {
+        maxPaceSecsPerUnit = Number(colonMatch[1]) * 60 + Number(colonMatch[2]);
+      } else {
+        const numVal = Number(maxPaceMinsFilter.trim());
+        if (Number.isFinite(numVal) && numVal > 0) maxPaceSecsPerUnit = numVal * 60;
+      }
+    }
+
     return activities.filter((act) => {
       if (selectedSport !== 'ALL' && act.sportCategory !== selectedSport) return false;
       if (envFilter !== 'COMBINED' && act.environment !== envFilter) return false;
@@ -366,14 +400,60 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
         searchQuery.trim() &&
         !act.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
         !act.subType.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !(act.quickLog?.notes || '').toLowerCase().includes(searchQuery.toLowerCase()) &&
         !(act.gearName || '').toLowerCase().includes(searchQuery.toLowerCase()) &&
         !(act.deviceName || '').toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }
+      if (minDistFilter.trim() && Number.isFinite(minDistVal) && minDistVal > 0) {
+        if ((act.distanceMeters || 0) / unitMeters < minDistVal) return false;
+      }
+      if (maxPaceSecsPerUnit !== null) {
+        const pacePerKm =
+          act.avgPaceSecsPerKm ||
+          (act.distanceMeters > 100 && act.movingTimeSecs > 0
+            ? act.movingTimeSecs / (act.distanceMeters / 1000)
+            : 0);
+        const pacePerUnit = distanceUnit === 'mi' ? pacePerKm * 1.609344 : pacePerKm;
+        if (!pacePerUnit || pacePerUnit > maxPaceSecsPerUnit) return false;
+      }
+      if (minSpeedFilter.trim() && Number.isFinite(minSpeedVal) && minSpeedVal > 0) {
+        const hours = (act.movingTimeSecs || 0) / 3600;
+        const spd = hours > 0 ? (act.distanceMeters || 0) / unitMeters / hours : 0;
+        if (spd < minSpeedVal) return false;
+      }
+      if (minMaxHrFilter.trim() && Number.isFinite(minMaxHrVal) && minMaxHrVal > 0) {
+        const peakHr = act.maxHr || act.avgHr || 0;
+        if (peakHr < minMaxHrVal) return false;
+      }
+      if (minLoadFilter.trim() && Number.isFinite(minLoadVal) && minLoadVal > 0) {
+        if ((act.trainingLoad || 0) < minLoadVal) return false;
+      }
+      if (rpeStatusFilter === 'LOGGED' && !act.quickLog?.rpe && !act.quickLog?.notes) return false;
+      if (rpeStatusFilter === 'UNLOGGED' && (act.quickLog?.rpe || act.quickLog?.notes)) return false;
+      if (gearFilter !== 'ALL') {
+        const gId = act.quickLog?.gearId || act.gearId || '';
+        const gName = act.quickLog?.gearName || act.gearName || '';
+        if (gId !== gearFilter && gName !== gearFilter) return false;
+      }
       return true;
     });
-  }, [activities, selectedSport, envFilter, yearFilter, searchQuery]);
+  }, [
+    activities,
+    selectedSport,
+    envFilter,
+    yearFilter,
+    searchQuery,
+    distanceUnit,
+    minDistFilter,
+    maxPaceMinsFilter,
+    minSpeedFilter,
+    minMaxHrFilter,
+    minLoadFilter,
+    rpeStatusFilter,
+    gearFilter,
+  ]);
 
   // Resolve Workout A & Workout B from activities list (so updated streams automatically propagate)
   const compareActivityA = useMemo(
@@ -654,29 +734,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              {onOpenTracksideStopwatch && (
-                <button
-                  type="button"
-                  data-testid="log-open-stopwatch-btn"
-                  onClick={onOpenTracksideStopwatch}
-                  className="px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#B83A24] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Timer className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#E05238]" />
-                  <span>Time Session</span>
-                </button>
-              )}
-              {onOpenOfficialRaceModal && (
-                <button
-                  type="button"
-                  onClick={onOpenOfficialRaceModal}
-                  className="px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#1E4D36] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Trophy className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#34D399]" />
-                  <span>Log Race</span>
-                </button>
-              )}
-            </div>
+            <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
+              {filteredActivities.length} sessions · Click any row or sidebar item
+            </span>
           </div>
 
           <Suspense
@@ -726,6 +786,24 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               onSelectAthleteViewport={teamCtx?.onSelectAthleteViewportFromWorkspace}
               latestCtl={wsCtx?.latestCtl ?? null}
               latestHrvMs={wsCtx?.effectiveWellnessDays?.[wsCtx.effectiveWellnessDays.length - 1]?.hrvRMSSD ?? null}
+              gearItems={wsCtx?.effectiveGearItems || []}
+              onUpdateActivityGear={(activityId, gearId) => {
+                if (!wsCtx?.handleUpdateActivityQuickLog) return;
+                const act = activities.find((a) => a.id === activityId);
+                const gear = (wsCtx?.effectiveGearItems || []).find((g) => g.id === gearId);
+                wsCtx.handleUpdateActivityQuickLog(
+                  activityId,
+                  {
+                    rpe: act?.quickLog?.rpe ?? 5,
+                    feelRating: act?.quickLog?.feelRating ?? 'NORMAL',
+                    ...(act?.quickLog || {}),
+                    gearId: gearId || undefined,
+                    gearName: gear?.name || undefined,
+                    loggedAt: act?.quickLog?.loggedAt || new Date().toISOString(),
+                  },
+                  { syncGear: true }
+                );
+              }}
             />
           </Suspense>
         </>
@@ -990,6 +1068,123 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </button>
           </div>
         )}
+
+        {/* Metric Range Filters (Distance, Pace, Speed, Max HR, Load, RPE, Gear) */}
+        <div
+          data-testid="archive-metric-filters"
+          className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--mr-wb-hairline)] text-[11px] font-mono"
+        >
+          <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
+            <span>Dist ≥</span>
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              data-testid="archive-filter-min-dist"
+              value={minDistFilter}
+              onChange={(e) => setMinDistFilter(e.target.value)}
+              placeholder={`0 ${distanceUnit}`}
+              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
+            <span>Pace ≤</span>
+            <input
+              type="text"
+              data-testid="archive-filter-max-pace"
+              value={maxPaceMinsFilter}
+              onChange={(e) => setMaxPaceMinsFilter(e.target.value)}
+              placeholder="6:30"
+              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
+            <span>Speed ≥</span>
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              data-testid="archive-filter-min-speed"
+              value={minSpeedFilter}
+              onChange={(e) => setMinSpeedFilter(e.target.value)}
+              placeholder={distanceUnit === 'mi' ? 'mph' : 'km/h'}
+              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
+            <span>Max HR ≥</span>
+            <input
+              type="number"
+              min="0"
+              step="5"
+              data-testid="archive-filter-min-maxhr"
+              value={minMaxHrFilter}
+              onChange={(e) => setMinMaxHrFilter(e.target.value)}
+              placeholder="bpm"
+              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
+            <span>Load ≥</span>
+            <input
+              type="number"
+              min="0"
+              step="10"
+              data-testid="archive-filter-min-load"
+              value={minLoadFilter}
+              onChange={(e) => setMinLoadFilter(e.target.value)}
+              placeholder="TSS"
+              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+            />
+          </label>
+          <select
+            aria-label="Filter by check-in status"
+            data-testid="archive-filter-rpe"
+            value={rpeStatusFilter}
+            onChange={(e) => setRpeStatusFilter(e.target.value as 'ALL' | 'LOGGED' | 'UNLOGGED')}
+            className="px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk cursor-pointer"
+          >
+            <option value="ALL">All RPE</option>
+            <option value="LOGGED">Logged RPE/Notes</option>
+            <option value="UNLOGGED">Unlogged</option>
+          </select>
+          {(wsCtx?.effectiveGearItems || []).length > 0 && (
+            <select
+              aria-label="Filter by gear used"
+              data-testid="archive-filter-gear"
+              value={gearFilter}
+              onChange={(e) => setGearFilter(e.target.value)}
+              className="px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[160px]"
+            >
+              <option value="ALL">All Gear</option>
+              {(wsCtx?.effectiveGearItems || []).map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {hasActiveMetricFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setMinDistFilter('');
+                setMaxPaceMinsFilter('');
+                setMinSpeedFilter('');
+                setMinMaxHrFilter('');
+                setMinLoadFilter('');
+                setRpeStatusFilter('ALL');
+                setGearFilter('ALL');
+              }}
+              className="ml-auto text-[#B83A24] dark:text-[#E05238] font-bold hover:underline cursor-pointer"
+            >
+              Reset filters
+            </button>
+          )}
+          <span className={`${hasActiveMetricFilters ? '' : 'ml-auto'} text-ap-muted dark:text-ap-muted-dark`}>
+            Showing {filteredActivities.length} of {activities.length}
+          </span>
+        </div>
 
         {/* Filtered Rollup Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs font-mono tabular-nums">
@@ -1487,11 +1682,17 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       key={act.id}
                       tabIndex={0}
                       aria-label={`Inspect workout ${act.name} on ${act.startDateLocal.slice(0, 10)}`}
-                      onClick={() => onSelectActivity(act)}
+                      onClick={() => {
+                        setStudioSelectedActivityId(act.id);
+                        if (!isMobile) setActiveWorkspace('STUDIO');
+                        onSelectActivity(act);
+                      }}
                       onKeyDown={(e) => {
                         if (e.target !== e.currentTarget) return;
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
+                          setStudioSelectedActivityId(act.id);
+                          if (!isMobile) setActiveWorkspace('STUDIO');
                           onSelectActivity(act);
                         }
                       }}

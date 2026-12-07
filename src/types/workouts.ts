@@ -348,7 +348,8 @@ export type ActiveTab =
   | 'stopwatch'
   | 'coach'
   | 'school_workouts'
-  | 'school_meets';
+  | 'school_meets'
+  | 'settings';
 
 export type CoachWorkspaceSubTab =
   | 'CLIPBOARD'

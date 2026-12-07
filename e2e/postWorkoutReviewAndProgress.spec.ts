@@ -10,9 +10,9 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    // Default Analytics-First Overview surfaces Latest Activity & drillable Volume Spline immediately
-    await expect(page.getByTestId('today-last-run-strip')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('today-volume-line-chart')).toBeVisible();
+    // Status-First Overview leads with Morning Readiness broadsheet & clickable Recent Sessions ledger
+    await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('today-recent-sessions-ledger')).toBeVisible();
 
     await page.getByTestId('today-tab-post-session').click();
     await expect(page.getByTestId('today-post-session-card')).toBeVisible({ timeout: 15000 });
@@ -65,11 +65,11 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     await page.getByTestId('progress-scope-year').click();
     await page.getByTestId('progress-volume-metric-load').click();
 
-    // Click scatter dot -> verify inline Open / Compare bar works & launches Activity Inspector in Compare mode
+    // Click scatter dot -> verify inline Open / Compare bar launches Full-Width Session Studio directly
     await page.getByTestId('progress-scatter-dot-0').click();
     await expect(page.getByTestId('progress-selected-dot-bar')).toBeVisible();
     await page.getByTestId('progress-compare-selected-run-btn').click();
-    await expect(page.getByTestId('stream-compare-overlay-chart')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 10000 });
 
     expect(pageErrors).toEqual([]);
   });

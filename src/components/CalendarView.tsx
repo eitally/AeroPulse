@@ -210,6 +210,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
     );
   }, [effectiveActiveTeam?.injuryCases, effectiveActiveTeam?.myMembershipId]);
   const [sportFilter, setSportFilter] = useState<SportCategory | 'ALL'>(selectedSport);
+  const [calendarSearchQuery, setCalendarSearchQuery] = useState<string>('');
   useEffect(() => {
     setSportFilter(selectedSport);
   }, [selectedSport]);
@@ -404,12 +405,18 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
   const activeSportFilter = sportFilter;
 
+  const normalizedCalSearch = calendarSearchQuery.trim().toLowerCase();
+
   // Index filtered activities by YYYY-MM-DD (sorted chronologically within each day)
   const activitiesByDate = useMemo(() => {
     const map = new Map<string, UnifiedActivity[]>();
     for (const act of activities) {
       if (envFilter !== 'COMBINED' && act.environment !== envFilter) continue;
       if (activeSportFilter !== 'ALL' && act.sportCategory !== activeSportFilter) continue;
+      if (normalizedCalSearch) {
+        const hay = `${act.name} ${act.quickLog?.notes || ''} ${act.sportCategory} ${act.subType || ''}`.toLowerCase();
+        if (!hay.includes(normalizedCalSearch)) continue;
+      }
       const dateStr = act.startDateLocal.slice(0, 10);
       const list = map.get(dateStr) || [];
       list.push(act);
@@ -423,20 +430,24 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       map.set(k, list);
     }
     return map;
-  }, [activities, envFilter, activeSportFilter]);
+  }, [activities, envFilter, activeSportFilter, normalizedCalSearch]);
 
   // Index planned workouts by YYYY-MM-DD in chronological AM -> PM order
   const plannedByDate = useMemo(() => {
     const map = new Map<string, PlannedWorkoutEvent[]>();
     for (const ev of sortPlannedEventsChronologically(plannedEvents)) {
       if (activeSportFilter !== 'ALL' && ev.sportCategory !== activeSportFilter) continue;
+      if (normalizedCalSearch) {
+        const hay = `${ev.name} ${ev.description || ''} ${ev.sportCategory}`.toLowerCase();
+        if (!hay.includes(normalizedCalSearch)) continue;
+      }
       const dateStr = ev.date.slice(0, 10);
       const list = map.get(dateStr) || [];
       list.push(ev);
       map.set(dateStr, list);
     }
     return map;
-  }, [plannedEvents, activeSportFilter]);
+  }, [plannedEvents, activeSportFilter, normalizedCalSearch]);
 
   // Build Monday-aligned weeks for the active month
   const calendarWeeks = useMemo(() => {
@@ -829,6 +840,15 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 max-w-full">
+            <input
+              type="search"
+              data-testid="calendar-search-input"
+              value={calendarSearchQuery}
+              onChange={(e) => setCalendarSearchQuery(e.target.value)}
+              placeholder="Search sessions..."
+              aria-label="Search calendar activities"
+              className="min-h-[44px] sm:min-h-[36px] w-40 sm:w-48 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[#B83A24]"
+            />
             <select
               value={activeSportFilter}
               aria-label="Filter calendar by sport"
@@ -1296,11 +1316,30 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                     {/* COLUMN 1 (LEFT): STREAMLINED WEEKLY SUMMARY COLUMN */}
                     <div className="relative p-2 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/70 flex flex-col justify-between space-y-2 text-[11px]">
                       <div className="space-y-2">
-                        {/* Week Number Title */}
+                        {/* Week Number Title + Weekly Ramp (+/-) */}
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-                            W{week.isoWeekNum}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                              W{week.isoWeekNum}
+                            </span>
+                            {Number.isFinite(week.ramp7d) && (
+                              <span
+                                data-testid={`calendar-wk-ramp-${week.weekIndex}`}
+                                title="Weekly CTL Ramp Rate"
+                                className={`font-mono text-[10px] font-bold tabular-nums ${
+                                  week.ramp7d > 4.5
+                                    ? 'text-[#EF4444]'
+                                    : week.ramp7d >= 0.5
+                                      ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                      : week.ramp7d < 0
+                                        ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                                        : 'text-ap-muted'
+                                }`}
+                              >
+                                {week.ramp7d > 0 ? `+${week.ramp7d.toFixed(1)}` : week.ramp7d.toFixed(1)}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-1.5">
                             {onBatchCreatePlannedEvents && (
                               <button

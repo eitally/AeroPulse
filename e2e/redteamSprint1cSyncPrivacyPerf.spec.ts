@@ -104,6 +104,8 @@ test.describe('Sprint 1C E2E: Demo Isolation, 0-Activity Persistence, Honest Tre
 
     // Schedule a planned workout with 0 activities synced
     await nav.getByRole('link', { name: 'Calendar' }).click();
+    await expect(page.getByTestId('calendar-subview-grid')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('calendar-subview-grid').click();
     await page.getByRole('button', { name: 'Schedule', exact: true }).click();
     await page.getByLabel('Workout Title').fill('Zero-Activity Persistence Session');
     await page.getByRole('button', { name: 'Save to Calendar' }).click();
@@ -116,6 +118,8 @@ test.describe('Sprint 1C E2E: Demo Isolation, 0-Activity Persistence, Honest Tre
     // Reload page -> 0-activity planned session must survive IndexedDB & cloud reload
     await page.reload();
     await expect(nav).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('calendar-subview-grid')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('calendar-subview-grid').click();
     await expect(
       page.locator(':text("Zero-Activity Persistence Session"):visible').first()
     ).toBeVisible({

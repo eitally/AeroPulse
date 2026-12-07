@@ -27,13 +27,13 @@ export interface ZoneBlockMeta {
 }
 
 export const WORKOUT_BLOCK_TYPES: Record<WorkoutBlockTypeId, ZoneBlockMeta> = {
-  warmup:   { id: 'warmup',   label: 'Warm-up',   short: 'WU',     color: '#94A3B8', heightPct: 30, pacePctOfThreshold: 74, powerPctOfFtp: 60 },
-  z2:       { id: 'z2',       label: 'Easy Z2',   short: 'Z2',     color: '#0D9488', heightPct: 44, pacePctOfThreshold: 80, powerPctOfFtp: 72 },
-  z3:       { id: 'z3',       label: 'Tempo Z3',  short: 'Z3',     color: '#D97706', heightPct: 60, pacePctOfThreshold: 91, powerPctOfFtp: 86 },
-  z4:       { id: 'z4',       label: 'Threshold Z4', short: 'Z4', color: '#EA580C', heightPct: 76, pacePctOfThreshold: 100, powerPctOfFtp: 98 },
-  z5:       { id: 'z5',       label: 'VO2 Z5',    short: 'Z5',     color: '#DC2626', heightPct: 90, pacePctOfThreshold: 108, powerPctOfFtp: 112 },
-  sprint:   { id: 'sprint',   label: 'Sprint',    short: 'Sprint', color: '#7C3AED', heightPct: 100, pacePctOfThreshold: 120, powerPctOfFtp: 135 },
-  cooldown: { id: 'cooldown', label: 'Cool-down', short: 'CD',     color: '#94A3B8', heightPct: 26, pacePctOfThreshold: 72, powerPctOfFtp: 56 },
+  warmup:   { id: 'warmup',   label: 'Warm-up',   short: 'WU',     color: '#2563EB', heightPct: 30, pacePctOfThreshold: 74, powerPctOfFtp: 60 },
+  z2:       { id: 'z2',       label: 'Easy Z2',   short: 'Z2',     color: '#2563EB', heightPct: 44, pacePctOfThreshold: 80, powerPctOfFtp: 72 },
+  z3:       { id: 'z3',       label: 'Tempo Z3',  short: 'Z3',     color: '#10B981', heightPct: 60, pacePctOfThreshold: 91, powerPctOfFtp: 86 },
+  z4:       { id: 'z4',       label: 'Threshold Z4', short: 'Z4', color: '#F59E0B', heightPct: 76, pacePctOfThreshold: 100, powerPctOfFtp: 98 },
+  z5:       { id: 'z5',       label: 'VO2 Z5',    short: 'Z5',     color: '#EF4444', heightPct: 90, pacePctOfThreshold: 108, powerPctOfFtp: 112 },
+  sprint:   { id: 'sprint',   label: 'Sprint',    short: 'Sprint', color: '#8B5CF6', heightPct: 100, pacePctOfThreshold: 120, powerPctOfFtp: 135 },
+  cooldown: { id: 'cooldown', label: 'Cool-down', short: 'CD',     color: '#8E99A8', heightPct: 26, pacePctOfThreshold: 72, powerPctOfFtp: 56 },
 };
 
 const BLOCK_TYPE_LIST: ZoneBlockMeta[] = [
@@ -375,82 +375,142 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
     }
   };
 
+  const yAxisTicks = useMemo(
+    () => [
+      { code: 'Z5', color: WORKOUT_BLOCK_TYPES.z5.color, target: getDisplayTarget('z5') },
+      { code: 'Z4', color: WORKOUT_BLOCK_TYPES.z4.color, target: getDisplayTarget('z4') },
+      { code: 'Z3', color: WORKOUT_BLOCK_TYPES.z3.color, target: getDisplayTarget('z3') },
+      { code: 'Z2', color: WORKOUT_BLOCK_TYPES.z2.color, target: getDisplayTarget('z2') },
+      { code: 'Z1', color: WORKOUT_BLOCK_TYPES.cooldown.color, target: '' },
+    ],
+    [sport, distanceUnit, thresholdPaceSecsPerKm, ftp, conditionsMultiplier, zonePaceOverridesKm, zoneWattOverrides]
+  );
+
+  const xAxisTicks = useMemo(() => {
+    if (totalMins <= 20) return [0, Math.round(totalMins / 2), totalMins];
+    const step = totalMins <= 45 ? 10 : totalMins <= 75 ? 15 : 20;
+    const ticks = [0];
+    for (let m = step; m < totalMins - Math.round(step * 0.4); m += step) {
+      ticks.push(m);
+    }
+    ticks.push(totalMins);
+    return ticks;
+  }, [totalMins]);
+
   return (
-    <div className="space-y-3" data-testid="today-workout-block-editor">
-      {/* Graphical Block Timeline */}
-      <div
-        className={`rounded-lg p-2 flex items-end gap-1 ap-card-inset ${
-          isEditing ? 'h-28' : 'h-14'
-        }`}
-      >
-        {blocks.map((block, idx) => {
-          const meta = WORKOUT_BLOCK_TYPES[block.type];
-          const widthPct = Math.max(4, (block.mins / totalMins) * 100);
-          const isSelected = isEditing && selectedBlock?.uid === block.uid;
-          return (
+    <div className="space-y-2" data-testid="today-workout-block-editor">
+      {/* Prescribed Workout Chart with Explicit Y-Axis (Zone / Target) & X-Axis (Elapsed Time) */}
+      <div className="border-y border-[var(--mr-wb-hairline)] py-2">
+        <div className="grid grid-cols-[64px_1fr] gap-2 items-stretch">
+          {/* Y-Axis Intensity & Target Scale */}
+          <div
+            data-testid="workout-chart-yaxis"
+            className="flex flex-col justify-between text-right font-mono text-[9.5px] leading-none py-0.5 select-none"
+          >
+            {yAxisTicks.map((t) => (
+              <span key={t.code} className="truncate">
+                <strong style={{ color: t.color }}>{t.code}</strong>
+                {t.target ? (
+                  <span className="text-ap-muted dark:text-ap-muted-dark ml-1">
+                    {t.target.replace(`/${distanceUnit}`, '')}
+                  </span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+
+          {/* Plot Area + Horizontal Hairline Guides */}
+          <div className="flex flex-col gap-1 min-w-0">
             <div
-              key={block.uid}
-              draggable={isEditing}
-              onDragStart={(e) => {
-                if (!isEditing) return;
-                e.dataTransfer.setData('text/plain', `block:${idx}`);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragOver={(e) => {
-                if (!isEditing) return;
-                e.preventDefault();
-                setDragOverIdx(idx);
-              }}
-              onDragLeave={() => setDragOverIdx(null)}
-              onDrop={(e) => {
-                if (!isEditing) return;
-                e.preventDefault();
-                setDragOverIdx(null);
-                const payload = e.dataTransfer.getData('text/plain');
-                if (payload.startsWith('block:')) {
-                  const fromIdx = Number(payload.split(':')[1]);
-                  if (Number.isFinite(fromIdx) && fromIdx !== idx) {
-                    const next = [...blocks];
-                    const [moved] = next.splice(fromIdx, 1);
-                    next.splice(idx, 0, moved);
-                    onChangeBlocks(next);
-                    setSelectedUid(moved.uid);
-                  }
-                } else if (payload.startsWith('palette:')) {
-                  const typeId = payload.split(':')[1] as WorkoutBlockTypeId;
-                  if (WORKOUT_BLOCK_TYPES[typeId]) {
-                    addBlock(typeId, idx);
-                  }
-                }
-              }}
-              onClick={() => {
-                if (isEditing) setSelectedUid(block.uid);
-              }}
-              title={`${meta.label} · ${block.mins}m @ ${getDisplayTarget(block.type)}`}
-              style={{
-                width: `${widthPct}%`,
-                height: `${meta.heightPct}%`,
-                backgroundColor: meta.color,
-              }}
-              className={`rounded-sm transition-all flex flex-col items-center justify-center overflow-hidden select-none ${
-                isEditing ? 'cursor-grab active:cursor-grabbing hover:brightness-110' : ''
-              } ${isSelected ? 'ring-2 ring-ap-ink dark:ring-ap-chalk ring-offset-1' : ''} ${
-                dragOverIdx === idx ? 'outline-2 outline-dashed outline-[#B83A24]' : ''
+              className={`relative border-b border-[var(--mr-wb-hairline-strong)] flex items-end gap-[2px] ${
+                isEditing ? 'h-28' : 'h-24'
               }`}
             >
-              {isEditing && widthPct >= 7 && (
-                <>
-                  <span className="text-[10px] font-mono font-extrabold text-white leading-none">
-                    {meta.short}
-                  </span>
-                  <span className="text-[9px] font-mono font-bold text-white/90 leading-tight">
-                    {block.mins}m
-                  </span>
-                </>
-              )}
+              {/* Faint horizontal reference lines */}
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between py-1">
+                <div className="border-t border-dashed border-black/8 dark:border-white/8" />
+                <div className="border-t border-dashed border-[#F59E0B]/30" />
+                <div className="border-t border-dashed border-black/8 dark:border-white/8" />
+                <div className="border-t border-dashed border-black/8 dark:border-white/8" />
+                <div />
+              </div>
+
+              {blocks.map((block, idx) => {
+                const meta = WORKOUT_BLOCK_TYPES[block.type];
+                const widthPct = Math.max(4, (block.mins / totalMins) * 100);
+                const isSelected = isEditing && selectedBlock?.uid === block.uid;
+                return (
+                  <div
+                    key={block.uid}
+                    draggable={isEditing}
+                    onDragStart={(e) => {
+                      if (!isEditing) return;
+                      e.dataTransfer.setData('text/plain', `block:${idx}`);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragOver={(e) => {
+                      if (!isEditing) return;
+                      e.preventDefault();
+                      setDragOverIdx(idx);
+                    }}
+                    onDragLeave={() => setDragOverIdx(null)}
+                    onDrop={(e) => {
+                      if (!isEditing) return;
+                      e.preventDefault();
+                      setDragOverIdx(null);
+                      const payload = e.dataTransfer.getData('text/plain');
+                      if (payload.startsWith('block:')) {
+                        const fromIdx = Number(payload.split(':')[1]);
+                        if (Number.isFinite(fromIdx) && fromIdx !== idx) {
+                          const next = [...blocks];
+                          const [moved] = next.splice(fromIdx, 1);
+                          next.splice(idx, 0, moved);
+                          onChangeBlocks(next);
+                          setSelectedUid(moved.uid);
+                        }
+                      } else if (payload.startsWith('palette:')) {
+                        const typeId = payload.split(':')[1] as WorkoutBlockTypeId;
+                        if (WORKOUT_BLOCK_TYPES[typeId]) {
+                          addBlock(typeId, idx);
+                        }
+                      }
+                    }}
+                    onClick={() => {
+                      if (isEditing) setSelectedUid(block.uid);
+                    }}
+                    title={isEditing ? `Edit ${meta.label} (${block.mins} min)` : undefined}
+                    style={{
+                      width: `${widthPct}%`,
+                      height: `${meta.heightPct}%`,
+                      backgroundColor: meta.color,
+                    }}
+                    className={`relative z-10 rounded-t-[2px] transition-all flex flex-col items-center justify-center overflow-hidden select-none ${
+                      isEditing ? 'cursor-grab active:cursor-grabbing hover:brightness-110' : ''
+                    } ${isSelected ? 'ring-2 ring-ap-ink dark:ring-ap-chalk ring-offset-1' : ''} ${
+                      dragOverIdx === idx ? 'outline-2 outline-dashed outline-[#B83A24]' : ''
+                    }`}
+                  >
+                    {widthPct >= 10 && (
+                      <span className="text-[9px] font-mono font-bold text-white leading-none px-0.5 truncate drop-shadow-xs">
+                        {meta.short} {block.mins}m
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+
+            {/* X-Axis Elapsed Time Labels */}
+            <div
+              data-testid="workout-chart-xaxis"
+              className="flex items-center justify-between font-mono text-[9.5px] text-ap-muted dark:text-ap-muted-dark tabular-nums select-none"
+            >
+              {xAxisTicks.map((mins) => (
+                <span key={mins}>{mins}m</span>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Interactive Controls Panel (Shown when Customize is active) */}

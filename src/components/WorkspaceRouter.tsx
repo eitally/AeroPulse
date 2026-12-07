@@ -12,6 +12,10 @@ const CalendarView = lazyWithRetry(
   () => import('./CalendarView').then((m) => ({ default: m.CalendarView })),
   { chunkKey: 'CalendarView', restoreTab: 'calendar' }
 );
+const CalendarSplitStudioShell = lazyWithRetry(
+  () => import('./calendar/CalendarSplitStudioShell').then((m) => ({ default: m.CalendarSplitStudioShell })),
+  { chunkKey: 'CalendarSplitStudioShell', restoreTab: 'calendar' }
+);
 const FitnessHealthView = lazyWithRetry(
   () => import('./FitnessHealthView').then((m) => ({ default: m.FitnessHealthView })),
   { chunkKey: 'FitnessHealthView', restoreTab: 'fitness' }
@@ -57,6 +61,13 @@ const ParentFamilyWorkspace = lazyWithRetry(
     })),
   { chunkKey: 'ParentFamilyWorkspace', restoreTab: 'fitness' }
 );
+const ProfileSettingsPage = lazyWithRetry(
+  () =>
+    import('./ProfileSettingsPage').then((m) => ({
+      default: m.ProfileSettingsPage,
+    })),
+  { chunkKey: 'ProfileSettingsPage', restoreTab: 'settings' }
+);
 
 export const ViewLoadingSkeleton: React.FC = () => (
   <div className="rounded-2xl liquid-glass p-8 text-center text-xs font-mono text-slate-500 dark:text-slate-400 animate-pulse">
@@ -67,6 +78,17 @@ export const ViewLoadingSkeleton: React.FC = () => (
 export const WorkspaceRouter: React.FC = () => {
   const [activeDelegatedAssignment, setActiveDelegatedAssignment] =
     useState<DelegatedTimingSessionRecord | null>(null);
+  const [calendarLayoutMode, setCalendarLayoutMode] = useState<'SPLIT' | 'GRID'>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1280 ? 'SPLIT' : 'GRID'
+  );
+  const [isXlDesktop, setIsXlDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  useEffect(() => {
+    const onResize = () => setIsXlDesktop(window.innerWidth >= 1280);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const {
     distanceUnit,
     resendConfigured,
@@ -129,6 +151,7 @@ export const WorkspaceRouter: React.FC = () => {
     handleSaveGearItems,
     handleSaveProfileOverride,
     handleSwitchToCalendarTab,
+    handleUpdateActivityQuickLog,
   } = useTelemetryWorkspace();
   const {
     primaryAthleteDisplayName,
@@ -160,6 +183,7 @@ export const WorkspaceRouter: React.FC = () => {
   const canAccessCoachWorkspace = Boolean(isSampleDemoMode || isStaffRole || !activeTeam);
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      void import('./calendar/CalendarSplitStudioShell');
       void import('./CalendarView');
       void import('./TracksideStopwatchView');
       void import('./ActivitiesView');
@@ -177,29 +201,51 @@ export const WorkspaceRouter: React.FC = () => {
       restoreTab={activeTab}
       fallbackTitle="Workspace View Needs Recovery"
     >
-      <Suspense fallback={<ViewLoadingSkeleton />}>
-      {/* Contextual Sub-Switcher inside Training Calendar (Calendar | Activity Log + quick Stopwatch / Plan Builder) */}
+      {/* Unified Single-Bar Switcher for Calendar & Studio (Outside Suspense for instant offline availability) */}
       {!isParentRole && (activeTab === 'calendar' || activeTab === 'activities') && (
-        <div className="rounded-2xl lg:rounded-md liquid-glass px-2.5 py-1.5 lg:py-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2.5 py-1 flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Training Calendar views"
-            className="flex items-center gap-1 p-1 bg-white/80 dark:bg-[#121B15]/90 border border-emerald-900/15 dark:border-ap-edge rounded-xl shadow-xs"
+            className="inline-flex items-center gap-0.5 p-0.5 bg-[var(--mr-wb-inset)] border border-[var(--mr-wb-hairline)] rounded"
           >
+            {isXlDesktop && !isSchoolAthleteMode && (
+              <button
+                type="button"
+                role="tab"
+                data-testid="calendar-subview-split"
+                aria-selected={activeTab === 'calendar' && calendarLayoutMode === 'SPLIT'}
+                onClick={() => {
+                  setCalendarLayoutMode('SPLIT');
+                  setActiveTab('calendar');
+                }}
+                className={`min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  activeTab === 'calendar' && calendarLayoutMode === 'SPLIT'
+                    ? 'bg-[#B83A24] text-white'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                }`}
+              >
+                <span>Split View</span>
+              </button>
+            )}
+
             <button
               type="button"
               role="tab"
               data-testid="calendar-subview-grid"
-              aria-selected={activeTab === 'calendar'}
-              onClick={() => setActiveTab('calendar')}
-              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                activeTab === 'calendar'
-                  ? 'ap-nav-volt-active shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              aria-selected={activeTab === 'calendar' && (!isXlDesktop || isSchoolAthleteMode || calendarLayoutMode === 'GRID')}
+              onClick={() => {
+                setCalendarLayoutMode('GRID');
+                setActiveTab('calendar');
+              }}
+              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                activeTab === 'calendar' && (!isXlDesktop || isSchoolAthleteMode || calendarLayoutMode === 'GRID')
+                  ? 'bg-[#B83A24] text-white'
+                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>Calendar</span>
+              <span>{isXlDesktop && !isSchoolAthleteMode ? 'Full Calendar' : 'Calendar'}</span>
             </button>
 
             <button
@@ -208,36 +254,91 @@ export const WorkspaceRouter: React.FC = () => {
               data-testid="calendar-subview-log"
               aria-selected={activeTab === 'activities'}
               onClick={() => setActiveTab('activities')}
-              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 activeTab === 'activities'
-                  ? 'ap-nav-volt-active shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#B83A24] text-white'
+                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Activity Log ({effectiveActivities.length})</span>
+              <span>Full Studio ({effectiveActivities.length})</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               data-testid="calendar-bar-stopwatch-btn"
               onClick={() => setActiveTab('stopwatch')}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl liquid-glass-subtle hover:border-ap-frame text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#B83A24] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
               <span>
                 {activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
                   ? 'Practice Timer'
-                  : 'Time on Track'}
+                  : 'Stopwatch'}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenOfficialRaceModal}
+              className="min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#1E4D36] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              Log Race
             </button>
           </div>
         </div>
       )}
 
-      {activeTab === 'calendar' && (
+      <Suspense fallback={<ViewLoadingSkeleton />}>
+      {activeTab === 'calendar' && isXlDesktop && !isParentRole && !isSchoolAthleteMode && calendarLayoutMode === 'SPLIT' && (
+        <CalendarSplitStudioShell
+          activities={effectiveActivities}
+          wellnessDays={effectiveWellnessDays}
+          plannedEvents={effectivePlannedEvents}
+          selectedActivity={selectedActivity}
+          onSelectActivity={handleSelectActivity}
+          onExpandFullStudio={() => setActiveTab('activities')}
+          onOpenCompare={() => setActiveTab('activities')}
+          onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
+          onOpenTodayWorkout={handleOpenTodayTab}
+          onOpenScheduleBuilder={() => setCalendarLayoutMode('GRID')}
+          onLoadActivityStreams={loadStreamsForActivity}
+          onRecordSessionCheckIn={onRecordSessionCheckIn}
+          onAddCoachComment={handleAddActivityComment}
+          onUpdateActivityGear={(activityId, gearId) => {
+            if (!handleUpdateActivityQuickLog) return;
+            const act = effectiveActivities.find((a) => a.id === activityId);
+            const gear = effectiveGearItems.find((g) => g.id === gearId);
+            handleUpdateActivityQuickLog(
+              activityId,
+              {
+                rpe: act?.quickLog?.rpe ?? 5,
+                feelRating: act?.quickLog?.feelRating ?? 'NORMAL',
+                ...(act?.quickLog || {}),
+                gearId: gearId || undefined,
+                gearName: gear?.name || undefined,
+                loggedAt: act?.quickLog?.loggedAt || new Date().toISOString(),
+              },
+              { syncGear: true }
+            );
+          }}
+          sessionCheckIns={effectiveSessionCheckIns}
+          gearItems={effectiveGearItems}
+          athleteProfile={effectiveAthleteProfile}
+          distanceUnit={distanceUnit}
+          plainLanguageMode={plainLanguageMode}
+          onTogglePlainLanguage={onTogglePlainLanguage}
+          activeTeam={activeTeam}
+          combinedRoster={combinedRoster}
+          activeViewedAthleteId={activeViewedAthleteId}
+          onSelectAthleteViewport={onSelectAthleteViewport}
+          latestCtl={latestCtl}
+          latestHrvMs={effectiveWellnessDays?.[effectiveWellnessDays.length - 1]?.hrvRMSSD ?? null}
+        />
+      )}
+
+      {activeTab === 'calendar' && (!isXlDesktop || isParentRole || isSchoolAthleteMode || calendarLayoutMode === 'GRID') && (
         <CalendarView
           activities={effectiveActivities}
           wellnessDays={effectiveWellnessDays}
@@ -459,6 +560,10 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
+      {activeTab === 'settings' && (
+        <ProfileSettingsPage onBack={handleOpenTodayTab} />
+      )}
+
       {activeTab === 'coach' && canAccessCoachWorkspace && (
         <CoachWorkspaceView
           subTab={coachSubTab}
@@ -505,35 +610,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {/* Global In-Place 3-Tab Activity Inspector Modal (no activeTab hijack) */}
-      {selectedActivity !== null && activeTab !== 'activities' && (
-        <ActivitiesView
-          inspectorOnly
-          onOpenCompareView={() => setActiveTab('activities')}
-          activities={effectiveActivities}
-          plannedEvents={effectivePlannedEvents}
-          selectedSport={selectedSport}
-          onSelectSport={setSelectedSport}
-          envFilter={envFilter}
-          onSelectEnvFilter={setEnvFilter}
-          distanceUnit={distanceUnit}
-          selectedActivity={selectedActivity}
-          onSelectActivity={handleSelectActivity}
-          onLoadActivityStreams={loadStreamsForActivity}
-          onScanMoreSegments={handleScanMoreSegments}
-          isScanningSegments={isScanningSegments}
-          onHydrateMoreRoutes={handleHydrateMoreRoutes}
-          isHydratingRoutes={isHydratingRoutes}
-          onToggleKudos={handleToggleActivityKudos}
-          onAddComment={handleAddActivityComment}
-          onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
-          onImportParsedActivity={handleImportSingleParsedActivity}
-          onImportParsedActivities={handleImportMultipleParsedActivities}
-          onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
-          athleteWeightKg={latestWeightKg}
-          athleteProfile={effectiveAthleteProfile}
-        />
-      )}
+      {/* Legacy in-place ActivityInspectorModal retired — all activity selections route directly to Full-Width Session Studio */}
       {activeDelegatedAssignment && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-ap-chalk dark:bg-ap-obsidian">
           <DelegatedTimingPadPage

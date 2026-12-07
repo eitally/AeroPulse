@@ -14,6 +14,8 @@ import {
   parseWorkoutSteps,
   type ParsedWorkoutStep as ParsedStep,
 } from '../../utils/workoutParser';
+import { sortPlannedEventsChronologically } from '../../utils/workoutScheduleUtils';
+export { sortPlannedEventsChronologically };
 
 export interface CalendarDayCell {
   dateStr: string;
@@ -666,4 +668,103 @@ export function buildActivityEffortPresentation(
     zoneSharesPct,
     hasStructuredWork: true,
   };
+}
+
+export interface CompactEffortBar {
+  zone: 1 | 2 | 3 | 4 | 5 | 6;
+  heightPct: number;
+  colorHex: string;
+  color: string;
+}
+
+export function toDateIso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function buildActivityEffortBars(
+  act: UnifiedActivity,
+  athleteFtpOrProfile?: number | AthleteProfile | null,
+  explicitProfile?: AthleteProfile | null
+): CompactEffortBar[] {
+  const profile =
+    explicitProfile !== undefined
+      ? explicitProfile
+      : typeof athleteFtpOrProfile === 'object'
+        ? athleteFtpOrProfile
+        : undefined;
+  const ftp =
+    typeof athleteFtpOrProfile === 'number'
+      ? athleteFtpOrProfile
+      : profile?.ftp || 250;
+  const pres = buildActivityEffortPresentation(act, ftp, profile || undefined);
+  if (pres.slices.length > 0) {
+    return pres.slices.slice(0, 12).map((s) => ({
+      zone: s.zone,
+      heightPct: s.heightPct,
+      colorHex: s.color,
+      color: s.color,
+    }));
+  }
+  const z = zoneInfoForIndex(2);
+  return [{ zone: z.zone, heightPct: z.heightPct, colorHex: z.color, color: z.color }];
+}
+
+export function buildPlannedEffortBars(ev: PlannedWorkoutEvent): CompactEffortBar[] {
+  const stripe = buildDayPlannedEffortStripe(ev.date || '', [ev], undefined, []);
+  if (stripe && stripe.steps.length > 0) {
+    return stripe.steps.slice(0, 12).map((s) => ({
+      zone: s.zone,
+      heightPct: s.heightPct,
+      colorHex: s.color,
+      color: s.color,
+    }));
+  }
+  const z = zoneInfoForIndex(2);
+  return [{ zone: z.zone, heightPct: 38, colorHex: z.color, color: z.color }];
+}
+
+export function computeWeekZoneBreakdown(
+  acts: UnifiedActivity[],
+  athleteFtpOrProfile?: number | AthleteProfile | null,
+  explicitProfile?: AthleteProfile | null
+): {
+  shares: [number, number, number, number, number, number];
+  sharesPct: [number, number, number, number, number, number];
+  totalSecs: number;
+} {
+  const profile =
+    explicitProfile !== undefined
+      ? explicitProfile
+      : typeof athleteFtpOrProfile === 'object'
+        ? athleteFtpOrProfile
+        : undefined;
+  const ftp =
+    typeof athleteFtpOrProfile === 'number'
+      ? athleteFtpOrProfile
+      : profile?.ftp || 250;
+  const weighted = [0, 0, 0, 0, 0, 0];
+  let totalSecs = 0;
+  for (const act of acts) {
+    const secs = Math.max(60, act.movingTimeSecs || 0);
+    const pres = buildActivityEffortPresentation(act, ftp, profile || undefined);
+    for (let i = 0; i < 6; i++) {
+      weighted[i] += (pres.zoneSharesPct[i] / 100) * secs;
+    }
+    totalSecs += secs;
+  }
+  if (totalSecs <= 0) {
+    return { shares: [0, 0, 0, 0, 0, 0], sharesPct: [0, 0, 0, 0, 0, 0], totalSecs: 0 };
+  }
+  const shares = weighted.map((w) => Math.round((w / totalSecs) * 100)) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  return { shares, sharesPct: shares, totalSecs };
 }

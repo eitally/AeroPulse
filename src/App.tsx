@@ -989,13 +989,15 @@ export default function App() {
   const handleInspectCompareActivities = useCallback((primaryActivity: UnifiedActivity, compareWithId?: string | null) => {
     closeAllGlobalModals();
     setInspectorCompareTargetId(compareWithId || null);
+    setActiveTab('activities');
     void handleSelectActivity(primaryActivity);
-  }, [closeAllGlobalModals, handleSelectActivity]);
+  }, [closeAllGlobalModals, handleSelectActivity, setActiveTab]);
 
   const handleSelectActivityAndOpenTab = useCallback((act: UnifiedActivity) => {
     closeAllGlobalModals();
+    setActiveTab('activities');
     void handleSelectActivity(act);
-  }, [closeAllGlobalModals, handleSelectActivity]);
+  }, [closeAllGlobalModals, handleSelectActivity, setActiveTab]);
 
   const handleOpenCoachPromptMutex = useCallback((prompt: string) => {
     closeAllGlobalModals();
@@ -1048,7 +1050,7 @@ export default function App() {
   const handleOpenActivitiesTab = useCallback(() => setActiveTab('activities'), []);
   const handleOpenProfileModal = useCallback(() => {
     closeAllGlobalModals();
-    setIsProfileModalOpen(true);
+    setActiveTab('settings');
   }, [closeAllGlobalModals]);
   const handleOpenOfficialRaceModal = useCallback(() => {
     closeAllGlobalModals();
@@ -1177,6 +1179,11 @@ export default function App() {
       plainLanguageMode,
       onTogglePlainLanguage: handleTogglePlainLanguage,
       distanceUnit,
+      setDistanceUnit,
+      isDark,
+      onToggleDark: toggleQuickLightDark,
+      onOpenMetricsGuide: handleOpenMetricsGuideModal,
+      onLogout: handleLogoutSession,
       resendConfigured,
       onConnectIntervals: handleConnectIntervals,
       onLaunchIntervalsOAuth: handleLaunchIntervalsOAuth,
@@ -1229,6 +1236,10 @@ export default function App() {
       plainLanguageMode,
       handleTogglePlainLanguage,
       distanceUnit,
+      setDistanceUnit,
+      isDark,
+      toggleQuickLightDark,
+      handleOpenMetricsGuideModal,
       resendConfigured,
       handleConnectIntervals,
       handleLaunchIntervalsOAuth,

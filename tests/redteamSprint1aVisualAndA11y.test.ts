@@ -10,8 +10,8 @@ describe('Sprint 1 Wave 1A — Design System, WCAG AA Ink Tokens & Component Lay
       expect(z.inkClass).toBeTruthy();
       expect(ZONE_META[z.code].inkClass).toBe(z.inkClass);
     }
-    expect(ZONE_META.Z3.inkClass).toBe('ap-ink-amber');
-    expect(ZONE_META.Z4.inkClass).toBe('ap-ink-vermilion');
+    expect(ZONE_META.Z3.inkClass).toBe('ap-ink-emerald');
+    expect(ZONE_META.Z4.inkClass).toBe('ap-ink-amber');
   });
 
   it('defines theme-aware global :focus-visible rules, AA ink tokens, .ap-btn-pine, .ap-touch, and @layer components button wrapping in src/index.css', () => {

@@ -1044,7 +1044,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                       >
                         <span className="flex items-center gap-2 font-medium">
                           <Sliders className="w-4 h-4 ap-text-brand" />
-                          <span>Profile, Thresholds &amp; Zones</span>
+                          <span>Profile, Gear Locker &amp; Settings</span>
                         </span>
                         <span className="font-mono text-2xs font-bold ap-text-brand bg-[var(--ap-school-accent-tint)] px-2 py-0.5 rounded-md">
                           {effectiveAthleteProfile.primarySport === 'Running'

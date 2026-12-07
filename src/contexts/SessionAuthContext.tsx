@@ -30,6 +30,11 @@ export interface SessionAuthContextValue {
   plainLanguageMode: boolean;
   onTogglePlainLanguage?: () => void;
   distanceUnit: DistanceUnit;
+  setDistanceUnit?: (unit: DistanceUnit) => void;
+  isDark?: boolean;
+  onToggleDark?: () => void;
+  onOpenMetricsGuide?: () => void;
+  onLogout?: () => void;
   resendConfigured: boolean;
   onConnectIntervals: (athleteId: string, apiKey: string) => Promise<void>;
   onLaunchIntervalsOAuth?: () => Promise<void>;

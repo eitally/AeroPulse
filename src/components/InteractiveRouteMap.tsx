@@ -4,6 +4,10 @@ import 'leaflet/dist/leaflet.css';
 import { Compass, KeyRound, Layers, Maximize2, Navigation, Sparkles } from "./icons/PhosphorIcons";
 import { DistanceUnit, MapTileProvider, StravaSegmentEffort, UnifiedActivity } from '../types';
 import { formatDistance, formatPace, formatStopwatch } from '../utils/formatters';
+import {
+  HR_GRADIENT_CSS_RAMP,
+  interpolateShortBlendZoneColor,
+} from '../physiology/zoneColors';
 
 export type MapTileStyle = 'DARK' | 'STREET' | 'TOPO' | 'SATELLITE';
 export type RouteColorMode = 'STRAVA' | 'POWER' | 'HR' | 'ALTITUDE';
@@ -161,12 +165,116 @@ function buildTileConfigs(
 }
 
 function colorForMetricFraction(frac: number): string {
-  const clamped = Math.max(0, Math.min(1, frac));
-  if (clamped < 0.25) return '#0284C7'; // Blue (Z1/Z2)
-  if (clamped < 0.5) return '#059669'; // Emerald (Z3)
-  if (clamped < 0.72) return '#D97706'; // Amber (Z4)
-  if (clamped < 0.88) return '#EA580C'; // Orange (Z5)
-  return '#DC2626'; // Red (Z6 Peak)
+  return interpolateShortBlendZoneColor(frac);
+}
+
+/**
+ * Custom Leaflet Canvas layer rendering a dark-cased GPS route with short-blend
+ * per-vertex linear gradients (crisp zone plateaus + smooth ~15-25m boundary blends).
+ */
+function createShortBlendGradientLayer(
+  coords: [number, number][],
+  colors: string[],
+  opacity: number
+): L.Layer {
+  const GradientLayer = L.Layer.extend({
+    onAdd(map: L.Map) {
+      const self = this as unknown as {
+        _map: L.Map;
+        _canvas: HTMLCanvasElement;
+        _reset: () => void;
+      };
+      self._map = map;
+      const canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated pointer-events-none') as HTMLCanvasElement;
+      canvas.style.pointerEvents = 'none';
+      self._canvas = canvas;
+      const pane = map.getPane('overlayPane');
+      if (pane) pane.appendChild(canvas);
+      self._reset = () => {
+        const size = map.getSize();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const topLeft = map.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(canvas, topLeft);
+        canvas.width = Math.max(1, Math.round(size.x * dpr));
+        canvas.height = Math.max(1, Math.round(size.y * dpr));
+        canvas.style.width = `${size.x}px`;
+        canvas.style.height = `${size.y}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || coords.length < 2) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size.x, size.y);
+
+        // Downsample very long streams gently to <= 650 vertices for 60fps pan/zoom
+        const stride = Math.max(1, Math.floor(coords.length / 650));
+        const pts: Array<{ x: number; y: number; c: string }> = [];
+        for (let i = 0; i < coords.length; i += stride) {
+          const pt = map.latLngToContainerPoint(coords[i]);
+          pts.push({ x: pt.x, y: pt.y, c: colors[i] || '#2563EB' });
+        }
+        if (stride > 1) {
+          const lastIdx = coords.length - 1;
+          const pt = map.latLngToContainerPoint(coords[lastIdx]);
+          pts.push({ x: pt.x, y: pt.y, c: colors[lastIdx] || '#2563EB' });
+        }
+        if (pts.length < 2) return;
+
+        // Pass 1: Subtle dark road contrast casing (readable on Dark, Street, Topo & Satellite)
+        ctx.save();
+        ctx.globalAlpha = opacity * 0.72;
+        ctx.strokeStyle = '#0D100F';
+        ctx.lineWidth = 7.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Pass 2: Crisp zone plateaus + tight per-vertex linear-gradient transitions
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.lineWidth = 4.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i];
+          const p1 = pts[i + 1];
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          if (dx * dx + dy * dy < 0.25) continue;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          if (p0.c === p1.c) {
+            ctx.strokeStyle = p0.c;
+          } else {
+            const grad = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+            grad.addColorStop(0, p0.c);
+            grad.addColorStop(1, p1.c);
+            ctx.strokeStyle = grad;
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+      map.on('moveend zoomend viewreset resize', self._reset);
+      self._reset();
+    },
+    onRemove(map: L.Map) {
+      const self = this as unknown as {
+        _canvas?: HTMLCanvasElement;
+        _reset?: () => void;
+      };
+      if (self._reset) map.off('moveend zoomend viewreset resize', self._reset);
+      if (self._canvas && self._canvas.parentNode) {
+        self._canvas.parentNode.removeChild(self._canvas);
+      }
+    },
+  });
+  return new (GradientLayer as unknown as new () => L.Layer)();
 }
 
 interface SingleActivityMapProps {
@@ -204,8 +312,28 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
   const routeLayersRef = useRef<L.LayerGroup | null>(null);
   const cursorLayerRef = useRef<L.LayerGroup | null>(null);
 
+  const defaultColorModeForActivity = (act?: UnifiedActivity): RouteColorMode => {
+    if (!act?.streams) return 'HR';
+    if (act.streams.heartrate && act.streams.heartrate.some((v) => v > 40)) return 'HR';
+    if (
+      (act.streams.watts && act.streams.watts.some((v) => v > 0)) ||
+      (act.streams.velocitySmooth && act.streams.velocitySmooth.some((v) => v > 0.5))
+    ) {
+      return 'POWER';
+    }
+    return 'STRAVA';
+  };
+
   const [tileStyle, setTileStyle] = useState<MapTileStyle>('DARK');
-  const [colorMode, setColorMode] = useState<RouteColorMode>('STRAVA');
+  const [colorMode, setColorMode] = useState<RouteColorMode>(() =>
+    props.mode === 'SINGLE' ? defaultColorModeForActivity(props.activity) : 'STRAVA'
+  );
+  const singleActId = props.mode === 'SINGLE' ? props.activity.id : null;
+  useEffect(() => {
+    if (props.mode === 'SINGLE') {
+      setColorMode(defaultColorModeForActivity(props.activity));
+    }
+  }, [singleActId]);
   const [autoFitZoomWindow, setAutoFitZoomWindow] = useState<boolean>(true);
   const [isOfflineVectorMode, setIsOfflineVectorMode] = useState<boolean>(
     () => typeof navigator !== 'undefined' && navigator.onLine === false
@@ -425,39 +553,61 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           });
         }
       } else {
-        // Color-graded segments by Power, HR, or Altitude
-        const metricArr =
+        // Short-blend continuous Canvas gradient by HR, Power/Pace, or Altitude
+        const rawMetricArr =
           colorMode === 'POWER'
             ? wattsArr || (streams?.velocitySmooth || []).map((v) => v * 80)
             : colorMode === 'HR'
-              ? hrArr || []
+              ? hrArr || (streams?.velocitySmooth || []).map((v) => v * 45)
               : altArr || [];
 
-        const validVals = metricArr.filter((v) => v != null && !Number.isNaN(v) && v > 0);
+        const validVals = rawMetricArr.filter((v) => v != null && !Number.isNaN(v) && v > 0);
         const minVal = validVals.length > 0 ? Math.min(...validVals) : 0;
         const maxVal = validVals.length > 0 ? Math.max(minVal + 10, Math.max(...validVals)) : 300;
-        const chunkLen = Math.max(2, Math.floor(coords.length / 85));
 
-        for (let i = 0; i < coords.length - 1; i += chunkLen) {
-          const endIdx = Math.min(coords.length - 1, i + chunkLen);
-          const slicePts = coords.slice(i, endIdx + 1);
-          const val = metricArr[Math.min(metricArr.length - 1, Math.floor((i + endIdx) / 2))] || minVal;
-          const frac = (val - minVal) / Math.max(1, maxVal - minVal);
-          const segColor = colorForMetricFraction(frac);
+        // 3-point light smoothing preserves interval pickups while eliminating single-sample HR jitter
+        const vertexColors: string[] = new Array(coords.length);
+        for (let i = 0; i < coords.length; i++) {
+          const prev = rawMetricArr[Math.max(0, i - 1)] || minVal;
+          const curr = rawMetricArr[Math.min(rawMetricArr.length - 1, i)] || minVal;
+          const next = rawMetricArr[Math.min(rawMetricArr.length - 1, i + 1)] || minVal;
+          const smoothed = (prev + curr * 2 + next) / 4;
+          const frac = (smoothed - minVal) / Math.max(1, maxVal - minVal);
+          vertexColors[i] = colorForMetricFraction(frac);
+        }
 
-          const segPoly = L.polyline(slicePts, {
-            color: segColor,
-            weight: 4.5,
-            opacity: props.zoomStreamRange ? 0.45 : 0.95,
+        const gradientLayer = createShortBlendGradientLayer(
+          coords,
+          vertexColors,
+          props.zoomStreamRange ? 0.45 : 0.96
+        );
+        gradientLayer.addTo(routeGroup);
+
+        // Single invisible wide hit-target polyline for 60fps pointer scrubbing
+        if (props.onHoverStreamIndex) {
+          const hitPoly = L.polyline(coords, {
+            color: '#000000',
+            weight: 16,
+            opacity: 0,
             lineCap: 'round',
             lineJoin: 'round',
           }).addTo(routeGroup);
 
-          if (props.onHoverStreamIndex) {
-            segPoly.on('mousemove', () => {
-              props.onHoverStreamIndex!(Math.floor((i + endIdx) / 2));
-            });
-          }
+          hitPoly.on('mousemove', (ev: L.LeafletMouseEvent) => {
+            const latlng = ev.latlng;
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 0; i < coords.length; i++) {
+              const dLat = coords[i][0] - latlng.lat;
+              const dLng = coords[i][1] - latlng.lng;
+              const d = dLat * dLat + dLng * dLng;
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+              }
+            }
+            props.onHoverStreamIndex!(bestIdx);
+          });
         }
       }
 
@@ -898,7 +1048,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           </div>
         )}
 
-        {/* Compact Floating Style Cycling & Fit Controls */}
+        {/* Compact Floating Mode + Style Controls & Continuous Gradient Legend */}
         {isCompact && (() => {
           const styleOrder: MapTileStyle[] = hideSatellite
             ? ['DARK', 'STREET', 'TOPO']
@@ -913,25 +1063,82 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
             const idx = styleOrder.indexOf(tileStyle);
             setTileStyle(styleOrder[(idx + 1) % styleOrder.length]);
           };
+          const streams = props.activity.streams;
+          const metricArr =
+            colorMode === 'HR'
+              ? streams?.heartrate || []
+              : colorMode === 'POWER'
+                ? streams?.watts || (streams?.velocitySmooth || []).map((v) => v * 80)
+                : streams?.altitude || [];
+          const validVals = metricArr.filter((v) => v != null && !Number.isNaN(v) && v > 0);
+          const minVal = validVals.length > 0 ? Math.min(...validVals) : 0;
+          const maxVal = validVals.length > 0 ? Math.max(minVal + 10, Math.max(...validVals)) : 0;
+          const activeIdx = props.activeStreamIndex;
+          const activeVal =
+            activeIdx != null && metricArr[activeIdx] != null ? metricArr[activeIdx] : null;
+          const caretPct =
+            activeVal != null && maxVal > minVal
+              ? Math.max(2, Math.min(98, ((activeVal - minVal) / (maxVal - minVal)) * 100))
+              : null;
+
           return (
-            <div className="absolute top-2 right-2 z-[20] inline-flex border border-white/20 bg-[#121413]/90 text-[#F6F3EC] divide-x divide-white/20 text-[11px] font-mono font-bold">
-              <button
-                type="button"
-                aria-label="Cycle map style"
-                onClick={cycleTileStyle}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer hover:bg-white/10"
-              >
-                Map: {styleLabels[tileStyle]} ▾
-              </button>
-              <button
-                type="button"
-                onClick={handleRecenter}
-                aria-label="Recenter route"
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer hover:bg-white/10"
-              >
-                Fit
-              </button>
-            </div>
+            <>
+              <div className="absolute top-2 right-2 z-[20] inline-flex border border-white/20 bg-[#121413]/90 text-[#F6F3EC] divide-x divide-white/20 text-[11px] font-mono font-bold">
+                {(
+                  [
+                    { id: 'HR', label: 'HR' },
+                    { id: 'POWER', label: 'Pace' },
+                    { id: 'ALTITUDE', label: 'Elev' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setColorMode(m.id)}
+                    className={`min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer ${
+                      colorMode === m.id ? 'bg-[#B83A24] text-white' : 'hover:bg-white/10 text-white/80'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Cycle map style"
+                  onClick={cycleTileStyle}
+                  className="min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer hover:bg-white/10"
+                >
+                  {styleLabels[tileStyle]} ▾
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRecenter}
+                  aria-label="Recenter route"
+                  className="min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer hover:bg-white/10"
+                >
+                  Fit
+                </button>
+              </div>
+
+              {colorMode !== 'STRAVA' && maxVal > minVal && (
+                <div className="pointer-events-none absolute bottom-5 inset-x-2 z-[20] flex items-center gap-2 rounded bg-[#121413]/88 border border-white/15 px-2.5 py-1 text-[10px] font-mono text-[#F6F3EC]">
+                  <span className="shrink-0 text-[#93C5FD] font-bold">
+                    {colorMode === 'HR' ? `${Math.round(minVal)} bpm` : 'Low'}
+                  </span>
+                  <div className="relative flex-1 h-1.5 rounded-full" style={{ background: HR_GRADIENT_CSS_RAMP }}>
+                    {caretPct != null && (
+                      <span
+                        className="absolute -top-1.5 w-2 h-2 rotate-45 bg-[#D8FF2A] border border-[#121413]"
+                        style={{ left: `calc(${caretPct.toFixed(1)}% - 4px)` }}
+                      />
+                    )}
+                  </div>
+                  <span className="shrink-0 text-[#FCA5A5] font-bold">
+                    {colorMode === 'HR' ? `${Math.round(maxVal)} bpm` : 'Peak'}
+                  </span>
+                </div>
+              )}
+            </>
           );
         })()}
 

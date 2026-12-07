@@ -18,15 +18,10 @@ test.describe('Today v6 Redesign, Workout Block Editor & Full-Width Mobile', () 
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    await expect(page.getByTestId('today-plan-card')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('today-plan-card')).toBeVisible();
     await expect(page.getByTestId('today-target-splits')).toBeVisible();
-    await expect(page.getByTestId('today-readiness-panel')).toBeVisible();
-    await expect(page.getByTestId('today-volume-line-chart')).toBeVisible();
-    await expect(page.getByTestId('today-training-details-toggle')).toBeVisible();
-
-    // Toggle 30D volume spline and back to 7D cleanly
-    await page.getByTestId('volume-range-30d').click();
-    await page.getByTestId('volume-range-7d').click();
+    await expect(page.getByTestId('today-recent-sessions-ledger')).toBeVisible();
 
     // Customize opens drag-and-drop block editor with per-zone custom pace editor
     await page.getByTestId('hero-customize-workout-btn').click();

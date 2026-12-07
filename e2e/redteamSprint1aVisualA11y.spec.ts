@@ -31,6 +31,8 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
     await expect(stage).toBeVisible({ timeout: 15000 });
     const viewport = page.viewportSize()!;
     if (viewport.width >= 1280) {
+      await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('calendar-subview-grid').click();
       await expect(
         page.locator('main button[title="Click to edit workout in place"]').first()
       ).toBeVisible({ timeout: 15000 });

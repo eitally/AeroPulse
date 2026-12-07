@@ -55,16 +55,16 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
 
     const app = readSrc('src/App.tsx');
     expect(app).toContain("if (hash === 'plan-builder')");
-    // In-place inspector handler must not force navigation away from activeTab
+    // Selecting an activity routes directly into full-width Session Studio (retiring duplicate modal)
     const match = app.match(/const handleSelectActivityAndOpenTab[\s\S]*?\n\s*\);/);
     expect(match?.[0]).toBeTruthy();
-    expect(match?.[0]).not.toContain("setActiveTab('activities')");
+    expect(match?.[0]).toContain("setActiveTab('activities')");
 
     const router = readSrc('src/components/WorkspaceRouter.tsx');
+    expect(router).toContain('data-testid="calendar-subview-split"');
     expect(router).toContain('data-testid="calendar-subview-grid"');
     expect(router).toContain('data-testid="calendar-subview-log"');
     expect(router).toContain('data-testid="calendar-bar-stopwatch-btn"');
-    expect(router).toContain('inspectorOnly');
 
     const banners = readSrc('src/components/CockpitStageBanners.tsx');
     expect(banners).toContain('post-login-welcome-launchpad');

@@ -131,3 +131,8 @@ export function useTelemetryWorkspace(): TelemetryWorkspaceContextValue {
   }
   return ctx;
 }
+
+/** Optional variant for components that may also be rendered standalone in tests. */
+export function useOptionalTelemetryWorkspace(): TelemetryWorkspaceContextValue | null {
+  return useContext(TelemetryWorkspaceContext);
+}

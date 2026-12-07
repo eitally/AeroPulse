@@ -8,13 +8,13 @@ export interface ZoneBarDatum {
 }
 
 const LOCKED_ZONE_HEX: Record<string, string> = {
-  Z1: '#0D9488',
-  Z2: '#059669',
-  Z3: '#0284C7',
-  Z4: '#D97706',
-  Z5: '#EA580C',
-  Z6: '#DC2626',
-  FR: '#7C3AED',
+  Z1: '#8E99A8',
+  Z2: '#2563EB',
+  Z3: '#10B981',
+  Z4: '#F59E0B',
+  Z5: '#EF4444',
+  Z6: '#8B5CF6',
+  FR: '#8B5CF6',
 };
 
 function resolveZoneHex(code: string): string {
