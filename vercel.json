@@ -183,6 +183,14 @@
       "destination": "/legal/procurement.html"
     },
     {
+      "source": "/support",
+      "destination": "/legal/support.html"
+    },
+    {
+      "source": "/support/",
+      "destination": "/legal/support.html"
+    },
+    {
       "source": "/for-athletic-directors",
       "destination": "/for-athletic-directors.html"
     },
@@ -191,7 +199,7 @@
       "destination": "/for-athletic-directors.html"
     },
     {
-      "source": "/((?!api/|auth/|assets/|docs(?:/|$)|legal(?:/|$)|privacy(?:/|$)|terms(?:/|$)|subprocessors(?:/|$)|procurement(?:/|$)|for-athletic-directors(?:/|$)|.*\\..*).*)",
+      "source": "/((?!api/|auth/|assets/|docs(?:/|$)|legal(?:/|$)|privacy(?:/|$)|terms(?:/|$)|subprocessors(?:/|$)|procurement(?:/|$)|support(?:/|$)|for-athletic-directors(?:/|$)|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

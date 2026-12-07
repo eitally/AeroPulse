@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetReady — Athlete, Coach &amp; Strava Integration Support</title>
+  <meta
+    name="description"
+    content="MeetReady Help &amp; Support Center for athletes, coaches, and parents connecting Strava, Garmin, Polar, Wahoo, COROS, Intervals.icu, and Athletic.net."
+  />
+  <link rel="canonical" href="https://meetready.app/support" />
+  <meta property="og:title" content="MeetReady — Athlete &amp; Coach Support" />
+  <meta
+    property="og:description"
+    content="Help center for connecting &amp; disconnecting Strava and GPS watches, managing account privacy, data export/deletion, and youth safeguarding."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://meetready.app/support" />
+  <meta property="og:image" content="https://meetready.app/brand/meetready-og-1200x630.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/legal/legal.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('thresh_theme_dark');
+        var variant = localStorage.getItem('thresh_theme_variant');
+        var isDark =
+          saved === '1'
+            ? true
+            : saved === '0'
+              ? false
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', Boolean(isDark));
+        document.documentElement.classList.toggle('theme-slate', Boolean(isDark && variant === 'slate'));
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="legal-header">
+    <a class="legal-brand" href="/" aria-label="MeetReady Home">
+      <img class="doc-logo-light" src="/brand/meetready-lockup-light-2x.png" alt="MeetReady" width="122" height="32" />
+      <img class="doc-logo-dark" src="/brand/meetready-lockup-dark-2x.png" alt="MeetReady" width="122" height="32" />
+      <span class="mono" style="font-size:0.75rem;color:var(--text-muted)">Support</span>
+    </a>
+    <nav class="legal-nav" aria-label="Support and legal navigation">
+      <a class="legal-nav-link" href="/support" aria-current="page">Support</a>
+      <a class="legal-nav-link" href="/docs/">User Guide</a>
+      <a class="legal-nav-link" href="/privacy">Privacy</a>
+      <a class="legal-nav-link" href="/terms">Terms</a>
+      <a class="legal-nav-link" href="/for-athletic-directors">Schools &amp; ADs</a>
+      <button type="button" class="legal-btn" id="legalThemeBtn">Theme</button>
+      <a class="legal-btn legal-btn-primary" href="/">Open MeetReady</a>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="legal-shell">
+    <section class="legal-hero">
+      <div class="legal-kicker">ATHLETE, COACH &amp; INTEGRATION SUPPORT</div>
+      <h1>MeetReady Support Center</h1>
+      <p class="legal-meta">
+        Need help connecting Strava or your GPS watch, syncing team meets, or managing your account data? Email our support team directly at
+        <a href="mailto:support@meetready.app"><strong>support@meetready.app</strong></a> (typical response within 1 business day).
+      </p>
+    </section>
+
+    <section class="legal-section" id="strava">
+      <h2>1. Connecting &amp; Disconnecting Strava</h2>
+      <div class="legal-callout">
+        <p>
+          <strong>Strict Single-Athlete Privacy for Strava Data:</strong> Strava-sourced activities, streams, and segments in MeetReady are strictly private to the athlete who connected their Strava account. MeetReady never exposes Strava-originated data to coaches, teammates, other users, or third-party AI models.
+        </p>
+      </div>
+      <ul>
+        <li><strong>How to Connect:</strong> Sign in to <a href="/">MeetReady</a>, click your account menu (top right) &rarr; <strong>Data Sources</strong> &rarr; <strong>Connect with Strava</strong>, and approve the requested activity read scopes.</li>
+        <li><strong>Automatic Background Sync:</strong> Once connected, new activities sync automatically via Strava webhooks. You can also trigger an on-demand sync from the Account menu at any time.</li>
+        <li><strong>How to Disconnect or Revoke Access:</strong> Open <strong>Account Menu &rarr; Data Sources &rarr; Strava &rarr; Disconnect</strong> inside MeetReady, or revoke MeetReady directly from your <a href="https://www.strava.com/settings/apps" rel="noopener noreferrer">Strava Settings &rarr; My Apps</a> page.</li>
+        <li><strong>Automatic Deauthorization &amp; Deletion:</strong> When you disconnect MeetReady or delete an activity on Strava, Strava notifies MeetReady via webhook and MeetReady immediately revokes stored OAuth tokens and purges the associated cached Strava activity data.</li>
+        <li><strong>Troubleshooting Strava Sync:</strong> If an activity is missing, confirm it is not marked empty/zero-distance on Strava, verify MeetReady still appears under Strava <em>My Apps</em>, or click <strong>Sync</strong> in your MeetReady account menu. For persistent sync errors, email <a href="mailto:support@meetready.app">support@meetready.app</a> with your account email and the approximate time of the workout.</li>
+      </ul>
+    </section>
+
+    <section class="legal-section" id="wearables">
+      <h2>2. GPS Watches, Intervals.icu &amp; Manual Imports</h2>
+      <ul>
+        <li><strong>Wearable &amp; Platform Connectors:</strong> Connect <strong>Polar AccessLink</strong>, <strong>Wahoo Cloud</strong>, <strong>Intervals.icu</strong>, <strong>Garmin Connect</strong>, or <strong>COROS</strong> from <strong>Account Menu &rarr; Data Sources</strong>.</li>
+        <li><strong>Offline &amp; File Imports:</strong> Upload individual <code>.FIT</code>, <code>.GPX</code>, <code>.TCX</code>, or full <code>.ZIP</code> export archives directly from the <strong>Activities</strong> view without needing a cloud connector.</li>
+        <li><strong>Athletic.net &amp; TFRRS Official Marks:</strong> Import verified track &amp; cross country race results from <strong>Account Menu &rarr; Official Race / Athletic.net Sync</strong>.</li>
+        <li><strong>No Watch Required:</strong> Athletes without a GPS watch can log practices, RPE check-ins, and coach-timed Trackside Stopwatch splits directly inside MeetReady.</li>
+      </ul>
+    </section>
+
+    <section class="legal-section" id="account-privacy">
+      <h2>3. Account Deletion, Data Export &amp; Youth Safeguarding</h2>
+      <ul>
+        <li><strong>Self-Serve Account Deletion:</strong> Open <strong>Account Menu &rarr; Sign Out &amp; Delete Account / Clear Data</strong> inside MeetReady to permanently revoke all connected OAuth tokens and erase your server-side profile and telemetry vault.</li>
+        <li><strong>Data Requests &amp; Privacy Inquiries:</strong> Email <a href="mailto:privacy@meetready.app">privacy@meetready.app</a> for FERPA, COPPA, GDPR, CCPA, or parent/guardian consent inquiries.</li>
+        <li><strong>Youth &amp; School Programs:</strong> MeetReady hard-blocks accounts under age 13 (COPPA), requires parent/guardian consent and CC on U18 coach comments (SafeSport MAAPP), suppresses weight/BMI/<code>W/kg</code> on youth accounts, and defaults U18 GPS routes to private.</li>
+        <li><strong>Athletic Directors &amp; District IT:</strong> Review our school procurement packet at <a href="/procurement">/procurement</a> and <a href="/for-athletic-directors">/for-athletic-directors</a>.</li>
+      </ul>
+    </section>
+
+    <section class="legal-section" id="contact">
+      <h2>4. Direct Contact &amp; Documentation</h2>
+      <ul>
+        <li><strong>General &amp; Athlete Support:</strong> <a href="mailto:support@meetready.app">support@meetready.app</a></li>
+        <li><strong>Privacy &amp; Safeguarding:</strong> <a href="mailto:privacy@meetready.app">privacy@meetready.app</a></li>
+        <li><strong>Full Documentation &amp; Physiology Guide:</strong> <a href="/docs/">https://meetready.app/docs/</a></li>
+        <li><strong>Coach Guide:</strong> <a href="/docs/coach.html">https://meetready.app/docs/coach.html</a></li>
+        <li><strong>Legal &amp; Compliance:</strong> <a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Service</a> &middot; <a href="/subprocessors">Subprocessors</a></li>
+      </ul>
+      <p class="legal-meta" style="margin-top:1rem;">
+        Operated by <strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong>.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('legalThemeBtn');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var dark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('thresh_theme_dark', dark ? '1' : '0');
+        } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

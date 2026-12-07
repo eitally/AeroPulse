@@ -192,7 +192,7 @@ export default defineConfig(() => {
               // Network-First for SPA HTML navigations so fresh deploys never serve stale index.html -> 404 hashed chunks
               urlPattern: ({ request, url }) =>
                 request.mode === 'navigate' &&
-                !/^\/(?:api|auth|docs|legal|privacy|terms|subprocessors|procurement|for-athletic-directors|demo|ad|meet|clinic|flyer|sticker|tee|go)(?:\/|$)/i.test(
+                !/^\/(?:api|auth|docs|legal|privacy|terms|subprocessors|procurement|support|for-athletic-directors|demo|ad|meet|clinic|flyer|sticker|tee|go)(?:\/|$)/i.test(
                   url.pathname
                 ) &&
                 !/^\/share\/?$/i.test(url.pathname),
