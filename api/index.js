@@ -8898,7 +8898,10 @@ function verifyHardwareWebhookAuth(provider, req, payload) {
   }
   const authHeader = readSingleHeader(req, "authorization");
   const bearerToken = /^bearer\s+/i.test(authHeader) ? authHeader.replace(/^bearer\s+/i, "").trim() : "";
-  const supplied = readSingleHeader(req, `x-${provider}-webhook-secret`) || readSingleHeader(req, "x-webhook-secret") || bearerToken;
+  const querySecret = typeof req.query.secret === "string" ? req.query.secret.trim() : "";
+  const bodySecret = typeof payload.secret === "string" ? payload.secret.trim() : "";
+  const corosSecretHeader = provider === "coros" ? readSingleHeader(req, "secret") : "";
+  const supplied = readSingleHeader(req, `x-${provider}-webhook-secret`) || readSingleHeader(req, "x-webhook-secret") || corosSecretHeader || bearerToken || bodySecret || querySecret;
   if (!supplied || !timingSafeStringEqual(supplied, secret)) {
     return {
       ok: false,
@@ -37168,8 +37171,9 @@ webhookRouter.all("/api/cron/hourly-sync", async (req, res) => {
 webhookRouter.post("/api/webhooks/intervals", async (req, res) => {
   const intervalsSecret = String(process.env.INTERVALS_WEBHOOK_SECRET || "").trim();
   const cronSecretConfigured = Boolean((process.env.CRON_SECRET || "").trim());
+  const bodySecret = req.body && typeof req.body === "object" && typeof req.body.secret === "string" ? req.body.secret : "";
   const suppliedSecret = String(
-    req.headers["x-intervals-webhook-secret"] || req.query.secret || ""
+    bodySecret || req.headers["x-intervals-webhook-secret"] || req.query.secret || ""
   ).trim();
   const hasIntervalsSecret = Boolean(
     intervalsSecret && suppliedSecret && timingSafeStringEqual(suppliedSecret, intervalsSecret)
@@ -42861,7 +42865,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-07T15:41:17Z" ? "2026-12-07T15:41:17Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-07T19:11:06Z" ? "2026-12-07T19:11:06Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

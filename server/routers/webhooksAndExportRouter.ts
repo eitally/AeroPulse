@@ -113,10 +113,16 @@ function verifyHardwareWebhookAuth(
   const bearerToken = /^bearer\s+/i.test(authHeader)
     ? authHeader.replace(/^bearer\s+/i, '').trim()
     : '';
+  const querySecret = typeof req.query.secret === 'string' ? req.query.secret.trim() : '';
+  const bodySecret = typeof payload.secret === 'string' ? payload.secret.trim() : '';
+  const corosSecretHeader = provider === 'coros' ? readSingleHeader(req, 'secret') : '';
   const supplied =
     readSingleHeader(req, `x-${provider}-webhook-secret`) ||
     readSingleHeader(req, 'x-webhook-secret') ||
-    bearerToken;
+    corosSecretHeader ||
+    bearerToken ||
+    bodySecret ||
+    querySecret;
   if (!supplied || !timingSafeStringEqual(supplied, secret)) {
     return {
       ok: false,

@@ -34,7 +34,7 @@ Activating Intervals.icu immediately unlocks two-way calendar sync and cross-wat
    - **Redirect URI:** `https://meetready.app/auth/intervals/callback`
    - **Logo:** Upload `public/brand/meetready-icon-square-512.png`
 3. Copy **Client ID** (`INTERVALS_CLIENT_ID`) and **Client Secret** (`INTERVALS_CLIENT_SECRET`).
-4. Optional Webhook: Set URL to `https://meetready.app/api/webhooks/intervals` and pass your generated random hex secret via header `x-intervals-webhook-secret` matching `INTERVALS_WEBHOOK_SECRET`.
+4. Optional Webhook: Set URL to `https://meetready.app/api/webhooks/intervals` and paste Intervals.icu's generated webhook secret into `INTERVALS_WEBHOOK_SECRET` (MeetReady verifies `req.body.secret` natively, as well as `x-intervals-webhook-secret` and `?secret=`).
 
 ### B. Wahoo Cloud API (ELEMNT / RIVAL)
 1. Sign in to **Wahoo Developer Portal** (`https://developers.wahooligan.com`) → **Applications** → **New Application**.
@@ -76,7 +76,7 @@ Submit both partner applications early since commercial review typically takes *
 Apply via Garmin Connect Developer Program (`https://developer.garmin.com/gc-developer-program/overview/`):
 - **OAuth 2.0 PKCE Redirect URI:** `https://meetready.app/auth/garmin/callback`
 - **Requested APIs:** **Activity API** (workout history & `.FIT` sync), **Health API** (overnight HRV, RHR, sleep & Body Battery readiness), and **Training API** (1-tap structured workout & pace/power target push).
-- **Webhook Endpoint:** `https://meetready.app/api/webhooks/garmin` (configure shared secret `GARMIN_WEBHOOK_SECRET` via `x-garmin-webhook-secret` / Bearer header).
+- **Webhook Endpoint:** `https://meetready.app/api/webhooks/garmin?secret=<GARMIN_WEBHOOK_SECRET>` *(MeetReady verifies `?secret=`, `x-garmin-webhook-secret`, or `Bearer` token against `GARMIN_WEBHOOK_SECRET`)*.
 - **Paste-Ready Application Summary:**
   > MeetReady (`https://meetready.app`), operated by Golden Gate Strategies, LLC, is a web/PWA athletic training platform for Track & Field, Cross Country, and endurance runners and cyclists. Athletes explicitly connect Garmin Connect via user-initiated OAuth 2.0 PKCE to sync workouts, readiness biometrics (sleep, HRV, resting HR), and structured pace/power workouts directly to their Garmin watches. OAuth tokens are encrypted at rest (`AES-256-GCM`) in PostgreSQL, never shared with third-party advertisers, and can be revoked in one click from MeetReady's Data Sources settings. COPPA `<13` registration is hard-blocked, and youth safeguarding (FERPA / SafeSport) is enforced across school teams.
 - **Vercel Env Vars once approved:** `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, `GARMIN_WEBHOOK_SECRET`.

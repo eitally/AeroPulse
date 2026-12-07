@@ -74,8 +74,12 @@ webhookRouter.all('/api/cron/hourly-sync', async (req: Request, res: Response) =
 webhookRouter.post('/api/webhooks/intervals', async (req: Request, res: Response) => {
   const intervalsSecret = String(process.env.INTERVALS_WEBHOOK_SECRET || '').trim();
   const cronSecretConfigured = Boolean((process.env.CRON_SECRET || '').trim());
+  const bodySecret =
+    req.body && typeof req.body === 'object' && typeof (req.body as { secret?: unknown }).secret === 'string'
+      ? (req.body as { secret: string }).secret
+      : '';
   const suppliedSecret = String(
-    req.headers['x-intervals-webhook-secret'] || req.query.secret || ''
+    bodySecret || req.headers['x-intervals-webhook-secret'] || req.query.secret || ''
   ).trim();
   const hasIntervalsSecret = Boolean(
     intervalsSecret && suppliedSecret && timingSafeStringEqual(suppliedSecret, intervalsSecret)
