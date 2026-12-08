@@ -18,6 +18,7 @@ import {
   RotateCcw,
 } from './icons/PhosphorIcons';
 import { SettingsConnectionsSection } from './settings/SettingsConnectionsSection';
+import { SettingsAccountSecuritySection } from './settings/SettingsAccountSecuritySection';
 import { useSessionAuth } from '../contexts/SessionAuthContext';
 import { useTelemetryWorkspace } from '../contexts/TelemetryWorkspaceContext';
 import { useTeamCoach } from '../contexts/TeamCoachContext';
@@ -1190,7 +1191,18 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           {/* ==============================================================
               SECTION 4: CONNECTED WATCHES & SYNC (Direct In-Page Controls)
              ============================================================== */}
-          {activeSection === 'connections' && <SettingsConnectionsSection />}
+          {activeSection === 'connections' && (
+            <SettingsConnectionsSection
+              onOpenSignInMethods={() => {
+                setActiveSection('display');
+                window.setTimeout(() => {
+                  document
+                    .getElementById('settings-signin-methods')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 60);
+              }}
+            />
+          )}
 
           {/* ==============================================================
               SECTION 5: THEMES, DISPLAY & ACCOUNT
@@ -1630,6 +1642,11 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   <PWAInstallButton variant="compact" />
                 </div>
               </div>
+
+              {/* Linked Sign-In Methods (Google, Apple, Email, Passkey) & Account Export */}
+              <SettingsAccountSecuritySection
+                onOpenWatchesTab={() => setActiveSection('connections')}
+              />
 
               {/* Help, Tour, Sign Out & Reset Footer */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

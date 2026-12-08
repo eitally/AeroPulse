@@ -16,7 +16,13 @@ import {
   issuePasskeyChallengeToken,
   verifyPasskeyChallengeToken,
 } from '../server/authService.ts';
-import { SESSION_COOKIE_NAME, issueSessionToken } from '../server/securityUtils.ts';
+import {
+  SESSION_COOKIE_NAME,
+  deriveStravaSessionSid,
+  deriveUserSessionSid,
+  issueSessionToken,
+} from '../server/securityUtils.ts';
+import { loadTenantVaultAsync, saveTenantVaultAsync } from '../server/tokenVault.ts';
 
 describe('AUTH-01 · Self-Hosted Zero-Cost Auth Engine', () => {
   let server: http.Server;
@@ -374,6 +380,81 @@ describe('AUTH-01 · Self-Hosted Zero-Cost Auth Engine', () => {
       expect(data.ok).toBe(true);
       expect(data.user?.email).toBe('trail_runner@thresh.run');
       expect(data.user?.name).toBe('Marcus Vance');
+    });
+
+    it('upgrades a legacy Strava-only session to a unified account when linking Email Magic Link', async () => {
+      const uniqueNum = Math.floor(100000 + Math.random() * 899999);
+      const stravaAthleteId = String(uniqueNum);
+      const legacySid = deriveStravaSessionSid(stravaAthleteId);
+      const upgradeEmail = `strava_upgrade_${uniqueNum}@meetready.local`;
+
+      // Seed legacy Strava-only vault tokens (Strava + Intervals.icu) and cloud athlete state
+      await saveTenantVaultAsync(`session_${legacySid.slice(0, 24)}`, {
+        stravaAccessToken: 'strava_access_legacy',
+        stravaRefreshToken: 'strava_refresh_legacy',
+        stravaExpiresAt: Math.floor(Date.now() / 1000) + 3600,
+        stravaAthleteId,
+        stravaAthleteName: 'Jordan Miles',
+        intervalsAccessToken: 'intervals_oauth_legacy',
+        intervalsAthleteId: 'i99999',
+      });
+      await saveTenantVaultAsync(`athlete_state_strava_${stravaAthleteId}`, {
+        state: {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          profile: { name: 'Jordan Miles', thresholdPace: '6:30' },
+          shoes: [{ id: 'shoe-1', name: 'Pegasus' }],
+        },
+      });
+
+      const legacyCookieToken = issueSessionToken(
+        `strava:${stravaAthleteId}`,
+        legacySid,
+        'verified'
+      );
+
+      const { token: magicToken } = await createMagicLinkToken(upgradeEmail);
+      const verifyRes = await fetch(`${baseUrl}/api/auth/magic-link/verify`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `${SESSION_COOKIE_NAME}=${legacyCookieToken}`,
+        },
+        body: JSON.stringify({ token: magicToken }),
+      });
+
+      expect([302, 303, 307]).toContain(verifyRes.status);
+
+      // Unified user now exists and has BOTH magic_link + strava linked
+      const upgradedUser = await getUserByEmail(upgradeEmail);
+      expect(upgradedUser).not.toBeNull();
+      expect(upgradedUser!.id).toMatch(/^usr_/);
+      expect(upgradedUser!.authProviders.some((p) => p.provider === 'magic_link')).toBe(true);
+      expect(
+        upgradedUser!.authProviders.some(
+          (p) => p.provider === 'strava' && p.providerId === stravaAthleteId
+        )
+      ).toBe(true);
+
+      const resolvedByStrava = await getUserByProvider('strava', stravaAthleteId);
+      expect(resolvedByStrava?.id).toBe(upgradedUser!.id);
+
+      // Both Strava and Intervals.icu tokens migrated to the unified account scope
+      const unifiedScopeKey = deriveUserSessionSid(upgradedUser!.id).slice(0, 24);
+      const migratedTokens = await loadTenantVaultAsync<Record<string, unknown> | null>(
+        `session_${unifiedScopeKey}`,
+        null
+      );
+      expect(migratedTokens?.stravaAccessToken).toBe('strava_access_legacy');
+      expect(migratedTokens?.intervalsAccessToken).toBe('intervals_oauth_legacy');
+
+      // Cloud athlete state migrated into athlete_state_user_<usrId>
+      const migratedState = await loadTenantVaultAsync<{
+        state?: { profile?: { name?: string }; shoes?: unknown[] };
+      } | null>(`athlete_state_user_${upgradedUser!.id}`, null);
+      expect(migratedState?.state?.profile?.name).toBe('Jordan Miles');
+      expect(migratedState?.state?.shoes).toHaveLength(1);
     });
   });
 });

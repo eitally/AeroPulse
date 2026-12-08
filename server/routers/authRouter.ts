@@ -281,6 +281,131 @@ async function finalizeUserAuthentication(
 ): Promise<{ userSid: string; sessionToken: string }> {
   const userSid = deriveUserSessionSid(user.id);
   const prevClaims = getVerifiedSessionClaims(req);
+  const prevSid = prevClaims?.sid;
+  const prevIsLegacyStravaOrAnon = Boolean(
+    prevSid &&
+      prevSid !== userSid &&
+      (!isCanonicalAuthenticatedClaims(prevClaims) || !prevClaims?.sub?.startsWith('usr_'))
+  );
+
+  // If upgrading from an active Strava-only or pre-auth session, carry over connected watch tokens,
+  // Strava provider link, cloud athlete state, and team memberships seamlessly onto the canonical usr_ account.
+  if (prevSid && prevIsLegacyStravaOrAnon) {
+    const prevScopeKey = prevSid.slice(0, 24);
+    const nextScopeKey = userSid.slice(0, 24);
+    try {
+      const prevSessionVault = await loadTenantVaultAsync<Record<string, unknown> | null>(
+        `session_${prevScopeKey}`,
+        null
+      );
+      if (prevSessionVault && typeof prevSessionVault === 'object') {
+        const nextSessionVault =
+          (await loadTenantVaultAsync<Record<string, unknown> | null>(
+            `session_${nextScopeKey}`,
+            null
+          )) || {};
+        let mergedChanged = false;
+        for (const key of [
+          'stravaAccessToken',
+          'stravaRefreshToken',
+          'stravaExpiresAt',
+          'stravaAthleteId',
+          'stravaAthleteName',
+          'stravaMeasurementPreference',
+          'stravaGrantedScope',
+          'stravaSyncPolicy',
+          'intervalsAccessToken',
+          'intervalsScope',
+          'intervalsApiKey',
+          'intervalsAthleteId',
+          'intervalsAthleteName',
+          'garminAccessToken',
+          'garminRefreshToken',
+          'garminExpiresAt',
+          'garminAthleteName',
+          'corosAccessToken',
+          'corosRefreshToken',
+          'corosExpiresAt',
+          'corosAthleteId',
+          'corosAthleteName',
+          'wahooAccessToken',
+          'wahooRefreshToken',
+          'wahooExpiresAt',
+          'wahooScope',
+          'wahooUserId',
+          'wahooAthleteName',
+          'polarAccessToken',
+          'polarUserId',
+          'polarExpiresAt',
+          'polarScope',
+          'polarAthleteName',
+        ]) {
+          if (
+            prevSessionVault[key] !== undefined &&
+            prevSessionVault[key] !== '' &&
+            (nextSessionVault[key] === undefined || nextSessionVault[key] === '')
+          ) {
+            nextSessionVault[key] = prevSessionVault[key];
+            mergedChanged = true;
+          }
+        }
+        if (mergedChanged) {
+          await saveTenantVaultAsync(`session_${nextScopeKey}`, nextSessionVault);
+        }
+
+        const prevStravaId = String(prevSessionVault.stravaAthleteId || '').trim();
+        if (prevStravaId) {
+          const alreadyLinkedStrava = user.authProviders?.some(
+            (p) => p.provider === 'strava' && p.providerId === prevStravaId
+          );
+          if (!alreadyLinkedStrava) {
+            const linkedUser = await linkProviderToUser(user.id, 'strava', prevStravaId, {
+              name:
+                typeof prevSessionVault.stravaAthleteName === 'string'
+                  ? prevSessionVault.stravaAthleteName
+                  : user.name,
+            }).catch(() => null);
+            if (linkedUser) {
+              user = linkedUser;
+            }
+          }
+
+          // Carry over personal cloud state (profile, plans, gear, check-ins) if user vault is empty
+          const cleanUserId = user.id.replace(/[^0-9a-zA-Z_-]/g, '');
+          const cleanStravaId = prevStravaId.replace(/[^0-9a-zA-Z_-]/g, '');
+          if (cleanUserId && cleanStravaId) {
+            const existingUserState = await loadTenantVaultAsync<Record<string, unknown> | null>(
+              `athlete_state_user_${cleanUserId}`,
+              null
+            );
+            if (!existingUserState) {
+              const legacyStravaState = await loadTenantVaultAsync<Record<string, unknown> | null>(
+                `athlete_state_strava_${cleanStravaId}`,
+                null
+              );
+              if (legacyStravaState) {
+                await saveTenantVaultAsync(`athlete_state_user_${cleanUserId}`, legacyStravaState);
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[MeetReady Auth] Legacy session migration warning:', err);
+    }
+
+    try {
+      await migrateAnonymousTeamsToSid({
+        oldSid: prevSid,
+        newSid: userSid,
+        athleteName: user.name,
+        email: user.email,
+      });
+    } catch (err) {
+      console.warn('[MeetReady Auth] Legacy teams migration warning:', err);
+    }
+  }
+
   const sessionToken = setSessionCookie(req, res, user.id, userSid, 'verified');
 
   const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
@@ -294,23 +419,6 @@ async function finalizeUserAuthentication(
   );
   if (userCookieHeader) {
     appendSetCookieHeader(res, userCookieHeader);
-  }
-
-  if (
-    prevClaims?.sid &&
-    prevClaims.sid !== userSid &&
-    !isCanonicalAuthenticatedClaims(prevClaims)
-  ) {
-    try {
-      await migrateAnonymousTeamsToSid({
-        oldSid: prevClaims.sid,
-        newSid: userSid,
-        athleteName: user.name,
-        email: user.email,
-      });
-    } catch (err) {
-      console.warn('[MeetReady Auth] Anonymous teams migration warning:', err);
-    }
   }
 
   if (user.email) {

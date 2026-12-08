@@ -20,7 +20,13 @@ const STRAVA_WINDOW_OPTIONS: ReadonlyArray<{ id: StravaSyncWindow; label: string
   { id: 'none', label: 'Pause Sync' },
 ];
 
-export const SettingsConnectionsSection: React.FC = () => {
+export interface SettingsConnectionsSectionProps {
+  onOpenSignInMethods?: () => void;
+}
+
+export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProps> = ({
+  onOpenSignInMethods,
+}) => {
   const {
     currentUser,
     hasStandaloneAccount,
@@ -51,8 +57,7 @@ export const SettingsConnectionsSection: React.FC = () => {
     onSaveMapTileConfig,
   } = useSessionAuth();
 
-  const { effectiveActivities, handleOpenDataSources, handleOpenRosterModal } =
-    useTelemetryWorkspace();
+  const { effectiveActivities, handleOpenDataSources } = useTelemetryWorkspace();
 
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -358,13 +363,16 @@ export const SettingsConnectionsSection: React.FC = () => {
             ? 'Sign in with Strava, Google, Apple, or Email to persist your profile, plans, gear, and watch connections across devices.'
             : 'Your profile, zones, gear locker, calendar plans, goals, check-ins, team memberships, and connected watch tokens persist in your encrypted MeetReady cloud account across sign-outs and devices. Signing out only clears this browser’s local workout cache for shared-device privacy.'}
         </p>
-        {!isSampleDemoMode && !hasStandaloneAccount && (
+        {!isSampleDemoMode && onOpenSignInMethods && (
           <button
             type="button"
-            onClick={handleOpenRosterModal}
+            data-testid="settings-add-backup-signin-btn"
+            onClick={onOpenSignInMethods}
             className="text-[11px] font-semibold ap-text-brand hover:underline cursor-pointer"
           >
-            Add backup sign-in (Google, Apple, Email or Passkey) →
+            {hasStandaloneAccount
+              ? 'Manage sign-in methods (Google, Apple, Email, Passkey) →'
+              : 'Add backup sign-in (Google, Apple, Email or Passkey) →'}
           </button>
         )}
       </div>
