@@ -445,7 +445,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   activeTab === 'coach'
                     ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                    : 'text-ap-ink dark:text-ap-chalk hover:bg-[#EDE9DF] dark:hover:bg-[#242826]'
+                    : 'text-ap-ink dark:text-ap-chalk hover:bg-[var(--ap-inset-bg)]'
                 }`}
                 title={
                   activeTab === 'coach'
@@ -781,7 +781,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 {(activeTeam.teamMessages?.length || 0) > 0 && (
                   <span
                     data-testid="header-team-chat-count"
-                    className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-[#EDE9DF] text-[#121413] dark:bg-[#242826] dark:text-[#F6F3EC]"
+                    className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold leading-none bg-[var(--ap-inset-bg)] text-ap-ink dark:text-ap-chalk"
                   >
                     {activeTeam.teamMessages!.length}
                   </span>

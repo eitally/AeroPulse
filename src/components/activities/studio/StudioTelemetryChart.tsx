@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { AthleteProfile, DistanceUnit, UnifiedActivity } from '../../../types';
-import { formatDistance, formatStopwatch } from '../../../utils/formatters';
+import { formatCyclingSpeed, formatDistance, formatStopwatch } from '../../../utils/formatters';
 import {
   formatSplitPaceForUnit,
   type SplitDisplayUnit,
@@ -61,8 +61,15 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
   onHoverStreamIndex,
 }) => {
   const isCycling = activity.sportCategory === 'Cycling';
+  const formatPrimaryMotion = useCallback(
+    (paceSecsPerKm: number | undefined, includeUnit = true) =>
+      isCycling
+        ? formatCyclingSpeed(paceSecsPerKm, distanceUnit, includeUnit)
+        : formatSplitPaceForUnit(paceSecsPerKm, splitUnit),
+    [isCycling, distanceUnit, splitUnit]
+  );
   // Expert consensus: default to 2 primary signals + subtle elevation fill (zero 5-curve spaghetti!)
-  const [showPace, setShowPace] = useState<boolean>(!isCycling);
+  const [showPace, setShowPace] = useState<boolean>(!isCycling || !physiology.hasRealPower);
   const [showHr, setShowHr] = useState<boolean>(true);
   const [showPower, setShowPower] = useState<boolean>(isCycling && physiology.hasRealPower);
   const [showCadSubLane, setShowCadSubLane] = useState<boolean>(
@@ -104,7 +111,8 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
 
     const paceRaw = indices.map((idx) => {
       const v = rawVel?.[idx];
-      return v != null && v > 0.6 ? Math.min(720, Math.max(120, 1000 / v)) : undefined;
+      const minSecsKm = isCycling ? 40 : 120;
+      return v != null && v > 0.6 ? Math.min(720, Math.max(minSecsKm, 1000 / v)) : undefined;
     });
     const hrRaw = indices.map((idx) => {
       const h = rawHr?.[idx];
@@ -171,9 +179,10 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
     const cads = samples.map((s) => s.cad).filter((v): v is number => v != null);
     const elevs = samples.map((s) => s.elev).filter((v): v is number => v != null);
 
+    const minPaceFloor = isCycling ? 40 : 130;
     return {
-      minPace: paces.length ? Math.max(130, Math.min(...paces) - 12) : 200,
-      maxPace: paces.length ? Math.min(620, Math.max(...paces) + 18) : 340,
+      minPace: paces.length ? Math.max(minPaceFloor, Math.min(...paces) - (isCycling ? 6 : 12)) : isCycling ? 90 : 200,
+      maxPace: paces.length ? Math.min(620, Math.max(...paces) + 18) : isCycling ? 220 : 340,
       minHr: hrs.length ? Math.max(60, Math.min(...hrs) - 6) : 115,
       maxHr: hrs.length ? Math.min(215, Math.max(...hrs) + 6) : 185,
       minPwr: pwrs.length ? Math.max(0, Math.min(...pwrs) - 20) : 100,
@@ -247,7 +256,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
             : formatStopwatch(Math.round(pt.t));
       }
       if (roPaceRef.current) {
-        roPaceRef.current.textContent = formatSplitPaceForUnit(pt.paceSecsPerKm, splitUnit);
+        roPaceRef.current.textContent = formatPrimaryMotion(pt.paceSecsPerKm);
       }
       if (roHrRef.current) {
         roHrRef.current.textContent = pt.hr != null ? `${Math.round(pt.hr)} bpm` : '—';
@@ -371,7 +380,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                       fontWeight="700"
                       fill="currentColor"
                     >
-                      {formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
+                      {formatPrimaryMotion(iv.paceSecsPerKm)}
                     </text>
                   )}
                 </g>
@@ -425,14 +434,14 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
     showPace
       ? {
           key: 'pace',
-          label: 'PACE',
+          label: isCycling ? 'SPEED' : 'PACE',
           color: 'var(--mr-stream-pace)',
           min: bounds.minPace,
           max: bounds.maxPace,
           invert: true,
           get: (s: SamplePt) => s.paceSecsPerKm,
-          topLbl: formatSplitPaceForUnit(bounds.minPace, splitUnit),
-          botLbl: formatSplitPaceForUnit(bounds.maxPace, splitUnit),
+          topLbl: formatPrimaryMotion(bounds.minPace),
+          botLbl: formatPrimaryMotion(bounds.maxPace),
         }
       : null,
     showHr && physiology.hasRealHr
@@ -492,7 +501,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full" style={{ background: 'var(--mr-stream-pace)' }} />
-            <strong ref={roPaceRef}>{formatSplitPaceForUnit(activity.avgPaceSecsPerKm, splitUnit)}</strong>
+            <strong ref={roPaceRef}>{formatPrimaryMotion(activity.avgPaceSecsPerKm)}</strong>
           </span>
           {physiology.hasRealHr && (
             <span className="inline-flex items-center gap-1">
@@ -532,7 +541,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                 : 'border-[var(--mr-wb-hairline)] text-ap-muted'
             }`}
           >
-            Pace
+            {isCycling ? 'Speed' : 'Pace'}
           </button>
           {physiology.hasRealHr && (
             <button
@@ -669,7 +678,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                       fontWeight="700"
                       fill={isSelected ? '#FFFFFF' : 'currentColor'}
                     >
-                      W{k + 1} · {formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
+                      W{k + 1} · {formatPrimaryMotion(iv.paceSecsPerKm)}
                     </text>
                   )}
                 </g>
@@ -738,9 +747,9 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
                 )}
                 {showPace && (
                   <>
-                    <text x={padL + plotW + 5} y={padT + 4}>{formatSplitPaceForUnit(bounds.minPace, splitUnit)}</text>
-                    <text x={padL + plotW + 5} y={padT + mainPlotH * 0.5 + 3}>{formatSplitPaceForUnit((bounds.minPace + bounds.maxPace) / 2, splitUnit)}</text>
-                    <text x={padL + plotW + 5} y={padT + mainPlotH}>{formatSplitPaceForUnit(bounds.maxPace, splitUnit)}</text>
+                    <text x={padL + plotW + 5} y={padT + 4}>{formatPrimaryMotion(bounds.minPace)}</text>
+                    <text x={padL + plotW + 5} y={padT + mainPlotH * 0.5 + 3}>{formatPrimaryMotion((bounds.minPace + bounds.maxPace) / 2, false)}</text>
+                    <text x={padL + plotW + 5} y={padT + mainPlotH}>{formatPrimaryMotion(bounds.maxPace, false)}</text>
                   </>
                 )}
               </g>

@@ -69,7 +69,7 @@ const LEG_FEEL_OPTIONS: Array<{
 }> = [
   { id: 'FRESH', label: 'Fresh' },
   { id: 'NORMAL', label: 'Normal' },
-  { id: 'HEAVY', label: 'Heavy' },
+  { id: 'HEAVY', label: 'Weak' },
 ];
 
 const PAIN_AREAS: Array<{

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bike,
@@ -188,7 +188,41 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     onOpenTeamMessages,
   } = useTeamCoach();
 
-  const [activeSection, setActiveSection] = useState<ProfileSettingsSectionId>(initialSection);
+  const [activeSection, setActiveSection] = useState<ProfileSettingsSectionId>(() => {
+    try {
+      const requested = window.sessionStorage.getItem('mr_settings_initial_section');
+      if (
+        requested === 'profile' ||
+        requested === 'gear' ||
+        requested === 'teams' ||
+        requested === 'connections' ||
+        requested === 'display'
+      ) {
+        window.sessionStorage.removeItem('mr_settings_initial_section');
+        return requested;
+      }
+    } catch {
+      // ignore
+    }
+    return initialSection;
+  });
+
+  useEffect(() => {
+    const onOpenSection = (ev: Event) => {
+      const detail = (ev as CustomEvent<ProfileSettingsSectionId>).detail;
+      if (
+        detail === 'profile' ||
+        detail === 'gear' ||
+        detail === 'teams' ||
+        detail === 'connections' ||
+        detail === 'display'
+      ) {
+        setActiveSection(detail);
+      }
+    };
+    window.addEventListener('mr:open-settings-section', onOpenSection);
+    return () => window.removeEventListener('mr:open-settings-section', onOpenSection);
+  }, []);
 
   // --- Section 1: Profile & Threshold Form State ---
   const [primarySport, setPrimarySport] = useState<ProfilePrimarySport>(

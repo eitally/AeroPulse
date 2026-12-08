@@ -190,7 +190,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
               onClick={() => onOpenStudio(activity)}
               className="font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#E05238] hover:underline cursor-pointer"
             >
-              Studio ↗
+              Inspect ↗
             </button>
           </div>
           <button
@@ -241,7 +241,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     : 'border-[var(--mr-wb-hairline)] text-ap-muted'
                 }`}
               >
-                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Heavy' : 'Normal'}
+                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
               </button>
             ))}
             <button

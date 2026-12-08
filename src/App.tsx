@@ -1052,6 +1052,22 @@ export default function App() {
   const handleOpenActivitiesTab = useCallback(() => setActiveTab('activities'), []);
   const handleOpenProfileModal = useCallback(() => {
     closeAllGlobalModals();
+    try {
+      window.sessionStorage.removeItem('mr_settings_initial_section');
+      window.dispatchEvent(new CustomEvent('mr:open-settings-section', { detail: 'profile' }));
+    } catch {
+      // ignore
+    }
+    setActiveTab('settings');
+  }, [closeAllGlobalModals]);
+  const handleOpenWatchesSettings = useCallback(() => {
+    closeAllGlobalModals();
+    try {
+      window.sessionStorage.setItem('mr_settings_initial_section', 'connections');
+      window.dispatchEvent(new CustomEvent('mr:open-settings-section', { detail: 'connections' }));
+    } catch {
+      // ignore
+    }
     setActiveTab('settings');
   }, [closeAllGlobalModals]);
   const handleOpenOfficialRaceModal = useCallback(() => {
@@ -1329,7 +1345,7 @@ export default function App() {
       handleSwitchToCalendarTab,
       handleOpenProfileModal,
       handleOpenOfficialRaceModal,
-      handleOpenDataSources: handleOpenDataSourcesModal,
+      handleOpenDataSources: handleOpenWatchesSettings,
       handleOpenRosterModal,
       handleOpenCoachWithPrompt: handleOpenCoachPromptMutex,
     }),
@@ -1387,7 +1403,7 @@ export default function App() {
       handleSwitchToCalendarTab,
       handleOpenProfileModal,
       handleOpenOfficialRaceModal,
-      handleOpenDataSourcesModal,
+      handleOpenWatchesSettings,
       handleOpenRosterModal,
       handleOpenCoachPromptMutex,
     ]
@@ -1720,7 +1736,7 @@ export default function App() {
               onDismissJoinOffer={handleDismissJoinOffer}
               isSyncing={isSyncing}
               activitiesCount={effectiveActivities.length}
-              onOpenDataSources={handleOpenDataSourcesModal}
+              onOpenDataSources={handleOpenWatchesSettings}
               activeConnectedAthlete={activeConnectedAthlete}
               shieldedConnectedTelemetry={shieldedConnectedTelemetry}
               onOpenRosterModal={handleOpenRosterModal}

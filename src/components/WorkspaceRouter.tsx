@@ -219,13 +219,13 @@ export const WorkspaceRouter: React.FC = () => {
       restoreTab={activeTab}
       fallbackTitle="Workspace View Needs Recovery"
     >
-      {/* Unified Single-Bar Switcher for Calendar & Studio (Outside Suspense for instant offline availability) */}
+      {/* Unified Open-Canvas Pill Switcher for Calendar & Studio (Matches Today Pill Style) */}
       {!isParentRole && (activeTab === 'calendar' || activeTab === 'activities') && (
-        <div className="mb-2 border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2.5 py-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 px-1 flex flex-wrap items-center justify-between gap-2.5">
           <div
             role="tablist"
             aria-label="Training Calendar views"
-            className="inline-flex items-center gap-0.5 p-0.5 bg-[var(--mr-wb-inset)] border border-[var(--mr-wb-hairline)] rounded"
+            className="mr-pill-group"
           >
             {isXlDesktop && !isSchoolAthleteMode && (
               <button
@@ -237,11 +237,7 @@ export const WorkspaceRouter: React.FC = () => {
                   setCalendarLayoutMode('SPLIT');
                   setActiveTab('calendar');
                 }}
-                className={`min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                  activeTab === 'calendar' && calendarLayoutMode === 'SPLIT'
-                    ? 'bg-[#B83A24] text-white'
-                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
+                className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
               >
                 <span>Split View</span>
               </button>
@@ -256,11 +252,7 @@ export const WorkspaceRouter: React.FC = () => {
                 setCalendarLayoutMode('GRID');
                 setActiveTab('calendar');
               }}
-              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                activeTab === 'calendar' && (!isXlDesktop || isSchoolAthleteMode || calendarLayoutMode === 'GRID')
-                  ? 'bg-[#B83A24] text-white'
-                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
             >
               <Calendar className="w-3.5 h-3.5" />
               <span>{isXlDesktop && !isSchoolAthleteMode ? 'Full Calendar' : 'Calendar'}</span>
@@ -272,35 +264,33 @@ export const WorkspaceRouter: React.FC = () => {
               data-testid="calendar-subview-log"
               aria-selected={activeTab === 'activities'}
               onClick={() => setActiveTab('activities')}
-              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                activeTab === 'activities'
-                  ? 'bg-[#B83A24] text-white'
-                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Full Studio ({effectiveActivities.length})</span>
+              <span>Activities ({effectiveActivities.length})</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="calendar-bar-stopwatch-btn"
-              onClick={() => setActiveTab('stopwatch')}
-              className="min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#B83A24] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Timer className="w-3.5 h-3.5 ap-text-brand" />
-              <span>
-                {activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
-                  ? 'Practice Timer'
-                  : 'Stopwatch'}
-              </span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {(Boolean(activeTeam) || isStaffRole) && (
+              <button
+                type="button"
+                data-testid="calendar-bar-stopwatch-btn"
+                onClick={() => setActiveTab('stopwatch')}
+                className="min-h-[38px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
+              >
+                <Timer className="w-3.5 h-3.5 ap-text-brand" />
+                <span>
+                  {activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
+                    ? 'Practice Timer'
+                    : 'Stopwatch'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleOpenOfficialRaceModal}
-              className="min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] hover:border-[#1E4D36] font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="min-h-[38px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-opacity"
             >
               Log Race
             </button>
@@ -318,7 +308,9 @@ export const WorkspaceRouter: React.FC = () => {
           onSelectActivity={handleSelectActivity}
           onExpandFullStudio={() => setActiveTab('activities')}
           onOpenCompare={() => setActiveTab('activities')}
-          onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
+          onOpenTracksideStopwatch={
+            activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
+          }
           onOpenTodayWorkout={handleOpenTodayTab}
           onOpenScheduleBuilder={() => setCalendarLayoutMode('GRID')}
           onLoadActivityStreams={loadStreamsForActivity}
@@ -381,7 +373,9 @@ export const WorkspaceRouter: React.FC = () => {
           onOpenGoalsArchitect={handleOpenGoalsTab}
           onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
           onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
-          onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
+          onOpenTracksideStopwatch={
+            activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
+          }
         />
       )}
 
@@ -461,7 +455,9 @@ export const WorkspaceRouter: React.FC = () => {
             onOpenDataSources={onOpenDataSources}
             onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
             onQuickLogRun={handleImportSingleParsedActivity}
-            onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
+            onOpenTracksideStopwatch={
+              activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
+            }
             onLaunchDelegatedTiming={(assignment) => setActiveDelegatedAssignment(assignment)}
             onLogWatchlessCompletion={(input) => {
               handleImportSingleParsedActivity(buildWatchlessSelfLoggedActivity(input));

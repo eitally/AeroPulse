@@ -102,7 +102,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
             onClick={onOpenPostSession}
             className="min-h-[44px] sm:min-h-[30px] text-xs font-mono font-bold ap-text-brand hover:underline underline-offset-4 cursor-pointer"
           >
-            Session Studio →
+            Inspect →
           </button>
           {(onOpenCompare || onSelectActivity) && (
             <div className="mr-detent-bank inline-flex text-xs font-mono shrink-0">

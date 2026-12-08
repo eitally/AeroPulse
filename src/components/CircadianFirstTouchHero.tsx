@@ -407,17 +407,12 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
               Today
             </h1>
-            {activeTab === 'POST_SESSION' && latestActivity && (
-              <span className="hidden sm:inline text-xs font-medium text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                · {(latestActivity.startDateLocal || '').slice(0, 10)} · Studio
-              </span>
-            )}
           </div>
 
           <div
             role="tablist"
             aria-label="Today workspace view"
-            className="inline-flex items-center p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.06] text-xs"
+            className="mr-pill-group"
           >
             <button
               type="button"
@@ -425,11 +420,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               data-testid="today-tab-plan"
               aria-selected={activeTab === 'MORNING'}
               onClick={() => setActiveTab('MORNING')}
-              className={`min-h-[38px] sm:min-h-[32px] px-4 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'MORNING'
-                  ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-              }`}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
             >
               Overview
             </button>
@@ -439,11 +430,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               data-testid="today-tab-post-session"
               aria-selected={activeTab === 'POST_SESSION'}
               onClick={() => setActiveTab('POST_SESSION')}
-              className={`min-h-[38px] sm:min-h-[32px] px-4 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'POST_SESSION'
-                  ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                  : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-              }`}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
             >
               <span>Session Analysis</span>
             </button>
@@ -982,7 +969,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </div>
 
                 <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-ap-muted dark:text-ap-muted-dark">
-                  Click any session to inspect in full-width Session Studio.
+                  Click any session to inspect splits, heart rate &amp; route map.
                 </div>
               </div>
             </div>

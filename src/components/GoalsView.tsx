@@ -830,78 +830,69 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
   const simAltDisplay = isImperial ? Math.round(simAltM * 3.28084) : simAltM;
 
   return (
-    <div className="space-y-6">
-      {/* ==========================================================================
-          PLAN BUILDER TOP CARD (GOAL TRAINING PLAN | SINGLE WORKOUT BUILDER)
-         ========================================================================== */}
-      <section className="rounded-none sm:rounded-2xl liquid-glass p-3 sm:p-5 space-y-4 sm:space-y-5 border border-ap-cobalt/25 dark:border-ap-volt/20">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ap-card-border)] pb-3.5">
-          <div className="flex items-center gap-2">
-            <Target className="w-5 h-5 ap-text-brand shrink-0" />
-            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
-              Plans
-            </h1>
-          </div>
+    <div className="space-y-4">
+      {/* Open-Canvas Plans Header (Matches Today & Progress Editorial Header + Pill Selector) */}
+      <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+          Plans
+        </h1>
 
-          <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
-            {/* Top Mode Switch */}
-            <div
-              role="group"
-              aria-label="Plan Builder Mode"
-              className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track shrink-0"
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+          {/* Unified Pill Selector */}
+          <div
+            role="group"
+            aria-label="Plan Builder Mode"
+            className="mr-pill-group shrink-0"
+          >
+            <button
+              type="button"
+              data-testid="plan-mode-goal-block"
+              aria-pressed={builderMode === 'GOAL_PLAN'}
+              onClick={() => setBuilderMode('GOAL_PLAN')}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
             >
-              <button
-                type="button"
-                data-testid="plan-mode-goal-block"
-                aria-pressed={builderMode === 'GOAL_PLAN'}
-                onClick={() => setBuilderMode('GOAL_PLAN')}
-                className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  builderMode === 'GOAL_PLAN'
-                    ? 'ap-nav-volt-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
-              >
-                Goal Plan
-              </button>
-              <button
-                type="button"
-                data-testid="plan-mode-single-workout"
-                aria-pressed={builderMode === 'SINGLE_WORKOUT'}
-                onClick={() => setBuilderMode('SINGLE_WORKOUT')}
-                className={`min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  builderMode === 'SINGLE_WORKOUT'
-                    ? 'ap-nav-volt-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
-              >
-                Single Workout
-              </button>
-            </div>
-
-            {publishAudience !== 'SELF' && onBackToCoachWorkspace && (
-              <button
-                type="button"
-                data-testid="goals-back-to-coach-btn"
-                onClick={onBackToCoachWorkspace}
-                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Coach Workspace</span>
-              </button>
-            )}
-
-            {onOpenOfficialRaceModal && (
-              <button
-                type="button"
-                onClick={onOpenOfficialRaceModal}
-                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Log Race / PR</span>
-              </button>
-            )}
+              Goal Plan
+            </button>
+            <button
+              type="button"
+              data-testid="plan-mode-single-workout"
+              aria-pressed={builderMode === 'SINGLE_WORKOUT'}
+              onClick={() => setBuilderMode('SINGLE_WORKOUT')}
+              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
+            >
+              Single Workout
+            </button>
           </div>
+
+          {publishAudience !== 'SELF' && onBackToCoachWorkspace && (
+            <button
+              type="button"
+              data-testid="goals-back-to-coach-btn"
+              onClick={onBackToCoachWorkspace}
+              className="min-h-[38px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Coach Workspace</span>
+            </button>
+          )}
+
+          {onOpenOfficialRaceModal && (
+            <button
+              type="button"
+              onClick={onOpenOfficialRaceModal}
+              className="min-h-[38px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5 ap-text-brand" />
+              <span>Log Race / PR</span>
+            </button>
+          )}
         </div>
+      </div>
+
+      {/* ==========================================================================
+          PLAN BUILDER SURFACE (GOAL TRAINING PLAN | SINGLE WORKOUT BUILDER)
+         ========================================================================== */}
+      <section className="mr-open-surface p-4 sm:p-5 space-y-4 sm:space-y-5">
 
         {/* ======================================================================
             MODE B: SINGLE WORKOUT BUILDER

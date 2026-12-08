@@ -5,7 +5,7 @@ import {
   type ComputedActivitySplit,
   type HeadToHeadComparisonResult,
 } from '../../physiology/workoutReviewAndProgressEngine';
-import { formatDistance, formatPace, formatStopwatch } from '../../utils/formatters';
+import { formatCyclingSpeed, formatDistance, formatPace, formatStopwatch } from '../../utils/formatters';
 
 export type StreamSeriesKey = 'pace' | 'power' | 'hr' | 'elev' | 'cadence';
 
@@ -75,8 +75,9 @@ function downsampleActivityStreams(
     const dist =
       s.distance && s.distance[rawIdx] != null ? Math.max(0, s.distance[rawIdx] - d0) : 0;
     const vel = s.velocitySmooth?.[rawIdx];
+    const minSecsKm = act.sportCategory === 'Cycling' ? 40 : 105;
     const paceSecsKm =
-      vel != null && vel > 0.35 ? Math.min(1200, Math.max(105, Math.round(1000 / vel))) : null;
+      vel != null && vel > 0.35 ? Math.min(1200, Math.max(minSecsKm, Math.round(1000 / vel))) : null;
     const pow = s.watts?.[rawIdx];
     const hr = s.heartrate?.[rawIdx];
     const elev = s.altitude?.[rawIdx];
@@ -203,6 +204,14 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pinnedFrac, onPinnedFracChange, onScrubFracChange]);
+
+  const isCycling = activity.sportCategory === 'Cycling';
+  const formatPrimaryMotion = (secsPerKm: number | undefined, includeUnit = true) =>
+    isCycling
+      ? formatCyclingSpeed(secsPerKm, distanceUnit, includeUnit)
+      : includeUnit
+        ? formatPace(secsPerKm, distanceUnit)
+        : formatPace(secsPerKm, distanceUnit).replace(/\/(mi|km)/, '');
 
   const sampled = useMemo(
     () => downsampleActivityStreams(activity, 220, effectiveZoom),
@@ -522,7 +531,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
       const yTop =
         trackKind === 'T1'
           ? showPace && paceVals.length
-            ? formatPace(pMin + 8, distanceUnit)
+            ? formatPrimaryMotion(pMin + (isCycling ? 3 : 8))
             : showPow && powVals.length
               ? `${Math.round(wMax - 15)} W`
               : ''
@@ -535,7 +544,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
       const yBot =
         trackKind === 'T1'
           ? showPace && paceVals.length
-            ? formatPace(pMax - 8, distanceUnit).replace(/\/(mi|km)/, '')
+            ? formatPrimaryMotion(pMax - (isCycling ? 3 : 8), false)
             : showPow && powVals.length
               ? `${Math.round(wMin + 15)}W`
               : ''
@@ -769,7 +778,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
                 className="mr-channel-toggle text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <span className="w-2.5 h-1 rounded-xs bg-[#0284C7]" />
-                <span>Pace</span>
+                <span>{isCycling ? 'Speed' : 'Pace'}</span>
               </button>
             )}
             {cmpHasPower && (
@@ -836,8 +845,8 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
               {sp.paceASecsKm != null && (
                 <span>
                   {' '}
-                  · A {formatPace(sp.paceASecsKm, distanceUnit)}
-                  {sp.paceBSecsKm != null ? ` / B ${formatPace(sp.paceBSecsKm, distanceUnit)}` : ''}
+                  · A {formatPrimaryMotion(sp.paceASecsKm)}
+                  {sp.paceBSecsKm != null ? ` / B ${formatPrimaryMotion(sp.paceBSecsKm)}` : ''}
                 </span>
               )}
               {sp.hrA != null && (
@@ -874,8 +883,8 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
               {idleAvgPaceA != null && (
                 <span>
                   {' '}
-                  · A {formatPace(idleAvgPaceA, distanceUnit)}
-                  {idleAvgPaceB != null ? ` / B ${formatPace(idleAvgPaceB, distanceUnit)}` : ''}
+                  · A {formatPrimaryMotion(idleAvgPaceA)}
+                  {idleAvgPaceB != null ? ` / B ${formatPrimaryMotion(idleAvgPaceB)}` : ''}
                 </span>
               )}
               {idleAvgHrA != null && (
@@ -1155,7 +1164,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
             ? `${Math.round(distanceUnit === 'mi' ? (eMax - 12) * 3.28084 : eMax - 12)} ${distanceUnit === 'mi' ? 'ft' : 'm'}`
             : ''
         : showPaceLine && paceVals.length
-          ? formatPace(pMin + 8, distanceUnit)
+          ? formatPrimaryMotion(pMin + (isCycling ? 3 : 8))
           : showPowLine && powVals.length
             ? `${Math.round(wMax - 18)} W`
             : '';
@@ -1168,7 +1177,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
             ? `${Math.round(distanceUnit === 'mi' ? (eMin + 8) * 3.28084 : eMin + 8)}`
             : ''
         : showPaceLine && paceVals.length
-          ? formatPace(pMax - 8, distanceUnit).replace(/\/(mi|km)/, '')
+          ? formatPrimaryMotion(pMax - (isCycling ? 3 : 8), false)
           : showPowLine && powVals.length
             ? `${Math.round(wMin + 18)}W`
             : '';
@@ -1532,7 +1541,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
               <span> · {formatDistance(activeScrubPt.pt.distMeters, distanceUnit, 2)}</span>
             )}
             {activeScrubPt.pt.paceSecsKm != null && enabledSeries.pace && (
-              <span> · {formatPace(activeScrubPt.pt.paceSecsKm, distanceUnit)}</span>
+              <span> · {formatPrimaryMotion(activeScrubPt.pt.paceSecsKm)}</span>
             )}
             {activeScrubPt.pt.powerW != null && enabledSeries.power && !safeSportHideWeight && (
               <span> · {activeScrubPt.pt.powerW} W</span>
@@ -1554,7 +1563,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
           <span data-testid="stream-zoom-summary">
             <strong>Window</strong> · {formatStopwatch(sliceSummary.durSecs)}
             {sliceSummary.distM > 50 && ` · ${formatDistance(sliceSummary.distM, distanceUnit, 2)}`}
-            {sliceSummary.paceKm && ` · ${formatPace(sliceSummary.paceKm, distanceUnit)}`}
+            {sliceSummary.paceKm && ` · ${formatPrimaryMotion(sliceSummary.paceKm)}`}
             {sliceSummary.avgHr && ` · ${sliceSummary.avgHr} bpm`}
             {sliceSummary.avgPow && !safeSportHideWeight ? ` · ${sliceSummary.avgPow} W` : ''}
           </span>

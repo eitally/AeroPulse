@@ -182,20 +182,26 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
     onCompareActivitiesProp ?? wsCtx?.handleInspectCompareActivities;
   const isMobile = useIsMobileViewport();
   const hideWeight = Boolean(safeSportHideWeight || athleteWeightKg <= 0);
+  const isCyclingPrimary = primarySport === 'Cycling' || primarySport === 'Triathlon';
   const visibleMetrics = useMemo(
-    () => (hideWeight ? TREND_METRICS.filter((m) => m.key !== 'wPerKg') : TREND_METRICS),
-    [hideWeight]
+    () =>
+      TREND_METRICS.filter((m) => {
+        if (hideWeight && m.key === 'wPerKg') return false;
+        if (!isCyclingPrimary && (m.key === 'rideEftp' || m.key === 'wPerKg')) return false;
+        return true;
+      }),
+    [hideWeight, isCyclingPrimary]
   );
   const [trendSpan, setTrendSpan] = useState<TrendSpan>('1Y');
-  // Sport-adaptive default trend series: Runners lead with VO2max + Run eFTP/Efficiency; Cyclists lead with VO2max + Bike eFTP
+  // Sport-adaptive default trend series: Runners lead with VO2max + Aerobic EF; Cyclists lead with VO2max + Bike eFTP
   const [selectedMetrics, setSelectedMetrics] = useState<TrendMetricKey[]>(() =>
-    primarySport === 'Cycling' ? ['vo2Max', 'rideEftp'] : ['vo2Max', 'runEftp']
+    isCyclingPrimary ? ['vo2Max', 'rideEftp'] : ['vo2Max', 'efficiencyFactor']
   );
   const effectiveSelectedMetrics = useMemo(() => {
-    if (!hideWeight) return selectedMetrics;
-    const filtered = selectedMetrics.filter((k) => k !== 'wPerKg');
-    return filtered.length > 0 ? filtered : (['rideEftp'] as TrendMetricKey[]);
-  }, [hideWeight, selectedMetrics]);
+    const allowed = new Set(visibleMetrics.map((m) => m.key));
+    const filtered = selectedMetrics.filter((k) => allowed.has(k));
+    return filtered.length > 0 ? filtered : (['vo2Max', 'efficiencyFactor'] as TrendMetricKey[]);
+  }, [visibleMetrics, selectedMetrics]);
   const [scaleMode, setScaleMode] = useState<'RAW' | 'PCT_CHANGE'>('RAW');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
@@ -544,8 +550,8 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   };
 
   return (
-    <div className="space-y-6">
-      {/* Smashrun-Inspired Progress & Summary Hub (Week | Month | Year | All Time + Scatter + Segments + PRs) */}
+    <div className="space-y-4">
+      {/* Progress & Summary Hub (Week | Month | Year | All Time + Volume + Period-Aware Heatmap + Scatter + Segments + PRs) */}
       <Suspense fallback={null}>
         <ProgressSummaryHub
           activities={activities}
@@ -561,122 +567,113 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
       {/* ==========================================================================
           1. UNIFIED INTERACTIVE MULTI-METRIC PHYSIOLOGICAL TRENDS CHART
          ========================================================================== */}
-      <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-5">
+      <section className="mr-open-surface p-5 space-y-4">
         {/* Top Header, Tooltip, Presets & Scale Controls */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--ap-card-border)] pb-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display font-bold uppercase tracking-[-0.015em] text-2xl text-ap-ink dark:text-ap-chalk">
-                Long-Term Physiological Trends
-              </h2>
-              {subViewToggle}
-              <ChartInfoTooltip
-                title="Long-Term Physiological Adaptation & Ceiling Explorer"
-                subtitle="Exercise Physiologist Multi-System Trend Analysis"
-                whatItMeasures={
-                  hideWeight
-                    ? 'Tracks your central cardiovascular ceiling (VO2max), threshold power (Cycling & Running eFTP), aerobic economy (Efficiency Factor EF), and autonomic nervous system cost (7d HRV rMSSD & Resting HR) on one unified timeline.'
-                    : 'Tracks your central cardiovascular ceiling (VO2max), neuromuscular/metabolic threshold power (Cycling & Running eFTP, W/kg), aerobic economy (Efficiency Factor EF), and autonomic nervous system cost (7d HRV rMSSD & Resting HR) on one unified timeline.'
-                }
-                benchmarks={
-                  hideWeight
-                    ? 'True aerobic adaptation occurs when eFTP or EF rises while Overnight HRV remains stable within your baseline corridor and Resting HR stays steady or trends downward.'
-                    : 'True aerobic adaptation occurs when eFTP, W/kg, or EF rises while Overnight HRV remains stable within your baseline corridor and Resting HR stays steady or trends downward.'
-                }
-                liveStatus={{
-                  label: (() => {
-                    const parts: string[] = [];
-                    if (latestPoint.vo2Max !== null) parts.push(`VO2max ${latestPoint.vo2Max}`);
-                    if (latestPoint.rideEftp !== null) {
-                      parts.push(
-                        `Bike eFTP ${latestPoint.rideEftp}W${!hideWeight && latestPoint.wPerKg !== null ? ` (${latestPoint.wPerKg} W/kg)` : ''}`
-                      );
-                    }
-                    if (latestPoint.hrvRMSSD !== null) parts.push(`HRV ${latestPoint.hrvRMSSD}ms`);
-                    return parts.length > 0 ? parts.join(' · ') : 'Awaiting wearable / threshold readings';
-                  })(),
-                  state:
-                    latestPoint.rideEftp !== null &&
-                    firstPoint.rideEftp !== null &&
-                    latestPoint.rideEftp >= firstPoint.rideEftp &&
-                    (latestPoint.hrvRMSSD === null ||
-                      firstPoint.hrvRMSSD === null ||
-                      latestPoint.hrvRMSSD >= firstPoint.hrvRMSSD * 0.9)
-                      ? 'optimal'
-                      : 'neutral',
-                  interpretation:
-                    latestPoint.rideEftp !== null && firstPoint.rideEftp !== null
-                      ? `Over the ${trendSpan} window, Cycling eFTP moved ${
-                          latestPoint.rideEftp - firstPoint.rideEftp >= 0 ? '+' : ''
-                        }${latestPoint.rideEftp - firstPoint.rideEftp}W${
-                          latestPoint.hrvRMSSD !== null ? ` while 7d HRV is ${latestPoint.hrvRMSSD}ms` : ''
-                        }${
-                          latestPoint.restingHR !== null ? ` and Resting HR is ${latestPoint.restingHR} bpm` : ''
-                        }.`
-                      : 'Sync a wearable or threshold power/pace workout to unlock longitudinal trend deltas.',
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.05] dark:border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              Long-Term Physiological Trends
+            </h2>
+            {subViewToggle}
+            <ChartInfoTooltip
+              title="Long-Term Physiological Adaptation"
+              subtitle="Multi-System Trend Analysis"
+              whatItMeasures={
+                isCyclingPrimary
+                  ? 'Tracks cardiovascular ceiling (VO2max), cycling threshold (eFTP), aerobic economy (Efficiency Factor EF), and autonomic balance (7d HRV & Resting HR) on one unified timeline.'
+                  : 'Tracks cardiovascular ceiling (VO2max), aerobic economy (Efficiency Factor EF), and autonomic balance (7d HRV & Resting HR) on one unified timeline.'
+              }
+              benchmarks="True aerobic adaptation occurs when Efficiency Factor or VO2max rises while Overnight HRV stays stable and Resting HR trends steady or downward."
+              liveStatus={{
+                label: (() => {
+                  const parts: string[] = [];
+                  if (latestPoint.vo2Max !== null) parts.push(`VO2max ${latestPoint.vo2Max}`);
+                  if (isCyclingPrimary && latestPoint.rideEftp !== null) {
+                    parts.push(
+                      `Bike eFTP ${latestPoint.rideEftp}W${!hideWeight && latestPoint.wPerKg !== null ? ` (${latestPoint.wPerKg} W/kg)` : ''}`
+                    );
+                  }
+                  if (latestPoint.rawEf !== null) parts.push(`EF ${latestPoint.rawEf}`);
+                  if (latestPoint.hrvRMSSD !== null) parts.push(`HRV ${latestPoint.hrvRMSSD}ms`);
+                  return parts.length > 0 ? parts.join(' · ') : 'Awaiting biometric / session readings';
+                })(),
+                state:
+                  latestPoint.rawEf !== null &&
+                  firstPoint.rawEf !== null &&
+                  latestPoint.rawEf >= firstPoint.rawEf
+                    ? 'optimal'
+                    : 'neutral',
+                interpretation:
+                  latestPoint.rawEf !== null && firstPoint.rawEf !== null
+                    ? `Over ${trendSpan}, Aerobic EF moved ${(latestPoint.rawEf - firstPoint.rawEf) >= 0 ? '+' : ''}${(latestPoint.rawEf - firstPoint.rawEf).toFixed(2)}${latestPoint.hrvRMSSD !== null ? ` while 7d HRV is ${latestPoint.hrvRMSSD}ms` : ''}.`
+                    : 'Sync regular aerobic sessions and wearable biometrics to unlock trend deltas.',
+              }}
+              coachingAction="Compare 2–3 complementary metrics below (e.g., VO2max + Aerobic EF, or HRV + Resting HR) to confirm fitness gains without autonomic strain."
+            />
+            {pinnedIdx !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPinnedIdx(null);
+                  setHoverIdx(null);
                 }}
-                coachingAction="Toggle 2–3 complementary metrics below (e.g., Bike eFTP + HRV rMSSD, or VO2max + Aerobic EF) to verify that threshold gains are backed by autonomic stability rather than sympathetic overreaching."
-              />
-            </div>
-            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 flex flex-wrap items-center gap-2">
-              <span>
-                Toggle metrics below to compare trajectories or switch to{' '}
-                <strong>% Change Mode</strong> for unified scaling
-              </span>
-              {pinnedIdx !== null && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPinnedIdx(null);
-                    setHoverIdx(null);
-                  }}
-                  className="min-h-[44px] sm:min-h-0 px-2 py-0.5 border border-[var(--ap-card-border)] font-mono text-[11px] font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer hover:border-[#B83A24]"
-                >
-                  Unpin
-                </button>
-              )}
-            </p>
+                className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              >
+                Unpin
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Scale Mode & Time Horizon Dropdowns */}
-            <select
-              value={scaleMode}
-              aria-label="Scale mode"
-              onChange={(e) => setScaleMode(e.target.value as 'RAW' | 'PCT_CHANGE')}
-              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              <option value="RAW">Auto-Scaled Units</option>
-              <option value="PCT_CHANGE">% Change vs Start</option>
-            </select>
+            {/* Scale Mode Pill Selector */}
+            <div role="group" aria-label="Scale mode" className="mr-pill-group">
+              <button
+                type="button"
+                aria-pressed={scaleMode === 'RAW'}
+                onClick={() => setScaleMode('RAW')}
+                className="mr-pill-btn min-h-[32px]"
+              >
+                Units
+              </button>
+              <button
+                type="button"
+                aria-pressed={scaleMode === 'PCT_CHANGE'}
+                onClick={() => setScaleMode('PCT_CHANGE')}
+                className="mr-pill-btn min-h-[32px]"
+              >
+                % Change
+              </button>
+            </div>
 
-            <select
-              value={trendSpan}
-              aria-label="Physiological trends horizon"
-              onChange={(e) => {
-                setTrendSpan(e.target.value as TrendSpan);
-                setPinnedIdx(null);
-                setHoverIdx(null);
-              }}
-              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt px-2.5 py-1 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              <option value="6M">6 Months</option>
-              <option value="1Y">1 Year</option>
-              <option value="2Y">2 Years</option>
-              <option value="ALL">All-Time</option>
-            </select>
+            {/* Time Horizon Pill Selector */}
+            <div role="group" aria-label="Physiological trends horizon" className="mr-pill-group">
+              {(['6M', '1Y', '2Y', 'ALL'] as const).map((span) => (
+                <button
+                  key={span}
+                  type="button"
+                  aria-pressed={trendSpan === span}
+                  onClick={() => {
+                    setTrendSpan(span);
+                    setPinnedIdx(null);
+                    setHoverIdx(null);
+                  }}
+                  className="mr-pill-btn min-h-[32px] px-3"
+                >
+                  {span === 'ALL' ? 'All' : span}
+                </button>
+              ))}
+            </div>
 
             <button
               type="button"
               onClick={() => {
                 const observedParts: string[] = [];
                 if (latestPoint.vo2Max !== null) observedParts.push(`VO2max is ${latestPoint.vo2Max} mL/kg/min`);
-                if (latestPoint.rideEftp !== null) {
+                if (isCyclingPrimary && latestPoint.rideEftp !== null) {
                   observedParts.push(
                     `Cycling eFTP is ${latestPoint.rideEftp}W${!hideWeight && latestPoint.wPerKg !== null ? ` (${latestPoint.wPerKg} W/kg)` : ''}`
                   );
                 }
-                if (latestPoint.runEftp !== null) observedParts.push(`Running eFTP is ${latestPoint.runEftp}W`);
                 if (latestPoint.hrvRMSSD !== null) observedParts.push(`7d HRV is ${latestPoint.hrvRMSSD}ms`);
                 if (latestPoint.restingHR !== null) observedParts.push(`Resting HR is ${latestPoint.restingHR} bpm`);
                 if (latestPoint.rawEf !== null) observedParts.push(`Aerobic EF is ${latestPoint.rawEf}`);
@@ -686,63 +683,84 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     : `I do not have recorded biometric or threshold test readings yet over ${trendSpan}. What minimal wearable or benchmark sessions should I record first to calibrate my baseline cleanly?`;
                 onOpenCoachWithPrompt(summary);
               }}
-              className="ap-btn-pine text-xs font-semibold cursor-pointer"
+              className="ap-btn-pine !rounded-full text-xs font-semibold cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Trend Audit</span>
+              <span>AI Audit</span>
             </button>
           </div>
         </div>
 
         {/* Interactive Metric Toggle Strip + Quick Coaching Bundles */}
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
               <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Metrics on Graph ({effectiveSelectedMetrics.length} active):</span>
+              <span>Metrics ({effectiveSelectedMetrics.length} active)</span>
             </div>
 
-            {/* Quick Physiologist Presets */}
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-ap-muted dark:text-ap-muted-dark font-mono uppercase">Combos:</span>
+            {/* Sport-Aware Quick Presets (Unified Pill Group) */}
+            <div className="mr-pill-group flex-wrap">
               <button
                 type="button"
-                onClick={() => setSelectedMetrics(['vo2Max', 'rideEftp'])}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
-              >
-                Ceiling + Bike eFTP
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedMetrics(
-                    hideWeight
-                      ? ['rideEftp', 'efficiencyFactor']
-                      : ['rideEftp', 'wPerKg', 'efficiencyFactor']
-                  )
+                aria-pressed={
+                  effectiveSelectedMetrics.includes('vo2Max') &&
+                  effectiveSelectedMetrics.includes('efficiencyFactor') &&
+                  effectiveSelectedMetrics.length === 2
                 }
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
+                onClick={() => setSelectedMetrics(['vo2Max', 'efficiencyFactor'])}
+                className="mr-pill-btn min-h-[30px]"
               >
-                {hideWeight ? 'Power + EF' : 'Power + W/kg + EF'}
+                VO2max + EF
               </button>
               <button
                 type="button"
+                aria-pressed={
+                  effectiveSelectedMetrics.includes('hrvRMSSD') &&
+                  effectiveSelectedMetrics.includes('restingHR') &&
+                  effectiveSelectedMetrics.length === 2
+                }
                 onClick={() => setSelectedMetrics(['hrvRMSSD', 'restingHR'])}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
+                className="mr-pill-btn min-h-[30px]"
               >
-                Autonomic (HRV + RHR)
+                HRV + RHR
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedMetrics(['rideEftp', 'runEftp'])}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-medium hover:border-[#B83A24] cursor-pointer"
+                aria-pressed={
+                  effectiveSelectedMetrics.includes('efficiencyFactor') &&
+                  effectiveSelectedMetrics.includes('hrvRMSSD') &&
+                  effectiveSelectedMetrics.length === 2
+                }
+                onClick={() => setSelectedMetrics(['efficiencyFactor', 'hrvRMSSD'])}
+                className="mr-pill-btn min-h-[30px]"
               >
-                Bike vs Run eFTP
+                EF + HRV
               </button>
+              {isCyclingPrimary && (
+                <button
+                  type="button"
+                  aria-pressed={
+                    effectiveSelectedMetrics.includes('vo2Max') &&
+                    effectiveSelectedMetrics.includes('rideEftp') &&
+                    effectiveSelectedMetrics.length === 2
+                  }
+                  onClick={() => setSelectedMetrics(['vo2Max', 'rideEftp'])}
+                  className="mr-pill-btn min-h-[30px]"
+                >
+                  VO2max + Bike eFTP
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          <div
+            className={`grid gap-2 ${
+              visibleMetrics.length <= 5
+                ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+                : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7'
+            }`}
+          >
             {visibleMetrics.map((meta) => {
               const isSelected = effectiveSelectedMetrics.includes(meta.key);
               const firstObserved =

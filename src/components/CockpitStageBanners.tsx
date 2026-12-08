@@ -214,10 +214,10 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={onOpenDataSources}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl liquid-glass-subtle hover:border-[#28573B] text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:opacity-90 text-ap-ink dark:text-ap-chalk text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Database className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Sync Settings &amp; Optional Sources</span>
+              <span>Watches &amp; Sync Settings</span>
             </button>
           </div>
         </div>
@@ -492,16 +492,6 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               <Target className="w-3.5 h-3.5" />
               <span>Build a Workout or Plan</span>
             </button>
-            {myTeamsCount === 0 && onOpenCoachWorkspace && (
-              <button
-                type="button"
-                onClick={onOpenCoachWorkspace}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Coach a Team</span>
-              </button>
-            )}
             <button
               type="button"
               aria-label="Dismiss welcome quick start"

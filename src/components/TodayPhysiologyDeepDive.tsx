@@ -503,10 +503,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   }, [activities, currentCtl]);
 
   const navTabs: Array<{ id: DeepDiveSectionId; label: string; icon: typeof BarChart3 }> = [
+    { id: 'TRENDS', label: 'Trends & Custom Lab', icon: TrendingUp },
     { id: 'CURVES', label: 'Power, Pace & PRs', icon: BarChart3 },
     { id: 'DURABILITY', label: 'Durability & Distribution', icon: Flame },
     { id: 'PROGRESSION', label: 'Zone Progression & Calibration', icon: Gauge },
-    { id: 'TRENDS', label: 'Trends & Custom Lab', icon: TrendingUp },
   ];
 
   const renderStrava90dCue = () => {
@@ -540,43 +540,37 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
   return (
     <section
       data-testid={standalone ? 'standalone-progress-view' : 'today-physiology-deep-dive'}
-      aria-label="Physiology & Telemetry Deep-Dive"
-      className="ap-dense-telemetry mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3 sm:p-4 lg:p-3 space-y-3 lg:space-y-2.5 lg:[&_p]:max-w-[68ch]"
+      aria-label="Progress and Physiology Analytics"
+      className={
+        standalone
+          ? 'space-y-4'
+          : 'mr-open-surface p-4 sm:p-5 space-y-4'
+      }
     >
       <div
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}
-        className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 pb-2 border-b border-[var(--ap-content-border)]"
+        className={
+          standalone
+            ? 'px-1 pt-1 flex flex-wrap items-center justify-between gap-3'
+            : 'flex flex-wrap items-center justify-between gap-3'
+        }
       >
         {standalone ? (
-          <div className="flex items-center gap-2.5">
-            <span className="w-1 h-7 bg-[#B83A24] shrink-0" aria-hidden="true" />
-            <div>
-              <h1 className="font-display font-bold uppercase tracking-[-0.015em] text-2xl sm:text-3xl leading-none text-ap-ink dark:text-ap-chalk">
-                Progress &amp; Physiology Analytics
-              </h1>
-              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark max-w-[68ch] mt-0.5">
-                Power/Pace curves, Durability, Zone progression, Calibration &amp; Custom charts
-              </p>
-            </div>
-          </div>
+          <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+            Progress
+          </h1>
         ) : (
           <button
             type="button"
             data-testid="today-physiology-deep-dive-toggle"
             aria-expanded={effectiveOpen}
             onClick={() => setOpenPersisted(!isOpen)}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-2.5 text-left cursor-pointer group"
+            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 text-left cursor-pointer group"
           >
-            <span className="w-1 h-7 bg-[#B83A24] shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block font-display font-bold uppercase tracking-[-0.015em] text-lg sm:text-xl text-ap-ink dark:text-ap-chalk group-hover:underline">
-                Physiology &amp; Telemetry Deep-Dive
-              </span>
-              <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
-                Power/Pace curves, Durability, Zone progression, Calibration &amp; Custom charts
-              </span>
+            <span className="font-sans font-semibold tracking-[-0.015em] text-base text-ap-ink dark:text-ap-chalk group-hover:underline">
+              Physiology Deep-Dive
             </span>
-            <span className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 border border-[var(--ap-card-border)] text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
               <span>{effectiveOpen ? 'Hide' : 'Explore'}</span>
               {effectiveOpen ? (
                 <ChevronUp className="w-3.5 h-3.5" />
@@ -589,8 +583,8 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
         <div
           role="tablist"
-          aria-label="Today physiology deep-dive sections"
-          className="mr-tab-rail overflow-x-auto no-scrollbar max-w-full border-b-0 pb-0"
+          aria-label="Progress sections"
+          className="mr-pill-group overflow-x-auto no-scrollbar max-w-full"
         >
           {navTabs.map((tab) => {
             const Icon = tab.icon;
@@ -603,7 +597,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 aria-selected={active}
                 data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
                 onClick={() => handleSelectSection(tab.id)}
-                className="mr-tab-item min-h-[44px] sm:min-h-[36px] text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="mr-pill-btn min-h-[38px] sm:min-h-[32px] shrink-0"
               >
                 <Icon className="w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
                 <span>{tab.label}</span>
@@ -614,7 +608,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
       </div>
 
       {effectiveOpen && (
-        <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-4 sm:space-y-6">
+        <div className="space-y-4">
           {activeSection === 'CURVES' && (
             <div className="space-y-3.5 sm:space-y-6">
               {renderStrava90dCue()}
@@ -1225,13 +1219,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
 
           {activeSection === 'TRENDS' && (() => {
             const subViewSwitch = (
-              <div className="mr-detent-bank inline-flex">
+              <div className="mr-pill-group">
                 <button
                   type="button"
                   aria-pressed={trendsSubView === 'TRENDS'}
                   data-testid="today-trends-subview-trends"
                   onClick={() => setTrendsSubView('TRENDS')}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>Adaptation Trends</span>
@@ -1241,10 +1235,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                   aria-pressed={trendsSubView === 'CUSTOM_LAB'}
                   data-testid="today-trends-subview-lab"
                   onClick={() => setTrendsSubView('CUSTOM_LAB')}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
                 >
                   <LineChart className="w-3.5 h-3.5" />
-                  <span>Custom Correlation Lab</span>
+                  <span>Custom Lab</span>
                 </button>
               </div>
             );

@@ -11,7 +11,7 @@ import {
   type SummaryPeriodMode,
 } from '../../physiology/workoutReviewAndProgressEngine';
 import { buildRepeatedSegmentsFromActivities } from '../SegmentEffortOverTimeChart';
-import { formatDistance, formatPace, formatStopwatch } from '../../utils/formatters';
+import { formatCyclingSpeed, formatDistance, formatPace, formatStopwatch } from '../../utils/formatters';
 
 export interface ProgressSummaryHubProps {
   activities: UnifiedActivity[];
@@ -23,16 +23,29 @@ export interface ProgressSummaryHubProps {
   onCompareActivities?: (primary: UnifiedActivity, compareActivityId: string) => void;
 }
 
-const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// Canonical monotonic Mondo Clay intensity progression (Rest -> Peak)
+// Perceptually distinct 5-step emerald/pine intensity ramp (Rest -> Light -> Moderate -> Strong -> Peak)
 const HEATMAP_TIER_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: 'bg-stone-200/70 dark:bg-white/10',
-  1: 'bg-[#F3DDD8] dark:bg-[#B83A24]/25',
-  2: 'bg-[#E29F92] dark:bg-[#B83A24]/50',
-  3: 'bg-[#CC614C] dark:bg-[#B83A24]/75',
-  4: 'bg-[#B83A24] dark:bg-[#E05238]',
+  0: 'bg-black/[0.045] dark:bg-white/[0.06]',
+  1: 'bg-[#D1FAE5] dark:bg-[#064E3B]/75',
+  2: 'bg-[#6EE7B7] dark:bg-[#059669]/85',
+  3: 'bg-[#10B981] dark:bg-[#10B981]',
+  4: 'bg-[#065F46] dark:bg-[#34D399]',
 };
+
+function computeQuartileTier(val: number, sortedPositive: number[]): 0 | 1 | 2 | 3 | 4 {
+  if (val <= 0 || sortedPositive.length === 0) return 0;
+  const n = sortedPositive.length;
+  const q1 = sortedPositive[Math.floor(n * 0.25)] || 0;
+  const q2 = sortedPositive[Math.floor(n * 0.5)] || 0;
+  const q3 = sortedPositive[Math.floor(n * 0.78)] || 0;
+  if (val >= q3 && q3 > 0) return 4;
+  if (val >= q2 && q2 > 0) return 3;
+  if (val >= q1 && q1 > 0) return 2;
+  return 1;
+}
 
 export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
   activities,
@@ -254,6 +267,221 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       .filter((a): a is UnifiedActivity => Boolean(a))
       .sort((a, b) => (b.startDateLocal || '').localeCompare(a.startDateLocal || ''));
   }, [selectedHeatmapCell, activityById]);
+
+  // Period-aware daily map & quartile-scaled heatmap data (Week | Month | Year | All Time)
+  const periodHeatmap = useMemo(() => {
+    interface DailyBucket {
+      iso: string;
+      sessions: number;
+      distanceMeters: number;
+      loadTss: number;
+      movingSecs: number;
+      topActivityId: string | null;
+      topName: string;
+      activityIds: string[];
+    }
+    const byDate = new Map<string, DailyBucket>();
+    for (const a of sportFilteredActs) {
+      const iso = (a.startDateLocal || '').slice(0, 10);
+      if (!iso) continue;
+      const cur = byDate.get(iso) || {
+        iso,
+        sessions: 0,
+        distanceMeters: 0,
+        loadTss: 0,
+        movingSecs: 0,
+        topActivityId: null,
+        topName: '',
+        activityIds: [],
+      };
+      cur.sessions += 1;
+      cur.distanceMeters += a.distanceMeters || 0;
+      cur.loadTss += Math.round(a.trainingLoad || 0);
+      cur.movingSecs += a.movingTimeSecs || 0;
+      cur.activityIds.push(a.id);
+      if (!cur.topActivityId || (a.trainingLoad || 0) >= cur.loadTss / Math.max(1, cur.sessions)) {
+        cur.topActivityId = a.id;
+        cur.topName = a.name || 'Workout';
+      }
+      byDate.set(iso, cur);
+    }
+
+    const dailyPositiveScores = Array.from(byDate.values())
+      .map((d) => (d.loadTss > 0 ? d.loadTss : Math.round(d.movingSecs / 60)))
+      .filter((v) => v > 0)
+      .sort((a, b) => a - b);
+
+    const scoreFor = (b?: DailyBucket) =>
+      b ? (b.loadTss > 0 ? b.loadTss : Math.round(b.movingSecs / 60)) : 0;
+
+    const toIso = (dt: Date) =>
+      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+
+    // 1. WEEK: Mon-Sun of the latest activity's week (or current week)
+    const anchorIso = latestActivity ? (latestActivity.startDateLocal || '').slice(0, 10) : toIso(new Date());
+    const anchorDate = new Date(`${anchorIso}T12:00:00`);
+    const anchorDow = (anchorDate.getDay() + 6) % 7; // Mon=0..Sun=6
+    const weekMonday = new Date(anchorDate);
+    weekMonday.setDate(anchorDate.getDate() - anchorDow);
+    const weekDays = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(weekMonday);
+      dt.setDate(weekMonday.getDate() + i);
+      const iso = toIso(dt);
+      const b = byDate.get(iso);
+      const sc = scoreFor(b);
+      return {
+        iso,
+        dayName: WEEKDAY_SHORT[i],
+        dayNum: dt.getDate(),
+        monthShort: MONTH_NAMES[dt.getMonth()],
+        sessions: b?.sessions || 0,
+        distanceMeters: b?.distanceMeters || 0,
+        loadTss: b?.loadTss || 0,
+        topName: b?.topName || '',
+        topActivityId: b?.topActivityId || null,
+        activityIds: b?.activityIds || [],
+        tier: computeQuartileTier(sc, dailyPositiveScores),
+      };
+    });
+
+    // 2. MONTH: Full Mon-Sun calendar grid for selectedYear & selectedMonthIdx
+    const firstOfMonth = new Date(selectedYear, selectedMonthIdx, 1, 12, 0, 0);
+    const daysInMonth = new Date(selectedYear, selectedMonthIdx + 1, 0).getDate();
+    const leadingBlanks = (firstOfMonth.getDay() + 6) % 7;
+    const monthCells: Array<{
+      iso: string | null;
+      dayNum: number | null;
+      sessions: number;
+      distanceMeters: number;
+      loadTss: number;
+      topName: string;
+      topActivityId: string | null;
+      activityIds: string[];
+      tier: 0 | 1 | 2 | 3 | 4;
+    }> = [];
+    for (let i = 0; i < leadingBlanks; i++) {
+      monthCells.push({
+        iso: null,
+        dayNum: null,
+        sessions: 0,
+        distanceMeters: 0,
+        loadTss: 0,
+        topName: '',
+        topActivityId: null,
+        activityIds: [],
+        tier: 0,
+      });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${selectedYear}-${String(selectedMonthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const b = byDate.get(iso);
+      const sc = scoreFor(b);
+      monthCells.push({
+        iso,
+        dayNum: d,
+        sessions: b?.sessions || 0,
+        distanceMeters: b?.distanceMeters || 0,
+        loadTss: b?.loadTss || 0,
+        topName: b?.topName || '',
+        topActivityId: b?.topActivityId || null,
+        activityIds: b?.activityIds || [],
+        tier: computeQuartileTier(sc, dailyPositiveScores),
+      });
+    }
+
+    // 3. YEAR: Full 52/53-week x 7-day GitHub-style daily grid for selectedYear
+    const jan1 = new Date(selectedYear, 0, 1, 12, 0, 0);
+    const dec31 = new Date(selectedYear, 11, 31, 12, 0, 0);
+    const gridStart = new Date(jan1);
+    gridStart.setDate(jan1.getDate() - ((jan1.getDay() + 6) % 7));
+    const yearWeeks: Array<
+      Array<{
+        iso: string;
+        inYear: boolean;
+        monthIdx: number;
+        sessions: number;
+        distanceMeters: number;
+        loadTss: number;
+        topName: string;
+        topActivityId: string | null;
+        activityIds: string[];
+        tier: 0 | 1 | 2 | 3 | 4;
+      }>
+    > = [];
+    let activeDaysInYear = 0;
+    let longestStreak = 0;
+    let currentStreak = 0;
+    let peakDay: { iso: string; loadTss: number; distanceMeters: number; sessions: number } | null = null;
+    const cursor = new Date(gridStart);
+    while (cursor <= dec31 || yearWeeks.length < 52) {
+      const col = [];
+      for (let dow = 0; dow < 7; dow++) {
+        const iso = toIso(cursor);
+        const inYear = cursor.getFullYear() === selectedYear;
+        const b = inYear ? byDate.get(iso) : undefined;
+        const sc = scoreFor(b);
+        if (inYear && b && b.sessions > 0) {
+          activeDaysInYear += 1;
+          currentStreak += 1;
+          if (currentStreak > longestStreak) longestStreak = currentStreak;
+          if (!peakDay || b.loadTss > peakDay.loadTss) {
+            peakDay = {
+              iso,
+              loadTss: b.loadTss,
+              distanceMeters: b.distanceMeters,
+              sessions: b.sessions,
+            };
+          }
+        } else if (inYear) {
+          currentStreak = 0;
+        }
+        col.push({
+          iso,
+          inYear,
+          monthIdx: cursor.getMonth(),
+          sessions: b?.sessions || 0,
+          distanceMeters: b?.distanceMeters || 0,
+          loadTss: b?.loadTss || 0,
+          topName: b?.topName || '',
+          topActivityId: b?.topActivityId || null,
+          activityIds: b?.activityIds || [],
+          tier: inYear ? computeQuartileTier(sc, dailyPositiveScores) : (0 as const),
+        });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      yearWeeks.push(col);
+      if (yearWeeks.length >= 53) break;
+    }
+
+    // 4. ALL TIME: Re-tier multi-year rows with dynamic quartile scaling (eliminates boolean red blocks)
+    const allHalfMonthScores = analytics.heatmapRows
+      .flatMap((r) => r.cells.map((c) => (c.loadTss > 0 ? c.loadTss : c.sessions * 40)))
+      .filter((v) => v > 0)
+      .sort((a, b) => a - b);
+
+    const allTimeRows = analytics.heatmapRows.map((row) => ({
+      year: row.year,
+      totalSessions: row.cells.reduce((acc, c) => acc + c.sessions, 0),
+      totalDistanceMeters: row.cells.reduce((acc, c) => acc + c.distanceMeters, 0),
+      cells: row.cells.map((c) => ({
+        ...c,
+        tier: computeQuartileTier(
+          c.loadTss > 0 ? c.loadTss : c.sessions * 40,
+          allHalfMonthScores
+        ),
+      })),
+    }));
+
+    return {
+      weekDays,
+      monthCells,
+      yearWeeks,
+      activeDaysInYear,
+      longestStreak,
+      peakDay,
+      allTimeRows,
+    };
+  }, [sportFilteredActs, latestActivity, selectedYear, selectedMonthIdx, analytics.heatmapRows]);
 
   const heatmapConsistencySummary = useMemo(() => {
     const primaryRow =
@@ -526,29 +754,24 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
     <section
       data-testid="progress-summary-hub"
       aria-label="Training Progress and Summary Hub"
-      className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3 sm:p-4 lg:p-3 space-y-3"
+      className="mr-open-surface p-5 space-y-4"
     >
-      {/* 1. PERIOD SCOPE + YEAR/MONTH + SPORT FILTER HEADER */}
+      {/* 1. PERIOD SCOPE + YEAR/MONTH + SPORT FILTER HEADER (Unified Pill Selectors) */}
       <div
         data-safesport-hide-weight={safeSportHideWeight ? '1' : undefined}
-        className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5"
+        className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.05] dark:border-white/[0.06]"
       >
-        <div>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 className="font-display font-bold uppercase tracking-[-0.015em] text-2xl sm:text-[26px] leading-none text-ap-ink dark:text-ap-chalk">
-              Progress &amp; Summary · {analytics.periodLabel}
-            </h2>
-            <span className="font-mono tabular-nums text-[11px] font-bold ap-ink-emerald">
-              {analytics.activityCount} sessions · {analytics.totalLoadTss.toLocaleString()} TSS
-            </span>
-          </div>
-          <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark font-mono">
-            Click any volume bar, heatmap cell, PR, segment effort, or scatter point to open or compare head-to-head.
-          </p>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h2 className="font-sans font-semibold tracking-[-0.015em] text-base text-ap-ink dark:text-ap-chalk">
+            Training Summary · {analytics.periodLabel}
+          </h2>
+          <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
+            {analytics.activityCount} sessions · {analytics.totalLoadTss.toLocaleString()} TSS
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Summary period scope" className="mr-detent-bank text-xs">
+          <div role="group" aria-label="Summary period scope" className="mr-pill-group">
             {(
               [
                 { id: 'WEEK', label: 'Week', testId: 'progress-scope-week' },
@@ -565,15 +788,16 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 onClick={() => {
                   setPeriod(item.id);
                   setSelectedBucket(null);
+                  setSelectedHeatmapCell(null);
                 }}
-                className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+                className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
               >
                 {item.label}
               </button>
             ))}
           </div>
 
-          <div role="group" aria-label="Sport category filter" className="mr-detent-bank text-xs">
+          <div role="group" aria-label="Sport category filter" className="mr-pill-group">
             {(['ALL', 'Running', 'Cycling'] as const).map((sp) => (
               <button
                 key={sp}
@@ -584,8 +808,9 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   setSport(sp);
                   setScatterZoom(null);
                   setSelectedBucket(null);
+                  setSelectedHeatmapCell(null);
                 }}
-                className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+                className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
               >
                 {sp === 'ALL' ? 'All' : sp === 'Running' ? 'Run' : 'Bike'}
               </button>
@@ -594,20 +819,23 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         </div>
       </div>
 
-      {/* Inline Year + Month Selection Rails (Rendered only when switching multi-year history or Month view) */}
+      {/* Inline Year + Month Pill Rails */}
       {((period === 'YEAR' || period === 'MONTH') &&
         (analytics.availableYears.length > 1 || period === 'MONTH')) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {analytics.availableYears.length > 1 && (
-            <div className="mr-detent-bank text-xs font-mono">
+            <div className="mr-pill-group tabular-nums">
               {analytics.availableYears.slice(0, 6).map((yr) => (
                 <button
                   key={yr}
                   type="button"
                   data-testid={`progress-year-${yr}`}
                   aria-pressed={selectedYear === yr}
-                  onClick={() => setSelectedYear(yr)}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer"
+                  onClick={() => {
+                    setSelectedYear(yr);
+                    setSelectedHeatmapCell(null);
+                  }}
+                  className="mr-pill-btn min-h-[34px] sm:min-h-[28px] px-3"
                 >
                   {yr}
                 </button>
@@ -616,18 +844,18 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           )}
 
           {period === 'MONTH' && (
-            <div className="mr-tab-rail flex-wrap">
+            <div className="mr-pill-group flex-wrap">
               {MONTH_NAMES.map((mName, idx) => (
                 <button
                   key={mName}
                   type="button"
                   data-testid={`progress-month-${idx}`}
-                  onClick={() => setSelectedMonthIdx(idx)}
-                  className={`mr-tab-item min-h-[44px] sm:min-h-[28px] px-2 font-mono text-[11px] font-bold cursor-pointer ${
-                    selectedMonthIdx === idx
-                      ? 'mr-tab-item-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  aria-pressed={selectedMonthIdx === idx}
+                  onClick={() => {
+                    setSelectedMonthIdx(idx);
+                    setSelectedHeatmapCell(null);
+                  }}
+                  className="mr-pill-btn min-h-[34px] sm:min-h-[28px] px-2.5"
                 >
                   {mName}
                 </button>
@@ -637,47 +865,51 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         </div>
       )}
 
-      {/* 2. HAIRLINE-RULED KPI BROADSHEET STRIP */}
-      <div className="mr-hairline-kpi-strip grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 font-mono tabular-nums">
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+      {/* 2. DENSE UNIFIED 6-COLUMN KPI STRIP */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pb-3 border-b border-black/[0.05] dark:border-white/[0.06] tabular-nums">
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             Distance
           </div>
-          <div className="font-display text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="text-[22px] font-bold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {formatDistance(analytics.totalDistanceMeters, distanceUnit, 1)}
           </div>
-          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark truncate">
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
             {sport === 'ALL' && analytics.bikeCount > 0 && analytics.runCount > 0
               ? `Run ${formatDistance(analytics.runDistanceMeters, distanceUnit, 0)} · Bike ${formatDistance(analytics.bikeDistanceMeters, distanceUnit, 0)}`
               : `Avg ${formatDistance(analytics.avgRunMeters, distanceUnit, 1)}/session`}
           </div>
         </div>
 
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             Moving Time
           </div>
-          <div className="font-display text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="text-[22px] font-bold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {(analytics.totalMovingSecs / 3600).toFixed(1)}h
           </div>
-          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
             AM {analytics.amCount} · PM {analytics.pmCount}
           </div>
         </div>
 
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-            {sport === 'ALL' ? 'Avg Run Pace' : 'Avg Pace'}
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+            {sport === 'Cycling' ? 'Avg Speed' : sport === 'ALL' ? 'Avg Run Pace' : 'Avg Pace'}
           </div>
-          <div className="font-display text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
-            {analytics.avgPaceSecsPerKm ? formatPace(analytics.avgPaceSecsPerKm, distanceUnit) : '—'}
+          <div className="text-[22px] font-bold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+            {analytics.avgPaceSecsPerKm
+              ? sport === 'Cycling'
+                ? formatCyclingSpeed(analytics.avgPaceSecsPerKm, distanceUnit)
+                : formatPace(analytics.avgPaceSecsPerKm, distanceUnit)
+              : '—'}
           </div>
-          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
             {paceKpiTargetId && (
               <button
                 type="button"
                 onClick={() => handleOpenById(paceKpiTargetId)}
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 underline cursor-pointer hover:text-[#B83A24]"
+                className="inline-flex items-center underline underline-offset-2 cursor-pointer hover:text-ap-ink dark:hover:text-ap-chalk"
               >
                 {sport === 'Cycling' ? 'Longest ride' : 'Longest run'}{' '}
                 {formatDistance(paceKpiDistMeters, distanceUnit, 1)}
@@ -686,19 +918,17 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           </div>
         </div>
 
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             Load (TSS)
           </div>
-          <div className="font-display text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight ap-text-brand">
-            {analytics.totalLoadTss.toLocaleString()} TSS
+          <div className="text-[22px] font-bold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+            {analytics.totalLoadTss.toLocaleString()}
           </div>
-          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark flex flex-wrap gap-1.5">
-            <span>
-              ~{analytics.weeklyAvgTss} TSS/wk ({analytics.activeSpanWeeks}w)
-            </span>
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark flex flex-wrap gap-1">
+            <span>~{analytics.weeklyAvgTss}/wk</span>
             {analytics.periodDeltaPct != null && (
-              <span className={analytics.periodDeltaPct >= 0 ? 'ap-ink-emerald font-bold' : ''}>
+              <span className={analytics.periodDeltaPct >= 0 ? 'text-[#1E4D36] dark:text-[#34D399] font-semibold' : ''}>
                 ({analytics.periodDeltaPct >= 0 ? '+' : ''}
                 {analytics.periodDeltaPct}%)
               </span>
@@ -706,60 +936,60 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           </div>
         </div>
 
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             Elevation
           </div>
-          <div className="font-display text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="text-[22px] font-bold leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {distanceUnit === 'mi'
               ? `+${Math.round(analytics.totalElevGainMeters * 3.28084).toLocaleString()} ft`
               : `+${analytics.totalElevGainMeters.toLocaleString()} m`}
           </div>
-          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
             {analytics.activityCount} activities
           </div>
         </div>
 
-        <div className="mr-hairline-kpi-cell px-3 py-2 space-y-0.5">
-          <div className="flex items-center justify-between font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             <span>{selectedYear} {sport === 'Cycling' ? 'Bike' : 'Run'} Goal</span>
-            <span className="font-mono font-bold ap-ink-emerald">
+            <span className="font-bold text-[#1E4D36] dark:text-[#34D399]">
               {analytics.goalProgressPct}%
             </span>
           </div>
-          <div className="mt-1.5 h-2 rounded-full bg-stone-200 dark:bg-white/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]"
+              className="h-full rounded-full bg-[#1E4D36] dark:bg-[#34D399]"
               style={{ width: `${Math.min(100, analytics.goalProgressPct)}%` }}
             />
           </div>
-          <div className="mt-1 text-[11px] text-ap-muted dark:text-ap-muted-dark truncate">
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
             {formatDistance(analytics.remainingMeters, distanceUnit, 0)} to{' '}
             {formatDistance(analytics.goalTargetMeters, distanceUnit, 0)}
           </div>
         </div>
       </div>
 
-      {/* 3. ROW A: ARCHITECTURAL HAIRLINE GRID (VOLUME BARS | HEATMAP — Zero Nested Boxes) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--ap-card-border)]">
-        {/* Volume / Load Bar Chart with Uniform Editorial Palette + Bucket Zone Drawer */}
+      {/* 3. ROW A: VOLUME BARS | PERIOD-AWARE CONSISTENCY HEATMAP */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Volume / Load Bar Chart */}
         <div
           data-testid="progress-volume-chart"
-          className="lg:col-span-6 pb-3 lg:pb-1 lg:pr-4 space-y-2.5 flex flex-col justify-between"
+          className="lg:col-span-6 space-y-3 flex flex-col justify-between lg:pr-4 lg:border-r lg:border-black/[0.05] dark:lg:border-white/[0.06]"
         >
-          <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--ap-card-border)]">
-            <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+          <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-sans font-semibold text-sm text-ap-ink dark:text-ap-chalk">
               Volume Over Time ({selectedYear})
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-              <div className="mr-detent-bank">
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="mr-pill-group">
                 <button
                   type="button"
                   aria-pressed={volumeMetric === 'DISTANCE'}
                   data-testid="progress-volume-metric-distance"
                   onClick={() => setVolumeMetric('DISTANCE')}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[28px] px-2 cursor-pointer"
+                  className="mr-pill-btn min-h-[30px] px-2.5"
                 >
                   Distance
                 </button>
@@ -768,12 +998,12 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   aria-pressed={volumeMetric === 'LOAD'}
                   data-testid="progress-volume-metric-load"
                   onClick={() => setVolumeMetric('LOAD')}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[28px] px-2 cursor-pointer"
+                  className="mr-pill-btn min-h-[30px] px-2.5"
                 >
                   Load
                 </button>
               </div>
-              <div className="mr-detent-bank">
+              <div className="mr-pill-group">
                 {(
                   [
                     { id: 'WEEKLY', label: '10w' },
@@ -789,7 +1019,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                       setVolumeGranularity(g.id);
                       setSelectedBucket(null);
                     }}
-                    className="mr-detent-btn min-h-[44px] sm:min-h-[28px] px-2 cursor-pointer"
+                    className="mr-pill-btn min-h-[30px] px-2.5"
                   >
                     {g.label}
                   </button>
@@ -1007,114 +1237,353 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           )}
         </div>
 
-        {/* Multi-Year Consistency Heatmap */}
+        {/* Period-Aware Consistency Heatmap (Adapts cleanly across Week | Month | Year | All Time) */}
         <div
           data-testid="progress-consistency-heatmap"
-          className="lg:col-span-6 pt-3 pb-1 lg:pt-0 lg:pl-4 space-y-2.5 flex flex-col justify-between"
+          className="lg:col-span-6 space-y-3 flex flex-col justify-between"
         >
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--ap-card-border)]">
-              <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
-                Multi-Year Consistency Heatmap
-              </div>
-              <div className="flex items-center gap-1 text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
-                <span>Rest</span>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-sans font-semibold text-sm text-ap-ink dark:text-ap-chalk">
+                {period === 'WEEK'
+                  ? 'Weekly Training Rhythm'
+                  : period === 'MONTH'
+                    ? `${MONTH_NAMES[selectedMonthIdx]} ${selectedYear} Consistency`
+                    : period === 'YEAR'
+                      ? `${selectedYear} Daily Consistency`
+                      : 'Multi-Year Consistency'}
+              </h3>
+              <div className="flex items-center gap-1.5 text-xs text-ap-muted dark:text-ap-muted-dark">
+                <span>Less</span>
                 {([0, 1, 2, 3, 4] as const).map((tier) => (
-                  <span key={tier} className={`w-2.5 h-2.5 ${HEATMAP_TIER_CLASSES[tier]}`} />
+                  <span key={tier} className={`w-3 h-3 rounded-[3px] ${HEATMAP_TIER_CLASSES[tier]}`} />
                 ))}
-                <span>Peak</span>
+                <span>More</span>
               </div>
             </div>
 
-            <div className="mr-scroll-track space-y-1.5 overflow-x-auto pb-1">
-              <div className="min-w-[560px] space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-10 shrink-0" />
-                  <div
-                    className="grid gap-1 flex-1 text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark"
-                    style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}
-                  >
-                    {MONTH_NAMES.map((m) => (
-                      <span key={m} className="truncate">
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {analytics.heatmapRows.map((row) => (
-                  <div key={row.year} className="flex items-center gap-2">
-                    <span className="w-10 shrink-0 font-mono text-[11px] font-bold text-ap-ink dark:text-ap-chalk tabular-nums">
-                      {row.year}
-                    </span>
-                    <div
-                      className="grid gap-1 flex-1"
-                      style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+            {period === 'WEEK' ? (
+              <div className="grid grid-cols-7 gap-2 tabular-nums">
+                {periodHeatmap.weekDays.map((day) => {
+                  const isSel = selectedHeatmapCell?.label === day.iso;
+                  return (
+                    <button
+                      key={day.iso}
+                      type="button"
+                      disabled={day.sessions === 0}
+                      aria-label={`${day.dayName} ${day.monthShort} ${day.dayNum}: ${day.sessions} sessions, ${day.loadTss} TSS`}
+                      onClick={() =>
+                        setSelectedHeatmapCell(
+                          isSel
+                            ? null
+                            : {
+                                year: Number(day.iso.slice(0, 4)),
+                                label: day.iso,
+                                sessions: day.sessions,
+                                distanceMeters: day.distanceMeters,
+                                loadTss: day.loadTss,
+                                topActivityId: day.topActivityId,
+                                activityIds: day.activityIds,
+                              }
+                        )
+                      }
+                      className={`rounded-xl p-2.5 flex flex-col justify-between min-h-[112px] text-left transition-all ${
+                        HEATMAP_TIER_CLASSES[day.tier]
+                      } ${isSel ? 'ring-2 ring-ap-ink dark:ring-ap-chalk' : ''} ${
+                        day.sessions > 0 ? 'cursor-pointer hover:opacity-90' : 'cursor-default'
+                      }`}
                     >
-                      {row.cells.map((cell) => {
-                        const isSel =
-                          selectedHeatmapCell?.year === row.year &&
-                          selectedHeatmapCell?.label === cell.label;
-                        return (
-                          <button
-                            key={`${row.year}-${cell.bucketIndex}`}
-                            type="button"
-                            disabled={cell.sessions === 0}
-                            aria-label={`${cell.label}: ${cell.sessions} sessions, ${cell.loadTss} TSS`}
-                            title={`${cell.label}: ${cell.sessions} sessions · ${formatDistance(cell.distanceMeters, distanceUnit, 1)} · ${cell.loadTss} TSS`}
-                            onClick={() =>
-                              setSelectedHeatmapCell(
-                                isSel
-                                  ? null
-                                  : {
-                                      year: row.year,
-                                      label: cell.label,
-                                      sessions: cell.sessions,
-                                      distanceMeters: cell.distanceMeters,
-                                      loadTss: cell.loadTss,
-                                      topActivityId: cell.topActivityId,
-                                      activityIds: cell.activityIds,
-                                    }
-                              )
-                            }
-                            className={`min-h-[44px] sm:min-h-[20px] sm:h-5 transition-transform ${
-                              HEATMAP_TIER_CLASSES[cell.tier]
-                            } ${isSel ? 'ring-2 ring-[#121413] dark:ring-[#F6F3EC]' : ''} ${
-                              cell.sessions > 0 ? 'cursor-pointer hover:scale-110' : 'cursor-default'
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className={day.tier >= 3 ? 'text-white' : 'text-ap-ink dark:text-ap-chalk'}>
+                          {day.dayName}
+                        </span>
+                        <span className={day.tier >= 3 ? 'text-white/80' : 'text-ap-muted dark:text-ap-muted-dark'}>
+                          {day.dayNum}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5 mt-2">
+                        {day.sessions > 0 ? (
+                          <>
+                            <div className={`text-sm font-bold leading-tight ${day.tier >= 3 ? 'text-white' : 'text-ap-ink dark:text-ap-chalk'}`}>
+                              {day.distanceMeters > 0
+                                ? formatDistance(day.distanceMeters, distanceUnit, 1)
+                                : `${day.loadTss} TSS`}
+                            </div>
+                            <div className={`text-[11px] truncate ${day.tier >= 3 ? 'text-white/85' : 'text-ap-muted dark:text-ap-muted-dark'}`}>
+                              {day.loadTss} TSS
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Rest</div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : period === 'MONTH' ? (
+              <div className="space-y-1.5 tabular-nums">
+                <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                  {WEEKDAY_SHORT.map((d) => (
+                    <span key={d}>{d}</span>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {periodHeatmap.monthCells.map((cell, idx) => {
+                    if (!cell.iso) {
+                      return <div key={`blank-${idx}`} className="h-11 rounded-lg" />;
+                    }
+                    const isSel = selectedHeatmapCell?.label === cell.iso;
+                    return (
+                      <button
+                        key={cell.iso}
+                        type="button"
+                        disabled={cell.sessions === 0}
+                        aria-label={`${cell.iso}: ${cell.sessions} sessions, ${cell.loadTss} TSS`}
+                        title={
+                          cell.sessions > 0
+                            ? `${cell.iso}: ${cell.topName} · ${formatDistance(cell.distanceMeters, distanceUnit, 1)} · ${cell.loadTss} TSS`
+                            : `${cell.iso}: Rest`
+                        }
+                        onClick={() =>
+                          setSelectedHeatmapCell(
+                            isSel
+                              ? null
+                              : {
+                                  year: selectedYear,
+                                  label: cell.iso!,
+                                  sessions: cell.sessions,
+                                  distanceMeters: cell.distanceMeters,
+                                  loadTss: cell.loadTss,
+                                  topActivityId: cell.topActivityId,
+                                  activityIds: cell.activityIds,
+                                }
+                          )
+                        }
+                        className={`h-11 rounded-lg px-1.5 py-1 flex flex-col justify-between text-left transition-all ${
+                          HEATMAP_TIER_CLASSES[cell.tier]
+                        } ${isSel ? 'ring-2 ring-ap-ink dark:ring-ap-chalk' : ''} ${
+                          cell.sessions > 0 ? 'cursor-pointer hover:opacity-90' : 'cursor-default'
+                        }`}
+                      >
+                        <span
+                          className={`text-[11px] font-semibold leading-none ${
+                            cell.tier >= 3 ? 'text-white/90' : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          {cell.dayNum}
+                        </span>
+                        {cell.sessions > 0 && (
+                          <span
+                            className={`text-[11px] font-bold leading-none truncate ${
+                              cell.tier >= 3 ? 'text-white' : 'text-ap-ink dark:text-ap-chalk'
                             }`}
-                          />
-                        );
-                      })}
+                          >
+                            {cell.distanceMeters > 0
+                              ? formatDistance(cell.distanceMeters, distanceUnit, 0).replace(/ (mi|km)/, '')
+                              : `${cell.loadTss}`}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : period === 'YEAR' ? (
+              <div className="mr-scroll-track overflow-x-auto pb-1">
+                <div className="min-w-[540px] space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-7 shrink-0" />
+                    <div className="grid grid-cols-12 flex-1 text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                      {MONTH_NAMES.map((m) => (
+                        <span key={m}>{m}</span>
+                      ))}
                     </div>
                   </div>
-                ))}
+                  <div className="flex items-stretch gap-1.5">
+                    <div className="w-7 shrink-0 grid grid-rows-7 text-[10px] text-ap-muted dark:text-ap-muted-dark items-center">
+                      <span>Mon</span>
+                      <span />
+                      <span>Wed</span>
+                      <span />
+                      <span>Fri</span>
+                      <span />
+                      <span>Sun</span>
+                    </div>
+                    <div
+                      className="grid flex-1 gap-[3px]"
+                      style={{ gridTemplateColumns: `repeat(${periodHeatmap.yearWeeks.length}, minmax(0, 1fr))` }}
+                    >
+                      {periodHeatmap.yearWeeks.map((weekCol, wIdx) => (
+                        <div key={wIdx} className="grid grid-rows-7 gap-[3px]">
+                          {weekCol.map((day) => {
+                            if (!day.inYear) {
+                              return <span key={day.iso} className="aspect-square rounded-[2.5px] opacity-0" />;
+                            }
+                            const isSel = selectedHeatmapCell?.label === day.iso;
+                            return (
+                              <button
+                                key={day.iso}
+                                type="button"
+                                disabled={day.sessions === 0}
+                                aria-label={`${day.iso}: ${day.sessions} sessions, ${day.loadTss} TSS`}
+                                title={
+                                  day.sessions > 0
+                                    ? `${day.iso}: ${day.topName} · ${formatDistance(day.distanceMeters, distanceUnit, 1)} · ${day.loadTss} TSS`
+                                    : `${day.iso}: Rest`
+                                }
+                                onClick={() =>
+                                  setSelectedHeatmapCell(
+                                    isSel
+                                      ? null
+                                      : {
+                                          year: selectedYear,
+                                          label: day.iso,
+                                          sessions: day.sessions,
+                                          distanceMeters: day.distanceMeters,
+                                          loadTss: day.loadTss,
+                                          topActivityId: day.topActivityId,
+                                          activityIds: day.activityIds,
+                                        }
+                                  )
+                                }
+                                className={`aspect-square w-full rounded-[2.5px] transition-transform ${
+                                  HEATMAP_TIER_CLASSES[day.tier]
+                                } ${isSel ? 'ring-2 ring-ap-ink dark:ring-ap-chalk' : ''} ${
+                                  day.sessions > 0 ? 'cursor-pointer hover:scale-125' : 'cursor-default'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="mr-scroll-track space-y-2 overflow-x-auto pb-1">
+                <div className="min-w-[540px] space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-10 shrink-0" />
+                    <div className="grid grid-cols-12 gap-1 flex-1 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      {MONTH_NAMES.map((m) => (
+                        <span key={m} className="truncate">
+                          {m}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="w-20 shrink-0 text-right text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      Total
+                    </span>
+                  </div>
+
+                  {periodHeatmap.allTimeRows.map((row) => (
+                    <div key={row.year} className="flex items-center gap-2 tabular-nums">
+                      <span className="w-10 shrink-0 text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                        {row.year}
+                      </span>
+                      <div
+                        className="grid gap-1 flex-1"
+                        style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+                      >
+                        {row.cells.map((cell) => {
+                          const isSel =
+                            selectedHeatmapCell?.year === row.year &&
+                            selectedHeatmapCell?.label === cell.label;
+                          return (
+                            <button
+                              key={`${row.year}-${cell.bucketIndex}`}
+                              type="button"
+                              disabled={cell.sessions === 0}
+                              aria-label={`${cell.label}: ${cell.sessions} sessions, ${cell.loadTss} TSS`}
+                              title={`${cell.label}: ${cell.sessions} sessions · ${formatDistance(cell.distanceMeters, distanceUnit, 1)} · ${cell.loadTss} TSS`}
+                              onClick={() =>
+                                setSelectedHeatmapCell(
+                                  isSel
+                                    ? null
+                                    : {
+                                        year: row.year,
+                                        label: cell.label,
+                                        sessions: cell.sessions,
+                                        distanceMeters: cell.distanceMeters,
+                                        loadTss: cell.loadTss,
+                                        topActivityId: cell.topActivityId,
+                                        activityIds: cell.activityIds,
+                                      }
+                                )
+                              }
+                              className={`min-h-[32px] sm:min-h-[20px] sm:h-5 rounded-[4px] transition-transform ${
+                                HEATMAP_TIER_CLASSES[cell.tier]
+                              } ${isSel ? 'ring-2 ring-ap-ink dark:ring-ap-chalk' : ''} ${
+                                cell.sessions > 0 ? 'cursor-pointer hover:scale-110' : 'cursor-default'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                      <span className="w-20 shrink-0 text-right text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                        {formatDistance(row.totalDistanceMeters, distanceUnit, 0)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {heatmapConsistencySummary && (
-            <div className="pt-2 border-t border-[var(--ap-card-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
-              <span>
-                {heatmapConsistencySummary.year} Consistency:{' '}
-                <strong className="text-ap-ink dark:text-ap-chalk">
-                  {heatmapConsistencySummary.active}/{heatmapConsistencySummary.total}
-                </strong>{' '}
-                half-months ({heatmapConsistencySummary.pct}%)
-              </span>
-              {heatmapConsistencySummary.peakLabel && (
+          <div className="pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
+            {period === 'YEAR' ? (
+              <>
                 <span>
-                  Peak{' '}
-                  <strong className="ap-text-brand">{heatmapConsistencySummary.peakLabel}</strong> (
-                  {heatmapConsistencySummary.peakTss} TSS · {heatmapConsistencySummary.peakSessions}×)
+                  {selectedYear} Consistency:{' '}
+                  <strong className="text-ap-ink dark:text-ap-chalk">{periodHeatmap.activeDaysInYear}</strong> active days
+                  {periodHeatmap.longestStreak > 1 && (
+                    <> · Longest streak <strong className="text-ap-ink dark:text-ap-chalk">{periodHeatmap.longestStreak}d</strong></>
+                  )}
                 </span>
-              )}
-            </div>
-          )}
+                {periodHeatmap.peakDay && (
+                  <span>
+                    Peak <strong className="text-[#1E4D36] dark:text-[#34D399]">{periodHeatmap.peakDay.iso}</strong> ({periodHeatmap.peakDay.loadTss} TSS)
+                  </span>
+                )}
+              </>
+            ) : period === 'WEEK' ? (
+              <span>
+                <strong className="text-ap-ink dark:text-ap-chalk">
+                  {periodHeatmap.weekDays.filter((d) => d.sessions > 0).length}/7
+                </strong>{' '}
+                active days this week
+              </span>
+            ) : period === 'MONTH' ? (
+              <span>
+                <strong className="text-ap-ink dark:text-ap-chalk">
+                  {periodHeatmap.monthCells.filter((c) => c.sessions > 0).length}
+                </strong>{' '}
+                active days in {MONTH_NAMES[selectedMonthIdx]} {selectedYear}
+              </span>
+            ) : heatmapConsistencySummary ? (
+              <>
+                <span>
+                  {heatmapConsistencySummary.year} Active:{' '}
+                  <strong className="text-ap-ink dark:text-ap-chalk">
+                    {heatmapConsistencySummary.active}/{heatmapConsistencySummary.total}
+                  </strong>{' '}
+                  blocks ({heatmapConsistencySummary.pct}%)
+                </span>
+                {heatmapConsistencySummary.peakLabel && (
+                  <span>
+                    Peak <strong className="text-[#1E4D36] dark:text-[#34D399]">{heatmapConsistencySummary.peakLabel}</strong> ({heatmapConsistencySummary.peakTss} TSS)
+                  </span>
+                )}
+              </>
+            ) : null}
+          </div>
 
           {selectedHeatmapCell && (
-            <div className="pt-2 border-t border-[var(--ap-card-border)] space-y-1.5 text-xs font-mono">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="text-ap-ink dark:text-ap-chalk font-bold">
+            <div className="pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] space-y-1.5 text-xs tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-ap-ink dark:text-ap-chalk font-semibold">
                   {selectedHeatmapCell.label}: {selectedHeatmapCell.sessions} sessions ·{' '}
                   {formatDistance(selectedHeatmapCell.distanceMeters, distanceUnit, 1)} ·{' '}
                   {selectedHeatmapCell.loadTss} TSS
@@ -1122,17 +1591,17 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedHeatmapCell(null)}
-                  className="min-h-[44px] sm:min-h-[26px] px-1 text-ap-muted dark:text-ap-muted-dark underline cursor-pointer"
+                  className="text-ap-muted dark:text-ap-muted-dark underline cursor-pointer"
                 >
                   Close
                 </button>
               </div>
               {heatmapCellActivities.length > 0 && (
-                <div className="divide-y divide-[var(--ap-card-border)] max-h-[120px] overflow-y-auto">
+                <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06] max-h-[120px] overflow-y-auto">
                   {heatmapCellActivities.map((act) => (
                     <div
                       key={act.id}
-                      className="py-1 flex items-center justify-between gap-2 text-[11px]"
+                      className="py-1.5 flex items-center justify-between gap-2 text-xs"
                     >
                       <span className="truncate text-ap-ink dark:text-ap-chalk">
                         {act.startDateLocal.slice(0, 10)} · {act.name}
@@ -1141,14 +1610,14 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenById(act.id)}
-                          className="min-h-[44px] sm:min-h-[28px] px-1.5 font-bold underline decoration-dotted underline-offset-4 cursor-pointer"
+                          className="font-semibold underline underline-offset-2 cursor-pointer"
                         >
                           Open
                         </button>
                         <button
                           type="button"
                           onClick={() => handleCompareById(act.id)}
-                          className="min-h-[44px] sm:min-h-[28px] px-2 bg-[#B83A24] text-white font-bold cursor-pointer"
+                          className="px-2.5 py-0.5 rounded-full ap-btn-primary text-xs font-semibold cursor-pointer"
                         >
                           Compare
                         </button>
@@ -1162,18 +1631,18 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
         </div>
       </div>
 
-      {/* 4. ROW B: INTERACTIVE SCATTER | REPEATED SEGMENTS + PR LADDER (Flat Hairline Split) */}
-      <div className="pt-3 border-t border-[var(--ap-card-border)] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--ap-card-border)] items-stretch">
+      {/* 4. ROW B: INTERACTIVE SCATTER | REPEATED SEGMENTS + PR LADDER */}
+      <div className="pt-4 border-t border-black/[0.05] dark:border-white/[0.06] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div
           data-testid="progress-scatter-chart"
-          className="lg:col-span-7 pb-3 lg:pb-0 lg:pr-4 space-y-2.5"
+          className="lg:col-span-7 lg:pr-4 lg:border-r lg:border-black/[0.05] dark:lg:border-white/[0.06] space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--ap-card-border)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="mr-detent-bank text-[11px] font-mono">
+              <div className="mr-pill-group">
                 {(
                   [
-                    { id: 'PACE_DISTANCE', label: 'Pace vs Dist' },
+                    { id: 'PACE_DISTANCE', label: sport === 'Cycling' ? 'Speed vs Dist' : 'Pace vs Dist' },
                     { id: 'EF_TIME', label: 'EF Trend' },
                     { id: 'LOAD_HR', label: 'Load & HR' },
                   ] as const
@@ -1186,28 +1655,32 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                       setScatterMode(m.id);
                       setScatterZoom(null);
                     }}
-                    className="mr-detent-btn min-h-[44px] sm:min-h-[28px] px-2 cursor-pointer"
+                    className="mr-pill-btn min-h-[30px] px-3"
                   >
                     {m.label}
                   </button>
                 ))}
               </div>
               {scatterMode === 'PACE_DISTANCE' && sport === 'ALL' && (
-                <span className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
+                <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                   (Run)
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono font-bold">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
               <button
                 type="button"
                 data-testid="progress-series-all"
                 aria-pressed={showAllHistoryDots}
                 onClick={() => setShowAllHistoryDots((v) => !v)}
-                className="mr-channel-toggle px-1.5 py-0.5 cursor-pointer text-ap-ink dark:text-ap-chalk"
+                className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                  showAllHistoryDots
+                    ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                    : 'opacity-45 text-ap-muted'
+                }`}
               >
-                <span className="w-2 h-2 rounded-full bg-stone-500" />
+                <span className="w-2 h-2 rounded-full bg-slate-500" />
                 <span>Archive</span>
               </button>
               <button
@@ -1215,7 +1688,11 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 data-testid="progress-series-recent90"
                 aria-pressed={showRecent90Dots}
                 onClick={() => setShowRecent90Dots((v) => !v)}
-                className="mr-channel-toggle px-1.5 py-0.5 cursor-pointer text-ap-ink dark:text-ap-chalk"
+                className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                  showRecent90Dots
+                    ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                    : 'opacity-45 text-ap-muted'
+                }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#B83A24]" />
                 <span>90d</span>
@@ -1226,9 +1703,13 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   data-testid="progress-series-baseline"
                   aria-pressed={showBaselineCurve}
                   onClick={() => setShowBaselineCurve((v) => !v)}
-                  className="mr-channel-toggle px-1.5 py-0.5 cursor-pointer text-ap-ink dark:text-ap-chalk"
+                  className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                    showBaselineCurve
+                      ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                      : 'opacity-45 text-ap-muted'
+                  }`}
                 >
-                  <span className="w-2.5 h-1 bg-[#1E4D36] dark:bg-[#86EFAC]" />
+                  <span className="w-2.5 h-1 rounded-full bg-[#1E4D36] dark:bg-[#34D399]" />
                   <span>{scatterMode === 'EF_TIME' ? 'OLS Trend' : 'Riegel'}</span>
                 </button>
               )}
@@ -1236,7 +1717,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setScatterZoom(null)}
-                  className="min-h-[44px] sm:min-h-[28px] px-2 border border-[#B83A24]/45 ap-text-brand cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] ap-text-brand cursor-pointer"
                 >
                   Reset
                 </button>
@@ -1244,9 +1725,9 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
+          <div className="flex items-center justify-between text-xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
             {hoveredScatterPt ? (
-              <span className="text-ap-ink dark:text-ap-chalk font-bold truncate">
+              <span className="text-ap-ink dark:text-ap-chalk font-semibold truncate">
                 {hoveredScatterPt.date} · {hoveredScatterPt.name} ·{' '}
                 {scatterMode === 'EF_TIME'
                   ? `EF ${hoveredScatterPt.efficiencyFactor?.toFixed(2) ?? '—'}${
@@ -1256,11 +1737,15 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     } · ${hoveredScatterPt.avgHr || '—'} bpm`
                   : scatterMode === 'LOAD_HR'
                     ? `${hoveredScatterPt.trainingLoad} TSS · ${hoveredScatterPt.avgHr || '—'} bpm · ${formatDistance(hoveredScatterPt.distanceMeters, distanceUnit, 1)}`
-                    : `${formatDistance(hoveredScatterPt.distanceMeters, distanceUnit, 1)} · ${formatPace(hoveredScatterPt.paceSecsPerKm, distanceUnit)} · ${hoveredScatterPt.trainingLoad} TSS`}
+                    : `${formatDistance(hoveredScatterPt.distanceMeters, distanceUnit, 1)} · ${
+                        sport === 'Cycling'
+                          ? formatCyclingSpeed(hoveredScatterPt.paceSecsPerKm, distanceUnit)
+                          : formatPace(hoveredScatterPt.paceSecsPerKm, distanceUnit)
+                      } · ${hoveredScatterPt.trainingLoad} TSS`}
               </span>
             ) : (
               <span>
-                Drag to zoom box · Tap any point to inspect or compare
+                Drag to zoom · Click any point to inspect or compare
                 {scatterMode !== 'LOAD_HR' ? ' · Amber ring = Drift >5%' : ''}
               </span>
             )}
@@ -1282,12 +1767,20 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
               const y = scPadT + f * scPlotH;
               const yLabel =
                 scatterMode === 'PACE_DISTANCE'
-                  ? formatPace(
-                      Math.round(
-                        scatterLayout.minPace + f * (scatterLayout.maxPace - scatterLayout.minPace)
-                      ),
-                      distanceUnit
-                    ).replace(/\/(mi|km)/, '')
+                  ? sport === 'Cycling'
+                    ? formatCyclingSpeed(
+                        Math.round(
+                          scatterLayout.minPace + f * (scatterLayout.maxPace - scatterLayout.minPace)
+                        ),
+                        distanceUnit,
+                        false
+                      )
+                    : formatPace(
+                        Math.round(
+                          scatterLayout.minPace + f * (scatterLayout.maxPace - scatterLayout.minPace)
+                        ),
+                        distanceUnit
+                      ).replace(/\/(mi|km)/, '')
                   : scatterMode === 'EF_TIME'
                     ? (scatterLayout.maxEf - f * (scatterLayout.maxEf - scatterLayout.minEf)).toFixed(2)
                     : `${Math.round(

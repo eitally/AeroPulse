@@ -27,6 +27,18 @@ export function formatPace(secsPerKm: number | undefined, unit: DistanceUnit): s
   return `${mins}:${rem.toString().padStart(2, '0')} /${unit}`;
 }
 
+export function formatCyclingSpeed(
+  secsPerKm: number | undefined,
+  unit: DistanceUnit,
+  includeUnit = true
+): string {
+  if (!secsPerKm || !Number.isFinite(secsPerKm) || secsPerKm <= 0) return '—';
+  const kmh = 3600 / secsPerKm;
+  const val = unit === 'mi' ? kmh / 1.609344 : kmh;
+  if (!Number.isFinite(val) || val <= 0) return '—';
+  return includeUnit ? `${val.toFixed(1)} ${unit === 'mi' ? 'mph' : 'km/h'}` : val.toFixed(1);
+}
+
 export function formatMultiSportPace(
   secsPerKm: number | undefined,
   unit: DistanceUnit,
@@ -34,6 +46,9 @@ export function formatMultiSportPace(
   subType?: string
 ): string {
   if (!secsPerKm || secsPerKm <= 0) return '—';
+  if (sportCategory === 'Cycling') {
+    return formatCyclingSpeed(secsPerKm, unit);
+  }
   if (sportCategory === 'Swimming') {
     const secs = Math.max(10, Math.round(secsPerKm / 10));
     return `${Math.floor(secs / 60)}:${(secs % 60).toString().padStart(2, '0')} /100m`;

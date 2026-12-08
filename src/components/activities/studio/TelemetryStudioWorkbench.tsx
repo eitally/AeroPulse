@@ -17,7 +17,7 @@ import type {
   UnifiedActivity,
 } from '../../../types';
 import type { SafetySwapEventInput } from '../../../physiology/sessionCheckInAndDigestEngine';
-import { formatDistance, formatDuration, formatPace, formatStopwatch } from '../../../utils/formatters';
+import { formatCyclingSpeed, formatDistance, formatDuration, formatPace, formatStopwatch } from '../../../utils/formatters';
 import { getLocalDateIso } from '../../../physiology/stravaLoadCalibration';
 import { ChartInfoTooltip } from '../../ChartInfoTooltip';
 import {
@@ -579,7 +579,13 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                   <div className="flex items-center justify-between font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark mt-0.5 tabular-nums">
                     <span>{dateShort}</span>
                     <span>{formatDistance(act.distanceMeters || 0, distanceUnit)}</span>
-                    <span>{act.avgPaceSecsPerKm ? formatPace(act.avgPaceSecsPerKm, distanceUnit) : formatDuration(act.movingTimeSecs || 0)}</span>
+                    <span>
+                      {act.avgPaceSecsPerKm
+                        ? act.sportCategory === 'Cycling'
+                          ? formatCyclingSpeed(act.avgPaceSecsPerKm, distanceUnit)
+                          : formatPace(act.avgPaceSecsPerKm, distanceUnit)
+                        : formatDuration(act.movingTimeSecs || 0)}
+                    </span>
                   </div>
                 </button>
               );
@@ -667,9 +673,12 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
           tip: 'Moving time excluding paused stops.',
         },
         {
-          k: isTrackOrRace ? 'Avg 400m' : 'Avg Pace',
-          v: formatSplitPaceForUnit(activeActivity.avgPaceSecsPerKm, isTrackOrRace ? '400m' : distanceUnit === 'mi' ? 'mi' : 'km'),
-          tip: 'Average pace across the full session.',
+          k: activeActivity.sportCategory === 'Cycling' ? 'Avg Speed' : isTrackOrRace ? 'Avg 400m' : 'Avg Pace',
+          v:
+            activeActivity.sportCategory === 'Cycling'
+              ? formatCyclingSpeed(activeActivity.avgPaceSecsPerKm, distanceUnit)
+              : formatSplitPaceForUnit(activeActivity.avgPaceSecsPerKm, isTrackOrRace ? '400m' : distanceUnit === 'mi' ? 'mi' : 'km'),
+          tip: activeActivity.sportCategory === 'Cycling' ? 'Average speed across the full ride.' : 'Average pace across the full session.',
         },
         ...(physiology.hasRealHr
           ? [
@@ -708,9 +717,15 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
         tip: 'Official FAT/hand race time or moving duration.',
       },
       {
-        k: isTrackOrRace ? `Avg /${splitUnit}` : 'Pace / GAP',
-        v: formatSplitPaceForUnit(activeActivity.avgPaceSecsPerKm, splitUnit),
-        tip: 'Average pace (use the Splits unit toggle to switch /400m, /200m, /km, or /mi).',
+        k: activeActivity.sportCategory === 'Cycling' ? 'Avg Speed' : isTrackOrRace ? `Avg /${splitUnit}` : 'Pace / GAP',
+        v:
+          activeActivity.sportCategory === 'Cycling'
+            ? formatCyclingSpeed(activeActivity.avgPaceSecsPerKm, distanceUnit)
+            : formatSplitPaceForUnit(activeActivity.avgPaceSecsPerKm, splitUnit),
+        tip:
+          activeActivity.sportCategory === 'Cycling'
+            ? 'Average ride speed in mph or km/h.'
+            : 'Average pace (use the Splits unit toggle to switch /400m, /200m, /km, or /mi).',
       },
     ];
 
@@ -1172,7 +1187,9 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                               </td>
                               <td>{formatStopwatch(iv.durationSecs)}</td>
                               <td className={iv.isWork ? 'font-bold text-[#B83A24] dark:text-[#E05238]' : ''}>
-                                {formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
+                                {activeActivity.sportCategory === 'Cycling'
+                                  ? formatCyclingSpeed(iv.paceSecsPerKm, distanceUnit)
+                                  : formatSplitPaceForUnit(iv.paceSecsPerKm, splitUnit)}
                               </td>
                               {intervalSummary.targetPaceSecsPerKm && (
                                 <td
@@ -1315,7 +1332,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                                     : 'border-[var(--mr-wb-hairline)] text-ap-muted'
                                 }`}
                               >
-                                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Heavy' : 'Normal'}
+                                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
                               </button>
                             ))}
                             <button
