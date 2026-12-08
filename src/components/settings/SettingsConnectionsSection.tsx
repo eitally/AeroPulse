@@ -10,6 +10,7 @@ import {
 } from '../icons/PhosphorIcons';
 import { useSessionAuth } from '../../contexts/SessionAuthContext';
 import { useTelemetryWorkspace } from '../../contexts/TelemetryWorkspaceContext';
+import { NativeHealthConnectCard } from '../NativeHealthConnectCard';
 import type { MapTileProvider, StravaSyncWindow } from '../../types';
 
 const STRAVA_WINDOW_OPTIONS: ReadonlyArray<{ id: StravaSyncWindow; label: string }> = [
@@ -571,6 +572,9 @@ export const SettingsConnectionsSection: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Apple HealthKit & Android Health Connect (Direct In-Page Biometrics Sync) */}
+      <NativeHealthConnectCard isSampleDemoMode={isSampleDemoMode} />
 
       {/* Direct Workout File Upload (.FIT / .GPX / .TCX / .ZIP) */}
       <div className="rounded-2xl bg-[var(--mr-wb-inset)]/45 p-4 flex flex-wrap items-center justify-between gap-3">

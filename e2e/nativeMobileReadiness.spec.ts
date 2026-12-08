@@ -50,20 +50,16 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
     await page.goto('/?demo=1', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('today-plan-card')).toBeVisible({ timeout: 15000 });
 
-    // 1. Verify Data Sources modal surfaces Apple HealthKit & Health Connect card and syncs SDNN recovery
+    // 1. Verify Settings -> Watches & Sync surfaces Apple HealthKit & Health Connect card directly and syncs SDNN recovery
     await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('account-menu-profile-zones').click();
     await page.getByTestId('settings-nav-connections').click();
-    await page.getByTestId('settings-open-data-sources-btn').click();
 
     const healthCard = page.getByTestId('datasource-native-health-card');
     await expect(healthCard).toBeVisible({ timeout: 10000 });
     await page.getByTestId('native-health-manual-sync-btn').click();
     await expect(page.getByTestId('native-health-summary-pill')).toBeVisible({ timeout: 5000 });
     await expect(page.getByTestId('native-health-summary-pill')).toContainText(/SDNN baseline/i);
-
-    // Close Data Sources modal
-    await page.keyboard.press('Escape');
 
     // 2. Verify Native Push bar in Comms Hub shows APNs (NOT "Add to Home Screen")
     await page.getByTestId('open-team-messages-btn').click();
