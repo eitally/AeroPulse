@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Moon,
@@ -173,6 +173,38 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
   const [pendingSharedWorkout, setPendingSharedWorkout] = useState(() =>
     peekPendingSharedWorkout()
   );
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onScroll = () => {
+      setIsHeaderScrolled(window.scrollY > 36);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = heroStageRef.current;
+    if (!el || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia?.('(pointer: fine)').matches) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
+    el.style.setProperty('--px-x', `${nx.toFixed(1)}px`);
+    el.style.setProperty('--px-y', `${ny.toFixed(1)}px`);
+  };
+
+  const handleJumpToSignIn = () => {
+    const emailEl = document.getElementById(`${formId}-splash-email`);
+    const dockEl = document.getElementById('homepage-auth-dock');
+    dockEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => emailEl?.focus(), 180);
+  };
 
   const activeEdition = useMemo(
     () => getHomepageSeasonEdition(activeBrand ? 'track' : activeSeasonEdition),
@@ -345,69 +377,117 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
         />
       </svg>
 
-      {/* Full-Bleed Architectural Header Bar */}
-      <header className="ap-header-safe relative z-20 w-full border-b border-ap-frame/20 dark:border-white/15 bg-[#FAF8F4] dark:bg-[#161917]">
-        <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+      {/* Full-Bleed Borderless Opening Header (Overlays y=0 hero sky cleanly; solid surface after scroll) */}
+      <header
+        className={`ap-header-safe fixed inset-x-0 top-0 z-30 w-full transition-colors duration-200 ${
+          isHeaderScrolled
+            ? 'border-b border-ap-frame/20 dark:border-white/15 bg-[#FAF8F4] dark:bg-[#161917] text-ap-ink dark:text-ap-chalk'
+            : 'border-b border-transparent bg-transparent text-[#F6F3EC]'
+        }`}
+      >
+        <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-3 flex items-center justify-between gap-3">
           <a
             href="#top"
-            onClick={(e) => e.preventDefault()}
-            className="inline-flex items-center shrink-0 min-w-0 min-h-[44px] sm:min-h-[36px]"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center shrink-0 min-w-0 min-h-[44px] sm:min-h-[36px] px-1"
             aria-label="MeetReady Home"
           >
             <span className="sm:hidden">
-              <AeroPulseLogo size="sm" teamBrand={activeBrand} />
+              <AeroPulseLogo
+                size="sm"
+                surface={isHeaderScrolled && !isDark ? 'on-light' : 'on-dark'}
+                teamBrand={activeBrand}
+              />
             </span>
             <span className="hidden sm:inline-flex">
-              <AeroPulseLogo size="md" teamBrand={activeBrand} />
+              <AeroPulseLogo
+                size="md"
+                surface={isHeaderScrolled && !isDark ? 'on-light' : 'on-dark'}
+                teamBrand={activeBrand}
+              />
             </span>
           </a>
 
-          <nav className="flex items-center gap-2 sm:gap-5 shrink-0" aria-label="Primary actions">
-            <div className="hidden lg:flex items-center gap-6 text-xs font-semibold tracking-tight text-ap-muted dark:text-ap-muted-dark">
+          <nav className="flex items-center gap-1.5 sm:gap-4 shrink-0" aria-label="Primary actions">
+            <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tracking-tight">
               <a
                 href="#for-coaches"
-                className="hover:text-ap-ink dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                  isHeaderScrolled
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                }`}
               >
                 Coaches
               </a>
               <a
                 href="#for-individual-athletes"
-                className="hover:text-ap-ink dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                  isHeaderScrolled
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                }`}
               >
                 Individual Athletes
               </a>
               <a
                 href="#for-school-athletes"
-                className="hover:text-ap-ink dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                  isHeaderScrolled
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                }`}
               >
                 School Athletes
               </a>
               <a
                 href="#for-parents-and-fans"
-                className="hover:text-ap-ink dark:hover:text-ap-volt transition-colors whitespace-nowrap"
+                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                  isHeaderScrolled
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                }`}
               >
                 Parents &amp; Fans
               </a>
             </div>
 
-            <span
-              aria-hidden="true"
-              className="hidden lg:block h-4 w-px bg-ap-frame/20 dark:bg-white/15"
-            />
-
             <a
               href="/for-athletic-directors"
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2 items-center text-xs sm:text-sm font-bold whitespace-nowrap text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-ap-volt transition-colors"
+              className={`hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 items-center text-xs sm:text-sm font-bold whitespace-nowrap transition-colors ${
+                isHeaderScrolled
+                  ? 'text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-[#D8FF2A]'
+                  : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+              }`}
             >
               Schools &amp; ADs
             </a>
+
+            <button
+              type="button"
+              onClick={handleJumpToSignIn}
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                isHeaderScrolled
+                  ? 'border-ap-ink dark:border-[#F6F3EC] bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'border-[#F6F3EC]/45 bg-[#121413]/55 text-[#F6F3EC] hover:bg-[#121413]/80'
+              }`}
+            >
+              Sign in
+            </button>
 
             {onToggleDark && (
               <button
                 type="button"
                 onClick={onToggleDark}
                 aria-label="Toggle color theme"
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-md border border-ap-frame/25 dark:border-white/20 hover:bg-ap-inset dark:hover:bg-ap-carbon text-ap-ink dark:text-ap-chalk inline-flex items-center justify-center cursor-pointer transition-colors"
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-md border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  isHeaderScrolled
+                    ? 'border-ap-frame/25 dark:border-white/20 hover:bg-ap-inset dark:hover:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                    : 'border-[#F6F3EC]/35 bg-[#121413]/45 hover:bg-[#121413]/75 text-[#F6F3EC]'
+                }`}
                 title={
                   isDark
                     ? 'Switch to Stadium Chalk Light'
@@ -419,7 +499,10 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 {isDark ? (
                   <Sun className="w-4 h-4 text-[#D8FF2A]" weight="fill" />
                 ) : (
-                  <Moon className="w-4 h-4 text-ap-ink dark:text-ap-chalk" weight="fill" />
+                  <Moon
+                    className={`w-4 h-4 ${isHeaderScrolled ? 'text-ap-ink dark:text-ap-chalk' : 'text-[#F6F3EC]'}`}
+                    weight="fill"
+                  />
                 )}
               </button>
             )}
@@ -428,162 +511,171 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       </header>
 
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 flex flex-col focus:outline-none">
-        {/* Status / Alert Stack inside Inner Measure */}
-        {(errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView) && (
-          <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-4 space-y-2.5">
-            {(errorMessage || joinError) && (
-              <div
-                role="alert"
-                className="ap-status-strained rounded-md p-3.5 text-xs leading-relaxed break-words"
-              >
-                {joinError || errorMessage}
-              </div>
-            )}
+        {/* STAGE 1: FULL-BLEED y=0 MONUMENTAL 2.5D HERO STAGE + ANCHORED QUICK-ENTRY DOCK */}
+        <div
+          id="top"
+          ref={heroStageRef}
+          onPointerMove={handleHeroPointerMove}
+          className="relative w-full min-h-[min(94svh,850px)] flex flex-col justify-between bg-[#121413] text-[#F6F3EC] overflow-hidden"
+        >
+          <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
 
-            {stepNotice && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="ap-status-prime rounded-md p-3 text-xs font-medium flex items-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{stepNotice}</span>
-              </div>
-            )}
-
-            {pendingSharedWorkout && (
-              <div
-                data-testid="pending-shared-workout-banner"
-                className="rounded-md ap-status-prime px-4 py-3 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-bold text-ap-ink dark:text-white truncate">
-                    Saved for your calendar: {pendingSharedWorkout.title}
-                  </div>
-                  <div className="text-xs text-ap-ink/85 dark:text-ap-chalk/85">
-                    Sign in (or explore the interactive sample) to add this{' '}
-                    {pendingSharedWorkout.sport} workout straight to your MeetReady Calendar.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearPendingSharedWorkout();
-                    setPendingSharedWorkout(null);
-                  }}
-                  className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+          {/* Status / Alert Stack above fold (below fixed header) */}
+          {(errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView) && (
+            <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-20 sm:pt-24 space-y-2.5">
+              {(errorMessage || joinError) && (
+                <div
+                  role="alert"
+                  className="ap-status-strained rounded-md p-3.5 text-xs leading-relaxed break-words"
                 >
-                  Dismiss
-                </button>
-              </div>
-            )}
-
-            {isEmbeddedWebView && (
-              <div className="ap-status-caution rounded-md p-3 text-xs leading-relaxed">
-                <strong>Tip for iMessage / Band / Instagram links:</strong> External Google &amp;
-                Strava sign-in is often blocked inside in-app browsers. Tap{' '}
-                <strong>⋯</strong> or <strong>Share → Open in Safari / Chrome</strong>, or sign in
-                with an instant Email Link below.
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STAGE 1: FULL-BLEED OPENING BROADSHEET (Monumental Seasonal Hero + Architectural Sign-In Console) */}
-        <div className="w-full">
-          <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-5 sm:py-7 lg:py-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-7 items-stretch">
-              {/* Left 8 Columns: Monumental Seasonal Heritage Hero */}
-              <section
-                aria-label="MeetReady Track, Field and Cross Country Overview"
-                data-season-edition={activeEdition.id}
-                style={{
-                  background: activeEdition.heroBackground,
-                  borderColor: activeEdition.heroBorderColor,
-                }}
-                className="lg:col-span-7 xl:col-span-8 w-full rounded-lg border text-[#F6F3EC] relative overflow-hidden px-5 py-4 sm:px-9 sm:py-9 xl:px-11 xl:py-10 flex flex-col justify-between gap-3.5 sm:gap-6"
-              >
-                <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
-
-                <div className="relative z-10 space-y-2.5 sm:space-y-4">
-                  <h1 className="font-display font-extrabold uppercase tracking-[-0.02em] leading-[0.94] text-[28px] sm:text-[44px] xl:text-[52px] text-[#F6F3EC] max-w-[18ch]">
-                    {activeBrand ? (
-                      `Join ${activeBrand.name} on MeetReady`
-                    ) : (
-                      <>
-                        Every event. Every mark.
-                        <br />
-                        One team platform.
-                      </>
-                    )}
-                  </h1>
-
-                  {activeBrand && (
-                    <div>
-                      <span className="inline-flex items-center px-2.5 py-1 rounded bg-[#121413]/35 border border-[#F6F3EC]/30 font-mono text-xs font-bold uppercase tracking-wider text-[#F6F3EC]">
-                        {`Team Roster Invite · ${activeBrand.joinCode}`}
-                      </span>
-                    </div>
-                  )}
-
-                  <p className="hidden sm:block font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/92 max-w-[50ch]">
-                    {activeBrand
-                      ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
-                      : activeEdition.heroSubhead}
-                  </p>
-
-                  {!activeBrand && (
-                    <div
-                      data-testid="hero-trust-strip"
-                      className="space-y-0.5 sm:space-y-1 pt-0.5 sm:pt-1"
-                    >
-                      <p className="font-sans text-sm sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#D8FF2A]">
-                        Always free for individual athletes &amp; parents.
-                      </p>
-                      <p className="font-sans text-sm sm:text-xl xl:text-[23px] font-extrabold tracking-tight leading-snug text-[#F6F3EC]">
-                        Free founding season for coaches.
-                      </p>
-                    </div>
-                  )}
+                  {joinError || errorMessage}
                 </div>
+              )}
 
-                {onEnterSampleDemo && (
-                  <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="button"
-                      data-testid="explore-coach-sample-btn"
-                      onClick={() => onEnterSampleDemo('COACH')}
-                      className="min-h-[48px] px-6 py-2.5 rounded-md bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-xs sm:text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
-                    >
-                      Explore Coach Sample
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="try-athlete-sample-btn"
-                      onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
-                      className="min-h-[48px] px-6 py-2.5 rounded-md border border-[#F6F3EC]/65 bg-[#121413]/45 hover:bg-[#121413]/65 text-[#F6F3EC] font-bold text-xs sm:text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
-                      title="Preview full endurance training load and physiology analytics"
-                    >
-                      Explore Analytics
-                    </button>
+              {stepNotice && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="ap-status-prime rounded-md p-3 text-xs font-medium flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{stepNotice}</span>
+                </div>
+              )}
+
+              {pendingSharedWorkout && (
+                <div
+                  data-testid="pending-shared-workout-banner"
+                  className="rounded-md ap-status-prime px-4 py-3 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-ap-ink dark:text-white truncate">
+                      Saved for your calendar: {pendingSharedWorkout.title}
+                    </div>
+                    <div className="text-xs text-ap-ink/85 dark:text-ap-chalk/85">
+                      Sign in (or explore the interactive sample) to add this{' '}
+                      {pendingSharedWorkout.sport} workout straight to your MeetReady Calendar.
+                    </div>
                   </div>
-                )}
-              </section>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearPendingSharedWorkout();
+                      setPendingSharedWorkout(null);
+                    }}
+                    className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
-              {/* Right 4 Columns: Crisp Hardware-Ruled Sign-In Console (Zero Bubbly Pills) */}
-              <aside
-                aria-label="Sign in or get started"
-                data-testid="homepage-auth-card"
-                className="lg:col-span-5 xl:col-span-4 flex flex-col justify-between w-full bg-white dark:bg-[#181B19] border border-ap-frame/25 dark:border-white/20 border-t-[3px] border-t-ap-ink dark:border-t-[#D8FF2A] rounded-lg p-5 sm:p-6 space-y-3"
-              >
-                <div className="space-y-1">
-                  <h2 className="font-sans text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
+              {isEmbeddedWebView && (
+                <div className="ap-status-caution rounded-md p-3 text-xs leading-relaxed">
+                  <strong>Tip for iMessage / Band / Instagram links:</strong> External Google &amp;
+                  Strava sign-in is often blocked inside in-app browsers. Tap{' '}
+                  <strong>⋯</strong> or <strong>Share → Open in Safari / Chrome</strong>, or sign in
+                  with an instant Email Link below.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Editorial Left Copy Stack over Open Track Sky Pocket (Strict max-2 buttons inside section) */}
+          <div
+            className={`relative z-[5] max-w-[1400px] w-full mx-auto px-5 sm:px-8 xl:px-10 ${
+              errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView
+                ? 'pt-6 sm:pt-8'
+                : 'pt-24 sm:pt-28 lg:pt-32'
+            } pb-8 sm:pb-10 flex-1 flex flex-col justify-center`}
+          >
+            <section
+              aria-label="MeetReady Track, Field and Cross Country Overview"
+              data-season-edition={activeEdition.id}
+              className="max-w-[680px] space-y-4 sm:space-y-5"
+            >
+              <h1 className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.89] text-[44px] sm:text-[66px] xl:text-[82px] text-[#F6F3EC] max-w-[12.5ch]">
+                {activeBrand ? (
+                  `Join ${activeBrand.name} on MeetReady`
+                ) : (
+                  <>
+                    Every event. Every mark.
+                    <br />
+                    One team platform.
+                  </>
+                )}
+              </h1>
+
+              {activeBrand && (
+                <div>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded bg-[#121413]/65 border border-[#F6F3EC]/30 font-mono text-xs font-bold uppercase tracking-wider text-[#F6F3EC]">
+                    {`Team Roster Invite · ${activeBrand.joinCode}`}
+                  </span>
+                </div>
+              )}
+
+              <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[44ch]">
+                {activeBrand
+                  ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
+                  : activeEdition.heroSubhead}
+              </p>
+
+              {!activeBrand && (
+                <div
+                  data-testid="hero-trust-strip"
+                  className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm sm:text-lg font-extrabold tracking-tight"
+                >
+                  <span className="text-[#D8FF2A]">
+                    Always free for individual athletes &amp; parents.
+                  </span>
+                  <span className="text-[#F6F3EC]">
+                    Free founding season for coaches.
+                  </span>
+                </div>
+              )}
+
+              {onEnterSampleDemo && (
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <button
+                    type="button"
+                    data-testid="explore-coach-sample-btn"
+                    onClick={() => onEnterSampleDemo('COACH')}
+                    className="min-h-[48px] px-6 py-2.5 rounded-md bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    Explore Coach Sample
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="try-athlete-sample-btn"
+                    onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
+                    className="min-h-[48px] px-5 py-2.5 rounded-md border border-[#F6F3EC]/65 bg-[#121413]/55 hover:bg-[#121413]/80 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
+                    title="Preview full endurance training load and physiology analytics"
+                  >
+                    Explore Analytics
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* BOTTOM QUICK-ENTRY AUTH DOCK (#121413 Solid Architectural Horizon Strip) */}
+          <aside
+            id="homepage-auth-dock"
+            aria-label="Sign in or get started"
+            data-testid="homepage-auth-card"
+            className="relative z-[10] w-full bg-[#121413] text-[#F6F3EC] border-t-[3px] border-t-[#B83A24]"
+          >
+            <div className="max-w-[1400px] w-full mx-auto px-5 sm:px-8 xl:px-10 py-4 sm:py-5 space-y-3">
+              {/* Row 1: Title + Role Helper + Coach/Athlete/Parent Toggle */}
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h2 className="font-sans text-base sm:text-lg font-extrabold tracking-tight text-[#F6F3EC]">
                     {activeBrand ? `Join ${activeBrand.name}` : 'Sign In or Get Started'}
                   </h2>
                   {!activeBrand && (
                     <p
                       data-testid="homepage-role-helper"
-                      className="text-xs leading-snug text-ap-muted dark:text-ap-muted-dark min-h-[2.25rem]"
+                      className="text-xs leading-snug text-[#D6D1C7]"
                     >
                       {effectiveAuthTab === 'COACH'
                         ? 'Sign in below to create your account and start Team Setup.'
@@ -598,17 +690,17 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                   <div
                     role="group"
                     aria-label="Choose your MeetReady role"
-                    className="grid grid-cols-3 gap-1 p-1 rounded-md border border-ap-frame/25 dark:border-white/20 bg-ap-chalk dark:bg-[#121413]"
+                    className="inline-grid grid-cols-3 border border-white/25 rounded-md overflow-hidden shrink-0 w-full md:w-auto"
                   >
                     <button
                       type="button"
                       data-testid="onboarding-role-coach"
                       aria-pressed={effectiveAuthTab === 'COACH'}
                       onClick={() => handleSelectAuthTab('COACH')}
-                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] md:min-h-[36px] px-4 text-xs sm:text-sm font-bold border-r border-white/15 cursor-pointer transition-colors ${
                         effectiveAuthTab === 'COACH'
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-[#D8FF2A] dark:text-[#121413]'
-                          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                          ? 'bg-[#D8FF2A] text-[#121413]'
+                          : 'bg-transparent text-[#D6D1C7] hover:text-[#F6F3EC]'
                       }`}
                     >
                       Coach
@@ -618,10 +710,10 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       data-testid="onboarding-role-athlete"
                       aria-pressed={effectiveAuthTab === 'ATHLETE'}
                       onClick={() => handleSelectAuthTab('ATHLETE')}
-                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] md:min-h-[36px] px-4 text-xs sm:text-sm font-bold border-r border-white/15 cursor-pointer transition-colors ${
                         effectiveAuthTab === 'ATHLETE'
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-[#D8FF2A] dark:text-[#121413]'
-                          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                          ? 'bg-[#D8FF2A] text-[#121413]'
+                          : 'bg-transparent text-[#D6D1C7] hover:text-[#F6F3EC]'
                       }`}
                     >
                       Athlete
@@ -631,74 +723,73 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       data-testid="onboarding-role-parent"
                       aria-pressed={effectiveAuthTab === 'PARENT'}
                       onClick={() => handleSelectAuthTab('PARENT')}
-                      className={`min-h-[44px] lg:min-h-[36px] px-2 rounded text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] md:min-h-[36px] px-4 text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
                         effectiveAuthTab === 'PARENT'
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-[#D8FF2A] dark:text-[#121413]'
-                          : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                          ? 'bg-[#D8FF2A] text-[#121413]'
+                          : 'bg-transparent text-[#D6D1C7] hover:text-[#F6F3EC]'
                       }`}
                     >
                       Parent
                     </button>
                   </div>
                 )}
+              </div>
 
-                {activeBrand &&
-                  (() => {
-                    const bannerPalette = computeAccessibleTeamPalette(
-                      activeBrand.primaryHex,
-                      activeBrand.secondaryHex
-                    );
-                    return (
-                      <div
-                        className="rounded-md p-3 space-y-1"
-                        style={{
-                          background: `linear-gradient(135deg, ${bannerPalette.primaryOnLight} 0%, ${bannerPalette.secondaryOnLight} 100%)`,
-                          color: bannerPalette.textOnPrimaryLight,
-                        }}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider opacity-95">
-                          <span>
-                            {invitePreview?.membership?.squadGroup || 'Squad Roster'} ·{' '}
-                            {activeBrand.joinCode}
-                          </span>
-                          <span>Coach {activeBrand.coachDisplayName}</span>
-                        </div>
-                        <div className="text-sm font-bold flex items-center justify-between gap-2">
-                          <span>
-                            {invitePreview?.membership?.invitedName
-                              ? `Spot reserved for ${invitePreview.membership.invitedName}`
-                              : `Ready to join ${activeBrand.name}`}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setJoinCodeInput('');
-                              setJoinSlug(undefined);
-                              setInviteToken('');
-                              setInvitePreview(null);
-                              applyTeamBrandToDocument(null);
-                              try {
-                                sessionStorage.removeItem(PENDING_TEAM_JOIN_STORAGE_KEY);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className="min-h-[44px] sm:min-h-[28px] inline-flex items-center px-1 text-xs font-mono underline opacity-90 hover:opacity-100 cursor-pointer"
-                          >
-                            Clear
-                          </button>
-                        </div>
+              {activeBrand &&
+                (() => {
+                  const bannerPalette = computeAccessibleTeamPalette(
+                    activeBrand.primaryHex,
+                    activeBrand.secondaryHex
+                  );
+                  return (
+                    <div
+                      className="rounded-md p-3 space-y-1"
+                      style={{
+                        background: `linear-gradient(135deg, ${bannerPalette.primaryOnLight} 0%, ${bannerPalette.secondaryOnLight} 100%)`,
+                        color: bannerPalette.textOnPrimaryLight,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider opacity-95">
+                        <span>
+                          {invitePreview?.membership?.squadGroup || 'Squad Roster'} ·{' '}
+                          {activeBrand.joinCode}
+                        </span>
+                        <span>Coach {activeBrand.coachDisplayName}</span>
                       </div>
-                    );
-                  })()}
+                      <div className="text-sm font-bold flex items-center justify-between gap-2">
+                        <span>
+                          {invitePreview?.membership?.invitedName
+                            ? `Spot reserved for ${invitePreview.membership.invitedName}`
+                            : `Ready to join ${activeBrand.name}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setJoinCodeInput('');
+                            setJoinSlug(undefined);
+                            setInviteToken('');
+                            setInvitePreview(null);
+                            applyTeamBrandToDocument(null);
+                            try {
+                              sessionStorage.removeItem(PENDING_TEAM_JOIN_STORAGE_KEY);
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="min-h-[44px] sm:min-h-[28px] inline-flex items-center px-1 text-xs font-mono underline opacity-90 hover:opacity-100 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
-                {/* Unified Email Entry */}
-                <form onSubmit={handleSendMagicLink} className="space-y-2">
-                  <label
-                    htmlFor={`${formId}-splash-email`}
-                    className="block font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
-                  >
-                    Email
+              {/* Row 2: Compact Quick-Entry Email Form + Google / Apple / Strava OAuth Strip */}
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_auto] gap-2.5 items-stretch">
+                <form onSubmit={handleSendMagicLink} className="flex flex-col sm:flex-row gap-2.5">
+                  <label htmlFor={`${formId}-splash-email`} className="sr-only">
+                    Email address
                   </label>
                   <input
                     id={`${formId}-splash-email`}
@@ -711,68 +802,40 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     }}
                     placeholder="Email address"
                     aria-label="Email address"
-                    className="w-full min-h-[44px] lg:min-h-[40px] rounded-md bg-ap-chalk/60 dark:bg-[#121413] border border-ap-frame/35 dark:border-white/25 px-3.5 text-sm font-medium text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/70 dark:placeholder:text-ap-muted-dark/70 focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
+                    className="flex-1 min-w-0 min-h-[48px] rounded-md bg-[#1B1E1C] border border-white/25 px-3.5 text-sm font-medium text-[#F6F3EC] placeholder:text-[#A39E93] focus:outline-none focus:ring-2 focus:ring-[#D8FF2A]"
                   />
                   <button
                     type="submit"
                     data-testid="continue-with-email-btn"
                     disabled={step1Busy}
                     style={{
-                      backgroundColor: isDark ? activeEdition.ctaBgDark : activeEdition.ctaBg,
-                      color: isDark ? activeEdition.ctaTextDark : activeEdition.ctaText,
+                      backgroundColor:
+                        activeEdition.id === 'championship'
+                          ? activeEdition.ctaBgDark
+                          : isDark ? activeEdition.ctaBgDark : activeEdition.ctaBg,
+                      color:
+                        activeEdition.id === 'championship'
+                          ? activeEdition.ctaTextDark
+                          : isDark ? activeEdition.ctaTextDark : activeEdition.ctaText,
                     }}
-                    className="w-full min-h-[44px] lg:min-h-[40px] px-4 rounded-lg border border-transparent dark:border-white/15 hover:brightness-95 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
+                    className="min-h-[48px] px-5 rounded-md border border-white/15 font-extrabold text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60 transition-opacity hover:opacity-90"
                   >
                     {isSendingMagicLink && <RefreshCw className="w-4 h-4 animate-spin" />}
                     <span>{isSendingMagicLink ? 'Sending Link…' : 'Continue with Email'}</span>
                   </button>
-
-                  {magicLinkSent && (
-                    <div className="rounded-md ap-status-prime p-3 text-xs space-y-1.5">
-                      <div className="flex items-center gap-2 font-bold">
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                        <span>Check your inbox for your sign-in link.</span>
-                      </div>
-                      <p className="text-xs opacity-90">
-                        Sent a 15-minute link to <strong>{magicLinkEmail}</strong>.
-                      </p>
-                      {magicLinkDevUrl && (
-                        <div className="pt-1">
-                          <span className="font-mono text-xs uppercase tracking-wider opacity-80 mr-2">
-                            Dev Link:
-                          </span>
-                          <a
-                            href={magicLinkDevUrl}
-                            className="text-xs font-bold underline hover:opacity-80"
-                          >
-                            Complete Sign-In Now →
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </form>
 
-                <div className="relative flex items-center">
-                  <div className="flex-grow border-t border-ap-frame/15 dark:border-white/15" />
-                  <span className="px-3 font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                    or
-                  </span>
-                  <div className="flex-grow border-t border-ap-frame/15 dark:border-white/15" />
-                </div>
-
-                {/* Google, Apple & Strava OAuth Buttons */}
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => void handleGoogleSignIn()}
                     disabled={step1Busy}
-                    className="w-full min-h-[44px] lg:min-h-[40px] py-1.5 px-4 rounded-md bg-ap-chalk dark:bg-[#121413] border border-ap-frame/30 dark:border-white/25 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
+                    className="min-h-[48px] px-3.5 rounded-md bg-[#1B1E1C] border border-white/25 text-[#F6F3EC] font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#232724] cursor-pointer transition-colors whitespace-nowrap"
                   >
                     {isGoogleRedirecting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      <GoogleGIcon className="w-[18px] h-[18px] shrink-0" />
+                      <GoogleGIcon className="w-[17px] h-[17px] shrink-0" />
                     )}
                     <span>
                       {isGoogleRedirecting ? 'Connecting…' : 'Continue with Google'}
@@ -784,12 +847,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     data-testid="continue-with-apple-btn"
                     onClick={() => void handleAppleSignIn()}
                     disabled={step1Busy}
-                    className="w-full min-h-[44px] lg:min-h-[40px] py-1.5 px-4 rounded-md bg-[#121413] dark:bg-[#F6F3EC] border border-[#121413] dark:border-[#F6F3EC] text-[#F6F3EC] dark:text-[#121413] font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:opacity-90 cursor-pointer transition-opacity"
+                    className="min-h-[48px] px-3.5 rounded-md bg-[#F6F3EC] border border-[#F6F3EC] text-[#121413] font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-white cursor-pointer transition-colors whitespace-nowrap"
                   >
                     {isAppleRedirecting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
-                      <AppleLogoIcon className="w-[18px] h-[18px] shrink-0" />
+                      <AppleLogoIcon className="w-[17px] h-[17px] shrink-0" />
                     )}
                     <span>
                       {isAppleRedirecting ? 'Connecting…' : 'Continue with Apple'}
@@ -801,12 +864,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       type="button"
                       onClick={() => void handleStravaLaunchClick('cloud', false)}
                       disabled={step1Busy}
-                      className="w-full min-h-[48px] lg:min-h-[42px] py-1.5 px-4 rounded-md bg-ap-chalk dark:bg-[#121413] border border-ap-frame/30 dark:border-white/25 text-ap-ink dark:text-ap-chalk font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 hover:bg-ap-inset dark:hover:bg-ap-turf cursor-pointer transition-colors"
+                      className="min-h-[48px] px-3.5 rounded-md bg-[#1B1E1C] border border-white/25 text-[#F6F3EC] font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#232724] cursor-pointer transition-colors whitespace-nowrap"
                     >
                       {isRedirecting ? (
                         <RefreshCw className="w-4 h-4 animate-spin" />
                       ) : (
-                        <StravaChevronMark className="w-[18px] h-[18px] text-[#FC4C02] shrink-0" />
+                        <StravaChevronMark className="w-[17px] h-[17px] text-[#FC4C02] shrink-0" />
                       )}
                       <span>
                         {isRedirecting
@@ -818,33 +881,59 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     </button>
                   )}
                 </div>
+              </div>
 
-                {/* Self-Hosted BYO Strava Keys */}
-                {showByoStravaSection && (
-                  <AuthByoStravaKeysSection
-                    showCustomStravaKeys={showCustomStravaKeys}
-                    setShowCustomStravaKeys={setShowCustomStravaKeys}
-                    currentHostname={currentHostname}
-                    stravaClientId={stravaClientId}
-                    setStravaClientId={setStravaClientId}
-                    stravaClientSecret={stravaClientSecret}
-                    setStravaClientSecret={setStravaClientSecret}
-                    savedStravaClientId={savedStravaClientId}
-                    busy={step1Busy}
-                    setIsExchanging={setIsExchanging}
-                    onClearStepNotice={() => setStepNotice(null)}
-                    onSaveKeysAndLaunchStrava={handleSaveKeysAndLaunchStrava}
-                    onExchangeStravaCode={onExchangeStravaCode}
-                    onSaveStravaDirectToken={onSaveStravaDirectToken}
-                  />
-                )}
+              {magicLinkSent && (
+                <div className="rounded-md ap-status-prime p-3 text-xs space-y-1.5">
+                  <div className="flex items-center gap-2 font-bold">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Check your inbox for your sign-in link.</span>
+                  </div>
+                  <p className="text-xs opacity-90">
+                    Sent a 15-minute link to <strong>{magicLinkEmail}</strong>.
+                  </p>
+                  {magicLinkDevUrl && (
+                    <div className="pt-1">
+                      <span className="font-mono text-xs uppercase tracking-wider opacity-80 mr-2">
+                        Dev Link:
+                      </span>
+                      <a
+                        href={magicLinkDevUrl}
+                        className="text-xs font-bold underline hover:opacity-80"
+                      >
+                        Complete Sign-In Now →
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {/* Single Consolidated Privacy, SafeSport, FERPA & COPPA 13+ Line */}
-                <div
-                  data-testid="no-ads-guarantee-card"
-                  className="pt-2.5 border-t border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs text-ap-muted dark:text-ap-muted-dark"
-                >
-                  <span className="font-bold text-ap-ink dark:text-ap-chalk">
+              {showByoStravaSection && (
+                <AuthByoStravaKeysSection
+                  showCustomStravaKeys={showCustomStravaKeys}
+                  setShowCustomStravaKeys={setShowCustomStravaKeys}
+                  currentHostname={currentHostname}
+                  stravaClientId={stravaClientId}
+                  setStravaClientId={setStravaClientId}
+                  stravaClientSecret={stravaClientSecret}
+                  setStravaClientSecret={setStravaClientSecret}
+                  savedStravaClientId={savedStravaClientId}
+                  busy={step1Busy}
+                  setIsExchanging={setIsExchanging}
+                  onClearStepNotice={() => setStepNotice(null)}
+                  onSaveKeysAndLaunchStrava={handleSaveKeysAndLaunchStrava}
+                  onExchangeStravaCode={onExchangeStravaCode}
+                  onSaveStravaDirectToken={onSaveStravaDirectToken}
+                />
+              )}
+
+              {/* Dock Footer Compliance Line */}
+              <div
+                data-testid="no-ads-guarantee-card"
+                className="pt-2 border-t border-white/12 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[#D6D1C7]"
+              >
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-bold text-[#F6F3EC]">
                     No Advertising. Ever.
                   </span>
                   <span aria-hidden="true">·</span>
@@ -853,19 +942,22 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                     type="button"
                     data-testid="coppa-explainer-trigger"
                     onClick={onOpenCoppaModal}
-                    className="min-h-[44px] sm:min-h-[28px] px-0.5 inline-flex items-center font-semibold underline underline-offset-2 text-ap-ink dark:text-ap-chalk hover:opacity-80 cursor-pointer transition-opacity"
+                    className="min-h-[44px] sm:min-h-[28px] px-0.5 inline-flex items-center font-semibold underline underline-offset-2 text-[#D8FF2A] hover:opacity-85 cursor-pointer transition-opacity"
                   >
                     <span>COPPA 13+</span>
                   </button>
                 </div>
-              </aside>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#A39E93] hidden sm:inline">
+                  HY-TEK · ATHLETIC.NET · FINISHLYNX
+                </span>
+              </div>
             </div>
-          </div>
+          </aside>
         </div>
 
         {/* FULL-BLEED SEASON EDITION SWITCHER & SEASON-SPECIFIC FEATURE SPOTLIGHT */}
         <div className="w-full border-y border-ap-frame/20 dark:border-white/15 bg-[#EDE9DF] dark:bg-[#151816]">
-          <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-2.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5">
+          <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-3 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               <span className="text-ap-ink dark:text-ap-chalk whitespace-nowrap">
                 {activeBrand
@@ -883,11 +975,10 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 data-testid="homepage-season-switcher"
                 role="group"
                 aria-label="Seasonal theme editions"
-                className="flex flex-wrap items-center gap-1.5 shrink-0"
+                className="inline-grid grid-cols-4 border border-ap-frame/25 dark:border-white/20 rounded-md bg-white dark:bg-[#1E2220] overflow-hidden max-w-full shrink-0"
               >
-                {HOMEPAGE_SEASON_EDITIONS.map((ed) => {
+                {HOMEPAGE_SEASON_EDITIONS.map((ed, idx) => {
                   const active = activeEdition.id === ed.id;
-                  const isCurrentSeason = ed.id === autoSeasonId;
                   return (
                     <button
                       key={ed.id}
@@ -895,10 +986,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       data-testid={`season-edition-${ed.id}`}
                       aria-pressed={active}
                       onClick={() => handleSelectSeasonEdition(ed.id)}
-                      className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3.5 py-1 text-2xs font-mono font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                        idx > 0 ? 'border-l border-ap-frame/15 dark:border-white/15' : ''
+                      } ${
                         active
                           ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                          : 'bg-white/80 dark:bg-[#1E2220] border border-ap-frame/20 dark:border-white/15 text-ap-ink/85 dark:text-ap-chalk/85 hover:bg-white dark:hover:bg-[#262B28]'
+                          : 'bg-transparent text-ap-ink/85 dark:text-ap-chalk/85 hover:bg-ap-chalk dark:hover:bg-[#262B28]'
                       }`}
                     >
                       <span
@@ -908,17 +1001,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                       />
                       <span className="hidden sm:inline">{ed.label}</span>
                       <span className="sm:hidden">{ed.shortLabel}</span>
-                      {isCurrentSeason && (
-                        <span
-                          className={`hidden md:inline text-2xs px-1 rounded ${
-                            active
-                              ? 'bg-[#D8FF2A] text-[#121413]'
-                              : 'bg-ap-ink/10 dark:bg-white/10 text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          NOW
-                        </span>
-                      )}
                     </button>
                   );
                 })}
@@ -936,7 +1018,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 {activeEdition.features.map((feat, idx) => (
                   <div
                     key={feat.tag}
-                    className={`py-3.5 ${
+                    className={`py-4 ${
                       idx === 0
                         ? 'md:pr-6'
                         : idx === 1

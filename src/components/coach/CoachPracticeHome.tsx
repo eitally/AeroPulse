@@ -330,7 +330,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
       <section
         data-testid="coach-quick-ops-strip"
         aria-label="Practice and meet actions"
-        className="mr-open-surface p-5 space-y-4"
+        className="mr-open-surface overflow-hidden"
       >
         {/* Today's Practice Brief (1-tap Time Practice or Edit Plan) */}
         {(() => {
@@ -350,7 +350,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           return (
             <div
               data-testid="coach-today-practice-strip"
-              className="rounded-2xl bg-[var(--mr-wb-inset)]/65 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+              className="px-5 py-4 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-3"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
@@ -374,7 +374,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   {todayEvent?.title || 'Assign or time today’s track & tempo workout'}
                   {todayEvent?.locationName ? (
                     <span className="ml-1.5 text-xs font-normal text-ap-muted dark:text-ap-muted-dark">
-                      — {todayEvent.locationName}
+                      · {todayEvent.locationName}
                     </span>
                   ) : null}
                 </div>
@@ -384,7 +384,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-time-practice-btn"
                   onClick={() => onOpenStopwatch('STOPWATCH')}
-                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md ap-btn-primary text-xs font-bold cursor-pointer"
                 >
                   Time Practice
                 </button>
@@ -392,7 +392,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-edit-plan-btn"
                   onClick={onOpenBuildWorkoutTab || onOpenWorkoutsTab}
-                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.14] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md border border-[var(--mr-wb-hairline-strong)] bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                 >
                   Build / Edit
                 </button>
@@ -401,14 +401,14 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           );
         })()}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[var(--mr-wb-hairline)]">
           <button
             type="button"
             data-testid="quick-ops-workouts-btn"
             onClick={onOpenWorkoutsTab}
-            className="min-h-[58px] rounded-2xl bg-[var(--mr-wb-inset)]/50 hover:bg-[var(--mr-wb-inset)] px-3.5 py-2.5 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+            className="min-h-[54px] hover:bg-black/[0.025] dark:hover:bg-white/[0.03] px-4 py-3 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <Target className="w-5 h-5 ap-text-brand shrink-0" weight="duotone" />
+            <Target className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
             <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
               Today&apos;s Practice
             </span>
@@ -418,9 +418,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-roll-call-btn"
             onClick={() => setHomePane('ROLL_CALL')}
-            className="min-h-[58px] rounded-2xl bg-[var(--mr-wb-inset)]/50 hover:bg-[var(--mr-wb-inset)] px-3.5 py-2.5 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+            className="min-h-[54px] hover:bg-black/[0.025] dark:hover:bg-white/[0.03] px-4 py-3 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <ClipboardText className="w-5 h-5 ap-text-brand shrink-0" />
+            <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />
             <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
               Take Roll Call
             </span>
@@ -430,9 +430,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-meet-day-btn"
             onClick={onOpenMeetDayTab}
-            className="min-h-[58px] rounded-2xl bg-[var(--mr-wb-inset)]/50 hover:bg-[var(--mr-wb-inset)] px-3.5 py-2.5 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+            className="min-h-[54px] hover:bg-black/[0.025] dark:hover:bg-white/[0.03] px-4 py-3 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <Trophy className="w-5 h-5 ap-text-brand shrink-0" />
+            <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
             <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
               Meet Day Hub
             </span>
@@ -442,9 +442,9 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             type="button"
             data-testid="quick-ops-roster-btn"
             onClick={onOpenRosterTab}
-            className="min-h-[58px] rounded-2xl bg-[var(--mr-wb-inset)]/50 hover:bg-[var(--mr-wb-inset)] px-3.5 py-2.5 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+            className="min-h-[54px] hover:bg-black/[0.025] dark:hover:bg-white/[0.03] px-4 py-3 text-left flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <Users className="w-5 h-5 ap-text-brand shrink-0" />
+            <Users className="w-4 h-4 ap-text-brand shrink-0" />
             <span className="text-[13px] font-semibold text-ap-ink dark:text-ap-chalk leading-tight">
               Roster &amp; Pods
             </span>
@@ -459,11 +459,11 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           className="mr-open-surface p-5 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 Squad Dossier
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums">
+              <span className="font-mono text-xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums">
                 {filteredDossierAthletes.length} / {scopedConnectedAthletes.length}
               </span>
             </div>
@@ -477,7 +477,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 value={dossierSearch}
                 onChange={(e) => setDossierSearch(e.target.value)}
                 placeholder="Search roster…"
-                className="w-full h-[36px] pl-8.5 pr-3 rounded-xl bg-[var(--mr-wb-inset)]/70 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
+                className="w-full h-[36px] pl-8.5 pr-3 rounded-md border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
               />
             </div>
           </div>
@@ -485,7 +485,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           <div
             role="group"
             aria-label="Filter Squad Dossier athletes"
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-wrap items-center gap-5 border-b border-[var(--mr-wb-hairline)]"
           >
             {(isXcOnlyTeam
               ? ([
@@ -510,10 +510,10 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setDossierFilter(pill.id)}
-                  className={`min-h-[44px] lg:min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] lg:min-h-[32px] py-1.5 border-b-2 -mb-px text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                      : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
+                      : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
                   {pill.label}
@@ -523,7 +523,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
           </div>
 
           {filteredDossierAthletes.length === 0 ? (
-            <div className="rounded-2xl bg-[var(--mr-wb-inset)]/55 px-4 py-4 flex items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
+            <div className="border-t border-[var(--mr-wb-hairline)] py-3.5 flex items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
               <span>No athletes match this filter.</span>
               <button
                 type="button"
@@ -537,7 +537,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               </button>
             </div>
           ) : (
-            <div className="max-h-48 overflow-y-auto pr-1 grid grid-cols-2 xl:grid-cols-3 gap-1.5">
+            <div className="max-h-48 overflow-y-auto pr-1 grid grid-cols-2 xl:grid-cols-3 gap-x-4">
               {filteredDossierAthletes.map((ath) => {
                 const isPinned = pinnedAthleteId === ath.id;
                 const isHovered = hoveredAthleteId === ath.id;
@@ -560,7 +560,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                     type="button"
                     data-testid={`squad-hover-chip-${ath.id}`}
                     aria-pressed={isPinned}
-                    title={`${ath.name} · ${statusLabel} — hover to preview, click to pin`}
+                    title={`${ath.name} · ${statusLabel} (hover to preview, click to pin)`}
                     onMouseEnter={() => scheduleHoverAthlete(ath.id)}
                     onFocus={() => scheduleHoverAthlete(ath.id)}
                     onClick={() => {
@@ -570,12 +570,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                         handleTogglePin(ath.id);
                       }
                     }}
-                    className={`min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    className={`min-h-[44px] lg:min-h-[34px] px-2 py-1.5 border-b border-[var(--mr-wb-hairline)] border-l-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isPinned
-                        ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)] text-ap-ink dark:text-ap-chalk font-semibold'
+                        ? 'border-l-[var(--ap-school-accent,#B83A24)] bg-[var(--ap-school-accent-tint)] text-ap-ink dark:text-ap-chalk font-semibold'
                         : isHovered
-                          ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
-                          : 'bg-[var(--mr-wb-inset)]/45 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]/80'
+                          ? 'border-l-transparent bg-black/[0.03] dark:bg-white/[0.04] text-ap-ink dark:text-ap-chalk'
+                          : 'border-l-transparent bg-transparent text-ap-ink dark:text-ap-chalk hover:bg-black/[0.025] dark:hover:bg-white/[0.035]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
@@ -861,7 +861,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
               type="button"
               data-testid="coach-home-open-messaging-btn"
               onClick={() => onOpenTeamMessages('ALL_TEAM')}
-              className="min-h-[44px] sm:!min-h-[32px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+              className="min-h-[44px] sm:!min-h-[32px] px-1 text-xs font-semibold ap-text-brand hover:underline cursor-pointer"
             >
               Open Chat →
             </button>
@@ -879,15 +879,15 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 key={msg.id}
                 type="button"
                 onClick={() => onOpenTeamMessages?.(msg.channelScope)}
-                className="w-full min-h-[44px] text-left px-2 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.04] flex items-start justify-between gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] text-left px-1 py-2.5 hover:bg-black/[0.025] dark:hover:bg-white/[0.035] flex items-start justify-between gap-2 transition-colors cursor-pointer"
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono">
                     <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       {msg.senderName}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark">
-                      {formatMessageScopeLabel(msg.channelScope)}
+                    <span className="text-ap-muted dark:text-ap-muted-dark">
+                      · {formatMessageScopeLabel(msg.channelScope)}
                     </span>
                   </div>
                   <p className="text-xs text-ap-ink dark:text-ap-chalk line-clamp-1">

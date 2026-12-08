@@ -6,7 +6,7 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import { applyTeamBrandToDocument } from '../utils/teamBrandDom';
-import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { getLocalDateIso } from '../utils/dateIso';
 import {
   getSavedIntervalsHeaders,
   buildCompleteAthleteProfile,

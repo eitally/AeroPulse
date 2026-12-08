@@ -11,7 +11,7 @@ import type {
 import type { SafetySwapEventInput } from '../../physiology/sessionCheckInAndDigestEngine';
 import { getLocalDateIso } from '../../physiology/trainingProductivityEngine';
 import { useTeamEvents } from '../../hooks/useTeamEvents';
-import { useTelemetryWorkspace, type TelemetryWorkspaceContextValue } from '../../contexts/TelemetryWorkspaceContext';
+import { useOptionalTelemetryWorkspace } from '../../contexts/TelemetryWorkspaceContext';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { findPendingUnreviewedActivities } from '../../physiology/workoutReviewAndProgressEngine';
 import {
@@ -135,12 +135,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
       activeTeam.brand.teamId.startsWith('demo-team-')
   );
 
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  try {
-    wsCtx = useTelemetryWorkspace();
-  } catch {
-    wsCtx = null;
-  }
+  const wsCtx = useOptionalTelemetryWorkspace();
 
   // Watch-synced activities within 24h (excluding watchless manual check-in logs) get immediate Review Studio
   const watchSyncedRecent = useMemo(() => {

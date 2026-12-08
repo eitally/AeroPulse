@@ -18,7 +18,7 @@ import {
   recomputeWellnessDaysWithActivityImport,
   savePersistedTelemetrySnapshot,
 } from '../utils/telemetryStorage';
-import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { getLocalDateIso } from '../utils/dateIso';
 
 async function overlayPendingOutboxesAsync(
   teams: TeamSummaryWithRole[]

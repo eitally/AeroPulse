@@ -48,7 +48,7 @@ import { useStopwatchSyncBridge } from './hooks/useStopwatchSyncBridge';
 import { useAthleteProfileAndGoals } from './hooks/useAthleteProfileAndGoals';
 import { useBillingReturnNotice } from './hooks/useBillingReturnNotice';
 import { emitFunnelEvent } from './utils/funnelTelemetry';
-import { getLocalDateIso } from './physiology/stravaLoadCalibration';
+import { getLocalDateIso } from './utils/dateIso';
 import {
   consumeRestoredTabAfterChunkReload,
   sanitizePersistedAnnualGoals,
@@ -74,9 +74,6 @@ import {
 } from './utils/publicMeetRoute';
 
 export { parseWorkspaceHash };
-
-const DEV_APP_URL = 'https://ais-dev-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
-const SHARED_APP_URL = 'https://ais-pre-6ghnkmxunr54ug7sumz3hy-377968603671.us-west1.run.app';
 
 export default function App() {
   const { isBrandRoute, openBrand, closeBrand } = useBrandStudioRoute();
@@ -493,12 +490,18 @@ export default function App() {
     stravaSource: 'NONE',
     hasGeminiServerKey: true,
     autoSyncCronActive: true,
-    devCallbackUrl: `${DEV_APP_URL}/api/strava/callback`,
-    sharedCallbackUrl: `${SHARED_APP_URL}/api/strava/callback`,
+    devCallbackUrl:
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/api/strava/callback`
+        : 'https://meetready.app/api/strava/callback',
+    sharedCallbackUrl:
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/api/strava/callback`
+        : 'https://meetready.app/api/strava/callback',
     currentOriginCallbackUrl:
       typeof window !== 'undefined'
         ? `${window.location.origin}/api/strava/callback`
-        : `${DEV_APP_URL}/api/strava/callback`,
+        : 'https://meetready.app/api/strava/callback',
   });
   const [currentUser, setCurrentUser] = useState<ThreshUser | null>(null);
 

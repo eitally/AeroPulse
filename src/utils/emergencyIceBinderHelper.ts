@@ -5,16 +5,8 @@ import type {
   TeamMembershipRecord,
   TeamSummaryWithRole,
 } from '../types';
+import { escapeHtml } from './htmlEscape';
 import { isNativeCapacitorApp, openPrintableHtmlSafe } from './nativeMobileBridge';
-
-function escapeHtml(raw: unknown): string {
-  return String(raw ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 export function memberHasEmergencyIce(m: TeamMembershipRecord): boolean {
   const iceName = m.emergencyContact?.name?.trim();

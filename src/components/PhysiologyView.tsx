@@ -429,7 +429,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               ? 'No cycling FTP or power telemetry calibrated yet. Set your FTP in Athlete Profile or upload a power-meter .FIT file to unlock your Critical Power curve.'
               : 'No running threshold pace or GPS run telemetry calibrated yet. Set your Threshold Pace in Athlete Profile or upload a run to unlock your Critical Speed curve.'}
           </div>
-        ) : (
+        ) : (() => {
+        const hasAnyIndoorRunHeader = calibratedCurves.some((c) => c.runningIndoorPaceSecsKm > 0);
+        return (
         <div
           className="rounded-xl liquid-glass-subtle p-2.5 sm:p-4 space-y-2 select-none"
           onMouseLeave={() => setHoverIdx(null)}
@@ -438,7 +440,9 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             <span className="font-sans font-bold text-slate-900 dark:text-slate-100">
               {curveDiscipline === 'Cycling'
                 ? 'Mean Maximal Power Curve (Outdoor Blue · Indoor Trainer Emerald · Season Best Amber)'
-                : `Mean Maximal Running Velocity Curve (Outdoor Clay · Treadmill Emerald · Season Best Amber)`}
+                : hasAnyIndoorRunHeader
+                  ? 'Mean Maximal Running Velocity Curve (Outdoor Clay · Treadmill Emerald · Season Best Amber)'
+                  : 'Mean Maximal Running Velocity Curve (Outdoor Clay · Critical Speed)'}
             </span>
             {activeCurveHover && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -462,9 +466,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     <span className="text-ap-clay dark:text-ap-volt font-bold">
                       Outdoor: {formatPace(activeCurveHover.runningOutdoorPaceSecsKm, distanceUnit)}
                     </span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                      Treadmill: {formatPace(activeCurveHover.runningIndoorPaceSecsKm, distanceUnit)}
-                    </span>
+                    {hasAnyIndoorRunHeader && activeCurveHover.runningIndoorPaceSecsKm > 0 && (
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                        Treadmill: {formatPace(activeCurveHover.runningIndoorPaceSecsKm, distanceUnit)}
+                      </span>
+                    )}
                   </>
                 )}
               </div>
@@ -472,10 +478,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
           </div>
 
           {(() => {
-            const svgW = isMobile ? 360 : 920;
+            const svgW = isMobile ? 360 : 1160;
             const svgH = isMobile ? 215 : 240;
             const plotLeft = isMobile ? 38 : 68;
-            const plotRight = isMobile ? 348 : 884;
+            const plotRight = isMobile ? 348 : 1124;
             const plotW = plotRight - plotLeft;
             const plotTop = isMobile ? 16 : 25;
             const plotBottom = isMobile ? 182 : 190;
@@ -660,7 +666,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
 
                 {[0.2, 0.5, 0.8, 1].map((f, idx) => {
                   const y = plotBottom - f * plotH;
-                  const secs = Math.round(maxSecs - f * (maxSecs - minSecs));
+                  const unitMult = distanceUnit === 'mi' ? 1.609344 : 1;
+                  const rawDisplaySecs = (maxSecs - f * (maxSecs - minSecs)) * unitMult;
+                  const snappedDisplaySecs = Math.round(rawDisplaySecs / 30) * 30;
+                  const snappedKmSecs = Math.max(100, Math.round(snappedDisplaySecs / unitMult));
                   return (
                     <g key={idx}>
                       <line
@@ -678,7 +687,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         textAnchor="end"
                         className="fill-[#57544D] dark:fill-[#A39E93] text-2xs font-mono"
                       >
-                        {formatPace(secs, distanceUnit).replace(`/${distanceUnit}`, '')}
+                        {formatPace(snappedKmSecs, distanceUnit).replace(`/${distanceUnit}`, '')}
                       </text>
                     </g>
                   );
@@ -777,7 +786,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             );
           })()}
         </div>
-        )}
+        );
+        })()}
 
         {(() => {
           const anyIndoorRunCurve =

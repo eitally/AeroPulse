@@ -1061,20 +1061,17 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {visibleArchetypes.map((arch, idx) => {
+                {visibleArchetypes.map((arch) => {
                   const active = arch.id === selectedArchetypeId;
-                  const photoCycle = [
-                    '/media/hero-xc.webp',
-                    '/media/hero-track.webp',
-                    '/media/hero-championship.webp',
-                    '/media/hero-indoor.webp',
-                  ];
-                  const cardImg =
+                  const accentStroke = active ? '#B83A24' : '#57544D';
+                  const waveY =
                     arch.category === 'TRACK'
-                      ? idx % 2 === 0
-                        ? '/media/hero-track.webp'
-                        : '/media/hero-championship.webp'
-                      : photoCycle[idx % photoCycle.length];
+                      ? 'M0 44 L44 44 L56 14 L76 44 L98 14 L118 44 L140 14 L160 44 L240 44'
+                      : arch.category === 'CYCLING'
+                        ? 'M0 44 Q42 38 78 24 T152 20 T240 14'
+                        : arch.category === 'SWIM_TRI'
+                          ? 'M0 32 Q30 22 60 32 T120 32 T180 32 T240 32'
+                          : 'M0 44 C48 42, 76 34, 120 26 C164 18, 198 12, 240 10';
                   return (
                     <button
                       key={arch.id}
@@ -1082,30 +1079,44 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       onClick={() => handleSelectArchetype(arch)}
                       className={`text-left rounded-xl overflow-hidden border transition-all flex flex-col justify-between cursor-pointer ${
                         active
-                          ? 'border-ap-cobalt dark:border-ap-volt bg-ap-cobalt/[0.07] dark:bg-ap-volt/[0.08] ring-1 ring-ap-cobalt/30 dark:ring-ap-volt/40'
-                          : 'border-[var(--ap-card-border)] bg-white dark:bg-ap-carbon hover:border-ap-cobalt/50'
+                          ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/[0.04] dark:bg-ap-volt/[0.06] ring-1 ring-ap-clay/25 dark:ring-ap-volt/35'
+                          : 'border-[var(--ap-card-border)] bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-ap-carbon hover:border-ap-ink/25'
                       }`}
                     >
-                      {/* Subtle Documentary Photography Strip (Lazy WebP, Excluded from Precache) */}
-                      <div className="relative h-20 w-full overflow-hidden">
-                        <img
-                          src={cardImg}
-                          alt=""
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#121413]/85 via-[#121413]/35 to-transparent" />
-                        <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-sans px-2 py-0.5 rounded-md bg-[#121413]/90 text-[#F6F3EC] border border-white/15 font-semibold">
+                      {/* Quiet-Luxury Bespoke Discipline Elevation Header */}
+                      <div className="relative h-16 w-full overflow-hidden bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#191C1A] border-b border-black/[0.05] dark:border-white/[0.06]">
+                        <svg
+                          viewBox="0 0 240 52"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          className="w-full h-full opacity-55"
+                        >
+                          <path
+                            d="M0 18 H240 M0 34 H240"
+                            stroke="currentColor"
+                            strokeWidth="0.6"
+                            className="text-black/[0.06] dark:text-white/[0.07]"
+                          />
+                          <path
+                            d={waveY}
+                            fill="none"
+                            stroke={accentStroke}
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-sans px-2 py-0.5 rounded-md bg-[var(--mr-surface-elevated,#FFFFFF)]/90 dark:bg-[#121413]/90 text-ap-ink dark:text-[#F6F3EC] border border-black/[0.08] dark:border-white/15 font-semibold">
                             {arch.badge}
                           </span>
-                          <span className="text-[11px] font-mono font-bold text-[#F6F3EC]">
+                          <span className="text-[11px] font-mono font-bold tabular-nums text-ap-muted dark:text-ap-muted-dark">
                             {arch.defaultWeeks}w
                           </span>
                         </div>
                       </div>
 
-                      <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                      <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -1122,7 +1133,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                               }
                             />
                           </div>
-                          <p className="text-xs text-ap-muted dark:text-ap-muted-dark line-clamp-1">
+                          <p className="text-xs text-ap-muted dark:text-ap-muted-dark line-clamp-2 leading-relaxed">
                             {arch.subtitle}
                           </p>
                         </div>

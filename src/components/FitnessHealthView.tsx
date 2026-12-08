@@ -753,8 +753,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 onClick={() => setOrthoDrawerOverride(!isOrthoDrawerVisible)}
                 className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                   isOrthoDrawerVisible
-                    ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
-                    : 'liquid-glass-subtle hover:border-[#84CC16] dark:hover:border-ap-volt/40'
+                    ? 'border-ap-clay bg-ap-clay/10 dark:border-ap-clay/70 dark:bg-ap-clay/15'
+                    : 'liquid-glass-subtle hover:border-ap-clay/60 dark:hover:border-ap-clay/50'
                 }`}
               >
                 <div className="min-w-0">
@@ -798,8 +798,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   onClick={() => setIsGitDiffOpen((prev) => !prev)}
                   className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                     isGitDiffOpen
-                      ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
-                      : 'liquid-glass-subtle hover:border-[#84CC16] dark:hover:border-ap-volt/40'
+                      ? 'border-ap-clay bg-ap-clay/10 dark:border-ap-clay/70 dark:bg-ap-clay/15'
+                      : 'liquid-glass-subtle hover:border-ap-clay/60 dark:hover:border-ap-clay/50'
                   }`}
                 >
                   <div className="min-w-0">
@@ -837,8 +837,8 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 className={`min-h-[44px] rounded-xl px-3 py-2 text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                   isStudentCheckInOpen ||
                   studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
-                    ? 'border-[#84CC16] bg-ap-volt/15 dark:border-ap-volt/55 dark:bg-ap-volt/10'
-                    : 'liquid-glass-subtle hover:border-[#84CC16] dark:hover:border-ap-volt/40'
+                    ? 'border-ap-clay bg-ap-clay/10 dark:border-ap-clay/70 dark:bg-ap-clay/15'
+                    : 'liquid-glass-subtle hover:border-ap-clay/60 dark:hover:border-ap-clay/50'
                 }`}
               >
                 <div className="min-w-0">

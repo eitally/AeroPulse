@@ -22,12 +22,15 @@ import { getEventSeedMarkPlaceholder } from '../../utils/coachCopy';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import { formatFieldMarkImperial } from '../../physiology/fieldEventsEngine';
 import {
+  downloadMeetPacketHtmlFallback,
+  openPrintableMeetDayPacketWindow,
+} from '../../utils/meetDayPacketExport';
+import {
   ALL_MEET_DAY_EVENTS,
   MEET_DIVISION_CHOICES,
   applyDelayToMeetTimeString,
   applyImportedAssignmentsToEntries,
   deserializePacketEntriesToMeetEntries,
-  downloadMeetPacketHtmlFallback,
   formatOfficialLaneOrHip,
   generateAthleticNetEntryCsv,
   generateHyTekHy3File,
@@ -35,7 +38,6 @@ import {
   groupEntriesIntoRelaySquads,
   inferDivisionFromSquadGroup,
   isRelayEventCode,
-  openPrintableMeetDayPacketWindow,
   parseMeetTimeToSortMinutes,
   parseTrackSeedTimeToSecs,
   seedFieldFlights,

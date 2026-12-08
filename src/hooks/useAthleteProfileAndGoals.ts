@@ -18,7 +18,7 @@ import {
   replaceGearItemsInStore,
   savePersistedTelemetrySnapshot,
 } from '../utils/telemetryStorage';
-import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { getLocalDateIso } from '../utils/dateIso';
 
 interface UseAthleteProfileAndGoalsParams {
   hasEnteredWorkspace?: boolean;

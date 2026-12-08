@@ -202,30 +202,42 @@ export function getHomepageSeasonEdition(id: HomepageSeasonEditionId): HomepageS
 
 const HERO_PHOTO_MEDIA: Record<
   HomepageSeasonEditionId,
-  { src: string; scrim: string; objectPosition: string }
+  {
+    src: string;
+    srcSet?: string;
+    fallbackImageSrc?: string;
+    midSrc?: string;
+    midSrcSet?: string;
+    scrim: string;
+    objectPosition: string;
+  }
 > = {
   track: {
-    src: '/media/hero-track.webp',
+    src: '/media/p2/home-track-scene-1920.webp',
+    srcSet: '/media/p2/home-track-scene-1920.webp 1920w, /media/p2/home-track-scene-3840.webp 3840w',
+    fallbackImageSrc: '/media/hero-track.webp',
+    midSrc: '/media/p2/home-track-mid-1920.webp',
+    midSrcSet: '/media/p2/home-track-mid-1920.webp 1920w, /media/p2/home-track-mid-3840.webp 3840w',
     scrim:
-      'linear-gradient(92deg, rgba(110, 29, 15, 0.94) 0%, rgba(135, 37, 19, 0.82) 44%, rgba(18, 20, 19, 0.42) 74%, rgba(18, 20, 19, 0.16) 100%)',
-    objectPosition: 'center right',
+      'linear-gradient(180deg, rgba(12, 16, 22, 0.76) 0%, rgba(12, 16, 22, 0.34) 18%, transparent 36%), radial-gradient(ellipse 68% 66% at 24% 38%, rgba(12, 16, 22, 0.68) 0%, rgba(12, 16, 22, 0.28) 54%, transparent 84%)',
+    objectPosition: 'center 55%',
   },
   xc: {
     src: '/media/hero-xc.webp',
     scrim:
-      'linear-gradient(92deg, rgba(16, 44, 30, 0.94) 0%, rgba(22, 58, 40, 0.80) 44%, rgba(14, 32, 23, 0.36) 74%, rgba(14, 32, 23, 0.14) 100%)',
+      'linear-gradient(180deg, rgba(10, 22, 15, 0.76) 0%, rgba(10, 22, 15, 0.34) 18%, transparent 36%), radial-gradient(ellipse 68% 66% at 24% 38%, rgba(12, 28, 19, 0.72) 0%, rgba(12, 28, 19, 0.30) 56%, transparent 84%)',
     objectPosition: 'center right',
   },
   indoor: {
     src: '/media/hero-indoor.webp',
     scrim:
-      'linear-gradient(92deg, rgba(14, 24, 36, 0.95) 0%, rgba(20, 34, 50, 0.82) 44%, rgba(12, 21, 32, 0.38) 74%, rgba(12, 21, 32, 0.14) 100%)',
+      'linear-gradient(180deg, rgba(10, 16, 24, 0.78) 0%, rgba(10, 16, 24, 0.36) 18%, transparent 36%), radial-gradient(ellipse 68% 66% at 24% 38%, rgba(12, 21, 32, 0.74) 0%, rgba(12, 21, 32, 0.32) 56%, transparent 84%)',
     objectPosition: 'center right',
   },
   championship: {
     src: '/media/hero-championship.webp',
     scrim:
-      'linear-gradient(92deg, rgba(12, 13, 12, 0.95) 0%, rgba(18, 20, 18, 0.80) 46%, rgba(12, 13, 12, 0.35) 75%, rgba(12, 13, 12, 0.14) 100%)',
+      'linear-gradient(180deg, rgba(10, 11, 10, 0.78) 0%, rgba(10, 11, 10, 0.36) 18%, transparent 36%), radial-gradient(ellipse 68% 66% at 24% 38%, rgba(12, 13, 12, 0.72) 0%, rgba(12, 13, 12, 0.28) 56%, transparent 84%)',
     objectPosition: 'center right',
   },
 };
@@ -240,21 +252,39 @@ export const HeroSeasonArtwork: React.FC<{
     <div
       data-testid="hero-track-svg"
       data-edition={edition}
+      data-fallback-src={media.fallbackImageSrc || undefined}
       aria-hidden="true"
       className="pointer-events-none select-none absolute inset-0 overflow-hidden"
     >
       <img
         src={media.src}
+        srcSet={media.srcSet}
+        sizes="100vw"
         alt=""
         fetchPriority="high"
-        decoding="async"
-        style={{ objectPosition: media.objectPosition }}
-        className="w-full h-full object-cover opacity-85 sm:opacity-95 transition-opacity duration-300"
+        style={{
+          objectPosition: media.objectPosition,
+          transform: 'translate3d(calc(var(--px-x, 0px) * -0.45), calc(var(--px-y, 0px) * -0.45), 0) scale(1.04)',
+        }}
+        className="w-full h-full object-cover opacity-95 transition-opacity duration-300"
       />
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 z-[2]"
         style={{ background: media.scrim }}
       />
+      {media.midSrc && (
+        <img
+          src={media.midSrc}
+          srcSet={media.midSrcSet}
+          sizes="(min-width: 768px) 100vw, 1px"
+          alt=""
+          fetchPriority="high"
+          style={{
+            transform: 'translate3d(calc(var(--px-x, 0px) * 0.9), calc(4% + var(--px-y, 0px) * 0.9), 0) scale(1.08)',
+          }}
+          className="hidden md:block absolute inset-0 w-full h-full object-cover object-[center_62%] z-[4] drop-shadow-[0_18px_24px_rgba(10,8,6,0.55)]"
+        />
+      )}
     </div>
   );
 };

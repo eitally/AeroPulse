@@ -100,7 +100,7 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     const hero = readSrc('src/components/CircadianFirstTouchHero.tsx');
     expect(hero).toContain('Send to Watch');
     expect(hero).not.toContain('today-tab-post-session');
-    const readinessPanel = readSrc('src/components/today/TodayReadinessPanel.tsx');
+    const readinessPanel = readSrc('src/components/today/TodayStatusBroadsheet.tsx');
     expect(readinessPanel).toContain('strava-only-readiness-summary');
 
     const runPreferred = inferPrimarySportFromActivities([

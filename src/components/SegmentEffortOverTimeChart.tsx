@@ -1025,7 +1025,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                         }
                       }
                     }}
-                    className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#84CC16] ${
+                    className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ap-school-accent,#B83A24)] ${
                       isCurrent
                         ? 'bg-blue-500/10 dark:bg-blue-500/15 font-semibold'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'

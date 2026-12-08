@@ -1,5 +1,4 @@
-import type { EditableWorkoutBlock } from '../components/today/TodayWorkoutBlockEditor';
-import type { PlannedWorkoutEvent, SportCategory } from '../types';
+import type { EditableWorkoutBlock, PlannedWorkoutEvent, SportCategory } from '../types';
 
 export type CarbCodingTier = 'HIGH' | 'MODERATE' | 'BASELINE';
 

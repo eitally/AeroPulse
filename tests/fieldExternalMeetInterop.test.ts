@@ -5,15 +5,17 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
+  downloadMeetPacketHtmlFallback,
+  openPrintableMeetDayPacketWindow,
+} from '../src/utils/meetDayPacketExport';
+import {
   ALL_MEET_DAY_EVENTS,
   applyDelayToMeetTimeString,
   applyImportedAssignmentsToEntries,
   buildMeetDayPacketHtml,
   deserializePacketEntriesToMeetEntries,
-  downloadMeetPacketHtmlFallback,
   formatOfficialLaneOrHip,
   groupEntriesIntoRelaySquads,
-  openPrintableMeetDayPacketWindow,
   parseExternalHeatSheetForRoster,
   seedTrackHeats,
   serializeMeetEntriesToPacketEntries,

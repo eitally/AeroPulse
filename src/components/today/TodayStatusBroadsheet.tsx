@@ -263,12 +263,12 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   return (
     <section
       data-testid="today-readiness-panel"
-      className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] gap-4 items-stretch"
+      className="mr-open-surface overflow-hidden grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] divide-y xl:divide-y-0 xl:divide-x divide-[var(--mr-wb-hairline)] items-stretch"
     >
       {/* COL 1: Morning Readiness (Same-Polarity Rings) + Biometrics + Aerobic Durability */}
       <div
         data-tour-anchor="today-morning-readiness"
-        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+        className="p-5 flex flex-col justify-between gap-4"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -277,19 +277,27 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             </h2>
             <span
               data-testid="morning-readiness-state-badge"
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
                 isHighImpact
-                  ? 'bg-[#B83A24]/10 text-[#B83A24] dark:bg-[#EF4444]/15 dark:text-[#FCA5A5]'
-                  : 'bg-[#1E4D36]/10 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]'
+                  ? 'text-[#9E2E1A] dark:text-[#FCA5A5]'
+                  : 'text-[#1E4D36] dark:text-[#6EE7B7]'
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full ${
+                  isHighImpact
+                    ? 'bg-[#B83A24] dark:bg-[#F87171]'
+                    : 'bg-[#1E4D36] dark:bg-[#34D399]'
+                }`}
+              />
               {isCalibrating
                 ? 'Calibrating'
                 : isHighImpact
                   ? plainLanguageMode
-                    ? 'High Impact · Go Easy'
-                    : `High Impact · ${impactAcwr.toFixed(2)}×`
-                  : 'Ready to Train'}
+                    ? 'High impact · Go easy'
+                    : `High impact · ${impactAcwr.toFixed(2)}×`
+                  : 'Ready to train'}
             </span>
           </div>
 
@@ -312,8 +320,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
               >
                 {isHighImpact
                   ? plainLanguageMode
-                    ? `Your energy is high (${productivity.readinessScore}%), but your legs took heavy impact this week — keep today low-impact or easy.`
-                    : `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal — protect lower legs today.`
+                    ? `Your energy is high (${productivity.readinessScore}%), but your legs took heavy impact this week. Keep today low-impact or easy.`
+                    : `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal. Protect lower legs today.`
                   : productivity.headlineWhy || 'Recovery and recent training load are aligned for today’s workout.'}
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums">
@@ -424,7 +432,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
 
           {/* Aerobic Durability & Efficiency Row */}
           <div className="grid grid-cols-2 gap-3 tabular-nums pt-3 border-t border-black/[0.04] dark:border-white/[0.05]">
-            <div>
+            <div className="flex flex-col justify-between">
               <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                 {plainLanguageMode ? 'Aerobic Efficiency' : 'Aerobic Efficiency (EF)'}
               </div>
@@ -444,7 +452,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 )}
               </div>
             </div>
-            <div>
+            <div className="flex flex-col justify-between">
               <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                 {plainLanguageMode ? 'Heart Rate Drift' : 'Cardiac Drift (Pa:Hr)'}
               </div>
@@ -462,7 +470,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain (Pro) & Race Predictions */}
       <div
         data-tour-anchor="today-fitness-pmc"
-        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+        className="p-5 flex flex-col justify-between gap-4"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -740,7 +748,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors (Pro) */}
       <div
         data-tour-anchor="today-zone-mix"
-        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+        className="p-5 flex flex-col justify-between gap-4"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -781,7 +789,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 </span>
                 <div className="h-2 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all"
+                    className="h-full rounded-full transition-[width] duration-200"
                     style={{
                       width: `${Math.max(z.pct > 0 ? 4 : 0, z.pct)}%`,
                       backgroundColor: z.color,
@@ -797,7 +805,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
 
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
             {easyPct < 65
-              ? `${easyPct}% easy running vs 70–80% target — add relaxed aerobic miles to widen your base.`
+              ? `${easyPct}% easy running vs 70–80% target. Add relaxed aerobic miles to widen your base.`
               : `${easyPct}% easy aerobic base with ${modPct + hardPct}% quality work this week.`}
           </p>
         </div>

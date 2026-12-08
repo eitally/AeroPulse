@@ -2,8 +2,7 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { computeStravaActivityLoadV2, STRAVA_LOAD_MODEL_VERSION } from '../physiology/stravaLoadCalibration';
 import { formatLocalWallClockIso } from '../utils/stopwatchActivitySynthesizer';
 import {
-  useTelemetryWorkspace,
-  type TelemetryWorkspaceContextValue,
+  useOptionalTelemetryWorkspace,
 } from '../contexts/TelemetryWorkspaceContext';
 import type {
   AthleteGearItem,
@@ -36,12 +35,7 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
   gearItems: gearItemsProp,
 }) => {
   const formId = useId();
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  try {
-    wsCtx = useTelemetryWorkspace();
-  } catch {
-    wsCtx = null;
-  }
+  const wsCtx = useOptionalTelemetryWorkspace();
   const effectiveGearItems = gearItemsProp ?? wsCtx?.effectiveGearItems ?? [];
   const activeShoes = useMemo(
     () => effectiveGearItems.filter((g) => g.type === 'SHOE' && !g.retired),

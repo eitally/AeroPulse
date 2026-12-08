@@ -86,7 +86,6 @@ export default defineConfig(() => {
             '**/assets/BrandGuidePage-*',
             '**/assets/UserGuideModal-*',
             '**/assets/PageFieldGuideOverlay-*',
-            '**/assets/pageFieldGuideConfig-*',
             '**/assets/CoachWorkspaceView-*',
             '**/assets/CoachDeskDrawer-*',
             '**/assets/CoachPracticeHome-*',
@@ -96,8 +95,6 @@ export default defineConfig(() => {
             '**/assets/SchoolAthleteWorkspace-*',
             '**/assets/ParentFamilyWorkspace-*',
             '**/assets/FanMeetStopwatchPage-*',
-            '**/assets/TeamRosterMemberModal-*',
-            '**/assets/MeetLineupMatrixPanel-*',
             '**/assets/VisualWorkoutBuilder-*',
             '**/assets/CoachDelegateTimingModal-*',
             '**/assets/shareWorkoutEngine-*',
@@ -108,7 +105,6 @@ export default defineConfig(() => {
             '**/assets/CalendarView-*',
             '**/assets/AthleteTeamStatusAndNotesCard-*',
             '**/assets/CoachTeamHubView-*',
-            '**/assets/useCoachTeamPlanActions-*',
             '**/assets/TeamManagementPanel-*',
             '**/assets/CoachClipboardWorkoutBuilder-*',
             '**/assets/DataSourcesModal-*',
@@ -125,7 +121,6 @@ export default defineConfig(() => {
             '**/assets/PublicMeetCompanionPage-*',
             '**/assets/DelegatedFieldPassPage-*',
             '**/assets/lynxAndMeetScoringEngine-*',
-            '**/assets/universalMeetParser-*',
             '**/assets/AICoachDrawer-*',
             '**/assets/ArchiveOnboardingWizard-*',
             '**/assets/ScholasticRelayAndTopTimesPanel-*',
@@ -133,16 +128,13 @@ export default defineConfig(() => {
             '**/assets/CoachOnboardingWizard-*',
             '**/assets/FamilyMeetHubCard-*',
             '**/assets/TeamCalendarSubscribeButton-*',
-            '**/assets/CoachTeamEventsBar-*',
             '**/assets/CoachingStaffPanel-*',
             '**/assets/TeamMessagingDrawer-*',
-            '**/assets/MeetDayHeatAndFlightModal-*',
             '**/assets/athleticNetAndTfrrsEngine-*',
             '**/assets/durabilityEngine-*',
             '**/assets/sessionCheckInAndDigestEngine-*',
             '**/assets/activityProcessor.worker-*',
             '**/assets/ActivitiesView-*',
-            '**/assets/SegmentEffortOverTimeChart-*',
             '**/assets/QuickRunLoggerCard-*',
             '**/assets/teamQrHelper-*',
             '**/assets/vendor-zip-*',
@@ -152,10 +144,7 @@ export default defineConfig(() => {
             '**/assets/AthleticTrainerInjuryHub-*',
             '**/assets/TeamBillingAndPoModal-*',
             '**/assets/DistrictAdOverviewModal-*',
-            '**/assets/districtAdOverviewHelper-*',
-            '**/assets/schoolPoInvoiceHelper-*',
             '**/assets/CoachStarterCommandPalette-*',
-            '**/assets/SeasonHorizonBar-*',
             '**/assets/DesktopLiveDossierRail-*',
             '**/assets/StadiumStagingCanvas-*',
             '**/assets/BoardingRibbon-*',
@@ -193,6 +182,21 @@ export default defineConfig(() => {
           skipWaiting: true,
           navigateFallback: null,
           runtimeCaching: [
+            {
+              // Versioned 2.5D parallax scene/cutout assets under /media/p2/
+              urlPattern: /^\/media\/p2\//i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'mr-parallax-media-v1',
+                expiration: {
+                  maxEntries: 24,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               // Network-First for SPA HTML navigations so fresh deploys never serve stale index.html -> 404 hashed chunks
               urlPattern: ({ request, url }) =>

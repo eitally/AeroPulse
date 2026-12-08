@@ -1,7 +1,7 @@
 import type {
   EditableWorkoutBlock,
   WorkoutBlockTypeId,
-} from '../components/today/TodayWorkoutBlockEditor';
+} from '../types';
 
 export type TimeBudgetSelection = 'PLAN' | 30 | 45 | 60;
 

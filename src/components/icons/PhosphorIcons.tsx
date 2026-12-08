@@ -1,6 +1,6 @@
 /**
  * Centralized Phosphor Icons barrel (@phosphor-icons/react)
- * Provides both canonical Phosphor icon names and semantic aliases used across AeroPulse
+ * Provides both canonical Phosphor icon names and semantic aliases used across MeetReady
  * with full support for Phosphor weights ('thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone').
  */
 import {

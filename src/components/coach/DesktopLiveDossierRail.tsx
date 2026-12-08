@@ -144,7 +144,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
       }}
       className="hidden lg:flex flex-col mr-open-surface p-5 space-y-4"
     >
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.07]">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--mr-wb-hairline)]">
         <span className="text-xs font-semibold tracking-tight ap-text-brand">
           {cleanTitle}
         </span>
@@ -154,10 +154,10 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             data-testid="dossier-pin-btn"
             aria-pressed={isPinned}
             onClick={() => onTogglePin(targetAthlete.id)}
-            className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[30px] px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
               isPinned
-                ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
-                : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
+                ? 'bg-[#1E4D36] border-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:border-[#D8FF2A] dark:text-[#121413]'
+                : 'bg-transparent border-[var(--mr-wb-hairline-strong)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
             }`}
           >
             {isPinned ? 'Pinned ✓' : 'Pin (P)'}
@@ -191,25 +191,38 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 </div>
               </div>
               <span
-                className={`px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase shrink-0 ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 ${
                   injuryCase?.rtpStage === 'OUT' || targetAthlete.teamMemberStatus === 'INJURED'
-                    ? 'ap-status-strained'
+                    ? 'text-[#9E2E1A] dark:text-[#FCA5A5]'
                     : injuryCase?.rtpStage === 'MODIFIED'
-                      ? 'ap-status-caution'
-                      : 'ap-status-prime'
+                      ? 'text-[#92400E] dark:text-[#FCD34D]'
+                      : 'text-[#1E4D36] dark:text-[#6EE7B7]'
                 }`}
               >
-                {injuryCase?.rtpStage ||
-                  (targetAthlete.teamMemberStatus === 'INJURED' ? 'INJURED' : 'CLEARED')}
+                <span
+                  aria-hidden="true"
+                  className={`w-2 h-2 rounded-full ${
+                    injuryCase?.rtpStage === 'OUT' || targetAthlete.teamMemberStatus === 'INJURED'
+                      ? 'bg-[#B83A24] dark:bg-[#F87171]'
+                      : injuryCase?.rtpStage === 'MODIFIED'
+                        ? 'bg-amber-500 dark:bg-amber-400'
+                        : 'bg-[#1E4D36] dark:bg-[#34D399]'
+                  }`}
+                />
+                {injuryCase?.rtpStage === 'MODIFIED'
+                  ? 'Modified'
+                  : injuryCase?.rtpStage === 'OUT' || targetAthlete.teamMemberStatus === 'INJURED'
+                    ? 'Injured'
+                    : injuryCase?.rtpStage || 'Cleared'}
               </span>
             </div>
           </div>
 
           {/* 7-Day Real Check-In Strip */}
-          <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-ap-muted dark:text-ap-muted-dark uppercase">7d Check-Ins</span>
-              <strong className="tabular-nums text-ap-ink dark:text-ap-chalk">
+          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-ap-muted dark:text-ap-muted-dark font-medium">7-day check-ins</span>
+              <strong className="font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
                 {loggedCount}/7 logged
               </strong>
             </div>
@@ -237,15 +250,15 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           </div>
 
           {/* Real Telemetry / Watchless Readiness Summary (Honors Simple Mode!) */}
-          <div className="space-y-1 text-xs">
-            <div className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark uppercase">
-              {complexityTier === 'PRO' ? 'Load & Availability' : 'Readiness & Availability'}
+          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-1 text-xs">
+            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+              {complexityTier === 'PRO' ? 'Load & availability' : 'Readiness & availability'}
             </div>
             <div className="font-mono text-xs font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
               {complexityTier === 'PRO' && (hasRealActivities || ctlVal > 0)
                 ? `CTL ${ctlVal} · TSB ${tsbVal >= 0 ? `+${tsbVal}` : tsbVal}`
                 : injuryCase
-                  ? `Modified — ${injuryCase.bodyRegion}`
+                  ? `Modified: ${injuryCase.bodyRegion}`
                   : `Ready · ${loggedCount}/7 check-ins logged`}
             </div>
             {injuryCase && (

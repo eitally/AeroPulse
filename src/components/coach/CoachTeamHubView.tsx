@@ -470,12 +470,12 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Borderless Open-Canvas Sub-Tab Pill Rail (Zero Extra Wrapper Box) */}
+      {/* Clean Underline Hairline Tab Rail (Zero Nested Pill Boxes) */}
       <div className="px-0.5 flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="Team Hub Sections"
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] text-xs font-semibold"
+          className="w-full flex flex-wrap items-center gap-5 border-b border-[var(--mr-wb-hairline)] text-xs font-semibold"
         >
           <button
             type="button"
@@ -483,17 +483,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-roster"
             aria-selected={activeTab === 'ROSTER'}
             onClick={() => selectTab('ROSTER')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'ROSTER'
-                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
             <span>Roster</span>
             {activeAthleteCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-semibold tabular-nums bg-black/[0.06] dark:bg-white/[0.12]">
-                {activeAthleteCount}
+              <span className="font-mono text-2xs font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                ({activeAthleteCount})
               </span>
             )}
           </button>
@@ -504,17 +504,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-readiness"
             aria-selected={activeTab === 'READINESS'}
             onClick={() => selectTab('READINESS')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'READINESS'
-                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
             <span>Readiness</span>
             {readinessAttentionCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold bg-[#B83A24] text-white tabular-nums">
-                {readinessAttentionCount}
+              <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
+                ({readinessAttentionCount})
               </span>
             )}
           </button>
@@ -525,17 +525,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-health"
             aria-selected={activeTab === 'HEALTH'}
             onClick={() => selectTab('HEALTH')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'HEALTH'
-                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <HeartPulse className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#D8FF2A]" />
             <span>Injuries</span>
             {activeInjuryBadgeCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold bg-[#B83A24] text-white tabular-nums">
-                {activeInjuryBadgeCount}
+              <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
+                ({activeInjuryBadgeCount})
               </span>
             )}
           </button>
@@ -546,10 +546,10 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-settings"
             aria-selected={activeTab === 'SETTINGS'}
             onClick={() => selectTab('SETTINGS')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeTab === 'SETTINGS'
-                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
+                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Settings className="w-3.5 h-3.5" />

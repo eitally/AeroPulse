@@ -19,11 +19,11 @@ import {
   computeHyTekHy3Checksum,
   generateAthleticNetEntryCsv,
   generateHyTekHy3File,
-  openPrintableMeetDayPacketWindow,
   seedFieldFlights,
   seedTrackHeats,
   type MeetEntryRecord,
 } from '../src/physiology/meetDayOpsEngine.ts';
+import { openPrintableMeetDayPacketWindow } from '../src/utils/meetDayPacketExport.ts';
 import {
   DEFAULT_RELAY_QUARTETS,
   RACE_STOPWATCH_PRESETS,

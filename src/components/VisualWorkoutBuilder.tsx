@@ -28,7 +28,7 @@ import type {
   TrackWorkoutSpec,
   WorkoutSessionSlot,
 } from '../types';
-import { useTeamCoach, type TeamCoachContextValue } from '../contexts/TeamCoachContext';
+import { useOptionalTeamCoach } from '../contexts/TeamCoachContext';
 import { saveWorkoutLibraryTemplateApi } from '../utils/teamLifecycleApi';
 import {
   DEFAULT_PRACTICE_VENUE_PRESETS,
@@ -426,12 +426,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
 }) => {
   const formId = useId();
   const exportDetailsRef = useRef<HTMLDetailsElement | null>(null);
-  let teamCtx: TeamCoachContextValue | null = null;
-  try {
-    teamCtx = useTeamCoach();
-  } catch {
-    teamCtx = null;
-  }
+  const teamCtx = useOptionalTeamCoach();
   const effectiveActiveTeam = activeTeamProp ?? teamCtx?.activeTeam ?? null;
   const safeFtp = Math.max(80, Math.round(athleteProfile?.ftp || athleteFtp || 250));
   const safeThresholdPace = Math.max(95, athleteProfile?.thresholdPaceSecsPerKm || 250);
@@ -442,11 +437,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
     initialEvent?.trackSpec ||
       (initialEvent?.workoutSyntax && /\b\d{3,4}\s*m\b/i.test(initialEvent.workoutSyntax))
   );
-  const starterBlocks = useMemo(
-    () => defaultBlocksForSport(initialSport, initialIsTrack),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  const [starterBlocks] = useState(() => defaultBlocksForSport(initialSport, initialIsTrack));
 
   const [builderDate, setBuilderDate] = useState(initialEvent?.date?.slice(0, 10) || dateIso);
   const [builderName, setBuilderName] = useState(

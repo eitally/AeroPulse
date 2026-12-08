@@ -136,16 +136,16 @@ export const ChartInfoTooltip: React.FC<ChartInfoTooltipProps> = ({
         aria-label={`Physiological & Coaching Guide: ${title}`}
         aria-expanded={isOpen}
         title={`What is ${title}?`}
-        className="relative inline-flex items-center justify-center p-1 -m-1 rounded-full after:content-[''] after:absolute after:-inset-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#56BA00] dark:focus-visible:ring-ap-volt"
+        className="relative inline-flex items-center justify-center p-1 -m-1 rounded-full after:content-[''] after:absolute after:-inset-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ap-school-accent,#B83A24)]"
       >
         <span
           className={`inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors select-none ${
             isOpen
-              ? 'bg-[#F7FEE7] dark:bg-ap-volt/15 text-[#3F6212] dark:text-ap-volt border border-[#A3E635] dark:border-ap-volt/40'
-              : 'liquid-capsule-track text-ap-muted dark:text-ap-muted-dark hover:opacity-85'
+              ? 'ap-status-info border border-[var(--ap-school-accent,#B83A24)]/40'
+              : 'liquid-capsule-track text-ap-muted/75 dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
           }`}
         >
-          <HelpCircle className="w-3.5 h-3.5 shrink-0 ap-text-brand" />
+          <HelpCircle className="w-3.5 h-3.5 shrink-0" />
         </span>
       </button>
 

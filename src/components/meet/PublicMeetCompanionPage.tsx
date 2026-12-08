@@ -53,12 +53,15 @@ import {
 import { generateQrCodeSvgMarkup, generateQrMatrix } from '../../utils/qrCodeSvg';
 import { isSafePublicHttpsUrl } from '../../utils/liveTimingUrl';
 import { getSavedIntervalsHeaders } from '../../utils/telemetryStorage';
+import { escapeHtml } from '../../utils/htmlEscape';
 import {
-  buildSampleUniversalMeetProgram,
   listLocalUniversalMeets,
   loadLocalUniversalMeet,
-  parseUniversalMeetProgram,
   saveLocalUniversalMeet,
+} from '../../utils/localUniversalMeetStore';
+import {
+  buildSampleUniversalMeetProgram,
+  parseUniversalMeetProgram,
 } from '../../physiology/universalMeetParser';
 
 export interface PublicMeetCompanionPageProps {
@@ -182,15 +185,6 @@ function extractRemoteMeetProgram(data: unknown): PublicMeetProgramPayload | nul
     return candidate as PublicMeetProgramPayload;
   }
   return null;
-}
-
-function escapeHtml(raw: string): string {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 const MeetQrSvg: React.FC<{ url: string; size?: number; label: string }> = ({

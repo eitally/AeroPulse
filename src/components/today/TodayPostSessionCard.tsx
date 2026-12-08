@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { formatDistance, formatDuration } from '../../utils/formatters';
-import { useTelemetryWorkspace, type TelemetryWorkspaceContextValue } from '../../contexts/TelemetryWorkspaceContext';
+import { useOptionalTelemetryWorkspace } from '../../contexts/TelemetryWorkspaceContext';
 import { findPendingUnreviewedActivities } from '../../physiology/workoutReviewAndProgressEngine';
 import type {
   AthleteProfile,
@@ -155,12 +155,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
   onRecordSessionCheckIn,
   onSelectActivity,
 }) => {
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  try {
-    wsCtx = useTelemetryWorkspace();
-  } catch {
-    wsCtx = null;
-  }
+  const wsCtx = useOptionalTelemetryWorkspace();
 
   const allActivities = wsCtx?.effectiveActivities ?? activities;
   const gearItems = wsCtx?.effectiveGearItems ?? [];

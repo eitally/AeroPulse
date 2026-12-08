@@ -18,8 +18,7 @@ import type {
   WorkoutQuickLog,
 } from '../../types';
 import {
-  useTelemetryWorkspace,
-  type TelemetryWorkspaceContextValue,
+  useOptionalTelemetryWorkspace,
 } from '../../contexts/TelemetryWorkspaceContext';
 import {
   formatDistance,
@@ -99,12 +98,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
   gearItems: gearItemsProp,
   onUpdateActivityQuickLog: onUpdateActivityQuickLogProp,
 }) => {
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  try {
-    wsCtx = useTelemetryWorkspace();
-  } catch {
-    wsCtx = null;
-  }
+  const wsCtx = useOptionalTelemetryWorkspace();
   const effectiveGearItems = gearItemsProp ?? wsCtx?.effectiveGearItems ?? [];
   const effectiveOnUpdateActivityQuickLog =
     onUpdateActivityQuickLogProp ?? wsCtx?.handleUpdateActivityQuickLog;

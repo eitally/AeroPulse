@@ -19,61 +19,52 @@ type SoloPane = 'pmc' | 'asr' | 'dur' | 'morph';
 type SchoolPane = 'wo' | 'meet' | 'bus' | 'ad';
 type ParentPane = 'meet' | 'fan' | 'chat';
 
-const COACH_ITEMS: ReadonlyArray<{ id: CoachPane; num: string; title: string; desc: string }> = [
+const COACH_ITEMS: ReadonlyArray<{ id: CoachPane; title: string; desc: string }> = [
   {
     id: 'sw',
-    num: '01',
     title: 'Offline Stopwatch & Field Sheets',
     desc: 'Multi-runner oval splits, relays, and live jump, vault, and throw sheets.',
   },
   {
     id: 'plan',
-    num: '02',
     title: 'Visual Workout Planner & Pace Pods',
     desc: 'Write shorthand once and auto-scale splits across Varsity, JV, and Frosh pods.',
   },
   {
     id: 'chat',
-    num: '03',
     title: 'Team Chat with Parent/Guardian CC',
     desc: 'Announcements, event-group channels, and transparent family messaging.',
   },
   {
     id: 'inj',
-    num: '04',
     title: 'Injury & Readiness Tracking',
     desc: 'Athletic trainer return-to-play status linked directly to meet lineups.',
   },
   {
     id: 'sync',
-    num: '05',
     title: 'Hy-Tek, Athletic.net & FinishLynx Sync',
     desc: 'Import heat sheets, export entries, and pull verified official marks automatically.',
   },
 ];
 
-const SOLO_ITEMS: ReadonlyArray<{ id: SoloPane; num: string; title: string; desc: string }> = [
+const SOLO_ITEMS: ReadonlyArray<{ id: SoloPane; title: string; desc: string }> = [
   {
     id: 'pmc',
-    num: '01',
     title: 'Dual-Engine Cardio + Orthopedic Load',
     desc: 'Catches shin and tendon overload spikes even when HRV and cardio feel fresh.',
   },
   {
     id: 'asr',
-    num: '02',
     title: 'Speed Reserve, Heat & Oval GPS Fusion',
     desc: '400m to Marathon pacing adjusted for dewpoint and snapped back to exact lanes.',
   },
   {
     id: 'dur',
-    num: '03',
     title: 'Fatigue-Sliced Durability & Kalman Trends',
     desc: 'Measure power and pace retention after 1,500 kJ with automatic outlier quarantine.',
   },
   {
     id: 'morph',
-    num: '04',
     title: 'Automatic Morning Workout Morph',
     desc: 'Adapts your daily session and syncs with Strava, Garmin, Wahoo, Polar, and COROS.',
   },
@@ -168,7 +159,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
         id="for-coaches"
         data-testid="splash-sample-card"
         aria-label="For Coaches"
-        className="w-full bg-ap-chalk dark:bg-[#121413] border-b border-ap-frame/20 dark:border-white/15"
+        className="scroll-mt-20 w-full bg-ap-chalk dark:bg-[#121413] border-b border-ap-frame/20 dark:border-white/15"
       >
         <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-10 sm:py-14 space-y-7">
           <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ap-frame/20 dark:border-white/15">
@@ -185,7 +176,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                 type="button"
                 onClick={() => onEnterSampleDemo('COACH')}
                 style={ctaStyle}
-                className="min-h-[44px] sm:min-h-[42px] px-5 py-2 rounded-md hover:brightness-95 font-bold text-xs sm:text-sm cursor-pointer transition-all"
+                className="min-h-[44px] sm:min-h-[42px] px-5 py-2 rounded-md hover:opacity-90 font-bold text-xs sm:text-sm cursor-pointer transition-opacity"
               >
                 Explore Coach Sample
               </button>
@@ -193,7 +184,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 xl:gap-9 items-stretch">
-            {/* Numbered 01-05 Hairline Editorial Index (Zero Nested Pill Boxes) */}
+            {/* Editorial Feature Index (Zero 01..05 numbering, zero pill boxes) */}
             <div
               role="tablist"
               aria-label="Coach features"
@@ -222,14 +213,6 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                         : 'border-l-transparent hover:bg-ap-inset/70 dark:hover:bg-white/[0.03] text-ap-ink/85 dark:text-ap-chalk/80'
                     }`}
                   >
-                    <span
-                      style={active ? accentTextStyle : undefined}
-                      className={`font-mono text-2xs font-bold tabular-nums pt-0.5 shrink-0 ${
-                        active ? '' : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {item.num}
-                    </span>
                     <div className="min-w-0">
                       <div className="text-sm font-extrabold leading-snug">{item.title}</div>
                       <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 leading-snug">
@@ -241,18 +224,19 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
               })}
             </div>
 
-            {/* Hardware-Grade Trackside Console Frame */}
+            {/* Direct Trackside Hardware Console (Zero outer white card cage) */}
             <div
               data-testid="hero-static-product-preview"
-              className="lg:col-span-7 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#181B19] p-4 sm:p-6 flex flex-col gap-3.5"
+              className="lg:col-span-7 flex flex-col gap-3"
             >
               {coachPane === 'sw' && (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <span style={accentTextStyle} className="font-mono text-2xs font-bold uppercase tracking-wider">
                       Trackside Stopwatch &amp; Field Sheet
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold text-[#1E4D36] dark:text-[#86EFAC]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#86EFAC]" aria-hidden="true" />
                       OFFLINE READY
                     </span>
                   </div>
@@ -322,11 +306,11 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
 
               {coachPane === 'plan' && (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <span style={accentTextStyle} className="font-mono text-2xs font-bold uppercase tracking-wider">
                       Workout Builder · Auto-Scaled Pods
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+                    <span className="font-mono text-2xs font-bold text-[#1E4D36] dark:text-[#86EFAC]">
                       3 PODS READY
                     </span>
                   </div>
@@ -394,11 +378,11 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
 
               {coachPane === 'chat' && (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <span style={accentTextStyle} className="font-mono text-2xs font-bold uppercase tracking-wider">
                       Team Messaging · SafeSport Channels
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+                    <span className="font-mono text-2xs font-bold text-[#1E4D36] dark:text-[#86EFAC]">
                       PARENT/GUARDIAN CC
                     </span>
                   </div>
@@ -452,11 +436,11 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
 
               {coachPane === 'inj' && (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <span style={accentTextStyle} className="font-mono text-2xs font-bold uppercase tracking-wider">
                       Athletic Trainer &amp; RTP Hub
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-strained">
+                    <span className="font-mono text-2xs font-bold text-[#B83A24] dark:text-[#FCA5A5]">
                       2 MODIFIED · 1 OUT
                     </span>
                   </div>
@@ -502,11 +486,11 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
 
               {coachPane === 'sync' && (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 pb-1">
                     <span style={accentTextStyle} className="font-mono text-2xs font-bold uppercase tracking-wider">
                       3P Meet &amp; Results Integrations
                     </span>
-                    <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+                    <span className="font-mono text-2xs font-bold text-[#1E4D36] dark:text-[#86EFAC]">
                       2-WAY INTEROP
                     </span>
                   </div>
@@ -556,7 +540,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
       <section
         id="for-individual-athletes"
         aria-label="For Individual Athletes"
-        className="w-full bg-[#121413] dark:bg-[#0A0C0B] text-[#F6F3EC] border-b border-white/15"
+        className="scroll-mt-20 w-full bg-[#121413] dark:bg-[#0A0C0B] text-[#F6F3EC] border-b border-white/15"
       >
         <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-11 sm:py-16 space-y-7">
           <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/15">
@@ -814,7 +798,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
               )}
             </div>
 
-            {/* RIGHT 5 COLUMNS: Numbered 01-04 Starter Volt Hairline Index */}
+            {/* RIGHT 5 COLUMNS: Clean Hairline Index (Zero Decorative Numbering) */}
             <div
               role="tablist"
               aria-label="Individual athlete analytics features"
@@ -835,13 +819,6 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                         : 'border-l-transparent hover:bg-white/[0.04] text-[#E6E1D7]'
                     }`}
                   >
-                    <span
-                      className={`font-mono text-2xs font-bold tabular-nums pt-0.5 shrink-0 ${
-                        active ? 'text-[#D8FF2A]' : 'text-[#8C877C]'
-                      }`}
-                    >
-                      {item.num}
-                    </span>
                     <div className="min-w-0">
                       <div className="text-sm font-extrabold leading-snug">{item.title}</div>
                       <div className="text-xs text-[#A8A398] mt-0.5 leading-snug">{item.desc}</div>
@@ -862,7 +839,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
             <section
               id="for-school-athletes"
               aria-label="For School and Team Athletes"
-              className="py-10 sm:py-14 lg:pr-8 xl:pr-10 flex flex-col gap-5"
+              className="scroll-mt-20 py-10 sm:py-14 lg:pr-8 xl:pr-10 flex flex-col gap-5"
             >
               <div className="space-y-1">
                 <h2 className="font-display uppercase text-3xl sm:text-[34px] font-extrabold leading-[0.95] tracking-tight text-ap-ink dark:text-ap-chalk">
@@ -881,7 +858,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                     data-testid="try-school-athlete-sample-btn"
                     onClick={() => onEnterSampleDemo('SCHOOL_ATHLETE')}
                     style={ctaStyle}
-                    className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:brightness-95 font-bold text-xs sm:text-sm cursor-pointer transition-all shrink-0"
+                    className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:opacity-90 font-bold text-xs sm:text-sm cursor-pointer transition-opacity shrink-0"
                   >
                     School Athlete Sample
                   </button>
@@ -1118,7 +1095,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
             <section
               id="for-parents-and-fans"
               aria-label="For Parents and Fans"
-              className="py-10 sm:py-14 lg:pl-8 xl:pl-10 flex flex-col gap-5"
+              className="scroll-mt-20 py-10 sm:py-14 lg:pl-8 xl:pl-10 flex flex-col gap-5"
             >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="space-y-1">
@@ -1149,7 +1126,7 @@ export const HomepagePillarShowcase: React.FC<HomepagePillarShowcaseProps> = ({
                     }
                   }}
                   style={ctaStyle}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:brightness-95 font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-all"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg hover:opacity-90 font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-opacity"
                 >
                   Open Meet Companion
                 </a>

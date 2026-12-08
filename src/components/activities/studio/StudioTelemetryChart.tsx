@@ -168,7 +168,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
   const subH = showCadSubLane && hasStreams ? 50 : 0;
   const totalH = mainH + subH + 20;
   const padL = 46;
-  const padR = 46;
+  const padR = 64;
   const padT = 20;
   const plotW = W - padL - padR;
 

@@ -135,10 +135,10 @@ function buildTileConfigs(
   return {
     DARK: {
       label: 'Dark Canvas',
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      attribution: '&copy; Esri &copy; OpenStreetMap',
-      maxZoom: 16,
-      providerBadge: 'Esri Keyless',
+      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      attribution: '&copy; CARTO &copy; OpenStreetMap',
+      maxZoom: 20,
+      providerBadge: 'CARTO Dark Matter',
     },
     STREET: {
       label: 'OpenStreetMap',
@@ -290,6 +290,7 @@ interface SingleActivityMapProps {
   heightClass?: string;
   compact?: boolean;
   hideSatellite?: boolean;
+  minimalThumbnail?: boolean;
 }
 
 interface MultiActivityMapProps {
@@ -417,6 +418,9 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
       zoomControl: false,
       attributionControl: true,
     });
+    if (isCompact) {
+      map.attributionControl?.setPrefix(false);
+    }
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -1054,7 +1058,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
       )}
 
       {/* Map Canvas Container */}
-      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : ''}`}>
+      <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full mr-compact-map' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : ''}`}>
         <div
           ref={mapContainerRef}
           className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 ${
@@ -1070,7 +1074,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
         )}
 
         {/* Compact Floating Mode + Style Controls & Continuous Gradient Legend */}
-        {isCompact && (() => {
+        {isCompact && !props.minimalThumbnail && (() => {
           const styleOrder: MapTileStyle[] = hideSatellite
             ? ['DARK', 'STREET', 'TOPO']
             : ['DARK', 'STREET', 'TOPO', 'SATELLITE'];
@@ -1143,7 +1147,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
               </div>
 
               {colorMode !== 'STRAVA' && maxVal > minVal && (
-                <div className="pointer-events-none absolute bottom-5 inset-x-2 z-[20] flex items-center gap-2 rounded bg-[#121413]/88 border border-white/15 px-2.5 py-1 text-[10px] font-mono text-[#F6F3EC]">
+                <div className="pointer-events-none absolute bottom-7 inset-x-2 z-[20] flex items-center gap-2 rounded bg-[#121413]/90 border border-white/15 px-2.5 py-1 text-[10px] font-mono text-[#F6F3EC]">
                   <span className="shrink-0 text-[#93C5FD] font-bold">
                     {colorMode === 'HR' ? `${Math.round(minVal)} bpm` : 'Low'}
                   </span>

@@ -136,7 +136,8 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
         expect(box!.height).toBeGreaterThanOrEqual(44);
       }
     } else {
-      expect(authBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width * 0.6);
+      expect(authBox!.y).toBeGreaterThan(heroBox!.y);
+      expect(authBox!.width).toBeGreaterThanOrEqual(760);
     }
 
     const overflowLight = await page.evaluate(

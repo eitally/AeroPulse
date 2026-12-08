@@ -556,127 +556,133 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </div>
               </div>
 
-              {/* 1-Value-Per-Input Calibration Grid (derived values outside inputs) */}
+              {/* 1-Value-Per-Input Calibration Grid (uniform full-width inputs with inset unit suffixes) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    LT2 Threshold Pace
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>LT2 Threshold Pace</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="text"
                       value={ltPaceInput}
                       onChange={(e) => setLtPaceInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder={distanceUnit === 'mi' ? '6:40' : '4:08'}
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       /{distanceUnit}
                     </span>
                   </div>
                 </label>
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Lactate Threshold HR
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Lactate Threshold HR</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="number"
                       min={120}
                       max={215}
                       value={runLthrInput}
                       onChange={(e) => setRunLthrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
                     </span>
                   </div>
                 </label>
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Max Heart Rate
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Max Heart Rate</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="number"
                       min={140}
                       max={230}
                       value={maxHrInput}
                       onChange={(e) => setMaxHrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
                     </span>
                   </div>
                 </label>
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Outdoor Cycling FTP
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Outdoor Cycling FTP</span>
+                    {!isMinorWeightShielded && (
+                      <span className="font-mono tabular-nums text-[11px]">{wPerKg} W/kg</span>
+                    )}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="number"
                       min={80}
                       max={600}
                       value={ftpInput}
                       onChange={(e) => setFtpInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
-                    <span className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
-                      W {!isMinorWeightShielded ? `· ${wPerKg} W/kg` : ''}
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      W
                     </span>
                   </div>
                 </label>
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Indoor Trainer FTP
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Indoor Trainer FTP</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="number"
                       min={80}
                       max={600}
                       value={indoorFtpInput}
                       onChange={(e) => setIndoorFtpInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       W
                     </span>
                   </div>
                 </label>
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Resting HR
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Resting HR</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="number"
                       min={30}
                       max={110}
                       value={restingHrInput}
                       onChange={(e) => setRestingHrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
                     </span>
                   </div>
                 </label>
 
                 {!isMinorWeightShielded && (
-                  <label className="space-y-1 block">
-                    <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                      Body Weight
+                  <label className="space-y-1.5 block">
+                    <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <span>Body Weight</span>
+                      <span className="font-mono tabular-nums text-[11px]">
+                        {Math.round(parsedWeightKg * 2.20462)} lb
+                      </span>
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="relative">
                       <input
                         type="number"
                         step="0.1"
@@ -684,28 +690,28 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         max={180}
                         value={weightKgInput}
                         onChange={(e) => setWeightKgInput(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       />
-                      <span className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
-                        kg ({Math.round(parsedWeightKg * 2.20462)} lb)
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        kg
                       </span>
                     </div>
                   </label>
                 )}
 
-                <label className="space-y-1 block">
-                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    Swim CSS
+                <label className="space-y-1.5 block">
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    <span>Swim CSS</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="relative">
                     <input
                       type="text"
                       value={swimCssInput}
                       onChange={(e) => setSwimCssInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-16 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder="1:42"
                     />
-                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       /100m
                     </span>
                   </div>

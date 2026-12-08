@@ -16,7 +16,7 @@ import type {
   PublicMeetParticipantEntry,
   PublicMeetProgramPayload,
 } from '../types.ts';
-import { sanitizePublicMeetSlug } from '../utils/publicMeetRoute.ts';
+import { sanitizePublicMeetSlug } from '../utils/publicMeetSlug.ts';
 import {
   computeMeetTeamScoreboard,
   evaluateStadiumThermalAndWind,
@@ -28,8 +28,6 @@ export const MAX_PUBLIC_MEET_PARTICIPANTS = 2500;
 
 export const TIMING_PROVENANCE_NOTICE =
   'Unofficial hand-timed splits captured in MeetReady never overwrite Official FAT results.';
-
-export const LOCAL_PUBLIC_MEETS_STORAGE_KEY = 'meetready_local_public_meets_v1';
 
 interface MeetEventCatalogSpec {
   code: string;
@@ -1790,56 +1788,4 @@ export function buildSampleUniversalMeetProgram(): PublicMeetProgramPayload {
     ...draftProgram,
     scoreboard: computeMeetTeamScoreboard(draftProgram, draftProgram.scoringFormat),
   };
-}
-
-function readLocalPublicMeetsMap(): Record<string, PublicMeetProgramPayload> {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return {};
-    const raw = window.localStorage.getItem(LOCAL_PUBLIC_MEETS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return parsed as Record<string, PublicMeetProgramPayload>;
-  } catch {
-    return {};
-  }
-}
-
-export function saveLocalUniversalMeet(program: PublicMeetProgramPayload): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    const cleanSlug = sanitizePublicMeetSlug(program.slug);
-    if (!cleanSlug) return;
-    const existing = readLocalPublicMeetsMap();
-    existing[cleanSlug] = {
-      ...program,
-      slug: cleanSlug,
-      updatedAt: program.updatedAt || new Date().toISOString(),
-    };
-    // Cap to latest 20 local meets to keep localStorage bounded
-    const sorted = Object.values(existing)
-      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
-      .slice(0, 20);
-    const trimmed: Record<string, PublicMeetProgramPayload> = {};
-    for (const item of sorted) {
-      trimmed[item.slug] = item;
-    }
-    window.localStorage.setItem(LOCAL_PUBLIC_MEETS_STORAGE_KEY, JSON.stringify(trimmed));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export function loadLocalUniversalMeet(slug: string): PublicMeetProgramPayload | null {
-  const cleanSlug = sanitizePublicMeetSlug(slug);
-  if (!cleanSlug) return null;
-  const map = readLocalPublicMeetsMap();
-  return map[cleanSlug] || null;
-}
-
-export function listLocalUniversalMeets(): PublicMeetProgramPayload[] {
-  const map = readLocalPublicMeetsMap();
-  return Object.values(map).sort((a, b) =>
-    String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
-  );
 }

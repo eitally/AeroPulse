@@ -2,9 +2,9 @@ import React, { Suspense, useMemo, useState } from 'react';
 import {
   generateAthleticNetEntryCsv,
   generateHyTekHy3File,
-  openPrintableMeetDayPacketWindow,
   type MeetEntryRecord,
 } from '../../../physiology/meetDayOpsEngine';
+import { openPrintableMeetDayPacketWindow } from '../../../utils/meetDayPacketExport';
 import type {
   CoachEventGroup,
   MeetSeedingAuthority,

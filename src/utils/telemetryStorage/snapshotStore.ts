@@ -12,7 +12,7 @@ import {
   hydrateUnifiedActivity,
   saveStoreMetadata,
 } from '../../db/workoutStore';
-import { getLocalDateIso } from '../../physiology/stravaLoadCalibration';
+import { getLocalDateIso } from '../dateIso';
 import { isBrowserSessionLoggedOut } from './clientSessionStorage';
 import {
   CURRENT_PMC_MODEL_VERSION,

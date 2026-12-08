@@ -21,7 +21,7 @@ import {
   isAllowedRasterCrestFile,
   sanitizeCrestPreviewDataUrl,
 } from '../src/components/team/TeamBrandingStudioForm';
-import { openPrintableMeetDayPacketWindow } from '../src/physiology/meetDayOpsEngine';
+import { openPrintableMeetDayPacketWindow } from '../src/utils/meetDayPacketExport';
 import {
   buildClientDistrictOverviewFromTeams,
   openPrintableDistrictAdSummaryWindow,

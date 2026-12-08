@@ -1,4 +1,5 @@
 import { formatFieldMarkDual, parseFieldMarkToMeters } from './fieldEventsEngine';
+import { escapeHtml } from '../utils/htmlEscape';
 import type {
   MeetAssignmentSource,
   MeetDayPacketEntryRecord,
@@ -1022,15 +1023,6 @@ export function generateHyTekHy3File(params: {
   }
 
   return `${lines.join('\r\n')}\r\n`;
-}
-
-function escapeHtml(raw: string): string {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function isSafeHttpOrHttpsUrl(rawUrl?: string): boolean {
@@ -2419,58 +2411,6 @@ export function buildMeetDayPacketHtml(params: PrintableMeetDayPacketParams): st
       : 'Host / Dual Meet Seeding';
 
   return `<!doctype html><html><head><title>${escapeHtml(params.meetTitle)} — MeetReady Meet Packet</title><style>body{font-family:system-ui,sans-serif;padding:20px;color:#111}h1,h2,h3{margin:12px 0 6px}table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:12px}th,td{border:1px solid #bbb;padding:5px 8px;text-align:left}.warn{background:#fee2e2;color:#991b1b;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-weight:700}.advisory{background:#fffbeb;color:#92400e;border:1px solid #fde68a;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-weight:600}.no-print{margin-bottom:12px}@media print{.no-print{display:none!important}}</style></head><body><div class="no-print"><button type="button" onclick="window.print()" style="padding:8px 14px;font-weight:700;border-radius:8px;border:1px solid #999;background:#fff;cursor:pointer;">Print Meet Packet</button></div><h1>${escapeHtml(params.teamName)} — ${escapeHtml(params.meetTitle)}</h1><p><strong>Mode:</strong> ${escapeHtml(authorityLabel)}${params.meetDate ? ` · <strong>Date:</strong> ${escapeHtml(params.meetDate)}` : ''}</p>${liveBanner}${delayBanner}<p>NFHS Rule 4-2 Compliance: ${violations.length === 0 ? 'All athletes within 4-event limit ✓' : `${violations.length} athlete(s) exceed 4-event cap`}</p>${violations.length > 0 ? `<div class="warn">Over 4 Events: ${violations.map((v) => `${escapeHtml(v.athleteName)} (${v.eventCount})`).join(', ')}</div>` : ''}${alternateAdvisories.length > 0 ? `<div class="advisory">Alternate Advisory: ${alternateAdvisories.map((v) => `${escapeHtml(v.athleteName)} (${v.eventCount} active + ${v.alternateCount} alt)`).join(', ')}</div>` : ''}${scheduleHtml}${sections}${itineraryHtml}</body></html>`;
-}
-
-export function openPrintableMeetDayPacketWindow(params: PrintableMeetDayPacketParams): boolean {
-  if (typeof window === 'undefined') return false;
-  const win = window.open('', '_blank', 'width=900,height=700');
-  if (!win) {
-    downloadMeetPacketHtmlFallback(params);
-    return false;
-  }
-
-  const html = buildMeetDayPacketHtml(params);
-  win.document.open?.();
-  win.document.write(html);
-  win.document.close();
-  try {
-    win.opener = null;
-  } catch {
-    // ignore read-only opener implementations
-  }
-  try {
-    win.focus?.();
-    win.print?.();
-  } catch {
-    // ignore focus/print errors in headless contexts
-  }
-  return true;
-}
-
-export function downloadMeetPacketHtmlFallback(params: PrintableMeetDayPacketParams): string {
-  const html = buildMeetDayPacketHtml(params);
-  if (
-    typeof document !== 'undefined' &&
-    typeof Blob !== 'undefined' &&
-    typeof URL !== 'undefined' &&
-    typeof URL.createObjectURL === 'function'
-  ) {
-    const slug = (params.meetTitle || 'meet-packet')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug || 'meetready-packet'}.html`;
-    if (a.style) a.style.display = 'none';
-    document.body?.appendChild?.(a);
-    a.click();
-    a.remove?.();
-    URL.revokeObjectURL(url);
-  }
-  return html;
 }
 
 export function applyImportedAssignmentsToEntries(params: {

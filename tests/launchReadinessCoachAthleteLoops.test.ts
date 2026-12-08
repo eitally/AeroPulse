@@ -19,8 +19,8 @@ import {
 } from '../src/components/coach/MeetDayHeatAndFlightModal';
 import {
   ALL_MEET_DAY_EVENTS,
-  openPrintableMeetDayPacketWindow,
 } from '../src/physiology/meetDayOpsEngine';
+import { openPrintableMeetDayPacketWindow } from '../src/utils/meetDayPacketExport';
 import { CalendarMobileAgenda } from '../src/components/calendar/CalendarMobileAgenda';
 import { CalendarView } from '../src/components/CalendarView';
 import { VisualWorkoutBuilder } from '../src/components/VisualWorkoutBuilder';

@@ -54,9 +54,9 @@ import { ActivitiesComparePanel } from './activities/ActivitiesComparePanel';
 import { ActivityInspectorModal } from './activities/ActivityInspectorModal';
 import { type SegmentHistorySummary } from './activities/activitySeriesUtils';
 import { InteractiveRouteMap, TelemetryStudioWorkbench } from './activities/activityLazyViews';
-import { useSessionAuth, type SessionAuthContextValue } from '../contexts/SessionAuthContext';
-import { useTelemetryWorkspace, type TelemetryWorkspaceContextValue } from '../contexts/TelemetryWorkspaceContext';
-import { useTeamCoach, type TeamCoachContextValue } from '../contexts/TeamCoachContext';
+import { useOptionalSessionAuth } from '../contexts/SessionAuthContext';
+import { useOptionalTelemetryWorkspace } from '../contexts/TelemetryWorkspaceContext';
+import { useOptionalTeamCoach } from '../contexts/TeamCoachContext';
 import {
   buildSample1HzGpxString,
   parseWorkoutFileInWorker,
@@ -133,16 +133,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   onOpenCompareView,
 }) => {
   const isMobile = useIsMobileViewport();
-  let authCtx: SessionAuthContextValue | null = null;
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  let teamCtx: TeamCoachContextValue | null = null;
-  try {
-    authCtx = useSessionAuth();
-    wsCtx = useTelemetryWorkspace();
-    teamCtx = useTeamCoach();
-  } catch {
-    // Allow standalone unit/story mounting outside providers
-  }
+  const authCtx = useOptionalSessionAuth();
+  const wsCtx = useOptionalTelemetryWorkspace();
+  const teamCtx = useOptionalTeamCoach();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [yearFilter, setYearFilter] = useState<string>('ALL');
@@ -968,7 +961,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               <details ref={importMenuDetailsRef} className="group">
                 <summary className="list-none cursor-pointer min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold transition-colors whitespace-nowrap select-none">
                   <Upload className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt" />
-                  <span>{isWorkerProcessing ? 'Parsing...' : '+ Import ▾'}</span>
+                  <span>{isWorkerProcessing ? 'Parsing...' : 'Import ▾'}</span>
                 </summary>
                 <div className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-2xl liquid-glass border border-slate-300/80 dark:border-white/15 shadow-2xl p-2 z-40 space-y-1 text-xs">
                   <div className="px-2.5 py-1 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
@@ -1810,7 +1803,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         </div>
                         {act.efficiencyFactor > 0 && (
                           <div className="text-ap-muted dark:text-ap-muted-dark text-xs">
-                            EF {act.efficiencyFactor}
+                            EF {act.efficiencyFactor.toFixed(2)}
                             {isSteadySessionForWholeDrift(act)
                               ? ` · Drift ${act.aerobicDecouplingPct}%`
                               : ''}
@@ -1830,7 +1823,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           const exec = evaluateActivityExecution(act, matchedPlan);
                           return (
                             <span
-                              className={`inline-block mt-0.5 px-2 py-0.5 rounded-full font-sans text-[11px] font-semibold ${
+                              className={`inline-block mt-0.5 px-2 py-0.5 rounded-md whitespace-nowrap font-sans text-[11px] font-semibold ${
                                 exec.tone === 'PRIME'
                                   ? 'bg-[#1E4D36]/10 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]'
                                   : exec.tone === 'CAUTION'

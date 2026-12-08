@@ -1086,7 +1086,6 @@ describe('Sprint 2C: Athletic Trainer Injury Hub, Parent Growth, Share PNG QR, S
     const viteCfg = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
     for (const pattern of [
       '**/assets/ActivitiesView-*',
-      '**/assets/SegmentEffortOverTimeChart-*',
       '**/assets/QuickRunLoggerCard-*',
       '**/assets/teamQrHelper-*',
       '**/assets/vendor-zip-*',
@@ -1095,7 +1094,6 @@ describe('Sprint 2C: Athletic Trainer Injury Hub, Parent Growth, Share PNG QR, S
       '**/assets/archiveImporter-*',
       '**/assets/AthleticTrainerInjuryHub-*',
       '**/assets/TeamBillingAndPoModal-*',
-      '**/assets/schoolPoInvoiceHelper-*',
       '**/legal/**',
       'for-athletic-directors',
       '#121413',

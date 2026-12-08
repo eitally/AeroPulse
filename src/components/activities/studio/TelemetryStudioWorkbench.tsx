@@ -480,7 +480,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
       )}
 
       {/* Scrollable Feed / Squad Queue */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--mr-wb-hairline)]">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-3 divide-y divide-[var(--mr-wb-hairline)]">
         {sidebarTab === 'SQUAD' ? (
           squadQueue.map((ath) => {
             const isSelected = activeViewedAthleteId === ath.id;

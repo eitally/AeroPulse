@@ -1,30 +1,11 @@
 import type { ActivityEnvironment, ActivitySubType, SportCategory } from '../types.ts';
+import { getLocalDateIso, shiftIsoDate } from '../utils/dateIso.ts';
+
+export { getLocalDateIso, shiftIsoDate };
 
 export const STRAVA_LOAD_MODEL_VERSION = 4;
 export const BANISTER_CTL_DECAY = Math.exp(-1 / 42);
 export const BANISTER_ATL_DECAY = Math.exp(-1 / 7);
-
-/**
- * Returns local calendar YYYY-MM-DD (avoids UTC evening rollover in US timezones).
- */
-export function getLocalDateIso(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/**
- * Shifts a YYYY-MM-DD calendar string by `deltaDays` using UTC calendar math (immune to DST drift).
- */
-export function shiftIsoDate(isoDate: string, deltaDays: number): string {
-  const [yStr, mStr, dStr] = isoDate.slice(0, 10).split('-');
-  const dt = new Date(
-    Date.UTC(Number(yStr) || 2026, (Number(mStr) || 1) - 1, Number(dStr) || 1)
-  );
-  dt.setUTCDate(dt.getUTCDate() + deltaDays);
-  return dt.toISOString().slice(0, 10);
-}
 
 export function isEBikeActivityText(
   rawSportType?: string | null,

@@ -106,3 +106,8 @@ export function useSessionAuth(): SessionAuthContextValue {
   }
   return ctx;
 }
+
+/** Optional variant for components that may also be rendered standalone in tests. */
+export function useOptionalSessionAuth(): SessionAuthContextValue | null {
+  return useContext(SessionAuthContext);
+}

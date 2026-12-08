@@ -1,16 +1,9 @@
 import type { FanStopwatchHeatPreset } from '../types.ts';
+import { sanitizePublicMeetSlug } from './publicMeetSlug.ts';
+
+export { sanitizePublicMeetSlug };
 
 export const FAN_HEAT_PRESET_SESSION_KEY = 'meetready_fan_heat_preset_v1';
-
-export function sanitizePublicMeetSlug(raw: string): string {
-  return String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 72);
-}
 
 export function sanitizeFieldPassCode(raw: string): string {
   return String(raw || '')

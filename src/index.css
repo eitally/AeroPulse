@@ -356,13 +356,6 @@ html.dark.ap-midnight-slate .ap-brand-hairline {
   color: var(--ap-school-accent-text);
 }
 
-.ap-dot-brand {
-  background-color: var(--ap-school-accent);
-}
-.dark .ap-dot-brand {
-  background-color: var(--ap-school-accent-text-dark);
-}
-
 /* Segmented sub-tabs stay calm neutral surfaces so ONLY primary CTAs carry bright fill color */
 .ap-nav-volt-active {
   background-color: #ffffff;
@@ -748,13 +741,6 @@ html.dark.ap-midnight-slate .ap-pill-active {
 
 .dark .ap-telemetry-label {
   color: var(--ap-school-accent-text);
-}
-
-.ap-kpi-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.03em;
 }
 
 .ap-skip-link {
@@ -1363,11 +1349,6 @@ html.dark.ap-midnight-slate .ap-pill-active {
     max-width: none;
     padding-inline: 0.75rem;
   }
-
-  .ap-container-workbench-bleed {
-    max-width: none;
-    padding-inline: 0;
-  }
 }
 
 /* ========================================================================== */
@@ -1559,36 +1540,6 @@ html.dark.ap-midnight-slate .ap-pill-active {
   .mr-desktop-hairline-stage > main > section.liquid-glass {
     border-radius: 0.5rem;
   }
-
-  .mr-desktop-hairline-stage .ap-grid-dashboard {
-    gap: 0.75rem;
-  }
-
-  .mr-desktop-hairline-stage .ap-grid-dashboard-12 {
-    gap: 0.75rem;
-  }
-}
-
-.ap-toolbar-scroll {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  max-width: 100%;
-}
-
-.ap-toolbar-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .ap-toolbar-scroll {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
 }
 
 .no-scrollbar {
@@ -1597,29 +1548,6 @@ html.dark.ap-midnight-slate .ap-pill-active {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-.ap-grid-dashboard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(0.875rem, 1.8vw, 1.25rem);
-  align-items: start;
-}
-
-.ap-grid-dashboard > * {
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .ap-grid-dashboard-12 {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.25rem;
-    align-items: start;
-  }
-  .ap-grid-dashboard-12 > * {
-    min-width: 0;
-  }
 }
 
 .ap-modal-backdrop {
@@ -1772,10 +1700,6 @@ html.dark.ap-midnight-slate .ap-pill-active {
    Option E: MeetReady Signature Desktop Primitives (>= 1024px Broadsheet)
    ========================================================================== */
 @media (min-width: 1024px) {
-  .mr-broadsheet-canvas {
-    position: relative;
-    overflow-x: clip;
-  }
   .mr-watermark-sprints {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='140' fill='none'%3E%3Cg stroke='%23b83a24' stroke-opacity='0.065' stroke-width='1'%3E%3Cpath d='M0 24h340M0 44h340M0 64h340M0 84h340'/%3E%3Cpath d='M70 16v76M155 16v76M240 16v76M325 16v76' stroke-dasharray='3 4'/%3E%3C/g%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -2077,8 +2001,7 @@ html.dark[data-mr-theme='studio'] {
 
 @media print {
   header,
-  .ap-mobile-dock,
-  .mr-no-print {
+  .ap-mobile-dock {
     display: none !important;
   }
   body,
@@ -2091,4 +2014,22 @@ html.dark[data-mr-theme='studio'] {
   .mr-section-rule {
     border-color: #000000 !important;
   }
+}
+
+.mr-compact-map .leaflet-control-attribution {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(18, 20, 19, 0.84) !important;
+  color: rgba(246, 243, 236, 0.72) !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: rgba(246, 243, 236, 0.82) !important;
 }

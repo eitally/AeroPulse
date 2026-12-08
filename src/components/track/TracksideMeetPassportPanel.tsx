@@ -87,7 +87,7 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
               data-testid="stopwatch-nfhs-hand-toggle"
               checked={isHandTimedNfhs}
               onChange={(e) => setIsHandTimedNfhs(e.target.checked)}
-              className="accent-[#65A30D] w-4 h-4"
+              className="accent-[var(--ap-school-accent,#B83A24)] w-4 h-4"
             />
             <span>Hand-Time Rounding (+0.24s)</span>
           </label>

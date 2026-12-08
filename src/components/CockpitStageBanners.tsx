@@ -123,7 +123,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
     <>
       {/* Multi-Team Magic Join Offer Banner */}
       {activeBannerSlot === 'JOIN_OFFER' && pendingUrlJoinOffer && (
-        <div className="rounded-2xl liquid-glass border-lime-600/35 dark:border-ap-volt/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl liquid-glass border-ap-clay/35 dark:border-ap-clay/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-md font-mono uppercase text-2xs font-bold ap-badge-volt">
               Team Invite
@@ -348,7 +348,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={() => onExitSampleDemo(!isCoachMode)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !rounded-full !px-3 !py-1 !text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !rounded-lg !px-3 !py-1 !text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               {isCoachMode ? 'Start Free Pilot' : 'Connect Strava'}
             </button>

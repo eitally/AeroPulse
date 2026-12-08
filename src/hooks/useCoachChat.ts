@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type {
   AnnualMileageGoal,
   AthleteProfile,
@@ -12,11 +12,10 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import { INITIAL_CHAT_MESSAGES } from '../data/mockTelemetry';
-import { getLocalDateIso, shiftIsoDate } from '../physiology/stravaLoadCalibration';
+import { getLocalDateIso, shiftIsoDate } from '../utils/dateIso';
 import { computeAnnualMileageSummary, formatDistance } from '../utils/formatters';
 import { getSavedIntervalsHeaders } from '../utils/telemetryStorage';
 import { resolveAthleteAgeTier } from '../physiology/ageAndComplianceEngine';
-import { evaluateOrthopedicInterference } from '../physiology/orthopedicEngine';
 
 interface UseCoachChatParams {
   latestWellness: UnifiedWellnessDay | null;
@@ -49,7 +48,7 @@ export function useCoachChat({
   const [coachDraftPrompt, setCoachDraftPrompt] = useState('');
   const chatAbortRef = useRef<AbortController | null>(null);
 
-  const telemetrySummaryForGemini = useMemo(() => {
+  const buildTelemetrySummaryForGemini = useCallback(async () => {
     const today = effectiveWellnessDays[effectiveWellnessDays.length - 1];
     const runGoal =
       effectiveAnnualMileageGoals.find((g) => g.sportCategory === 'Running')
@@ -151,15 +150,16 @@ export function useCoachChat({
       primarySport: effectiveAthleteProfile.primarySport,
     };
 
-    const firstPartyOrtho =
-      firstPartyActivitiesOnly.length > 0
-        ? evaluateOrthopedicInterference(
-            firstPartyActivitiesOnly,
-            effectiveAthleteProfile,
-            effectivePlannedEvents,
-            getLocalDateIso()
-          )
-        : null;
+    let firstPartyOrtho: { impactAcwr: number; riskTier: string } | null = null;
+    if (firstPartyActivitiesOnly.length > 0) {
+      const { evaluateOrthopedicInterference } = await import('../physiology/orthopedicEngine');
+      firstPartyOrtho = evaluateOrthopedicInterference(
+        firstPartyActivitiesOnly,
+        effectiveAthleteProfile,
+        effectivePlannedEvents,
+        getLocalDateIso()
+      );
+    }
 
     return {
       localDateIso: getLocalDateIso(),
@@ -259,7 +259,10 @@ export function useCoachChat({
   ]);
 
   const buildClientCoachFallback = useCallback(
-    (userText: string): Omit<CoachChatMessage, 'id' | 'role' | 'timestamp'> => {
+    (
+      userText: string,
+      orthoSummary?: { impactAcwr?: number; highImpact?: boolean }
+    ): Omit<CoachChatMessage, 'id' | 'role' | 'timestamp'> => {
       const hasAnyTelemetry = Boolean(latestWellness || effectiveActivities.length > 0);
       const ctl = latestWellness?.ctl ?? 0;
       const atl = latestWellness?.atl ?? 0;
@@ -274,8 +277,6 @@ export function useCoachChat({
       const primarySport = String(effectiveAthleteProfile?.primarySport || '').toLowerCase();
       const thPaceKm = effectiveAthleteProfile?.thresholdPaceSecsPerKm || 0;
       const latestPain = sessionCheckIns.find((c) => c.painFlag);
-      const orthoSummary = (telemetrySummaryForGemini as Record<string, unknown>)
-        ?.orthopedicGuardrail as { impactAcwr?: number; highImpact?: boolean } | undefined;
       const impactAcwr = Number(orthoSummary?.impactAcwr || 0);
       const isHighImpact = Boolean(orthoSummary?.highImpact || impactAcwr >= 1.3);
       const isRecoveryNeeded =
@@ -402,7 +403,7 @@ export function useCoachChat({
         proposedWorkouts: [primaryWorkout, secondaryWorkout],
       };
     },
-    [latestWellness, effectiveActivities.length, effectiveAthleteProfile]
+    [latestWellness, effectiveActivities.length, effectiveAthleteProfile, sessionCheckIns, distanceUnit]
   );
 
   const userCancelledChatRef = useRef<boolean>(false);
@@ -437,7 +438,9 @@ export function useCoachChat({
     chatAbortRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 10000);
 
+    let telemetrySummaryForGemini: Awaited<ReturnType<typeof buildTelemetrySummaryForGemini>> | null = null;
     try {
+      telemetrySummaryForGemini = await buildTelemetrySummaryForGemini();
       const resp = await fetch('/api/coach/chat', {
         method: 'POST',
         credentials: 'include',
@@ -451,7 +454,10 @@ export function useCoachChat({
       });
       window.clearTimeout(timeoutId);
       const data = await resp.json();
-      const fallback = buildClientCoachFallback(cleanText);
+      const fallback = buildClientCoachFallback(
+        cleanText,
+        telemetrySummaryForGemini?.orthopedicGuardrail
+      );
       const assistantMsg: CoachChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
@@ -472,7 +478,10 @@ export function useCoachChat({
       if (userCancelledChatRef.current) {
         return;
       }
-      const fallback = buildClientCoachFallback(cleanText);
+      const fallback = buildClientCoachFallback(
+        cleanText,
+        telemetrySummaryForGemini?.orthopedicGuardrail
+      );
       setChatMessages((prev) => [
         ...prev,
         {

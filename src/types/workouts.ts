@@ -409,3 +409,18 @@ export interface AthleteCloudStateEnvelope {
 }
 
 export type CoachComplexityTier = 'ESSENTIALS' | 'PRO';
+
+export type WorkoutBlockTypeId =
+  | 'warmup'
+  | 'z2'
+  | 'z3'
+  | 'z4'
+  | 'z5'
+  | 'sprint'
+  | 'cooldown';
+
+export interface EditableWorkoutBlock {
+  uid: string;
+  type: WorkoutBlockTypeId;
+  mins: number;
+}

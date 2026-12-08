@@ -44,9 +44,9 @@ import {
   UnifiedWellnessDay,
   WorkoutSessionSlot,
 } from '../types';
-import { useTeamCoach, type TeamCoachContextValue } from '../contexts/TeamCoachContext';
+import { useOptionalTeamCoach } from '../contexts/TeamCoachContext';
 import { formatDistance, formatPace } from '../utils/formatters';
-import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { getLocalDateIso } from '../utils/dateIso';
 import {
   formatSessionLogisticsLine,
   sortPlannedEventsChronologically,
@@ -191,12 +191,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
   activeTeam: activeTeamProp,
   isSampleDemoMode = false,
 }) => {
-  let teamCtx: TeamCoachContextValue | null = null;
-  try {
-    teamCtx = useTeamCoach();
-  } catch {
-    teamCtx = null;
-  }
+  const teamCtx = useOptionalTeamCoach();
   const effectiveActiveTeam = activeTeamProp ?? teamCtx?.activeTeam ?? null;
 
   const athleteOpenRtpCase = useMemo(() => {
@@ -840,13 +835,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           data-tour-anchor="calendar-toolbar-actions"
           className="flex flex-wrap items-center gap-2 max-w-full"
         >
-          <PageGuideTrigger pageId="calendar" />
+          <PageGuideTrigger pageId="calendar" className="!rounded-lg sm:!min-h-[36px]" />
           {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
               type="button"
               data-testid="calendar-bar-stopwatch-btn"
               onClick={onOpenTracksideStopwatch}
-              className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
+              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
               <span>
@@ -873,7 +868,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 setSportFilter(sp);
                 onSelectSport?.(sp);
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-ap-ink dark:text-[#ECF2EE] cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] rounded-lg liquid-glass-subtle px-3 py-1 text-xs font-semibold text-ap-ink dark:text-[#ECF2EE] cursor-pointer"
             >
               <option value="ALL">All Sports</option>
               <option value="Cycling">Cycling</option>
@@ -884,7 +879,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </select>
 
             {/* Month Switcher */}
-            <div className="flex items-center gap-1 rounded-xl liquid-capsule-track p-1">
+            <div className="flex items-center gap-1 rounded-lg liquid-capsule-track p-0.5">
               <button
                 type="button"
                 onClick={handlePrevMonth}
@@ -913,7 +908,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </div>
 
             {/* Group 3: Secondary Tools & Views (Actions & View Popover) */}
-            <div className="flex items-center gap-0.5 rounded-xl liquid-capsule-track p-1">
+            <div className="flex items-center gap-0.5 rounded-lg liquid-capsule-track p-0.5">
               {/* Actions Dropdown (AI Review & Log Race) */}
               <div ref={actionsRef} className="relative">
                 <button
@@ -2082,11 +2077,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   type="button"
                                                   data-testid="calendar-launch-stopwatch"
                                                   onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer"
+                                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ap-clay hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
                                                   title="Stage this track session in Trackside Stopwatch"
                                                 >
                                                   <Timer className="w-3 h-3" weight="bold" />
-                                                  <span>Time on Track</span>
+                                                  <span>Track</span>
                                                 </button>
                                               )}
                                             <button

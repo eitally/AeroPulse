@@ -21,12 +21,9 @@ import {
   formatMessageForRemindOrParentSquare,
 } from '../../utils/remindFormatter';
 import {
-  fetchPushStatus,
   isIosStandaloneHintNeeded,
-  sendTestWebPush,
-  subscribeToThreshWebPush,
-  unsubscribeFromThreshWebPush,
 } from '../../utils/pushNotificationsClient';
+import { useTeamMessagingPush } from './messaging/useTeamMessagingPush';
 import {
   CommsAnnouncementsTab,
   CommsWorkoutNotesTab,
@@ -94,16 +91,21 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
   );
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [flushingOutbox, setFlushingOutbox] = useState<boolean>(false);
-  const [pushEnabled, setPushEnabled] = useState<boolean>(false);
-  const [pushCount, setPushCount] = useState<number>(0);
-  const [pushLoading, setPushLoading] = useState<boolean>(false);
-  const [pushNotice, setPushNotice] = useState<string | null>(null);
-  const [pushPanelExpanded, setPushPanelExpanded] = useState<boolean>(false);
   const iosStandaloneNeeded = useMemo(() => isIosStandaloneHintNeeded(), []);
   const isSampleDemo = Boolean(
     activeTeam?.brand.teamId.startsWith('demo_team_') ||
       activeTeam?.brand.teamId.startsWith('demo-team-')
   );
+  const {
+    pushEnabled,
+    pushCount,
+    pushLoading,
+    pushNotice,
+    pushPanelExpanded,
+    setPushPanelExpanded,
+    handleToggleDevicePush,
+    handleSendTestPush,
+  } = useTeamMessagingPush({ isOpen, isSampleDemo, setStatusError });
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const headingId = useId();
 
@@ -185,19 +187,6 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
       window.removeEventListener('online', runFlush);
     };
   }, [activeTeamId, isOpen, isSampleDemo, onTeamsUpdated]);
-
-  useEffect(() => {
-    if (!isOpen || isSampleDemo) return;
-    let cancelled = false;
-    void fetchPushStatus().then((status) => {
-      if (cancelled) return;
-      setPushEnabled(status.permission === 'granted' && status.subscriptionCount > 0);
-      setPushCount(status.subscriptionCount);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, isSampleDemo]);
 
   const isStaff = Boolean(
     activeTeam &&
@@ -646,55 +635,6 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
 
   const handleExportAuditCsv = () => {
     downloadMessagingAuditCsv(activeTeam);
-  };
-
-  const handleToggleDevicePush = async () => {
-    setPushLoading(true);
-    setPushNotice(null);
-    setStatusError(null);
-    try {
-      if (pushEnabled) {
-        if (!isSampleDemo) {
-          await unsubscribeFromThreshWebPush();
-        }
-        setPushEnabled(false);
-        setPushCount(0);
-        setPushNotice('Device push alerts paused for this browser.');
-      } else {
-        const res = await subscribeToThreshWebPush({
-          muteQuietHours: true,
-          isSampleDemoMode: isSampleDemo,
-        });
-        if (!res.ok) {
-          setStatusError(res.error || 'Unable to enable device push alerts.');
-        } else {
-          setPushEnabled(true);
-          setPushCount(res.subscriptionCount || 1);
-          setPushNotice(
-            res.demoLocalOnly
-              ? 'Demo Push Alerts active (sign in on a live team to sync Web Push to phones).'
-              : 'Device push alerts enabled for messages, comments & weather alerts.'
-          );
-        }
-      }
-    } finally {
-      setPushLoading(false);
-    }
-  };
-
-  const handleSendTestPush = async () => {
-    setPushLoading(true);
-    setStatusError(null);
-    try {
-      const res = await sendTestWebPush();
-      if (!res.ok) {
-        setStatusError(res.error || 'Could not send test push alert.');
-      } else {
-        setPushNotice(`Test notification dispatched to ${res.deliveredCount || 1} device(s).`);
-      }
-    } finally {
-      setPushLoading(false);
-    }
   };
 
   return (

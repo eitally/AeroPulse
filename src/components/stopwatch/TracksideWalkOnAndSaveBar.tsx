@@ -135,7 +135,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
               onChange={(e) => setWalkOnName(e.target.value)}
               placeholder="Add walk-on runner name..."
               aria-label="Walk-On Runner Name"
-              className="w-48 sm:w-56 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+              className="w-48 sm:w-56 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
             />
             {setWalkOnVdot && (
               <input
@@ -147,7 +147,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
                 placeholder="VDOT"
                 aria-label="Walk-On Runner VDOT"
                 title="Optional VDOT / fitness level for pod pace targets (25-85)"
-                className="w-20 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                className="w-20 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
               />
             )}
             <button
@@ -176,7 +176,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
                   type="checkbox"
                   checked={includeSelfRunner}
                   onChange={(e) => setIncludeSelfRunner(e.target.checked)}
-                  className="accent-[#65A30D]"
+                  className="accent-[var(--ap-school-accent,#B83A24)]"
                 />
                 <span>Include Myself</span>
               </label>
@@ -247,7 +247,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
                   type="checkbox"
                   checked={includeWarmupCooldown}
                   onChange={(e) => setIncludeWarmupCooldown(e.target.checked)}
-                  className="accent-[#65A30D]"
+                  className="accent-[var(--ap-school-accent,#B83A24)]"
                 />
                 <span>Include Warmup/Cooldown</span>
               </label>

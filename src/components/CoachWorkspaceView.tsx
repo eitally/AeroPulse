@@ -822,7 +822,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       {subTab !== 'STOPWATCH' && subTab !== 'DESK' && (
         <div
           data-testid="coach-compact-header"
-          className="px-1 py-0.5 flex flex-wrap items-center justify-end gap-2 max-w-full"
+          className="px-1 pb-2.5 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-end gap-4 max-w-full"
         >
           {activeTeam && !workspaceScope.isXcOnlyTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
             <select
@@ -830,7 +830,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               aria-label="Coach Scope Lens"
               value={coachLensId}
               onChange={(e) => setCoachLensId(e.target.value)}
-              className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[210px] rounded-full bg-black/[0.045] dark:bg-white/[0.07] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[210px] rounded-md border border-transparent hover:border-[var(--mr-wb-hairline-strong)] bg-transparent px-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
             >
               {isScopedSelfCoach && (
                 <option value="MY_SCOPE">
@@ -846,7 +846,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 )
                 .map((s) => (
                   <option key={s.membershipId} value={s.membershipId}>
-                    {s.invitedName} — {s.coachSpecialtyTitle || s.coachEventGroups?.join('/')}
+                    {s.invitedName} ({s.coachSpecialtyTitle || s.coachEventGroups?.join('/')})
                   </option>
                 ))}
             </select>
@@ -857,11 +857,11 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             data-testid="open-command-palette-btn"
             onClick={() => setCommandPaletteOpen(true)}
             title="Quick Jump (⌘K): search any athlete, jump to a meet, Roll Call, Team Chat, or Roster"
-            className="hidden lg:inline-flex items-center gap-2 min-h-[34px] px-3.5 py-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 min-h-[34px] px-1.5 py-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            <Search className="w-3.5 h-3.5 shrink-0" />
             <span>Quick Jump</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.1] font-mono text-[10px] font-bold text-ap-muted dark:text-ap-muted-dark leading-none">
+            <kbd className="font-mono text-[10px] font-bold opacity-80 leading-none">
               ⌘K
             </kbd>
           </button>
@@ -874,7 +874,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 setMeetsPlanSubView('LIVE_MEET_DAY');
                 setSubTab('TEAM_PLAN');
               }}
-              className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk items-center gap-1.5 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex min-h-[34px] px-1.5 py-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 ap-text-brand" />
               <span>Meet Day</span>

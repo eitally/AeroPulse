@@ -212,6 +212,19 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
   onToggleDark,
   onBackToSignIn,
 }) => {
+  const [domDark, setDomDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => setDomDark(document.documentElement.classList.contains('dark'));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
+  const effectiveDark = Boolean(isDark || domDark);
+
   const initialClockRef = useRef<PersistedFanLiveClockState | null | undefined>(undefined);
   if (initialClockRef.current === undefined) {
     initialClockRef.current = readPersistedFanLiveClock();
@@ -806,17 +819,17 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {onToggleDark && (
-              <ActionTooltip tip={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+              <ActionTooltip tip={effectiveDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
                 <button
                   type="button"
                   onClick={onToggleDark}
                   aria-label="Toggle color theme"
                   className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
                 >
-                  {isDark ? (
-                    <Sun className="w-4 h-4 ap-text-brand" weight="fill" />
+                  {effectiveDark ? (
+                    <Sun className="w-4 h-4 text-[#F6F3EC] dark:text-[#D8FF2A]" weight="fill" />
                   ) : (
-                    <Moon className="w-4 h-4 text-ap-ink" weight="fill" />
+                    <Moon className="w-4 h-4 text-ap-ink dark:text-ap-chalk" weight="fill" />
                   )}
                 </button>
               </ActionTooltip>
@@ -1016,7 +1029,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
             {/* Event Selector & Custom Runner Setup */}
             <section className="rounded-2xl liquid-glass p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex flex-wrap items-center gap-2 text-xs">
+                <label className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
                   <span className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     Select Event
                   </span>
@@ -1024,7 +1037,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     data-testid="fan-event-select"
                     value={selectedEventCode}
                     onChange={(e) => handleSelectEvent(e.target.value)}
-                    className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     {STANDARD_TRACK_EVENT_CONFIGS.map((ev) => (
                       <option key={ev.eventCode} value={ev.eventCode}>
@@ -1137,7 +1150,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               canRemoveRunner={runners.length > 1}
               headerExtraControls={
                 runners.length < FAN_MAX_RUNNERS ? (
-                  <form onSubmit={handleAddRunner} className="inline-flex items-center gap-1.5">
+                  <form onSubmit={handleAddRunner} className="flex w-full sm:w-auto sm:inline-flex items-center gap-1.5">
                     <input
                       type="text"
                       data-testid="fan-add-runner-input"
@@ -1145,7 +1158,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                       value={newRunnerName}
                       onChange={(e) => setNewRunnerName(e.target.value)}
                       placeholder="Add athlete name…"
-                      className="min-h-[44px] sm:min-h-[34px] w-36 sm:w-44 rounded-lg border border-black/[0.12] dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                      className="min-h-[44px] sm:min-h-[34px] flex-1 min-w-0 sm:flex-none sm:w-44 rounded-lg border border-black/[0.12] dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"

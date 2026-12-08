@@ -22,10 +22,7 @@ import {
   SCHOOL_ACCENT_PRESETS,
 } from '../../utils/teamThemeEngine';
 import { DESIGN_THEME_LIST } from '../../utils/designThemeEngine';
-import {
-  useSessionAuth,
-  type SessionAuthContextValue,
-} from '../../contexts/SessionAuthContext';
+import { useOptionalSessionAuth, type SessionAuthContextValue } from '../../contexts/SessionAuthContext';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
@@ -114,12 +111,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 }) => {
   const headingId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  let sessionAuth: Partial<SessionAuthContextValue> = {};
-  try {
-    sessionAuth = useSessionAuth();
-  } catch {
-    sessionAuth = {};
-  }
+  const sessionAuth: Partial<SessionAuthContextValue> = useOptionalSessionAuth() ?? {};
   const {
     designTheme = 'sunlit',
     onSelectDesignTheme,

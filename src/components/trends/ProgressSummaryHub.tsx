@@ -643,8 +643,8 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
 
   if (activities.length === 0) return null;
 
-  const scW = 440;
-  const scH = 166;
+  const scW = 600;
+  const scH = 172;
   const scPadL = 44;
   const scPadR = 14;
   const scPadT = 14;
@@ -1035,12 +1035,12 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
           </div>
 
           <svg
-            viewBox="0 0 380 142"
-            className="w-full h-[142px] block"
+            viewBox="0 0 580 150"
+            className="w-full h-[150px] block"
             aria-label="Training volume over time"
           >
             {[0, 0.5, 1].map((frac) => {
-              const y = 112 - frac * 94;
+              const y = 116 - frac * 96;
               const tickVal = Math.round(maxBarVal * frac);
               const label =
                 volumeMetric === 'LOAD'
@@ -1051,15 +1051,15 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
               return (
                 <g key={frac}>
                   <line
-                    x1="40"
+                    x1="44"
                     y1={y}
-                    x2="372"
+                    x2="568"
                     y2={y}
                     stroke="currentColor"
                     strokeOpacity="0.1"
                   />
                   <text
-                    x="36"
+                    x="38"
                     y={y + 4}
                     textAnchor="end"
                     fontSize="11"
@@ -1072,13 +1072,13 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             })}
 
             {activeBars.map((bar, idx) => {
-              const plotW = 328;
+              const plotW = 520;
               const slotW = plotW / Math.max(1, activeBars.length);
-              const barW = Math.max(8, Math.min(26, slotW - 5));
-              const x = 42 + idx * slotW + (slotW - barW) / 2;
+              const barW = Math.max(10, Math.min(34, slotW - 8));
+              const x = 46 + idx * slotW + (slotW - barW) / 2;
               const rawVal = volumeMetric === 'LOAD' ? bar.loadTss : bar.valueMeters;
-              const barH = Math.max(3, Math.round((rawVal / maxBarVal) * 94));
-              const y = 112 - barH;
+              const barH = Math.max(3, Math.round((rawVal / maxBarVal) * 96));
+              const y = 116 - barH;
               const isSelected =
                 selectedBucket?.label === bar.label && selectedBucket.valueMeters === bar.valueMeters;
               const isHighlighted = isSelected || bar.isCurrent;
@@ -1099,7 +1099,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     }
                   }}
                 >
-                  <rect x={42 + idx * slotW} y={8} width={slotW} height={116} fill="transparent">
+                  <rect x={46 + idx * slotW} y={8} width={slotW} height={118} fill="transparent">
                     <title>{`${bar.label}: ${valueText} · ${bar.sessionCount} sessions · ${bar.loadTss} TSS`}</title>
                   </rect>
                   <rect
@@ -1120,7 +1120,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   />
                   <text
                     x={x + barW / 2}
-                    y="132"
+                    y="136"
                     textAnchor="middle"
                     fontSize="11"
                     className="fill-ap-muted dark:fill-ap-muted-dark font-mono tabular-nums pointer-events-none"
@@ -2064,7 +2064,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 Repeated Segments ({repeatedSegments.length})
               </div>
               <span className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
-                Tap for progression
+                Click for progression
               </span>
             </div>
             {repeatedSegments.length === 0 ? (

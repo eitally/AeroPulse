@@ -284,21 +284,26 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
 
   const content = (
     <>
-      {hasMeasured && layout.targetRect && !suppressedByModal && (
-        <div
-          data-testid="field-guide-spotlight-ring"
-          aria-hidden="true"
-          className="fixed z-[29] pointer-events-none rounded-[14px]"
-          style={{
-            top: Math.max(4, layout.targetRect.top - 4),
-            left: Math.max(4, layout.targetRect.left - 4),
-            width: layout.targetRect.width + 8,
-            height: layout.targetRect.height + 8,
-            border: '1.5px solid var(--ap-school-accent, #B83A24)',
-            boxShadow: '0 0 0 3px rgba(184, 58, 36, 0.11)',
-          }}
-        />
-      )}
+      {hasMeasured && layout.targetRect && !suppressedByModal && (() => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const ringLeft = Math.max(4, layout.targetRect.left - 4);
+        const ringWidth = Math.max(24, Math.min(layout.targetRect.width + 8, vw - ringLeft - 4));
+        return (
+          <div
+            data-testid="field-guide-spotlight-ring"
+            aria-hidden="true"
+            className="fixed z-[29] pointer-events-none rounded-[14px]"
+            style={{
+              top: Math.max(4, layout.targetRect.top - 4),
+              left: ringLeft,
+              width: ringWidth,
+              height: layout.targetRect.height + 8,
+              border: '1.5px solid var(--ap-school-accent, #B83A24)',
+              boxShadow: '0 0 0 3px rgba(184, 58, 36, 0.11)',
+            }}
+          />
+        );
+      })()}
 
       <aside
         ref={cardRef}
@@ -381,7 +386,7 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07] dark:border-white/[0.09]">
           <span
             data-testid="field-guide-step-counter"
-            className="font-mono text-[11px] font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark"
+            className="font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap text-ap-muted dark:text-ap-muted-dark"
           >
             {String(safeIdx + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')} · {guideLabel}
           </span>

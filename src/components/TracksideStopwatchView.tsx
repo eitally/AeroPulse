@@ -36,6 +36,10 @@ import {
   TracksideWorkoutRepControls,
 } from './stopwatch/TracksideHudSetupControls';
 import {
+  TracksideChuteQueueBar,
+  TracksideHeatAbortBanner,
+} from './stopwatch/TracksideChuteQueueBar';
+import {
   buildStopwatchSaveEntries,
   copyStopwatchCsvToClipboard,
   downloadStopwatchCsvFile,
@@ -786,33 +790,10 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
           </div>
         </div>
 
-        {chuteQueueSecs.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-2xs font-mono font-bold uppercase text-ap-cobalt dark:text-ap-volt">
-              Finish Order Queue — Tap next runner in line:
-            </span>
-            {chuteQueueSecs.map((ts, idx) => (
-              <span
-                key={`${ts}-${idx}`}
-                data-testid={`chute-pill-${idx}`}
-                className={`px-2 py-0.5 rounded-lg font-mono text-xs font-bold tabular-nums ${
-                  idx === 0
-                    ? 'bg-[#121413] text-ap-volt border border-ap-clay dark:border-ap-volt'
-                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
-                }`}
-              >
-                #{idx + 1} · {formatTrackMark(ts, 2)}
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={clearChuteQueue}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg ap-card-inset text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer ml-auto"
-            >
-              Clear Queue
-            </button>
-          </div>
-        )}
+        <TracksideChuteQueueBar
+          chuteQueueSecs={chuteQueueSecs}
+          onClearChuteQueue={clearChuteQueue}
+        />
 
         {/* HUD Row 2: Preset + Recovery + Pod Select + View Switcher + Env/Tools */}
         <div
@@ -946,16 +927,10 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         )}
 
         {activeEnvAdjustment.heatAbortTriggered && (
-          <div
-            data-testid="stopwatch-heat-abort-banner"
-            role="alert"
-            className="rounded-xl ap-status-strained px-3 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
-          >
-            <span>{activeEnvAdjustment.advisoryNote}</span>
-            <span className="font-mono text-2xs uppercase tracking-wider px-2 py-0.5 rounded bg-black/15">
-              Heat + Humidity Alert (Hadley Index {Math.round(activeEnvAdjustment.hadleySumF ?? 0)})
-            </span>
-          </div>
+          <TracksideHeatAbortBanner
+            advisoryNote={activeEnvAdjustment.advisoryNote}
+            hadleySumF={activeEnvAdjustment.hadleySumF}
+          />
         )}
 
         {sessionType === 'WORKOUT' &&

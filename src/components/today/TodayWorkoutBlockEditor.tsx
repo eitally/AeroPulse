@@ -1,20 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import type { DistanceUnit } from '../../types';
+import type { DistanceUnit, EditableWorkoutBlock, WorkoutBlockTypeId } from '../../types';
 
-export type WorkoutBlockTypeId =
-  | 'warmup'
-  | 'z2'
-  | 'z3'
-  | 'z4'
-  | 'z5'
-  | 'sprint'
-  | 'cooldown';
-
-export interface EditableWorkoutBlock {
-  uid: string;
-  type: WorkoutBlockTypeId;
-  mins: number;
-}
+export type { EditableWorkoutBlock, WorkoutBlockTypeId };
 
 export interface ZoneBlockMeta {
   id: WorkoutBlockTypeId;

@@ -85,3 +85,8 @@ export function useTeamCoach(): TeamCoachContextValue {
   }
   return ctx;
 }
+
+/** Optional variant for components that may also be rendered standalone in tests. */
+export function useOptionalTeamCoach(): TeamCoachContextValue | null {
+  return useContext(TeamCoachContext);
+}

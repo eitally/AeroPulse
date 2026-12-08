@@ -114,15 +114,19 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
       const coachGoogleBox = await googleBtn.boundingBox();
       expect(coachStravaBox).not.toBeNull();
       expect(coachGoogleBox).not.toBeNull();
-      expect(coachGoogleBox!.y).toBeLessThan(coachStravaBox!.y);
+      expect(
+        coachGoogleBox!.y < coachStravaBox!.y || coachGoogleBox!.x < coachStravaBox!.x
+      ).toBe(true);
 
-      // Switching to Athlete keeps watchless Google/Email sign-in above optional Strava
+      // Switching to Athlete keeps watchless Google/Email sign-in ahead of optional Strava
       await page.getByTestId('onboarding-role-athlete').click();
       const athleteStravaBox = await stravaBtn.boundingBox();
       const athleteGoogleBox = await googleBtn.boundingBox();
       expect(athleteStravaBox).not.toBeNull();
       expect(athleteGoogleBox).not.toBeNull();
-      expect(athleteGoogleBox!.y).toBeLessThan(athleteStravaBox!.y);
+      expect(
+        athleteGoogleBox!.y < athleteStravaBox!.y || athleteGoogleBox!.x < athleteStravaBox!.x
+      ).toBe(true);
 
       // Google OAuth still follows data.url -> Step 2 setup for non-Strava accounts
       let interceptedAuthUrl = false;

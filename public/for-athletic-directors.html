@@ -27,8 +27,8 @@
   <link rel="icon" type="image/svg+xml" href="/icon.svg?v=7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/legal/legal.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/legal/ad-story.css" />
   <script>
     (function () {
       try {
@@ -79,100 +79,244 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="legal-header">
-    <a class="legal-brand" href="/" aria-label="MeetReady Home">
-      <img class="doc-logo-light" src="/brand/meetready-lockup-light-2x.png" alt="MeetReady" width="122" height="32" />
-      <img class="doc-logo-dark" src="/brand/meetready-lockup-dark-2x.png" alt="MeetReady" width="122" height="32" />
-      <span class="mono" style="font-size:0.75rem;color:var(--text-muted)">Athletic Directors &amp; Districts</span>
+  <header class="ad-header" id="adHeader">
+    <a class="ad-brand" href="/" aria-label="MeetReady Home">
+      <svg width="26" height="26" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+        <path d="M 6 106 L 34 22 L 52 22 L 60.5 47.5 L 51 76 L 43 52 L 25 106 Z" fill="currentColor" />
+        <path d="M 48 106 L 76 22 L 94 22 L 122 106 L 103 106 L 85 52 L 67 106 Z" fill="#B83A24" />
+      </svg>
+      <span>MeetReady</span>
     </a>
-    <nav class="legal-nav" aria-label="Legal and procurement navigation">
-      <a class="legal-nav-link" href="/for-athletic-directors" aria-current="page">Schools &amp; ADs</a>
-      <a class="legal-nav-link" href="/procurement">Procurement Pack</a>
-      <a class="legal-nav-link" href="/privacy">Privacy</a>
-      <a class="legal-nav-link" href="/docs/coach.html">Coach Playbook</a>
-      <button type="button" class="legal-btn" id="legalThemeBtn">Theme</button>
-      <a class="legal-btn legal-btn-primary" href="/?role=coach">Launch Free Pilot</a>
+
+    <nav class="ad-nav" aria-label="Athletic director sections and procurement">
+      <a class="ad-nav-link" href="#pricing">Pricing</a>
+      <a class="ad-nav-link" href="#privacy">Privacy &amp; NDPA</a>
+      <a class="ad-nav-link hide-sm" href="/procurement">Procurement Pack</a>
+      <a class="ad-nav-link hide-sm" href="/docs/coach.html">Coach Guide</a>
+      <button type="button" class="ad-theme-btn" id="legalThemeBtn">Chalk Light</button>
+      <a class="ad-cta-header" href="/?role=coach">Start $0 Pilot</a>
     </nav>
   </header>
 
-  <main id="main-content" tabindex="-1" class="legal-shell">
-    <section class="legal-hero">
-      <div class="legal-kicker">TRACK, FIELD &amp; CROSS COUNTRY · HIGH SCHOOL &amp; COLLEGIATE AD BRIEF</div>
-      <h1>One safe, watchless coaching platform for your entire Track, Field &amp; XC program</h1>
-      <p class="legal-meta">Built for Athletic Directors, Head Coaches, Athletic Trainers, and Parents. Zero mandatory student Strava accounts or GPS watches, FERPA/COPPA/SafeSport compliant out of the box, and simple ASB / Purchase Order billing.</p>
-      <div style="margin-top:0.85rem;display:flex;flex-wrap:wrap;gap:0.65rem;">
-        <button type="button" class="legal-btn legal-btn-primary" id="adPrintBtn">Print AD Overview (PDF)</button>
-        <a class="legal-btn" href="/procurement">View CA NDPA &amp; HECVAT Lite</a>
+  <main id="main-content" tabindex="-1">
+    <section class="story-cover" id="top" aria-label="MeetReady for Athletic Directors and School Districts">
+      <img
+        src="/media/p2/ad-night-scene-1920.webp"
+        srcset="/media/p2/ad-night-scene-1920.webp 1920w, /media/p2/ad-night-scene-3840.webp 3840w"
+        sizes="100vw"
+        alt="Floodlit night track stadium with wet Mondo lanes and finish line lights"
+        class="layer-scene"
+        fetchpriority="high"
+      />
+      <div class="cover-tone-pocket" aria-hidden="true"></div>
+
+      <div class="cover-copy">
+        <p class="cover-eyebrow">FOR ATHLETIC DIRECTORS &amp; DISTRICT COMPLIANCE</p>
+        <h1 class="cover-h1">
+          Watchless timing for your entire track program.
+        </h1>
+        <p class="cover-sub">
+          Offline 0.01s split timing, FERPA, COPPA 13+ and SafeSport protection out of the box, and flat annual ASB or district Purchase Order billing. Zero mandatory student GPS watches or Strava accounts.
+        </p>
+        <div class="cover-action-row">
+          <button type="button" class="btn-cover-primary" id="adPrintBtn">Print AD Overview (PDF)</button>
+          <a class="link-cover-pack" href="/procurement">Open CA NDPA &amp; HECVAT Lite</a>
+          <a class="link-cover-pack" href="#pricing">Review school pricing</a>
+        </div>
+      </div>
+
+      <div class="cover-ledger-strip">
+        <div class="cover-stats">
+          <div>
+            <div class="cover-stat-label">Founding Pilot</div>
+            <div class="cover-stat-val">$0 / Season</div>
+          </div>
+          <div>
+            <div class="cover-stat-label">High School PO</div>
+            <div class="cover-stat-val">$250 / yr</div>
+          </div>
+          <div>
+            <div class="cover-stat-label">District Wide</div>
+            <div class="cover-stat-val">$2,000 / yr</div>
+          </div>
+          <div>
+            <div class="cover-stat-label">Students &amp; Ads</div>
+            <div class="cover-stat-val">0</div>
+          </div>
+        </div>
+      </div>
+
+      <img
+        src="/media/p2/ad-night-near-1920.webp"
+        srcset="/media/p2/ad-night-near-1920.webp 1920w, /media/p2/ad-night-near-3840.webp 3840w"
+        sizes="(min-width: 1024px) 100vw, 1px"
+        alt=""
+        class="layer-stanchion"
+        fetchpriority="high"
+      />
+    </section>
+
+    <section class="band-gallery" id="pricing">
+      <div class="band-wrap">
+        <div class="band-head">
+          <h2>Founding Season Pilot &amp; School PO Pricing</h2>
+          <p>Students and parents use MeetReady free forever. Coaching programs launch at $0 for an entire season before initiating an ASB check or district PO.</p>
+        </div>
+
+        <div class="pricing-ledger">
+          <div class="pricing-col">
+            <div>
+              <div class="tier-kicker">Founding Season Pilot</div>
+              <div class="tier-title">Full Roster Onboarding</div>
+            </div>
+            <div class="tier-price">$0 / Season</div>
+            <p class="tier-desc">Launch full roster timing, field sheets, and live meet hubs for your opening Track, Field, or XC season with zero credit card.</p>
+          </div>
+
+          <div class="pricing-col featured">
+            <div>
+              <div class="tier-kicker">High School Program</div>
+              <div class="tier-title">Unlimited Single School</div>
+            </div>
+            <div class="tier-price">$250 / yr</div>
+            <p class="tier-desc">Flat annual rate covering unlimited XC and Track athletes, coach and Athletic Trainer seats, watchless stopwatch, and ASB or PO billing.</p>
+          </div>
+
+          <div class="pricing-col">
+            <div>
+              <div class="tier-kicker">Collegiate / NCAA</div>
+              <div class="tier-title">Men&apos;s &amp; Women&apos;s Combined</div>
+            </div>
+            <div class="tier-price">$1,200 / yr</div>
+            <p class="tier-desc">Combined collegiate rosters, TFRRS sync, NCAA 20-hour CARA compliance audit exports, and Athletic Trainer triage.</p>
+          </div>
+
+          <div class="pricing-col">
+            <div>
+              <div class="tier-kicker">District Multi-School</div>
+              <div class="tier-title">Every District High School</div>
+            </div>
+            <div class="tier-price">$2,000 / yr</div>
+            <p class="tier-desc">District-wide athletics deployment with countersigned California SDPC NDPA, IRS W-9, and Net-30 PO invoicing.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="legal-section">
-      <h2>1. Transparent Founding Season Pilot &amp; School PO Pricing</h2>
-      <div class="legal-callout" style="margin-bottom:0.85rem;">
-        <p><strong>Free Founding Season Pilot:</strong> High school and college coaches can onboard a full roster and use every team feature free for their founding season (Track, Field or XC) before initiating an ASB check or district Purchase Order.</p>
+    <section class="band-recessed" id="operations">
+      <div class="band-wrap">
+        <div class="band-head">
+          <h2>What Your Coaching Staff Uses Every Day</h2>
+          <p>Designed for wet clipboards, dead stadium cell zones, and 80-athlete rosters without adding IT overhead.</p>
+        </div>
+
+        <div class="ops-grid">
+          <div class="ops-item">
+            <h3>Watchless 0.01s Trackside Stopwatch</h3>
+            <p>Coaches tap multi-athlete interval splits and meet chute finishes on any phone, automatically saving workouts to student rosters even with zero GPS watches or signal.</p>
+          </div>
+          <div class="ops-item">
+            <h3>Auto-Scaled Ability Pods &amp; Clipboards</h3>
+            <p>Import Athletic.net, TFRRS, or CSV rosters and group varsity, JV, and frosh runners into accurate training paces with printable 4-up clipboards and QR posters.</p>
+          </div>
+          <div class="ops-item">
+            <h3>Early Shin-Splint &amp; Load Triage</h3>
+            <p>Two-tap post-practice soreness checks flag shin, Achilles, knee, or hamstring discomfort early and let Athletic Trainers adjust lineups before meet day.</p>
+          </div>
+          <div class="ops-item">
+            <h3>Private-by-Default Meet &amp; Team Hub</h3>
+            <p>Share meet schedules, bus departures, and official results with families while keeping student emails, GPS tracks, heart rate, and wellness notes strictly private.</p>
+          </div>
+        </div>
       </div>
-      <div class="pricing-grid">
-        <div class="price-card">
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">FOUNDING SEASON PILOT</span>
-          <div class="price-value">$0 / Season</div>
-          <p>Start today with zero credit card or district PO wait. Students and parents are always <strong>$0 forever</strong>.</p>
+    </section>
+
+    <section class="band-pine" id="privacy">
+      <div class="band-wrap">
+        <div class="band-head" style="border-bottom-color: rgba(246, 243, 236, 0.22);">
+          <h2 style="color: #ffffff;">Student Privacy, SafeSport &amp; District IT Checklists</h2>
+          <p style="color: rgba(246, 243, 236, 0.88);">FERPA, SOPIPA, California AB-1584, and MAAPP youth safeguarding defaults enforced server-side across every minor roster.</p>
         </div>
-        <div class="price-card">
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">HIGH SCHOOL PROGRAM</span>
-          <div class="price-value">$250 / yr</div>
-          <p>Flat rate per school: unlimited XC &amp; Track athletes, coach &amp; AT seats, watchless Stopwatch &amp; ASB/PO billing.</p>
-        </div>
-        <div class="price-card">
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">COLLEGIATE / NCAA PROGRAM</span>
-          <div class="price-value">$1,200 / yr</div>
-          <p>Combined Men&apos;s + Women&apos;s rosters, TFRRS sync, NCAA 20-hour CARA compliance audit export &amp; AT triage.</p>
-        </div>
-        <div class="price-card">
-          <span class="mono" style="font-size:0.72rem;color:var(--text-muted)">DISTRICT MULTI-SCHOOL</span>
-          <div class="price-value">$2,000 / yr</div>
-          <p>District-wide athletics deployment with countersigned California SDPC NDPA, IRS W-9 &amp; Net-30 PO invoicing.</p>
+
+        <div class="compliance-grid">
+          <div>
+            <h3>No Mandatory Strava or Social Feeds</h3>
+            <p>Student-athletes sign in via school Google Workspace or email. Strava is strictly optional and isolated cleanly from minor peer feeds and AI summaries.</p>
+          </div>
+          <div>
+            <h3>COPPA &lt;13 Hard Block &amp; Guardian CC</h3>
+            <p>Under-13 self-registration is blocked. Ages 13 to 17 require verifiable guardian notice, and coach-to-minor direct notes copy guardians via mandatory Parent/Guardian CC.</p>
+          </div>
+          <div>
+            <h3>SafeSport Weight Shield &amp; FERPA Photo Release</h3>
+            <p>Body weight and watts-per-kilogram stay locked hidden across minor views while enforcing <code>photoReleaseOptOut</code> controls on public team albums.</p>
+          </div>
+          <div>
+            <h3>CA SDPC NDPA, HECVAT Lite &amp; 30-Day Purge</h3>
+            <p>Zero advertising, zero behavioral profiling, zero third-party data sales, immutable <code>ORG_ADMIN</code> / <code>ATHLETIC_TRAINER</code> roles, and a contractual 30-day verified data-purge SLA.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="legal-section">
-      <h2>2. What Your Coaching Staff Uses Every Day</h2>
-      <ul>
-        <li><strong>Watchless 0.01s Trackside Stopwatch (Works Offline):</strong> Coaches tap multi-athlete interval splits and meet chute finishes on any phone, automatically saving workouts onto student rosters even when kids do not own GPS watches or cell service drops at away meets.</li>
-        <li><strong>Auto-Scaled Ability Pods &amp; Printable Clipboards:</strong> Import an Athletic.net / TFRRS / CSV roster and MeetReady groups varsity, JV, and freshman runners into accurate training paces—with 1-click printable 4-up clipboards and QR posters.</li>
-        <li><strong>Early Shin-Splint &amp; Load Triage:</strong> Two-tap post-practice soreness checks flag shin, Achilles, knee, or hamstring pain early and adjust workouts automatically.</li>
-        <li><strong>Private-by-Default Public Team Hub:</strong> Share meet schedules and official marks with families without exposing emails, GPS routes, heart rate, or wellness logs.</li>
-      </ul>
-    </section>
+    <section class="band-gallery" id="procurement">
+      <div class="band-wrap">
+        <div class="band-head">
+          <h2>Vendor Details, W-9, Countersigned NDPA &amp; Net-30 PO Invoice</h2>
+          <p>Ready for Business Office review without multi-week security questionnaires.</p>
+        </div>
 
-    <section class="legal-section">
-      <h2>3. Student Privacy, SafeSport &amp; District IT Checklists</h2>
-      <ul>
-        <li><strong>No Mandatory Strava or Social Feeds:</strong> Student-athletes sign in via school Google or email; Strava is completely optional and never required for team participation.</li>
-        <li><strong>COPPA &lt;13 &amp; Parent/Guardian Consent:</strong> Under-13 self-registration is hard-blocked; ages 13–17 trigger verifiable guardian notice and non-destructive revoke/delete controls.</li>
-        <li><strong>SafeSport Body Weight Shield:</strong> Body weight and BMI metrics are locked hidden across all high school and minor views.</li>
-        <li><strong>MAAPP Anti-1-on-1 Communication:</strong> Unmonitored private coach-to-minor direct messaging is prevented; workout feedback includes transparent guardian CC and immutable governance audit logging (<code>ORG_ADMIN</code> &amp; <code>ATHLETIC_TRAINER</code> roles supported).</li>
-        <li><strong>FERPA / SOPIPA / CA AB-1584 &amp; Photo Opt-Out:</strong> District-owned student records with zero advertising, zero behavioral profiling, zero third-party data sales, enforced <code>photoReleaseOptOut</code> album controls, and a contractual <strong>30-day verified data-purge SLA</strong> upon termination or district request.</li>
-      </ul>
-    </section>
-
-    <section class="legal-section">
-      <h2>4. Vendor Details, W-9, Countersigned NDPA &amp; Net-30 PO Invoice</h2>
-      <div class="legal-callout">
-        <p><strong>Legal Payee / Vendor:</strong> Golden Gate Strategies, LLC (d/b/a MeetReady) · <strong>Remittance &amp; AP Desk:</strong> <a href="mailto:procurement@meetready.app">procurement@meetready.app</a> (ASB Check, District Check, ACH, or P-Card; Net-30 terms).</p>
-        <p style="margin-top:8px;">Review and print our <a href="/procurement"><strong>Procurement &amp; Student Data Privacy Packet</strong></a> (NDPA Exhibit B/E, HECVAT Lite summary, FERPA addendum) or email <a href="mailto:procurement@meetready.app">procurement@meetready.app</a> with your School/District name to receive our signed IRS Form W-9 PDF, ACH routing sheet, and countersigned California SDPC NDPA within 1 business day.</p>
+        <div class="remittance-row">
+          <div>
+            <p>
+              <strong>Legal Payee / Vendor:</strong> Golden Gate Strategies, LLC (d/b/a MeetReady). Remittance Desk: <a href="mailto:procurement@meetready.app">procurement@meetready.app</a> supporting ASB Checks, District Checks, ACH, and P-Card on Net-30 terms.
+            </p>
+            <p>
+              Review and print our <a href="/procurement"><strong>Procurement &amp; Student Data Privacy Packet</strong></a> (CA SDPC NDPA Exhibit B/E, HECVAT Lite summary, and FERPA addendum), or email <a href="mailto:procurement@meetready.app">procurement@meetready.app</a> with your School or District name for a countersigned NDPA, IRS Form W-9 PDF, and ACH sheet within 1 business day.
+            </p>
+          </div>
+          <div class="remittance-meta">
+            <div><strong>Governance Roles:</strong> <code>ORG_ADMIN</code>, <code>HEAD_COACH</code>, <code>ATHLETIC_TRAINER</code></div>
+            <div><strong>Privacy Addendum:</strong> California SDPC NDPA &amp; HECVAT Lite</div>
+            <div><strong>Data Purge SLA:</strong> Contractual 30-day verified deletion</div>
+            <div><strong>Media Safeguard:</strong> Enforced <code>photoReleaseOptOut</code> album flag</div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="legal-footer">
+  <footer class="ad-footer">
     <span><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> · Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice</span>
     <div>
       <a href="/procurement">Compliance</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/subprocessors">Subprocessors</a> · <a href="/docs/coach.html">Coach Guide</a>
     </div>
   </footer>
+
   <script>
     (function () {
+      var header = document.getElementById('adHeader');
+      function syncScroll() {
+        if (!header) return;
+        header.classList.toggle('scrolled', window.scrollY > 36);
+      }
+      syncScroll();
+      window.addEventListener('scroll', syncScroll, { passive: true });
+
+      var cover = document.getElementById('top');
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      if (cover && !reducedMotion && finePointer) {
+        cover.addEventListener('pointermove', function (ev) {
+          var rect = cover.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var nx = ((ev.clientX - rect.left) / rect.width - 0.5) * 14;
+          var ny = ((ev.clientY - rect.top) / rect.height - 0.5) * 8;
+          cover.style.setProperty('--px-x', nx.toFixed(1) + 'px');
+          cover.style.setProperty('--px-y', ny.toFixed(1) + 'px');
+        }, { passive: true });
+      }
+
       var printBtn = document.getElementById('adPrintBtn');
       if (printBtn) {
         printBtn.addEventListener('click', function () {

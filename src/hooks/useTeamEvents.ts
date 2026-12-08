@@ -309,23 +309,19 @@ export function useTeamEvents(
       teamId.startsWith('demo-team-')
   );
 
-  const initialDemo = useMemo(
-    () =>
-      activeTeam && isDemoTeam
-        ? resolveDemoHydratedSnapshot(activeTeam, todayIso)
-        : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+  const [initialDemoSnapshot] = useState(() =>
+    activeTeam && isDemoTeam ? resolveDemoHydratedSnapshot(activeTeam, todayIso) : null
   );
-
-  const [events, setEvents] = useState<TeamEventRecord[]>(() => initialDemo?.events || []);
+  const [events, setEvents] = useState<TeamEventRecord[]>(() => initialDemoSnapshot?.events ?? []);
   const [rsvpsByEventId, setRsvpsByEventId] = useState<Record<string, TeamEventRsvpRecord[]>>(
-    () => initialDemo?.rsvpsByEventId || {}
+    () => initialDemoSnapshot?.rsvpsByEventId ?? {}
   );
   const [rsvpCountsByEventId, setRsvpCountsByEventId] = useState<
     Record<string, TeamEventRsvpCounts>
-  >(() => initialDemo?.rsvpCountsByEventId || {});
-  const [myRsvps, setMyRsvps] = useState<TeamEventRsvpRecord[]>(() => initialDemo?.myRsvps || []);
+  >(() => initialDemoSnapshot?.rsvpCountsByEventId ?? {});
+  const [myRsvps, setMyRsvps] = useState<TeamEventRsvpRecord[]>(
+    () => initialDemoSnapshot?.myRsvps ?? []
+  );
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 

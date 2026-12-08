@@ -351,9 +351,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
             : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
         }`}
       >
-        <span>
-          {activeFilterCount > 0 ? `Filters & Heat (${activeFilterCount})` : 'Filters & Heat'} {filtersOpen ? '▴' : '▾'}
-        </span>
+        <span>{activeFilterCount > 0 ? `Filters & Heat (${activeFilterCount})` : 'Filters & Heat'}</span>
+        <span aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
       </button>
     </ActionTooltip>
 

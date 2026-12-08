@@ -390,9 +390,12 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-base sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
-                  {item.eventCode} · {item.divisionLabel}
+                  {item.divisionLabel &&
+                  item.divisionLabel.toLowerCase().startsWith(item.eventCode.toLowerCase())
+                    ? item.divisionLabel
+                    : `${item.eventCode} · ${item.divisionLabel}`}
                 </div>
-                <div className="text-xs text-ap-muted dark:text-stone-400 truncate">
+                <div className="text-xs leading-snug text-ap-muted dark:text-stone-400 sm:truncate">
                   {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
                   runner{item.athletes.length === 1 ? '' : 's'}
                 </div>
@@ -742,66 +745,70 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             </svg>
 
             {/* Primary Control Row: Strict 1 Primary Color + Quiet Neutral Secondary + Hover Tooltips */}
-            <div className="flex flex-wrap items-center gap-2">
-              <ActionTooltip
-                tip={
-                  running
-                    ? 'Pause the live heat clock without clearing recorded splits.'
-                    : elapsedMs > 0
-                      ? 'Resume timing this heat from the paused clock.'
-                      : 'Fire the starting gun to begin timing all runners in this heat.'
-                }
-              >
-                <button
-                  type="button"
-                  data-testid="meet-day-gun-btn"
-                  onPointerDown={(e) => {
-                    lastGunPointerTypeRef.current = e.pointerType || '';
-                  }}
-                  onClick={() => {
-                    if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
-                      setConfirmTouchPause(true);
-                      triggerNativeHaptic('WARNING');
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+              <div className={onChuteTap ? 'col-span-2 sm:col-span-1 w-full sm:w-auto' : ''}>
+                <ActionTooltip
+                  tip={
+                    running
+                      ? 'Pause the live heat clock without clearing recorded splits.'
+                      : elapsedMs > 0
+                        ? 'Resume timing this heat from the paused clock.'
+                        : 'Fire the starting gun to begin timing all runners in this heat.'
+                  }
+                >
+                  <button
+                    type="button"
+                    data-testid="meet-day-gun-btn"
+                    onPointerDown={(e) => {
+                      lastGunPointerTypeRef.current = e.pointerType || '';
+                    }}
+                    onClick={() => {
+                      if (running && lastGunPointerTypeRef.current === 'touch' && !confirmTouchPause) {
+                        setConfirmTouchPause(true);
+                        triggerNativeHaptic('WARNING');
+                        if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
+                          window.clearTimeout(confirmTouchPauseTimerRef.current);
+                        }
+                        if (typeof window !== 'undefined') {
+                          confirmTouchPauseTimerRef.current = window.setTimeout(() => {
+                            setConfirmTouchPause(false);
+                            confirmTouchPauseTimerRef.current = null;
+                          }, 2500);
+                        }
+                        return;
+                      }
                       if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
                         window.clearTimeout(confirmTouchPauseTimerRef.current);
+                        confirmTouchPauseTimerRef.current = null;
                       }
-                      if (typeof window !== 'undefined') {
-                        confirmTouchPauseTimerRef.current = window.setTimeout(() => {
-                          setConfirmTouchPause(false);
-                          confirmTouchPauseTimerRef.current = null;
-                        }, 2500);
-                      }
-                      return;
-                    }
-                    if (confirmTouchPauseTimerRef.current !== null && typeof window !== 'undefined') {
-                      window.clearTimeout(confirmTouchPauseTimerRef.current);
-                      confirmTouchPauseTimerRef.current = null;
-                    }
-                    setConfirmTouchPause(false);
-                    triggerNativeHaptic('MEDIUM');
-                    onToggleGun();
-                  }}
-                  className="ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Timer className="w-4 h-4" />
-                  <span>
-                    {running
-                      ? confirmTouchPause
-                        ? 'Tap again to Pause'
-                        : 'Pause Clock'
-                      : elapsedMs > 0
-                        ? 'Resume'
-                        : 'Start Gun'}
-                  </span>
-                </button>
-              </ActionTooltip>
+                      setConfirmTouchPause(false);
+                      triggerNativeHaptic('MEDIUM');
+                      onToggleGun();
+                    }}
+                    className={`ap-btn-primary !min-h-[44px] px-5 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                      onChuteTap ? 'w-full sm:w-auto' : ''
+                    }`}
+                  >
+                    <Timer className="w-4 h-4" />
+                    <span>
+                      {running
+                        ? confirmTouchPause
+                          ? 'Tap again to Pause'
+                          : 'Pause Clock'
+                        : elapsedMs > 0
+                          ? 'Resume'
+                          : 'Start Gun'}
+                    </span>
+                  </button>
+                </ActionTooltip>
+              </div>
 
               <ActionTooltip tip="Stop the clock and clear all unsaved splits for this heat (requires 2 taps when clock/splits are active).">
                 <button
                   type="button"
                   data-testid="meet-day-reset-btn"
                   onClick={handleResetClick}
-                  className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`min-h-[44px] w-full sm:w-auto justify-center px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     confirmReset
                       ? 'border-amber-600/50 bg-amber-500/15 text-amber-900 dark:border-amber-400 dark:bg-amber-500/25 dark:text-amber-200 font-bold'
                       : 'border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-ap-ink dark:text-[#F7F5F0]'
@@ -818,7 +825,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     type="button"
                     data-testid="fan-chute-tap-btn"
                     onClick={onChuteTap}
-                    className="min-h-[44px] px-3.5 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-xs font-semibold text-ap-ink dark:text-[#F7F5F0] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="min-h-[44px] w-full sm:w-auto justify-center px-3.5 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-xs font-semibold text-ap-ink dark:text-[#F7F5F0] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
                     <span>Chute Tap</span>
@@ -875,12 +882,17 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           data-testid="meet-day-finish-tape"
           className="pt-2.5 border-t border-black/[0.08] dark:border-white/10 space-y-1.5"
         >
-          <div className="flex items-center justify-between text-[11px] font-mono text-ap-muted dark:text-stone-400">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] font-mono text-ap-muted dark:text-stone-400">
             <span className="uppercase tracking-wider font-bold">Finish Tape · Split Spacing</span>
             <span>
-              {tapePins.length > 0
-                ? `${tapePins.length} runner${tapePins.length === 1 ? '' : 's'} pinned`
-                : 'Tap any lane below to drop a split pin'}
+              {tapePins.length > 0 ? (
+                `${tapePins.length} runner${tapePins.length === 1 ? '' : 's'} pinned`
+              ) : (
+                <>
+                  <span className="sm:hidden">Tap a lane to split</span>
+                  <span className="hidden sm:inline">Tap any lane below to drop a split pin</span>
+                </>
+              )}
             </span>
           </div>
           {tapePins.length > 0 && (

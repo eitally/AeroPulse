@@ -15,6 +15,8 @@
  * - Apple HealthKit & Android Health Connect nocturnal sleep/HRV sync
  */
 
+import { STORAGE_KEYS } from './storageKeys.ts';
+
 export type NativePlatform = 'ios' | 'android' | 'web';
 export type NativeHapticStyle = 'LIGHT' | 'MEDIUM' | 'HEAVY' | 'SUCCESS' | 'WARNING' | 'ERROR';
 
@@ -188,7 +190,7 @@ export async function hydrateNativeSessionToken(): Promise<string | null> {
     const val = res?.value?.trim() || null;
     if (val && typeof window !== 'undefined') {
       try {
-        window.localStorage.setItem('aeropulse_session_token', val);
+        window.localStorage.setItem(STORAGE_KEYS.SESSION_TOKEN, val);
       } catch {
         // ignore
       }
