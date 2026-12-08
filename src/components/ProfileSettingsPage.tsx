@@ -1556,9 +1556,16 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         Simple plain-English overview vs. full Pro physiological telemetry
                       </div>
                     </div>
-                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                    <div
+                      role="group"
+                      aria-label="Metrics detail level"
+                      data-testid="settings-density-toggle"
+                      className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]"
+                    >
                       <button
                         type="button"
+                        data-testid="density-mode-simple"
+                        aria-pressed={plainLanguageMode}
                         onClick={() => {
                           if (!plainLanguageMode) onTogglePlainLanguage();
                         }}
@@ -1572,6 +1579,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       </button>
                       <button
                         type="button"
+                        data-testid="density-mode-pro"
+                        aria-pressed={!plainLanguageMode}
                         onClick={() => {
                           if (plainLanguageMode) onTogglePlainLanguage();
                         }}

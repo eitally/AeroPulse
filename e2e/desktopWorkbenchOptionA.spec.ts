@@ -19,14 +19,23 @@ test.describe('Option A Editorial Telemetry Studio & Fluid Desktop Workbench', (
     expect(stageBox).not.toBeNull();
     expect(stageBox!.width).toBeGreaterThan(1480);
 
-    // Confirm Simple | Pro toggle in header visibly transforms Today's physiological density
-    await expect(page.getByTestId('header-density-toggle')).toBeVisible();
+    // Simple | Pro lives cleanly in Settings (not cluttering the top header) and transforms Today live
+    await expect(page.getByTestId('header-density-toggle')).toHaveCount(0);
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('account-menu-profile-zones').click();
+    await page.getByTestId('settings-nav-display').click();
+    await expect(page.getByTestId('settings-density-toggle')).toBeVisible();
     await page.getByTestId('density-mode-simple').click();
     await expect(page.getByTestId('density-mode-simple')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('settings-back-to-workspace-btn').click();
     await expect(page.getByTestId('today-simple-threshold-summary')).toBeVisible();
     await expect(page.getByTestId('today-pro-calibration-anchors')).toHaveCount(0);
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('account-menu-profile-zones').click();
+    await page.getByTestId('settings-nav-display').click();
     await page.getByTestId('density-mode-pro').click();
     await expect(page.getByTestId('density-mode-pro')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('settings-back-to-workspace-btn').click();
     await expect(page.getByTestId('today-pro-calibration-anchors')).toBeVisible();
 
     // Navigate to Calendar (46/54 Split View default) -> Full Calendar Grid -> Full Studio

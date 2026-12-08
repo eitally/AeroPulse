@@ -778,48 +778,6 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {/* Desktop Simple | Pro Density & Language Toggle */}
-            {onTogglePlainLanguage && !isParentView && activeTab !== 'coach' && (
-              <div
-                role="group"
-                aria-label="Metrics detail level"
-                data-testid="header-density-toggle"
-                className="hidden lg:inline-flex items-center p-0.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] shrink-0"
-                title="Switch between Simple plain-English metrics and Pro telemetry density"
-              >
-                <button
-                  type="button"
-                  data-testid="density-mode-simple"
-                  aria-pressed={plainLanguageMode}
-                  onClick={() => {
-                    if (!plainLanguageMode) onTogglePlainLanguage();
-                  }}
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
-                    plainLanguageMode
-                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  Simple
-                </button>
-                <button
-                  type="button"
-                  data-testid="density-mode-pro"
-                  aria-pressed={!plainLanguageMode}
-                  onClick={() => {
-                    if (plainLanguageMode) onTogglePlainLanguage();
-                  }}
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
-                    !plainLanguageMode
-                      ? 'bg-[#B83A24] text-white'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  Pro
-                </button>
-              </div>
-            )}
-
             {/* 1-Click Theme Toggle (AI Coach lives exclusively inside Independent Athlete Analytics view) */}
             <button
               type="button"
