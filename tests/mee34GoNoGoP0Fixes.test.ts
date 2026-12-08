@@ -154,8 +154,8 @@ describe('MEE-34 Go/No-Go 7 Surgical P0 Fixes', () => {
 
     expect(headerSrc).toContain('isParentMode');
     expect(headerSrc).toContain('data-testid={`parent-nav-${item.id}`}');
-    expect(headerSrc).toContain('Parent & Family Account');
-    expect(headerSrc).toContain('onToggleAthleteViewMode && !isCoachRoleView && !isParentView');
+    expect(headerSrc).toContain('Settings & Profile');
+    expect(headerSrc).toContain('Sign Out');
     expect(dockSrc).toContain('if (isParentMode)');
     expect(dockSrc).toContain('data-testid={`mobile-dock-parent-${tab.id}`}');
     expect(routerSrc).toContain("activeTeam?.myRole === 'PARENT_FOLLOWER'");

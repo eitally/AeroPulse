@@ -8,6 +8,15 @@ import type {
   ThreshUser,
   UnifiedActivity,
 } from '../types';
+import type { MeetReadyDesignThemeId } from '../utils/designThemeEngine';
+import type {
+  DaytimePalette,
+  SundownPolicy,
+} from '../utils/sundownThemeEngine';
+import type {
+  SeasonEditionId,
+  SeasonalColorSchemePreference,
+} from '../utils/seasonalThemeEngine';
 
 export interface SessionAuthContextValue {
   currentUser: ThreshUser | null;
@@ -33,8 +42,22 @@ export interface SessionAuthContextValue {
   setDistanceUnit?: (unit: DistanceUnit) => void;
   isDark?: boolean;
   onToggleDark?: () => void;
+  designTheme?: MeetReadyDesignThemeId;
+  onSelectDesignTheme?: (themeId: MeetReadyDesignThemeId) => void;
+  daytimePalette?: DaytimePalette;
+  onSelectDaytimePalette?: (p: DaytimePalette) => void;
+  sundownPolicy?: SundownPolicy;
+  onSelectSundownPolicy?: (p: SundownPolicy) => void;
+  sunsetLabel12h?: string;
+  seasonalPreference?: SeasonalColorSchemePreference;
+  activeSeasonEdition?: SeasonEditionId;
+  autoSeasonEdition?: SeasonEditionId;
+  onSelectSeasonalPreference?: (pref: SeasonalColorSchemePreference) => void;
+  onToggleAthleteViewMode?: () => void;
+  onReplayQuickTour?: () => void;
   onOpenMetricsGuide?: () => void;
   onLogout?: () => void;
+  onLogoutAndClearData?: () => void;
   resendConfigured: boolean;
   onConnectIntervals: (athleteId: string, apiKey: string) => Promise<void>;
   onLaunchIntervalsOAuth?: () => Promise<void>;

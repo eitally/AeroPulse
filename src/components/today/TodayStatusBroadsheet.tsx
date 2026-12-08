@@ -20,6 +20,7 @@ export interface TodayStatusBroadsheetProps {
   activities: UnifiedActivity[];
   athleteProfile?: AthleteProfile | null;
   distanceUnit: DistanceUnit;
+  plainLanguageMode?: boolean;
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
 }
@@ -56,6 +57,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   activities,
   athleteProfile,
   distanceUnit,
+  plainLanguageMode = false,
   onOpenDataSources,
   onOpenProfile,
 }) => {
@@ -180,32 +182,34 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   return (
     <section
       data-testid="today-readiness-panel"
-      className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] gap-2.5 items-stretch"
+      className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] gap-4 items-stretch"
     >
       {/* COL 1: Morning Readiness (Same-Polarity Rings) + Biometrics + Aerobic Durability */}
-      <div className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3.5 flex flex-col justify-between gap-3">
-        <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]">
-            <h2 className="font-display font-bold uppercase tracking-[0.015em] text-lg text-ap-ink dark:text-ap-chalk">
+      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
               Morning Readiness
             </h2>
             <span
               data-testid="morning-readiness-state-badge"
-              className={`font-mono text-[11px] font-bold ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
                 isHighImpact
-                  ? 'text-[#B83A24] dark:text-[#FCA5A5]'
-                  : 'text-[#1E4D36] dark:text-[#34D399]'
+                  ? 'bg-[#B83A24]/10 text-[#B83A24] dark:bg-[#EF4444]/15 dark:text-[#FCA5A5]'
+                  : 'bg-[#1E4D36]/10 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]'
               }`}
             >
               {isCalibrating
                 ? 'Calibrating'
                 : isHighImpact
-                  ? `High Impact · ${impactAcwr.toFixed(2)}×`
-                  : 'Ready'}
+                  ? plainLanguageMode
+                    ? 'High Impact · Go Easy'
+                    : `High Impact · ${impactAcwr.toFixed(2)}×`
+                  : 'Ready to Train'}
             </span>
           </div>
 
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-4">
             <ReadinessDualArcDial
               readinessScore={productivity.readinessScore}
               isCalibrating={isCalibrating}
@@ -217,18 +221,21 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
               rhrLatestBpm={productivity.rhrLatestBpm}
               size="md"
             />
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 space-y-2">
               <p
                 data-testid="readiness-guardrail-reconciliation"
-                className="text-xs font-medium text-ap-ink dark:text-ap-chalk leading-snug"
+                className="text-[13px] font-normal text-ap-ink dark:text-ap-chalk leading-relaxed"
               >
                 {isHighImpact
-                  ? `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal — protect lower legs today.`
-                  : productivity.headlineWhy || 'Autonomic recovery and recent load are aligned for today’s session.'}
+                  ? plainLanguageMode
+                    ? `Your energy is high (${productivity.readinessScore}%), but your legs took heavy impact this week — keep today low-impact or easy.`
+                    : `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal — protect lower legs today.`
+                  : productivity.headlineWhy || 'Recovery and recent training load are aligned for today’s workout.'}
               </p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10px] text-ap-muted dark:text-ap-muted-dark">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums">
                 <span>
-                  <span className="text-[#1E4D36] dark:text-[#34D399]">●</span> Engine{' '}
+                  <span className="text-[#1E4D36] dark:text-[#34D399]">●</span>{' '}
+                  {plainLanguageMode ? 'Energy' : 'Engine'}{' '}
                   {isCalibrating ? '—' : `${productivity.readinessScore}%`}
                 </span>
                 {legFreshnessPct !== null && (
@@ -236,7 +243,8 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                     <span className={legFreshnessPct < 45 ? 'text-[#EF4444]' : 'text-[#10B981]'}>
                       ●
                     </span>{' '}
-                    Legs {legFreshnessPct}% ({impactAcwr.toFixed(2)}×)
+                    Legs {legFreshnessPct}%
+                    {!plainLanguageMode ? ` (${impactAcwr.toFixed(2)}×)` : ''}
                   </span>
                 )}
               </div>
@@ -244,36 +252,40 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           </div>
         </div>
 
-        {/* Hairline Autonomic + Durability Ledger (Zero Nested Inset Boxes) */}
-        <div className="space-y-2.5">
+        {/* Open Airy Biometrics + Durability Metrics (Zero Clinical Grid Cages) */}
+        <div className="space-y-4 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
           {hasWearableBiometrics ? (
-            <div className="grid grid-cols-3 divide-x divide-[var(--mr-wb-hairline)] border-y border-[var(--mr-wb-hairline)] py-2 font-mono tabular-nums">
-              <div className="pr-2">
-                <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">HRV</div>
-                <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+            <div className="grid grid-cols-3 gap-3 tabular-nums">
+              <div>
+                <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">HRV</div>
+                <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">
                   {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
                 </div>
                 {productivity.hrv7dAvgMs > 0 && (
-                  <div className="text-[10px] text-ap-muted">7d avg {productivity.hrv7dAvgMs}</div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Avg {productivity.hrv7dAvgMs}
+                  </div>
                 )}
               </div>
-              <div className="px-2.5">
-                <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">Sleep</div>
-                <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+              <div>
+                <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">Sleep</div>
+                <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">
                   {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
                 </div>
                 {productivity.sleepScoreLatest > 0 && (
-                  <div className="text-[10px] text-ap-muted">Score {productivity.sleepScoreLatest}</div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Score {productivity.sleepScoreLatest}
+                  </div>
                 )}
               </div>
-              <div className="pl-2.5">
-                <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">Resting HR</div>
-                <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+              <div>
+                <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">Resting HR</div>
+                <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">
                   {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm} bpm` : '—'}
                 </div>
-                <div className="text-[10px] text-ap-muted">
+                <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                   {productivity.rhrDeltaBpm === 0
-                    ? 'At base'
+                    ? 'At baseline'
                     : `${productivity.rhrDeltaBpm > 0 ? '+' : ''}${productivity.rhrDeltaBpm} vs base`}
                 </div>
               </div>
@@ -281,24 +293,28 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           ) : (
             <div
               data-testid="strava-only-readiness-summary"
-              className="border-y border-[var(--mr-wb-hairline)] py-2 space-y-1.5"
+              className="space-y-2"
             >
-              <div className="grid grid-cols-3 divide-x divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
-                <div className="pr-2">
-                  <div className="font-sans text-[10px] uppercase text-ap-muted">Form</div>
-                  <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+              <div className="grid grid-cols-3 gap-3 tabular-nums">
+                <div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    {plainLanguageMode ? 'Freshness' : 'Form'}
+                  </div>
+                  <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk">
                     {productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
                   </div>
                 </div>
-                <div className="px-2.5">
-                  <div className="font-sans text-[10px] uppercase text-ap-muted">Fitness</div>
-                  <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                <div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">Fitness</div>
+                  <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk">
                     {productivity.ctl.toFixed(0)}
                   </div>
                 </div>
-                <div className="pl-2.5">
-                  <div className="font-sans text-[10px] uppercase text-ap-muted">7d Load</div>
-                  <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                <div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    {plainLanguageMode ? '7d Effort' : '7d Load'}
+                  </div>
+                  <div className="text-base font-semibold text-ap-ink dark:text-ap-chalk">
                     {productivity.acuteLoad7d}
                   </div>
                 </div>
@@ -308,7 +324,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                   type="button"
                   data-testid="circadian-link-wearable-btn"
                   onClick={onOpenDataSources || onOpenProfile}
-                  className="text-left text-[11px] font-medium text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
+                  className="text-left text-xs font-medium text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
                 >
                   Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV →
                 </button>
@@ -317,16 +333,16 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           )}
 
           {/* Aerobic Durability & Efficiency Row */}
-          <div className="grid grid-cols-2 divide-x divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-xs">
-            <div className="pr-2.5">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">
-                Aerobic Efficiency (EF)
+          <div className="grid grid-cols-2 gap-3 tabular-nums text-xs pt-2 border-t border-black/[0.04] dark:border-white/[0.05]">
+            <div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Aerobic Efficiency' : 'Aerobic Efficiency (EF)'}
               </div>
-              <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+              <div className="font-semibold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
                 {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
                 {typeof productivity.efDeltaPct === 'number' && (
                   <span
-                    className={`ml-1.5 text-[10px] ${
+                    className={`ml-1.5 text-[11px] font-medium ${
                       productivity.efDeltaPct >= 0
                         ? 'text-[#1E4D36] dark:text-[#34D399]'
                         : 'text-[#B83A24]'
@@ -338,14 +354,14 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 )}
               </div>
             </div>
-            <div className="pl-2.5">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">
-                Cardiac Drift (Pa:Hr)
+            <div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Heart Rate Drift' : 'Cardiac Drift (Pa:Hr)'}
               </div>
-              <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+              <div className="font-semibold text-sm text-ap-ink dark:text-ap-chalk mt-0.5">
                 {durabilityStats.avgDrift != null ? `${durabilityStats.avgDrift.toFixed(1)}%` : '< 5%'}
-                <span className="ml-1.5 font-sans text-[10px] font-normal text-ap-muted">
-                  {durabilityStats.avgDrift != null && durabilityStats.avgDrift > 5 ? 'Drifting' : 'Durable'}
+                <span className="ml-1.5 text-[11px] font-normal text-ap-muted dark:text-ap-muted-dark">
+                  {durabilityStats.avgDrift != null && durabilityStats.avgDrift > 5 ? 'Drifting' : 'Steady'}
                 </span>
               </div>
             </div>
@@ -353,49 +369,62 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
         </div>
       </div>
 
-      {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain & Race Predictions */}
-      <div className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3.5 flex flex-col justify-between gap-3">
-        <div className="space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]">
-            <h2 className="font-display font-bold uppercase tracking-[0.015em] text-lg text-ap-ink dark:text-ap-chalk">
-              Fitness, Strain &amp; Race Readiness
+      {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain (Pro) & Race Predictions */}
+      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              {plainLanguageMode ? 'Fitness & Race Outlook' : 'Fitness, Strain & Race Readiness'}
             </h2>
-            <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark">
-              {productivity.ctlRamp7d >= 0 ? `+${productivity.ctlRamp7d.toFixed(1)}` : productivity.ctlRamp7d.toFixed(1)} CTL/wk
+            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark tabular-nums">
+              {productivity.ctlRamp7d >= 0 ? `+${productivity.ctlRamp7d.toFixed(1)}` : productivity.ctlRamp7d.toFixed(1)}
+              {plainLanguageMode ? ' /wk' : ' CTL/wk'}
             </span>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
-            <div className="pr-2">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">Fitness (CTL)</div>
-              <div className="font-display text-2xl font-extrabold text-ap-ink dark:text-ap-chalk leading-none mt-0.5">
+          <div className="grid grid-cols-3 gap-3 tabular-nums">
+            <div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Fitness' : 'Fitness (CTL)'}
+              </div>
+              <div className="text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk leading-none mt-1">
                 {productivity.ctl.toFixed(0)}
               </div>
-              <div className="text-[10px] text-ap-muted mt-0.5">
-                {orthopedicSummary
-                  ? `Impact ${orthopedicSummary.impactAcwr.toFixed(2)}× · Central ${orthopedicSummary.centralAcwr.toFixed(2)}×`
-                  : '42d avg'}
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark mt-1">
+                {plainLanguageMode
+                  ? '6-week base'
+                  : orthopedicSummary
+                    ? `Impact ${orthopedicSummary.impactAcwr.toFixed(2)}×`
+                    : '42d avg'}
               </div>
             </div>
-            <div className="px-2.5">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">Fatigue (ATL)</div>
-              <div className="font-display text-2xl font-extrabold text-ap-ink dark:text-ap-chalk leading-none mt-0.5">
+            <div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Recent Fatigue' : 'Fatigue (ATL)'}
+              </div>
+              <div className="text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk leading-none mt-1">
                 {Math.round(wellnessDays[wellnessDays.length - 1]?.atl || productivity.ctl)}
               </div>
-              <div className="text-[10px] text-ap-muted mt-0.5">7d: {productivity.acuteLoad7d} TSS</div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark mt-1">
+                {plainLanguageMode
+                  ? `${productivity.acuteLoad7d} 7d effort`
+                  : `7d: ${productivity.acuteLoad7d} TSS`}
+              </div>
             </div>
-            <div className="pl-2.5">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-ap-muted">Form (TSB)</div>
-              <div className="font-display text-2xl font-extrabold text-ap-ink dark:text-ap-chalk leading-none mt-0.5">
+            <div>
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Freshness' : 'Form (TSB)'}
+              </div>
+              <div className="text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk leading-none mt-1">
                 {productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
               </div>
-              <div className="text-[10px] text-ap-muted mt-0.5">
-                {productivity.tsb >= 5 ? 'Fresh' : productivity.tsb >= -10 ? 'Optimal' : 'Building'}
+              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark mt-1">
+                {productivity.tsb >= 5 ? 'Fresh' : productivity.tsb >= -10 ? 'Balanced' : 'Building'}
               </div>
             </div>
           </div>
 
-          {/* 42-Day Interactive Scrub PMC Chart (Zero Floating Occlusion — Updates Inline Header!) */}
+          {/* 42-Day Interactive Scrub PMC Chart */}
           {pmcSeries.length >= 2 && (() => {
             const maxVal = Math.max(25, ...pmcSeries.map((p) => Math.max(p.ctl, p.atl)));
             const maxTss = Math.max(50, ...pmcSeries.map((p) => p.tss));
@@ -413,16 +442,20 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             const activeX = xAt(activeIdx);
 
             return (
-              <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-1">
-                <div className="flex items-center justify-between font-mono text-[10px] tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              <div className="pt-2 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] tabular-nums text-ap-muted dark:text-ap-muted-dark">
                   {activePmcPoint ? (
-                    <span className="text-ap-ink dark:text-ap-chalk font-semibold">
-                      {activePmcPoint.date} · CTL {activePmcPoint.ctl} · ATL {activePmcPoint.atl} · Form{' '}
+                    <span className="text-ap-ink dark:text-ap-chalk font-medium">
+                      {activePmcPoint.date} · {plainLanguageMode ? 'Fit' : 'CTL'} {activePmcPoint.ctl} ·{' '}
+                      {plainLanguageMode ? 'Fatigue' : 'ATL'} {activePmcPoint.atl} ·{' '}
+                      {plainLanguageMode ? 'Fresh' : 'Form'}{' '}
                       {activePmcPoint.tsb > 0 ? `+${activePmcPoint.tsb}` : activePmcPoint.tsb}
-                      {activePmcPoint.tss > 0 ? ` · ${activePmcPoint.tss} TSS` : ''}
+                      {activePmcPoint.tss > 0
+                        ? ` · ${activePmcPoint.tss} ${plainLanguageMode ? 'effort' : 'TSS'}`
+                        : ''}
                     </span>
                   ) : (
-                    <span>42-Day Load Trajectory</span>
+                    <span>6-Week Fitness Trend</span>
                   )}
                   <span>42d</span>
                 </div>
@@ -445,14 +478,14 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                         y={h - 4 - (p.tss / maxTss) * (h - 18)}
                         width="4"
                         height={Math.max(2, (p.tss / maxTss) * (h - 18))}
-                        rx="1"
+                        rx="2"
                         fill="#2563EB"
-                        fillOpacity="0.24"
+                        fillOpacity="0.2"
                       />
                     ) : null
                   )}
-                  <path d={ctlPath} fill="none" stroke="#1E4D36" strokeWidth="2" />
-                  <path d={atlPath} fill="none" stroke="#EF4444" strokeWidth="1.4" strokeOpacity="0.85" />
+                  <path d={ctlPath} fill="none" stroke="#1E4D36" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d={atlPath} fill="none" stroke="#EF4444" strokeWidth="1.5" strokeOpacity="0.8" strokeLinecap="round" />
                   {hoveredPmcIdx !== null && (
                     <>
                       <line
@@ -463,14 +496,14 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                         stroke="currentColor"
                         strokeWidth="1"
                         strokeDasharray="2 2"
-                        className="text-ap-ink/50 dark:text-ap-chalk/50"
+                        className="text-ap-ink/40 dark:text-ap-chalk/40"
                       />
                       <circle
                         cx={activeX}
                         cy={yAt(pmcSeries[activeIdx].ctl)}
-                        r="3"
+                        r="3.5"
                         fill="#1E4D36"
-                        stroke="#FCFBF7"
+                        stroke="#FFFFFF"
                         strokeWidth="1.5"
                       />
                     </>
@@ -480,24 +513,26 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
             );
           })()}
 
-          {/* 3-Channel Strain Gauges with Calibrated 0.8-1.2x Safe Corridor Bracket */}
-          {strainChannels.length > 0 && (
-            <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[var(--mr-wb-hairline)] font-mono tabular-nums">
+          {/* Pro-Mode 3-Channel Strain Gauges (Hidden in Simple Mode for visual calm) */}
+          {!plainLanguageMode && strainChannels.length > 0 && (
+            <div
+              data-testid="today-pro-strain-channels"
+              className="grid grid-cols-3 gap-3 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] font-mono tabular-nums"
+            >
               {strainChannels.map((ch) => {
                 const pct = Math.max(6, Math.min(100, (ch.val / 2.2) * 100));
                 const color = ch.val >= 1.5 ? '#EF4444' : ch.val >= 1.3 ? '#F59E0B' : '#10B981';
                 return (
                   <div key={ch.label} className="space-y-1">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-sans text-ap-muted">{ch.label}</span>
+                      <span className="font-sans text-ap-muted dark:text-ap-muted-dark">{ch.label}</span>
                       <span className="font-bold" style={{ color }}>
                         {ch.val.toFixed(2)}×
                       </span>
                     </div>
-                    <div className="relative h-1.5 rounded-full bg-black/10 dark:bg-white/10">
-                      {/* Safe 0.8-1.2x corridor marker (36%..55%) */}
+                    <div className="relative h-1.5 rounded-full bg-black/[0.07] dark:bg-white/10">
                       <div
-                        className="absolute -top-0.5 bottom-[-2px] border-x border-[#121413]/40 dark:border-white/40 pointer-events-none"
+                        className="absolute -top-0.5 bottom-[-2px] border-x border-[#121413]/35 dark:border-white/35 pointer-events-none"
                         style={{ left: '36%', width: '19%' }}
                         title="Safe corridor: 0.8–1.2×"
                       />
@@ -513,54 +548,69 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           )}
         </div>
 
-        {/* Hairline Race Readiness & VDOT Projection Strip */}
-        <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] border-t border-[var(--mr-wb-hairline)] pt-2 font-mono tabular-nums">
-          <div className="pr-2">
-            <div className="font-sans text-[10px] uppercase text-ap-muted">Est. 5K</div>
-            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">{racePreds.t5k}</div>
+        {/* Open Race Projections Strip */}
+        <div className="grid grid-cols-4 gap-2 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] tabular-nums">
+          <div>
+            <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">5K Est.</div>
+            <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">{racePreds.t5k}</div>
           </div>
-          <div className="px-2">
-            <div className="font-sans text-[10px] uppercase text-ap-muted">Est. 10K</div>
-            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">{racePreds.t10k}</div>
+          <div>
+            <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">10K Est.</div>
+            <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">{racePreds.t10k}</div>
           </div>
-          <div className="px-2">
-            <div className="font-sans text-[10px] uppercase text-ap-muted">Half Mar</div>
-            <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">{racePreds.tHalf}</div>
+          <div>
+            <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">Half</div>
+            <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk mt-0.5">{racePreds.tHalf}</div>
           </div>
-          <div className="pl-2">
-            <div className="font-sans text-[10px] uppercase text-ap-muted">VDOT</div>
-            <div className="text-sm font-bold text-[#1E4D36] dark:text-[#34D399]">{racePreds.vdot}</div>
+          <div>
+            <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+              {plainLanguageMode ? 'Score' : 'VDOT'}
+            </div>
+            <div className="text-sm font-semibold text-[#1E4D36] dark:text-[#34D399] mt-0.5">{racePreds.vdot}</div>
           </div>
         </div>
       </div>
 
-      {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors */}
-      <div className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] p-3.5 flex flex-col justify-between gap-3">
-        <div className="space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]">
-            <h2 className="font-display font-bold uppercase tracking-[0.015em] text-lg text-ap-ink dark:text-ap-chalk">
-              7-Day Zone Mix
+      {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors (Pro) */}
+      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              {plainLanguageMode ? 'This Week’s Intensity' : '7-Day Zone Mix'}
             </h2>
-            <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums">
-              {easyPct} / {modPct} / {hardPct}
+            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark tabular-nums">
+              {plainLanguageMode
+                ? `${easyPct}% easy`
+                : `${easyPct} / ${modPct} / ${hardPct}`}
             </span>
           </div>
 
-          <div className="space-y-1.5 font-mono text-[11px] tabular-nums">
+          <div className="space-y-2 text-xs tabular-nums">
             {sevenDayZones.map((z, idx) => (
               <div
                 key={z.code}
                 onMouseEnter={() => setHoveredZoneIdx(idx)}
                 onMouseLeave={() => setHoveredZoneIdx((prev) => (prev === idx ? null : prev))}
-                className={`grid grid-cols-[26px_64px_1fr_44px] items-center gap-2 py-0.5 rounded transition-colors ${
-                  hoveredZoneIdx === idx ? 'bg-[var(--mr-wb-inset)] px-1 -mx-1' : ''
+                className={`grid ${
+                  plainLanguageMode
+                    ? 'grid-cols-[96px_1fr_44px]'
+                    : 'grid-cols-[26px_74px_1fr_44px]'
+                } items-center gap-2 py-0.5 rounded-md transition-colors ${
+                  hoveredZoneIdx === idx ? 'bg-black/[0.03] dark:bg-white/[0.04] px-1.5 -mx-1.5' : ''
                 }`}
               >
-                <span className="font-bold" style={{ color: z.color }}>
-                  {z.code}
+                {!plainLanguageMode && (
+                  <span className="font-mono font-bold text-[11px]" style={{ color: z.color }}>
+                    {z.code}
+                  </span>
+                )}
+                <span className="text-ap-muted dark:text-ap-muted-dark truncate flex items-center gap-1.5">
+                  {plainLanguageMode && (
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: z.color }} />
+                  )}
+                  <span className="truncate">{z.name}</span>
                 </span>
-                <span className="font-sans text-[11px] text-ap-muted truncate">{z.name}</span>
-                <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div className="h-2 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
@@ -569,49 +619,66 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                     }}
                   />
                 </div>
-                <span className="text-right font-semibold text-ap-ink dark:text-ap-chalk">
+                <span className="text-right font-mono font-semibold text-ap-ink dark:text-ap-chalk text-[11px]">
                   {hoveredZoneIdx === idx ? `${z.pct}%` : `${z.mins}m`}
                 </span>
               </div>
             ))}
           </div>
 
-          <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark leading-snug pt-1 border-t border-[var(--mr-wb-hairline)]">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
             {easyPct < 65
-              ? `${easyPct}% easy (Z1–Z2) vs 70–80% target — add low-aerobic volume to widen base.`
-              : `${easyPct}% easy aerobic base (Z1–Z2) with ${modPct + hardPct}% quality work.`}
+              ? `${easyPct}% easy running vs 70–80% target — add relaxed aerobic miles to widen your base.`
+              : `${easyPct}% easy aerobic base with ${modPct + hardPct}% quality work this week.`}
           </p>
         </div>
 
-        {/* Flat 1px-Ruled Calibration Ledger */}
-        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--mr-wb-hairline)] border-t border-[var(--mr-wb-hairline)] font-mono text-[11px] tabular-nums">
-          <div className="pt-2 pr-2.5 flex items-baseline justify-between">
-            <span className="font-sans text-ap-muted">LT2 Pace</span>
-            <strong className="text-ap-ink dark:text-ap-chalk">
+        {/* Pro-Mode Calibration Anchors (Hidden in Simple Mode for uncluttered serenity) */}
+        {!plainLanguageMode ? (
+          <div
+            data-testid="today-pro-calibration-anchors"
+            className="grid grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] text-xs tabular-nums"
+          >
+            <div className="flex items-baseline justify-between">
+              <span className="text-ap-muted dark:text-ap-muted-dark">LT2 Pace</span>
+              <strong className="font-mono text-ap-ink dark:text-ap-chalk">
+                {athleteProfile?.thresholdPaceSecsPerKm
+                  ? formatPace(athleteProfile.thresholdPaceSecsPerKm, distanceUnit)
+                  : '—'}
+              </strong>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-ap-muted dark:text-ap-muted-dark">LTHR</span>
+              <strong className="font-mono text-ap-ink dark:text-ap-chalk">
+                {athleteProfile?.runLthr || athleteProfile?.lthr || 175} bpm
+              </strong>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-ap-muted dark:text-ap-muted-dark">Outdoor FTP</span>
+              <strong className="font-mono text-ap-ink dark:text-ap-chalk">
+                {athleteProfile?.ftp || 250} W
+              </strong>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-ap-muted dark:text-ap-muted-dark">VO2max</span>
+              <strong className="font-mono text-ap-ink dark:text-ap-chalk">
+                {athleteProfile?.vo2MaxRunning || athleteProfile?.vo2MaxCycling || '—'}
+              </strong>
+            </div>
+          </div>
+        ) : (
+          <div
+            data-testid="today-simple-threshold-summary"
+            className="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between text-xs text-ap-muted dark:text-ap-muted-dark"
+          >
+            <span>Threshold pace</span>
+            <strong className="font-mono text-ap-ink dark:text-ap-chalk">
               {athleteProfile?.thresholdPaceSecsPerKm
                 ? formatPace(athleteProfile.thresholdPaceSecsPerKm, distanceUnit)
                 : '—'}
             </strong>
           </div>
-          <div className="pt-2 pl-2.5 flex items-baseline justify-between">
-            <span className="font-sans text-ap-muted">LTHR</span>
-            <strong className="text-ap-ink dark:text-ap-chalk">
-              {athleteProfile?.runLthr || athleteProfile?.lthr || 175} bpm
-            </strong>
-          </div>
-          <div className="pt-2 pr-2.5 flex items-baseline justify-between">
-            <span className="font-sans text-ap-muted">Outdoor FTP</span>
-            <strong className="text-ap-ink dark:text-ap-chalk">
-              {athleteProfile?.ftp || 250} W
-            </strong>
-          </div>
-          <div className="pt-2 pl-2.5 flex items-baseline justify-between">
-            <span className="font-sans text-ap-muted">VO2max</span>
-            <strong className="text-ap-ink dark:text-ap-chalk">
-              {athleteProfile?.vo2MaxRunning || athleteProfile?.vo2MaxCycling || '—'}
-            </strong>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );

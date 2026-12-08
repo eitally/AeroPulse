@@ -870,16 +870,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
 
               {isAccountMenuOpen && (() => {
-                const isTeamColorActive = Boolean(activeTeam?.brand?.primaryHex);
                 const accountMenuContent = (
                   <div
                     ref={isMobileViewport ? mobileSheetRef : undefined}
                     role="menu"
-                    aria-label="Account and workspace settings"
+                    aria-label="Account menu"
                     className={
                       isMobileViewport
-                        ? 'fixed inset-x-2 bottom-2 max-h-[84dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl z-[60] text-xs'
-                        : 'absolute right-0 mt-2 w-[20rem] max-h-[82vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-ap-carbon border border-ap-frame dark:border-white/25 shadow-2xl z-50 text-xs'
+                        ? 'fixed inset-x-3 bottom-3 flex flex-col overflow-hidden rounded-2xl mr-open-surface border border-black/[0.08] dark:border-white/15 shadow-2xl z-[60] text-xs'
+                        : 'absolute right-0 mt-2 w-64 flex flex-col overflow-hidden rounded-2xl mr-open-surface border border-black/[0.08] dark:border-white/15 shadow-xl z-50 text-xs'
                     }
                     style={
                       isMobileViewport
@@ -889,630 +888,116 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   >
                     {/* Mobile Sheet Drag Pill */}
                     <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
-                      <span className="w-9 h-1 rounded-full bg-ap-frame/25 dark:bg-white/25" />
+                      <span className="w-9 h-1 rounded-full bg-ap-frame/20 dark:bg-white/20" />
                     </div>
 
-                    {/* Pinned Account Identity & Connection Summary */}
-                    <div className="shrink-0 flex items-center justify-between gap-2 px-3 pt-1.5 sm:pt-3 pb-2.5 border-b border-ap-frame/15 dark:border-white/10">
+                    {/* Compact Identity Header */}
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                       <div className="flex items-center gap-2.5 min-w-0">
                         {currentUser?.picture ? (
                           <img
                             src={currentUser.picture}
                             alt=""
-                            className="w-9 h-9 rounded-xl object-cover border border-ap-frame/40 shrink-0"
+                            className="w-8 h-8 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-xl bg-[#121413] text-[#F6F3EC] border border-ap-frame/30 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-xl bg-[#121413] text-[#F6F3EC] font-mono text-2xs font-bold flex items-center justify-center shrink-0">
                             {primaryAthleteInitials}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          <div className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                             {currentUser?.name || primaryAthleteDisplayName}
                           </div>
                           {currentUser?.email && (
-                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
+                            <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark truncate">
                               {currentUser.email}
                             </div>
                           )}
-                          <div className="text-2xs font-mono text-[#1E4D36] dark:text-[#86efac] flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#4ade80]" />
-                            <span className="truncate">
-                              {isCoachRoleView
-                                ? `Coach · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Workspace'}`
-                                : isParentView
-                                  ? `Parent & Family · ${activeTeam?.brand.shortName || activeTeam?.brand.name || 'Team'}`
-                                  : isSchoolAthleteView
-                                    ? `${activeTeam?.brand.shortName || activeTeam?.brand.name || 'School'} Athlete`
-                                    : `${effectiveActivities.length.toLocaleString()} workouts synced`}
-                            </span>
-                          </div>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isIndependentAthleteView && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              syncLiveTelemetry(true);
-                              setIsAccountMenuOpen(false);
-                            }}
-                            disabled={isSyncing}
-                            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl bg-[#C23800]/12 dark:bg-[#FC4C02]/15 hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/25 ap-text-strava font-mono text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
-                            title="Initiate a full Strava history sync in the background"
-                          >
-                            <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
-                            <span>{isSyncing ? 'Syncing...' : 'Sync'}</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setIsAccountMenuOpen(false)}
-                          aria-label="Close account menu"
-                          className="sm:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ap-muted dark:text-ap-muted-dark hover:bg-ap-inset dark:hover:bg-white/10 cursor-pointer"
-                        >
-                          <X className="w-4 h-4" weight="bold" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Scrollable Menu Sections */}
-                    <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-3">
-
-                  {/* Section 1: Role-Scoped Account & Workspace Actions */}
-                  <div className="space-y-1">
-                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                      {isCoachRoleView
-                        ? 'Coach Controls'
-                        : isParentView
-                          ? 'Parent & Family Account'
-                          : isSchoolAthleteView
-                            ? 'Team Athlete Account'
-                            : 'Athlete & Connections'}
-                    </div>
-                    {isSchoolAthleteView && (
-                      <>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          data-testid="account-menu-school-profile"
-                          onClick={() => {
-                            onOpenProfileModal();
-                            setIsAccountMenuOpen(false);
-                          }}
-                          className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2 font-medium">
-                            <Users className="w-4 h-4 ap-text-brand" />
-                            <span>My Profile &amp; Parents</span>
-                          </span>
-                          <span className="font-mono text-2xs font-bold ap-text-brand">Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          data-testid="account-menu-school-watch"
-                          onClick={() => {
-                            onOpenDataSources();
-                            setIsAccountMenuOpen(false);
-                          }}
-                          className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2 font-medium">
-                            <Database className="w-4 h-4 text-[#1E4D36] dark:text-[#86efac]" />
-                            <span>Connect Watch (Strava / Garmin)</span>
-                          </span>
-                          <span className="font-mono text-2xs text-[#1E4D36] dark:text-[#86efac]">
-                            {anySourceConnected ? 'Active ●' : 'Optional'}
-                          </span>
-                        </button>
-                      </>
-                    )}
-                    {isIndependentAthleteView && (
                       <button
                         type="button"
-                        role="menuitem"
-                        data-testid="account-menu-data-sources"
-                        onClick={() => {
-                          onOpenDataSources();
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        aria-label="Close account menu"
+                        className="sm:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-ap-muted dark:text-ap-muted-dark hover:bg-black/[0.04] dark:hover:bg-white/10 cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 font-medium">
-                          <Database className="w-4 h-4 text-[#1E4D36] dark:text-[#86efac]" />
-                          <span>Data Sources (Strava, Garmin &amp; Intervals)</span>
-                        </span>
-                        <span className="font-mono text-2xs text-[#1E4D36] dark:text-[#86efac]">
-                          {anySourceConnected ? 'Active ●' : 'Connect'}
-                        </span>
+                        <X className="w-4 h-4" weight="bold" />
                       </button>
-                    )}
+                    </div>
 
-                    {isIndependentAthleteView && (
+                    {/* Minimalist Actions: Settings, Help & Sign Out */}
+                    <div className="p-1.5 space-y-0.5">
                       <button
                         type="button"
                         role="menuitem"
-                        data-testid="account-menu-profile-zones"
+                        data-testid={
+                          isSchoolAthleteView
+                            ? 'account-menu-school-profile'
+                            : 'account-menu-profile-zones'
+                        }
                         onClick={() => {
                           onOpenProfileModal();
                           setIsAccountMenuOpen(false);
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 font-medium">
+                        <span className="flex items-center gap-2.5 font-medium">
                           <Sliders className="w-4 h-4 ap-text-brand" />
-                          <span>Profile, Gear Locker &amp; Settings</span>
-                        </span>
-                        <span className="font-mono text-2xs font-bold ap-text-brand bg-[var(--ap-school-accent-tint)] px-2 py-0.5 rounded-md">
-                          {effectiveAthleteProfile.primarySport === 'Running'
-                            ? formatPace(
-                                Math.max(
-                                  150,
-                                  Math.round(effectiveAthleteProfile.thresholdPaceSecsPerKm || 250)
-                                ),
-                                distanceUnit
-                              )
-                            : `${effectiveAthleteProfile.ftp}W`}
-                        </span>
-                      </button>
-                    )}
-
-                    {onToggleAthleteViewMode && !isCoachRoleView && !isParentView && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="toggle-athlete-view-mode-btn"
-                        onClick={() => {
-                          onToggleAthleteViewMode();
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2 font-medium">
-                          <TrendingUp className="w-4 h-4 ap-text-brand" />
                           <span>
-                            {isSchoolAthleteMode
-                              ? 'Switch to Performance Analytics'
-                              : 'Switch to Simple Team View'}
+                            {isSchoolAthleteView ? 'My Profile & Parents' : 'Settings & Profile'}
                           </span>
                         </span>
-                        <span className="font-mono text-2xs font-bold ap-text-brand">
-                          {isSchoolAthleteMode ? 'Pro' : 'Team'}
-                        </span>
                       </button>
-                    )}
 
-                    {onSelectCoachSubTab &&
-                      (isCoachRoleView ||
-                        (isIndependentAthleteView && (isSampleDemoMode || hasStaffTeam))) && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="account-menu-coach-setup"
-                        onClick={() => {
-                          setActiveTab('coach');
-                          onSelectCoachSubTab('DESK');
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2 font-medium">
-                          <ClipboardText className="w-4 h-4 ap-text-brand" />
-                          <span>{isCoachRoleView ? 'Coach Desk & Team Setup' : 'Coach & Team Setup'}</span>
-                        </span>
-                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                          {myTeams.length > 0
-                            ? `${myTeams.length} team${myTeams.length === 1 ? '' : 's'}`
-                            : 'Open'}
-                        </span>
-                      </button>
-                    )}
-
-                    {myTeams.length > 0 && activeTab !== 'coach' && (
-                      <div className="min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl ap-card-inset">
-                        <span className="font-medium text-ap-ink dark:text-ap-chalk shrink-0">
-                          Workspace
-                        </span>
-                        <select
-                          value={activeTeamId || ''}
-                          onChange={(e) => {
-                            onSelectActiveTeam(e.target.value ? e.target.value : null);
+                      {!isSchoolAthleteView && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onOpenGuide();
                             setIsAccountMenuOpen(false);
                           }}
-                          aria-label="Switch Active Team Workspace (Account Menu)"
-                          data-testid="account-menu-workspace-select"
-                          className="bg-transparent text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[140px] truncate rounded"
+                          className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                         >
-                          {myTeams.map((t) => (
-                            <option
-                              key={t.brand.teamId}
-                              value={t.brand.teamId}
-                              className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
-                            >
-                              {t.brand.shortName || t.brand.name}
-                            </option>
-                          ))}
-                          <option
-                            value=""
-                            className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
-                          >
-                            Personal Mode
-                          </option>
-                        </select>
-                      </div>
-                    )}
+                          <span className="flex items-center gap-2.5 font-medium">
+                            <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
+                            <span>{isCoachRoleView ? 'Coach Guide & Help' : 'Help & Guide'}</span>
+                          </span>
+                        </button>
+                      )}
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      data-testid="open-roster-modal"
-                      onClick={() => {
-                        onOpenRosterModalWithTab('CONNECT_INVITE');
-                        setIsAccountMenuOpen(false);
-                      }}
-                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2 font-medium">
-                        <Users className="w-4 h-4 ap-text-brand" />
-                        <span>
-                          {isCoachRoleView
-                            ? 'Team Connections & Privacy'
-                            : isSchoolAthleteView
-                              ? 'My Team & Privacy'
-                              : 'Account, Teams & Privacy'}
-                        </span>
-                      </span>
-                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                        {myTeams.length > 0
-                          ? `${myTeams.length} team${myTeams.length === 1 ? '' : 's'}`
-                          : 'Privacy'}
-                      </span>
-                    </button>
+                      {onReplayQuickTour && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="replay-quick-tour-btn"
+                          onClick={() => {
+                            setIsAccountMenuOpen(false);
+                            onReplayQuickTour();
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        >
+                          <span className="pl-6.5 font-normal text-ap-muted dark:text-ap-muted-dark">
+                            Replay Quick Tour
+                          </span>
+                        </button>
+                      )}
 
-                    {!isSchoolAthleteView && (
+                      <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
+
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => {
-                          onOpenGuide();
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-ap-inset dark:hover:bg-white/5 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        aria-label="Back to Welcome / Sign Out"
+                        onClick={onLogoutSession}
+                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 font-medium transition-colors cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 font-medium">
-                          <HelpCircle className="w-4 h-4 ap-ink-amber" />
-                          <span>
-                            {isCoachRoleView ? 'Coach Guide' : 'User Guide & Metrics Glossary'}
-                          </span>
-                        </span>
-                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                          Help
-                        </span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Section 2: Quick Display Preferences (Units, Modality, Theme) */}
-                  <div className="space-y-2 pt-2 border-t border-ap-frame/15 dark:border-white/10">
-                    <div className="px-2 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                      Display Preferences
-                    </div>
-
-                    {/* Text Size (Trackside Readability) */}
-                    <div className="flex items-center justify-between px-2">
-                      <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
-                        Text Size
-                      </span>
-                      <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
-                        {(
-                          [
-                            { id: 'standard', label: 'Standard', tip: 'Default readable scale (100%)' },
-                            { id: 'large', label: 'Large', tip: 'Enlarge all text by 12.5% for outdoor trackside scanning' },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={textScale === opt.id}
-                            title={opt.tip}
-                            data-testid={`header-text-scale-${opt.id}`}
-                            onClick={() => handleSelectTextScale(opt.id)}
-                            className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                              textScale === opt.id
-                                ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
-                                : 'text-ap-muted dark:text-ap-muted-dark'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Modality Filter — Independent Performance Analytics only */}
-                    {isIndependentAthleteView && (
-                      <div className="flex items-center justify-between px-2">
-                        <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
-                          Environment
-                        </span>
-                        <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
-                          {(
-                            [
-                              { id: 'COMBINED', label: 'All' },
-                              { id: 'OUTDOOR', label: 'Outdoor' },
-                              { id: 'INDOOR', label: 'Indoor' },
-                            ] as const
-                          ).map((env) => (
-                            <button
-                              key={env.id}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={envFilter === env.id}
-                              onClick={() => setEnvFilter(env.id)}
-                              className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                                envFilter === env.id
-                                  ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                  : 'text-ap-muted dark:text-ap-muted-dark'
-                              }`}
-                            >
-                              {env.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Distance Units Row */}
-                    <div className="flex items-center justify-between px-2">
-                      <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
-                        Distance Units
-                      </span>
-                      <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track font-mono text-2xs">
-                        {(['mi', 'km'] as const).map((u) => (
-                          <button
-                            key={u}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={distanceUnit === u}
-                            onClick={() => {
-                              setDistanceUnit(u);
-                              try {
-                                localStorage.setItem('thresh_distance_unit_user_set', '1');
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                              distanceUnit === u
-                                ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                : 'text-ap-muted dark:text-ap-muted-dark'
-                            }`}
-                          >
-                            {u}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Unified Light / Dark / Auto Appearance Control */}
-                    {onSelectDaytimePalette && onSelectSundownPolicy && (
-                      <div className="px-2 pt-1.5 space-y-2 border-t border-ap-frame/15 dark:border-white/10">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="text-ap-muted dark:text-ap-muted-dark font-medium"
-                            title={`Auto switches to Midnight Slate around local sunset (~${sunsetLabel12h})`}
-                          >
-                            Appearance
-                          </span>
-                          <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
-                            {(
-                              [
-                                { id: 'DAYTIME_ONLY', label: 'Light' },
-                                { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
-                                { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
-                              ] as const
-                            ).map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                role="menuitemradio"
-                                aria-checked={sundownPolicy === opt.id}
-                                onClick={() => onSelectSundownPolicy(opt.id)}
-                                className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                                  sundownPolicy === opt.id
-                                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                    : 'text-ap-muted dark:text-ap-muted-dark'
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {sundownPolicy !== 'ALWAYS_MIDNIGHT_SLATE' && (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
-                              Daytime Tint
-                            </span>
-                            <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs">
-                              {(
-                                [
-                                  { id: 'DAYLIGHT', label: 'Daylight' },
-                                  { id: 'TRACK_PINE', label: 'Track Pine' },
-                                ] as const
-                              ).map((opt) => (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  role="menuitemradio"
-                                  aria-checked={daytimePalette === opt.id}
-                                  onClick={() => onSelectDaytimePalette(opt.id)}
-                                  className={`min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded-md transition-all cursor-pointer ${
-                                    daytimePalette === opt.id
-                                      ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                      : 'text-ap-muted dark:text-ap-muted-dark'
-                                  }`}
-                                >
-                                  {opt.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {onSelectSeasonalPreference && (
-                          <div
-                            data-testid="appearance-seasonal-scheme"
-                            className="pt-1.5 space-y-1.5 border-t border-ap-frame/10 dark:border-white/10"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className="text-ap-muted dark:text-ap-muted-dark font-medium"
-                                title="Seasonal accent color scheme for unbranded & personal workspaces"
-                              >
-                                {isTeamColorActive ? 'Personal Color Scheme' : 'Color Scheme'}
-                              </span>
-                              <button
-                                type="button"
-                                role="menuitemradio"
-                                aria-checked={seasonalPreference === 'auto'}
-                                data-testid="seasonal-scheme-auto"
-                                onClick={() => onSelectSeasonalPreference('auto')}
-                                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md text-2xs transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                                  seasonalPreference === 'auto'
-                                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                    : 'liquid-capsule-track text-ap-muted dark:text-ap-muted-dark'
-                                }`}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
-                                  style={{
-                                    backgroundColor: isDark
-                                      ? SEASONAL_PALETTES[autoSeasonEdition].swatchDarkHex
-                                      : SEASONAL_PALETTES[autoSeasonEdition].swatchHex,
-                                  }}
-                                />
-                                <span>
-                                  Auto · {SEASONAL_PALETTES[autoSeasonEdition].shortLabel}
-                                </span>
-                              </button>
-                            </div>
-                            <div
-                              role="group"
-                              aria-label="Seasonal color schemes"
-                              className={`grid grid-cols-4 gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs transition-opacity ${
-                                isTeamColorActive ? 'opacity-70' : ''
-                              }`}
-                            >
-                              {SEASONAL_PALETTE_LIST.map((ed) => {
-                                const isExplicit = seasonalPreference === ed.id;
-                                const isAutoActive =
-                                  seasonalPreference === 'auto' && activeSeasonEdition === ed.id;
-                                return (
-                                  <button
-                                    key={ed.id}
-                                    type="button"
-                                    role="menuitemradio"
-                                    aria-checked={isExplicit}
-                                    data-testid={`seasonal-scheme-${ed.id}`}
-                                    title={`${ed.label} (${ed.seasonWindow})`}
-                                    onClick={() => onSelectSeasonalPreference(ed.id)}
-                                    className={`min-h-[44px] sm:min-h-[32px] px-1 py-1 rounded-md transition-all cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${
-                                      isExplicit
-                                        ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk font-semibold'
-                                        : isAutoActive
-                                          ? 'text-ap-ink dark:text-ap-chalk font-semibold underline decoration-2 underline-offset-4'
-                                          : 'text-ap-muted dark:text-ap-muted-dark'
-                                    }`}
-                                  >
-                                    <span
-                                      aria-hidden="true"
-                                      className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
-                                      style={{
-                                        backgroundColor: isDark ? ed.swatchDarkHex : ed.swatchHex,
-                                      }}
-                                    />
-                                    <span>{ed.shortLabel}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {isTeamColorActive && (
-                              <p
-                                data-testid="seasonal-scheme-team-override-note"
-                                className="flex items-center gap-1.5 text-[11px] leading-snug text-ap-muted dark:text-ap-muted-dark"
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="w-2 h-2 rounded-full shrink-0 border border-black/15 dark:border-white/25"
-                                  style={{ backgroundColor: activeTeam!.brand.primaryHex }}
-                                />
-                                <span>
-                                  School color active in team view; seasonal colors apply in
-                                  Personal mode.
-                                </span>
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="px-2 pt-0.5">
-                      <PWAInstallButton variant="compact" />
-                    </div>
-                  </div>
-
-                  {/* Section 3: Session & Logout Controls */}
-                  <div className="pt-2 border-t border-ap-frame/15 dark:border-white/10 space-y-1">
-                    {onReplayQuickTour && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="replay-quick-tour-btn"
-                        onClick={() => {
-                          setIsAccountMenuOpen(false);
-                          onReplayQuickTour();
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-ap-inset dark:hover:bg-ap-turf text-ap-ink dark:text-ap-chalk font-semibold text-xs transition-colors cursor-pointer"
-                      >
-                        <span>Replay Quick Tour</span>
-                        <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-                          Tips
-                        </span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-label="Back to Welcome / Sign Out"
-                      onClick={onLogoutSession}
-                      className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold transition-colors cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
                         <LogOut className="w-4 h-4" weight="bold" />
                         <span>Sign Out</span>
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={onLogoutAndClearData}
-                      className="w-full min-h-[44px] sm:min-h-[34px] flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-2xs transition-colors cursor-pointer"
-                    >
-                      <span>Disconnect All Credentials &amp; Reset</span>
-                      <span className="font-mono text-2xs">Reset</span>
-                    </button>
+                      </button>
+                    </div>
                   </div>
-                  </div>
-                </div>
                 );
                 if (isMobileViewport && typeof document !== 'undefined') {
                   return createPortal(

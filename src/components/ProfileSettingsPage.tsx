@@ -49,6 +49,12 @@ import {
   upsertGearItem,
 } from '../utils/gearClosetUtils';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
+import { DESIGN_THEME_LIST } from '../utils/designThemeEngine';
+import {
+  SEASONAL_PALETTES,
+  SEASONAL_PALETTE_LIST,
+} from '../utils/seasonalThemeEngine';
+import { PWAInstallButton } from './PWAInstallButton';
 import type { AthleteGearItem, AthleteProfile, DistanceUnit } from '../types';
 
 type ProfilePrimarySport = NonNullable<AthleteProfile['primarySport']>;
@@ -110,7 +116,7 @@ const SECTION_ITEMS: Array<{
   { id: 'gear', label: 'Gear Locker', subtitle: 'Shoes, spikes & cycling hardware' },
   { id: 'teams', label: 'Teams, Clubs & Coaches', subtitle: 'Memberships, coach chat & invites' },
   { id: 'connections', label: 'Watches & Sync', subtitle: 'Strava, Garmin, COROS, Wahoo, .FIT' },
-  { id: 'display', label: 'Display, Units & Privacy', subtitle: 'Units, theme, text scale & account' },
+  { id: 'display', label: 'Themes, Display & Account', subtitle: 'Design themes, appearance, units & sign out' },
 ];
 
 export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
@@ -129,8 +135,21 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     onTogglePlainLanguage,
     isDark,
     onToggleDark,
+    designTheme = 'sunlit',
+    onSelectDesignTheme,
+    daytimePalette,
+    onSelectDaytimePalette,
+    sundownPolicy,
+    onSelectSundownPolicy,
+    sunsetLabel12h = '6:30 PM',
+    seasonalPreference = 'auto',
+    activeSeasonEdition = 'track',
+    autoSeasonEdition = 'track',
+    onSelectSeasonalPreference,
+    onReplayQuickTour,
     onOpenMetricsGuide,
     onLogout,
+    onLogoutAndClearData,
     onSyncNow,
     onSyncProfileFromRemote,
     idbSavedAt,
@@ -142,10 +161,13 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     effectiveGearItems,
     latestWellness,
     latestWeightKg,
+    envFilter,
+    setEnvFilter,
     handleSaveProfileOverride,
     handleSaveGearItems,
     handleOpenOfficialRaceModal,
     handleOpenDataSources,
+    handleOpenRosterModal,
     handleOpenTodayTab,
   } = useTelemetryWorkspace();
 
@@ -357,27 +379,27 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   return (
     <div
       data-testid="profile-settings-page"
-      className="mr-telemetry-sheet border border-[var(--mr-wb-hairline)] overflow-hidden"
+      className="space-y-4"
     >
-      {/* Top Editorial Settings Header */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Open-Canvas Settings Header */}
+      <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
           {currentUser?.picture ? (
             <img
               src={currentUser.picture}
               alt=""
-              className="w-10 h-10 rounded-lg object-cover border border-[var(--mr-wb-hairline)] shrink-0"
+              className="w-11 h-11 rounded-2xl object-cover shadow-xs shrink-0"
             />
           ) : (
-            <div className="w-10 h-10 rounded-lg bg-[#121413] text-[#F6F3EC] font-mono text-xs font-bold flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#121413] text-[#F6F3EC] font-mono text-xs font-bold flex items-center justify-center shrink-0">
               {initials}
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="font-display font-bold uppercase tracking-[-0.01em] text-xl sm:text-2xl leading-none text-ap-ink dark:text-ap-chalk truncate">
+            <h1 className="font-sans font-bold tracking-[-0.02em] text-xl sm:text-2xl leading-none text-ap-ink dark:text-ap-chalk truncate">
               {currentUser?.name || primaryAthleteDisplayName}
             </h1>
-            <p className="mt-1 text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
+            <p className="mt-1 text-xs text-ap-muted dark:text-ap-muted-dark truncate">
               {currentUser?.email ? `${currentUser.email} · ` : ''}
               {effectiveAthleteProfile.primarySport || 'Endurance'} ·{' '}
               {effectiveActivities.length.toLocaleString()} synced sessions
@@ -389,19 +411,19 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           type="button"
           data-testid="settings-back-to-workspace-btn"
           onClick={() => (onBack ? onBack() : handleOpenTodayTab())}
-          className="min-h-[38px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[#121413]/[0.04] dark:hover:bg-white/[0.06] inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Today</span>
         </button>
       </div>
 
-      {/* Main Split: Linear-Style Left Rail + Focused Right Content Canvas */}
-      <div className="grid grid-cols-1 md:grid-cols-[232px_minmax(0,1fr)] min-h-[620px]">
-        {/* Left Navigation Rail */}
+      {/* Main Split: Airy Left Rail + Open Elevated Right Canvas */}
+      <div className="grid grid-cols-1 md:grid-cols-[236px_minmax(0,1fr)] gap-5 items-start min-h-[620px]">
+        {/* Left Navigation Rail (Borderless on Open Canvas) */}
         <nav
           aria-label="Profile and settings sections"
-          className="border-b md:border-b-0 md:border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/40 p-2 md:p-3 flex md:flex-col gap-1 overflow-x-auto"
+          className="flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0"
         >
           {SECTION_ITEMS.map((item) => {
             const active = activeSection === item.id;
@@ -412,13 +434,13 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 data-testid={`settings-nav-${item.id}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
-                className={`shrink-0 md:w-full text-left px-3 py-2.5 rounded-md transition-colors cursor-pointer border-l-2 ${
+                className={`shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-xl transition-all cursor-pointer ${
                   active
-                    ? 'border-l-[#B83A24] bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk font-bold'
-                    : 'border-l-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-[var(--mr-wb-surface)]/60 font-medium'
+                    ? 'mr-open-surface text-ap-ink dark:text-ap-chalk font-semibold'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-black/[0.03] dark:hover:bg-white/[0.04] font-medium'
                 }`}
               >
-                <div className="text-xs leading-tight whitespace-nowrap md:whitespace-normal">
+                <div className="text-[13px] leading-tight whitespace-nowrap md:whitespace-normal">
                   {item.label}
                 </div>
                 <div className="hidden md:block mt-0.5 text-[11px] font-normal text-ap-muted dark:text-ap-muted-dark">
@@ -429,8 +451,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           })}
         </nav>
 
-        {/* Right Content Canvas */}
-        <div className="p-4 sm:p-6 bg-[var(--mr-wb-surface)] space-y-6 min-w-0">
+        {/* Right Content Canvas (Open Borderless Surface) */}
+        <div className="mr-open-surface p-5 sm:p-7 space-y-6 min-w-0">
           {/* ==============================================================
               SECTION 1: PROFILE, THRESHOLDS, ZONES & PRS
              ============================================================== */}
@@ -911,9 +933,37 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               </div>
 
               {/* Active Team & Club Memberships */}
-              <div className="space-y-2">
-                <div className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
-                  Team &amp; Club Memberships ({myTeams.length})
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
+                    Team &amp; Club Memberships ({myTeams.length})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {myTeams.length > 0 && (
+                      <select
+                        value={activeTeamId || ''}
+                        onChange={(e) => onSelectActiveTeam(e.target.value ? e.target.value : null)}
+                        aria-label="Switch Active Team Workspace"
+                        data-testid="account-menu-workspace-select"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                      >
+                        {myTeams.map((t) => (
+                          <option key={t.brand.teamId} value={t.brand.teamId}>
+                            {t.brand.shortName || t.brand.name}
+                          </option>
+                        ))}
+                        <option value="">Personal Mode</option>
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="open-roster-modal"
+                      onClick={handleOpenRosterModal}
+                      className="min-h-[34px] px-3 py-1 rounded-lg bg-[var(--mr-wb-inset)] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    >
+                      Account, Teams &amp; Privacy
+                    </button>
+                  </div>
                 </div>
                 {myTeams.length === 0 ? (
                   <div className="py-4 border-t border-b border-[var(--mr-wb-hairline)] text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -1155,6 +1205,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   </button>
                   <button
                     type="button"
+                    data-testid="settings-open-data-sources-btn"
                     onClick={handleOpenDataSources}
                     className="ap-btn-primary min-h-[36px] px-3.5 py-1.5 text-xs font-bold cursor-pointer"
                   >
@@ -1233,38 +1284,260 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           )}
 
           {/* ==============================================================
-              SECTION 5: DISPLAY, UNITS & PRIVACY
+              SECTION 5: THEMES, DISPLAY & ACCOUNT
              ============================================================== */}
           {activeSection === 'display' && (
-            <div data-testid="settings-display-panel" className="space-y-5 max-w-2xl">
-              <div className="pb-3 border-b border-[var(--mr-wb-hairline)]">
-                <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-[#B83A24]" />
-                  <span>Display, Units &amp; Account</span>
+            <div data-testid="settings-display-panel" className="space-y-7 max-w-3xl">
+              <div>
+                <h2 className="text-base font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
+                  <Sliders className="w-4 h-4 ap-text-brand" />
+                  <span>Themes, Display &amp; Account</span>
                 </h2>
                 <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
-                  Customize units, metric density, appearance, and typography scale.
+                  Pick a fresh design atmosphere, adjust appearance, units, environment, and manage your session.
                 </p>
               </div>
 
-              <div className="divide-y divide-[var(--mr-wb-hairline)] border-t border-b border-[var(--mr-wb-hairline)] text-xs">
-                {setDistanceUnit && (
-                  <div className="py-3 flex items-center justify-between gap-3">
+              {/* 5 Curated Modern Design Themes Gallery */}
+              {onSelectDesignTheme && (
+                <div className="space-y-2.5">
+                  <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                    Design Theme
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {DESIGN_THEME_LIST.map((theme) => {
+                      const active = designTheme === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          data-testid={`design-theme-${theme.id}`}
+                          aria-pressed={active}
+                          onClick={() => onSelectDesignTheme(theme.id)}
+                          className={`text-left p-3.5 rounded-2xl transition-all cursor-pointer ${
+                            active
+                              ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--mr-wb-inset)]/60'
+                              : 'bg-[var(--mr-wb-inset)]/35 hover:bg-[var(--mr-wb-inset)]/70'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center gap-1.5">
+                              {theme.previewSwatches.map((hex, i) => (
+                                <span
+                                  key={i}
+                                  className="w-4 h-4 rounded-full border border-black/10 dark:border-white/15"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                            {active && (
+                              <span className="text-[11px] font-semibold ap-text-brand">
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                            {theme.name}
+                          </div>
+                          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark mt-0.5 leading-snug">
+                            {theme.tagline}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
+                {/* Light / Dark / Auto Appearance */}
+                {onSelectSundownPolicy ? (
+                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <div className="font-bold text-ap-ink dark:text-ap-chalk">Distance Units</div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
+                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
+                      </div>
+                    </div>
+                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                      {(
+                        [
+                          { id: 'DAYTIME_ONLY', label: 'Light' },
+                          { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
+                          { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={sundownPolicy === opt.id}
+                          onClick={() => onSelectSundownPolicy(opt.id)}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            sundownPolicy === opt.id
+                              ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : onToggleDark ? (
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
+                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Switch between light and dark canvas
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onToggleDark}
+                      className="min-h-[34px] px-3 py-1 rounded-xl bg-[var(--mr-wb-inset)] font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {isDark ? <Sun className="w-3.5 h-3.5 text-[#FBBF24]" /> : <Moon className="w-3.5 h-3.5" />}
+                      <span>{isDark ? 'Dark Mode' : 'Light Mode'}</span>
+                    </button>
+                  </div>
+                ) : null}
+
+                {/* Daytime Tint */}
+                {onSelectDaytimePalette && sundownPolicy !== 'ALWAYS_MIDNIGHT_SLATE' && (
+                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Daytime Tint</div>
+                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Warm Daylight vs. cool Track Pine surface tint
+                      </div>
+                    </div>
+                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                      {(
+                        [
+                          { id: 'DAYLIGHT', label: 'Daylight' },
+                          { id: 'TRACK_PINE', label: 'Track Pine' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={daytimePalette === opt.id}
+                          onClick={() => onSelectDaytimePalette(opt.id)}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            daytimePalette === opt.id
+                              ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Seasonal Accent Schemes */}
+                {onSelectSeasonalPreference && (
+                  <div
+                    data-testid="appearance-seasonal-scheme"
+                    className="py-3.5 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                          {activeTeam?.brand?.primaryHex ? 'Personal Seasonal Accent' : 'Seasonal Accent'}
+                        </div>
+                        <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                          Accent color tuned to each championship season
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={seasonalPreference === 'auto'}
+                        data-testid="seasonal-scheme-auto"
+                        onClick={() => onSelectSeasonalPreference('auto')}
+                        className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          seasonalPreference === 'auto'
+                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{
+                            backgroundColor: isDark
+                              ? SEASONAL_PALETTES[autoSeasonEdition].swatchDarkHex
+                              : SEASONAL_PALETTES[autoSeasonEdition].swatchHex,
+                          }}
+                        />
+                        <span>Auto · {SEASONAL_PALETTES[autoSeasonEdition].shortLabel}</span>
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SEASONAL_PALETTE_LIST.map((ed) => {
+                        const isExplicit = seasonalPreference === ed.id;
+                        const isAutoActive = seasonalPreference === 'auto' && activeSeasonEdition === ed.id;
+                        return (
+                          <button
+                            key={ed.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={isExplicit}
+                            data-testid={`seasonal-scheme-${ed.id}`}
+                            onClick={() => onSelectSeasonalPreference(ed.id)}
+                            className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                              isExplicit
+                                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                                : isAutoActive
+                                  ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk underline decoration-2 underline-offset-4'
+                                  : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark'
+                            }`}
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: isDark ? ed.swatchDarkHex : ed.swatchHex }}
+                            />
+                            <span>{ed.shortLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeTeam?.brand?.primaryHex && (
+                      <p
+                        data-testid="seasonal-scheme-team-override-note"
+                        className="text-[11px] text-ap-muted dark:text-ap-muted-dark"
+                      >
+                        School color active in team view; seasonal colors apply in Personal mode.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {setDistanceUnit && (
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Distance Units</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                         Applied across paces, splits, maps, and Gear Locker wear bars
                       </div>
                     </div>
-                    <div className="inline-flex rounded-md border border-[var(--mr-wb-hairline)] p-0.5 bg-[var(--mr-wb-inset)]">
+                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
                       {(['mi', 'km'] as const).map((u) => (
                         <button
                           key={u}
                           type="button"
-                          onClick={() => setDistanceUnit(u)}
-                          className={`px-3 py-1 rounded text-xs font-mono font-bold cursor-pointer ${
+                          onClick={() => {
+                            setDistanceUnit(u);
+                            try {
+                              localStorage.setItem('thresh_distance_unit_user_set', '1');
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                             distanceUnit === u
-                              ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                              ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                               : 'text-ap-muted dark:text-ap-muted-dark'
                           }`}
                         >
@@ -1276,22 +1549,22 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 {onTogglePlainLanguage && (
-                  <div className="py-3 flex items-center justify-between gap-3">
+                  <div className="py-3.5 flex items-center justify-between gap-3">
                     <div>
-                      <div className="font-bold text-ap-ink dark:text-ap-chalk">Metrics Density</div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Metrics Density</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        Simple plain-English labels vs. full physiological abbreviations
+                        Simple plain-English overview vs. full Pro physiological telemetry
                       </div>
                     </div>
-                    <div className="inline-flex rounded-md border border-[var(--mr-wb-hairline)] p-0.5 bg-[var(--mr-wb-inset)]">
+                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
                       <button
                         type="button"
                         onClick={() => {
                           if (!plainLanguageMode) onTogglePlainLanguage();
                         }}
-                        className={`px-3 py-1 rounded text-xs font-mono font-bold cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                           plainLanguageMode
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -1302,9 +1575,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         onClick={() => {
                           if (plainLanguageMode) onTogglePlainLanguage();
                         }}
-                        className={`px-3 py-1 rounded text-xs font-mono font-bold cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                           !plainLanguageMode
-                            ? 'bg-[#B83A24] text-white'
+                            ? 'bg-[var(--ap-school-accent)] text-white shadow-xs'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -1314,49 +1587,63 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   </div>
                 )}
 
-                {onToggleDark && (
-                  <div className="py-3 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-bold text-ap-ink dark:text-ap-chalk">Appearance</div>
-                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        Stadium Chalk light editorial vs. Track Asphalt night studio
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onToggleDark}
-                      className="min-h-[34px] px-3 py-1 rounded-md border border-[var(--mr-wb-hairline)] font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {isDark ? <Sun className="w-3.5 h-3.5 text-[#FBBF24]" /> : <Moon className="w-3.5 h-3.5" />}
-                      <span>{isDark ? 'Dark Mode' : 'Light Mode'}</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="py-3 flex items-center justify-between gap-3">
+                {/* Environment Filter */}
+                <div className="py-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div className="font-bold text-ap-ink dark:text-ap-chalk">Text Size</div>
+                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">Environment Filter</div>
+                    <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      Scope charts &amp; calendar to outdoor, indoor trainer, or all workouts
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                    {(
+                      [
+                        { id: 'COMBINED', label: 'All' },
+                        { id: 'OUTDOOR', label: 'Outdoor' },
+                        { id: 'INDOOR', label: 'Indoor' },
+                      ] as const
+                    ).map((env) => (
+                      <button
+                        key={env.id}
+                        type="button"
+                        onClick={() => setEnvFilter(env.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                          envFilter === env.id
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {env.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="py-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">Text Size</div>
                     <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
                       Scale cockpit readability for trackside sun or desktop density
                     </div>
                   </div>
-                  <div className="inline-flex rounded-md border border-[var(--mr-wb-hairline)] p-0.5 bg-[var(--mr-wb-inset)]">
+                  <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
                     {(
                       [
-                        { id: 'standard', label: 'Default' },
+                        { id: 'standard', label: 'Standard' },
                         { id: 'large', label: 'Large' },
                       ] as const
                     ).map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
+                        data-testid={`header-text-scale-${opt.id}`}
                         onClick={() => {
                           setSavedTextScale(opt.id);
                           setTextScale(opt.id);
                         }}
-                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                           textScale === opt.id
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -1365,30 +1652,62 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     ))}
                   </div>
                 </div>
+
+                <div className="py-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">Install App</div>
+                    <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      Run MeetReady offline as a standalone desktop or mobile app
+                    </div>
+                  </div>
+                  <PWAInstallButton variant="compact" />
+                </div>
               </div>
 
-              {/* Help & Sign Out Footer */}
+              {/* Help, Tour, Sign Out & Reset Footer */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                {onOpenMetricsGuide && (
-                  <button
-                    type="button"
-                    onClick={onOpenMetricsGuide}
-                    className="min-h-[36px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>Metrics &amp; Science Guide</span>
-                  </button>
-                )}
-                {onLogout && (
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-md border border-[#B83A24]/40 text-xs font-bold text-[#B83A24] dark:text-[#FCA5A5] hover:bg-[#B83A24]/10 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {onOpenMetricsGuide && (
+                    <button
+                      type="button"
+                      onClick={onOpenMetricsGuide}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>Metrics &amp; Science Guide</span>
+                    </button>
+                  )}
+                  {onReplayQuickTour && (
+                    <button
+                      type="button"
+                      onClick={onReplayQuickTour}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    >
+                      Replay Quick Tour
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onLogoutAndClearData && (
+                    <button
+                      type="button"
+                      onClick={onLogoutAndClearData}
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      Reset Local Data
+                    </button>
+                  )}
+                  {onLogout && (
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="min-h-[36px] px-4 py-1.5 rounded-xl bg-rose-500/10 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}

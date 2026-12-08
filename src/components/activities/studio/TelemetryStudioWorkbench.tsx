@@ -775,7 +775,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
       });
     }
 
-    return cells.slice(0, compactSplit ? 6 : 9);
+    return cells.slice(0, plainLanguageMode ? 4 : compactSplit ? 6 : 9);
   }, [activeActivity, physiology, intervalSummary, provenance, plainLanguageMode, distanceUnit, splitUnit, compactSplit]);
 
   const activeGearChoices = useMemo(

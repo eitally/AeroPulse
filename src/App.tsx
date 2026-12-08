@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconContext } from './components/icons/PhosphorIcons';
 import { useSundownTheme } from './utils/sundownThemeEngine';
 import { useSeasonalTheme } from './utils/seasonalThemeEngine';
+import { useDesignTheme } from './utils/designThemeEngine';
 import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
 import type {
   ActiveTab,
@@ -238,6 +239,7 @@ export default function App() {
     activeSeasonEdition,
     setSeasonalPreference,
   } = useSeasonalTheme();
+  const { designTheme, setDesignTheme } = useDesignTheme();
   const [plainLanguageMode, setPlainLanguageMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.PLAIN_LANGUAGE) === '1';
@@ -1182,8 +1184,24 @@ export default function App() {
       setDistanceUnit,
       isDark,
       onToggleDark: toggleQuickLightDark,
+      designTheme,
+      onSelectDesignTheme: setDesignTheme,
+      daytimePalette,
+      onSelectDaytimePalette: setDaytimePalette,
+      sundownPolicy,
+      onSelectSundownPolicy: setSundownPolicy,
+      sunsetLabel12h,
+      seasonalPreference,
+      activeSeasonEdition,
+      autoSeasonEdition,
+      onSelectSeasonalPreference: setSeasonalPreference,
+      onReplayQuickTour: () => {
+        resetOnboardingTourSeen();
+        setTourReplayToken((t) => t + 1);
+      },
       onOpenMetricsGuide: handleOpenMetricsGuideModal,
       onLogout: handleLogoutSession,
+      onLogoutAndClearData: handleLogoutAndClearData,
       resendConfigured,
       onConnectIntervals: handleConnectIntervals,
       onLaunchIntervalsOAuth: handleLaunchIntervalsOAuth,
@@ -1219,56 +1237,22 @@ export default function App() {
       onImportOfficialRaces: handleImportOfficialRaces,
     }),
     [
-      currentUser,
-      setCurrentUser,
-      setIsRosterModalOpen,
-      handleLogoutAndClearData,
-      hasStandaloneAccount,
-      connectionStatus,
-      isSyncingProfile,
-      isSyncing,
-      syncError,
-      idbSavedAt,
-      activities.length,
-      isSampleDemoMode,
-      isSchoolAthleteMode,
-      setPreferProAnalyticsView,
-      plainLanguageMode,
-      handleTogglePlainLanguage,
-      distanceUnit,
-      setDistanceUnit,
-      isDark,
-      toggleQuickLightDark,
-      handleOpenMetricsGuideModal,
-      resendConfigured,
-      handleConnectIntervals,
-      handleLaunchIntervalsOAuth,
-      handleDisconnectIntervals,
-      handleLaunchWahooOAuth,
-      handleDisconnectWahoo,
-      handleLaunchPolarOAuth,
-      handleDisconnectPolar,
-      handleLaunchGarminOAuth,
-      handleDisconnectGarmin,
-      handleLaunchCorosOAuth,
-      handleDisconnectCoros,
-      handleDisconnectStravaOnly,
-      handleLogoutSession,
-      handleUpdateStravaSyncPolicy,
-      handleSaveStravaCredentials,
-      handleLaunchStravaOAuth,
-      handleExchangeStravaCode,
-      handleSaveStravaDirectToken,
-      handleSaveMapTileConfig,
-      handleSaveGeminiApiKey,
-      handleExportConnectionBundle,
-      handleImportConnectionBundle,
-      syncLiveTelemetry,
-      handleSyncProfileFromRemote,
-      handleClearPersistedArchive,
-      setSampleDemoActivities,
-      setActivities,
-      handleImportOfficialRaces,
+      currentUser, setCurrentUser, setIsRosterModalOpen, handleLogoutAndClearData, hasStandaloneAccount,
+      connectionStatus, isSyncingProfile, isSyncing, syncError, idbSavedAt, activities.length,
+      isSampleDemoMode, isParentMode, isSchoolAthleteMode, setPreferProAnalyticsView,
+      plainLanguageMode, handleTogglePlainLanguage, distanceUnit, setDistanceUnit,
+      isDark, toggleQuickLightDark, designTheme, setDesignTheme, daytimePalette, setDaytimePalette,
+      sundownPolicy, setSundownPolicy, sunsetLabel12h, seasonalPreference, activeSeasonEdition,
+      autoSeasonEdition, setSeasonalPreference, handleOpenMetricsGuideModal, resendConfigured,
+      handleConnectIntervals, handleLaunchIntervalsOAuth, handleDisconnectIntervals,
+      handleLaunchWahooOAuth, handleDisconnectWahoo, handleLaunchPolarOAuth, handleDisconnectPolar,
+      handleLaunchGarminOAuth, handleDisconnectGarmin, handleLaunchCorosOAuth, handleDisconnectCoros,
+      handleDisconnectStravaOnly, handleLogoutSession, handleUpdateStravaSyncPolicy,
+      handleSaveStravaCredentials, handleLaunchStravaOAuth, handleExchangeStravaCode,
+      handleSaveStravaDirectToken, handleSaveMapTileConfig, handleSaveGeminiApiKey,
+      handleExportConnectionBundle, handleImportConnectionBundle, syncLiveTelemetry,
+      handleSyncProfileFromRemote, handleClearPersistedArchive, setSampleDemoActivities,
+      setActivities, handleImportOfficialRaces,
     ]
   );
 

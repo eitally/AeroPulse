@@ -19,12 +19,15 @@ test.describe('Option A Editorial Telemetry Studio & Fluid Desktop Workbench', (
     expect(stageBox).not.toBeNull();
     expect(stageBox!.width).toBeGreaterThan(1480);
 
-    // Confirm Simple | Pro toggle in header works
+    // Confirm Simple | Pro toggle in header visibly transforms Today's physiological density
     await expect(page.getByTestId('header-density-toggle')).toBeVisible();
     await page.getByTestId('density-mode-simple').click();
     await expect(page.getByTestId('density-mode-simple')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('today-simple-threshold-summary')).toBeVisible();
+    await expect(page.getByTestId('today-pro-calibration-anchors')).toHaveCount(0);
     await page.getByTestId('density-mode-pro').click();
     await expect(page.getByTestId('density-mode-pro')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('today-pro-calibration-anchors')).toBeVisible();
 
     // Navigate to Calendar (46/54 Split View default) -> Full Calendar Grid -> Full Studio
     const nav = page.locator('nav[aria-label="Primary workspaces"]');

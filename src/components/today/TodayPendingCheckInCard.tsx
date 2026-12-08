@@ -140,7 +140,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   return (
     <section
       data-testid="today-pending-checkin-card"
-      className="border border-[#B83A24] bg-[var(--mr-wb-surface)] overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
+      className="mr-open-surface ring-1 ring-[#B83A24]/25 overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
     >
       {/* Left: Compact Short-Blend HR Route Preview (when GPS exists) */}
       {hasMapRoute ? (

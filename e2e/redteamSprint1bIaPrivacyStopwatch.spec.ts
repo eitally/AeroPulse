@@ -59,10 +59,9 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await expect(recentLedger).toBeVisible({ timeout: 10000 });
     await expect(recentLedger).toContainText('Morning Aerobic Base Loop');
 
-    // Account menu exposes Account, Teams & Privacy + Replay Quick Tour (Pro|Plain toggle retired in Today v6)
+    // Streamlined account menu exposes Settings & Profile + Replay Quick Tour
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
-    await expect(page.getByTestId('open-roster-modal')).toContainText('Account, Teams & Privacy');
-    await expect(page.getByTestId('open-roster-modal')).not.toContainText('1:1');
+    await expect(page.getByTestId('account-menu-profile-zones')).toBeVisible();
     await expect(page.getByTestId('replay-quick-tour-btn')).toBeVisible();
     await page.keyboard.press('Escape');
 
@@ -145,8 +144,10 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     const teamSwitcher = page.getByLabel('Switch Active Team Workspace', { exact: true });
     await expect(teamSwitcher).toBeVisible({ timeout: 15000 });
 
-    // Open Account, Teams & Privacy -> Privacy Shield -> adjust team sharingTier & test Cancel + Confirm Leave
+    // Open Settings -> Teams -> Account, Teams & Privacy -> Privacy Shield -> adjust team sharingTier & test Cancel + Confirm Leave
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await page.getByTestId('account-menu-school-profile').or(page.getByTestId('account-menu-profile-zones')).click();
+    await page.getByTestId('settings-nav-teams').click();
     await page.getByTestId('open-roster-modal').click();
     await page.getByRole('tab', { name: /Privacy Shield/i }).click();
 
@@ -157,6 +158,8 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
 
     await page.reload();
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await page.getByTestId('account-menu-school-profile').or(page.getByTestId('account-menu-profile-zones')).click();
+    await page.getByTestId('settings-nav-teams').click();
     await page.getByTestId('open-roster-modal').click();
     await page.getByRole('tab', { name: /Privacy Shield/i }).click();
     await expect(page.getByTestId(`team-sharing-tier-${team1Id}`)).toHaveValue('LOAD_ONLY');

@@ -52,7 +52,9 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
 
     // 1. Verify Data Sources modal surfaces Apple HealthKit & Health Connect card and syncs SDNN recovery
     await page.getByTestId('header-account-menu-trigger').click();
-    await page.getByTestId('account-menu-data-sources').click();
+    await page.getByTestId('account-menu-profile-zones').click();
+    await page.getByTestId('settings-nav-connections').click();
+    await page.getByTestId('settings-open-data-sources-btn').click();
 
     const healthCard = page.getByTestId('datasource-native-health-card');
     await expect(healthCard).toBeVisible({ timeout: 10000 });

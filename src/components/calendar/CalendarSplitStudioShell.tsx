@@ -506,9 +506,9 @@ export const CalendarSplitStudioShell: React.FC<CalendarSplitStudioShellProps> =
                         : formatCompactDuration(week.totalDurationSecs)}
                     </div>
                     <div className="text-ap-muted dark:text-ap-muted-dark truncate">
-                      {week.totalLoad} TSS
+                      {week.totalLoad} {plainLanguageMode ? 'Effort' : 'TSS'}
                     </div>
-                    {week.eowCtl != null && (
+                    {!plainLanguageMode && week.eowCtl != null && (
                       <div className="text-[9px] text-ap-muted dark:text-ap-muted-dark truncate">
                         CTL {week.eowCtl} · {week.eowTsb != null && week.eowTsb > 0 ? `+${week.eowTsb}` : week.eowTsb}
                       </div>
@@ -636,7 +636,7 @@ export const CalendarSplitStudioShell: React.FC<CalendarSplitStudioShellProps> =
                                   : distLabel}
                               </span>
                               <span className={`whitespace-nowrap ${isSelected ? 'text-[#D8FF2A] font-bold' : 'font-semibold'}`}>
-                                {Math.round(act.trainingLoad || 0)} TSS
+                                {Math.round(act.trainingLoad || 0)} {plainLanguageMode ? 'eff' : 'TSS'}
                               </span>
                             </div>
                             {bars.length > 0 && (

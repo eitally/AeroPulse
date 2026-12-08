@@ -139,28 +139,26 @@ test.describe('Athlete Team Lifecycle, Age Compliance & Account Deletion (Deskto
     // Watchless team-invite flow auto-skips Step 3 straight into the athlete workspace
     await expect(page.getByTestId('toggle-coach-workspace')).toHaveCount(0);
 
-    // 3. Single-team student header stays uncluttered; switch to Personal Mode via Account Menu
+    // 3. Single-team student header stays uncluttered; switch to Personal Mode via Settings -> Teams
     await expect(
       page.locator('select[aria-label="Switch Active Team Workspace"]:visible')
     ).toHaveCount(0);
     await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await page.getByTestId('account-menu-school-profile').or(page.getByTestId('account-menu-profile-zones')).click();
+    await page.getByTestId('settings-nav-teams').click();
     const accountTeamSelect = page.getByTestId('account-menu-workspace-select');
     await expect(accountTeamSelect).toBeVisible({ timeout: 10000 });
     const joinedTeamValue = await accountTeamSelect.inputValue();
     expect(joinedTeamValue).not.toBe('');
 
     await accountTeamSelect.selectOption('');
-    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
     await expect(page.getByTestId('account-menu-workspace-select')).toHaveValue('');
 
     // Return to joined team athlete view
     await page.getByTestId('account-menu-workspace-select').selectOption(joinedTeamValue);
-    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
     await expect(page.getByTestId('account-menu-workspace-select')).toHaveValue(joinedTeamValue);
-    await page.keyboard.press('Escape');
 
-    // 4. Open Account Menu -> Connections & Privacy -> Privacy Shield
-    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    // 4. Open Connections & Privacy -> Privacy Shield
     await page.getByTestId('open-roster-modal').click();
     await page.getByRole('tab', { name: /Privacy Shield/i }).click();
 
