@@ -25,6 +25,7 @@ import { PhysiologyView } from './PhysiologyView';
 import { PhysiologicalTrendsView } from './PhysiologicalTrendsView';
 import { CustomChartsView } from './CustomChartsView';
 import { ProgressFitnessPmcPanel } from './progress/ProgressFitnessPmcPanel';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   computeAnnualMileageSummary,
@@ -389,29 +390,35 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
         )}
 
         <div
-          role="tablist"
-          aria-label="Progress sections"
-          className="mr-pill-group w-full sm:w-auto grid grid-cols-3 sm:inline-flex"
+          data-tour-anchor="progress-lens-switcher"
+          className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
         >
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = effectiveOpen && activeSection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
-                onClick={() => handleSelectSection(tab.id)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3.5"
-              >
-                <Icon className="hidden sm:block w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
-                <span className="sm:hidden">{tab.mobileLabel}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
-              </button>
-            );
-          })}
+          <div
+            role="tablist"
+            aria-label="Progress sections"
+            className="mr-pill-group w-full sm:w-auto grid grid-cols-3 sm:inline-flex"
+          >
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = effectiveOpen && activeSection === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`today-deep-dive-tab-${tab.id.toLowerCase()}`}
+                  onClick={() => handleSelectSection(tab.id)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px] !px-2 sm:!px-3.5"
+                >
+                  <Icon className="hidden sm:block w-3.5 h-3.5" weight={active ? 'fill' : 'duotone'} />
+                  <span className="sm:hidden">{tab.mobileLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {standalone && <PageGuideTrigger pageId="progress" />}
         </div>
       </div>
 
@@ -438,7 +445,10 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 />
               </Suspense>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div
+                data-tour-anchor="progress-race-outlook"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-4"
+              >
                 {showRunningRacePredictor && (
                   <section className="lg:col-span-6 mr-open-surface p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -593,15 +603,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
           {/* VIEW 2: FITNESS & TRENDS */}
           {activeSection === 'TRENDS' && (
             <div className="space-y-4">
-              <ProgressFitnessPmcPanel
-                wellnessDays={wellnessDays}
-                plannedEvents={plannedEvents}
-                activities={activities}
-                athleteProfile={athleteProfile}
-                distanceUnit={distanceUnit}
-                onSelectActivity={onSelectActivity}
-                onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              />
+              <div data-tour-anchor="progress-pmc-trends">
+                <ProgressFitnessPmcPanel
+                  wellnessDays={wellnessDays}
+                  plannedEvents={plannedEvents}
+                  activities={activities}
+                  athleteProfile={athleteProfile}
+                  distanceUnit={distanceUnit}
+                  onSelectActivity={onSelectActivity}
+                  onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                />
+              </div>
 
               <PhysiologicalTrendsView
                 activities={activities}
@@ -620,26 +632,29 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
           {/* VIEW 3: CURVES & LAB */}
           {activeSection === 'CURVES' && (
             <div className="space-y-4">
-              <PhysiologyView
-                curves={INITIAL_POWER_PACE_CURVES}
-                benchmarkSegments={benchmarkSegments}
-                activities={activities}
-                wellnessDays={wellnessDays}
-                envFilter={envFilter}
-                distanceUnit={distanceUnit}
-                athleteWeightKg={athleteWeightKg}
-                athleteProfile={athleteProfile}
-                onScanMoreSegments={onScanMoreSegments}
-                isScanningSegments={isScanningSegments}
-                onSelectActivity={onSelectActivity}
-                onOpenActivitiesSegments={onOpenActivitiesSegments}
-                onOpenCoachWithPrompt={onOpenCoachWithPrompt}
-              />
+              <div data-tour-anchor="progress-duration-curves">
+                <PhysiologyView
+                  curves={INITIAL_POWER_PACE_CURVES}
+                  benchmarkSegments={benchmarkSegments}
+                  activities={activities}
+                  wellnessDays={wellnessDays}
+                  envFilter={envFilter}
+                  distanceUnit={distanceUnit}
+                  athleteWeightKg={athleteWeightKg}
+                  athleteProfile={athleteProfile}
+                  onScanMoreSegments={onScanMoreSegments}
+                  isScanningSegments={isScanningSegments}
+                  onSelectActivity={onSelectActivity}
+                  onOpenActivitiesSegments={onOpenActivitiesSegments}
+                  onOpenCoachWithPrompt={onOpenCoachWithPrompt}
+                />
+              </div>
 
               <CustomChartsView
                 activities={activities}
                 wellnessDays={wellnessDays}
                 distanceUnit={distanceUnit}
+                safeSportHideWeight={Boolean(athleteProfile?.safeSportHideWeight)}
                 onOpenCoachWithPrompt={onOpenCoachWithPrompt}
               />
             </div>

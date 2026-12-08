@@ -871,10 +871,10 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
       }
     >
       {/* Header bar with summary vitals, Load Focus legend, and toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 px-1 sm:px-0 border-b border-emerald-900/15 dark:border-emerald-400/15">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 px-1 sm:px-0 border-b border-[var(--mr-wb-hairline)]">
         <div className="flex flex-wrap items-center gap-2 text-2xs font-mono">
           <TrendingUp className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" />
-          <span className="text-slate-700 dark:text-slate-300">
+          <span className="text-ap-ink dark:text-ap-chalk">
             CTL <strong className="text-[#0F766E] dark:text-[#2DD4BF]">{summaryMetrics.latestCtl.toFixed(1)}</strong> · ATL{' '}
             <strong className="text-[#BE123C] dark:text-[#FB7185]">{summaryMetrics.latestAtl.toFixed(1)}</strong> · TSB{' '}
             <strong
@@ -907,7 +907,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
           </span>
 
           {showTssBars && (
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-emerald-900/15 dark:border-emerald-400/15 text-2xs font-mono text-slate-600 dark:text-slate-300">
+            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-[var(--mr-wb-hairline)] text-2xs font-sans font-medium text-ap-muted dark:text-ap-muted-dark">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#0D9488]" />
                 Low
@@ -924,40 +924,34 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="mr-pill-group">
           <button
             type="button"
+            aria-pressed={showTssBars}
             onClick={() => setShowTssBars((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono uppercase transition-colors border cursor-pointer ${
-              showTssBars
-                ? 'bg-teal-500/15 border-teal-500/40 text-teal-800 dark:text-teal-300'
-                : 'liquid-glass-subtle text-slate-700 dark:text-slate-300'
-            }`}
+            className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
           >
-            Load Bars
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488]" aria-hidden="true" />
+            <span>Load Bars</span>
           </button>
           <button
             type="button"
+            aria-pressed={showRampSubplot}
             onClick={() => setShowRampSubplot((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono uppercase transition-colors border cursor-pointer ${
-              showRampSubplot
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
-                : 'liquid-glass-subtle text-slate-700 dark:text-slate-300'
-            }`}
+            className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
           >
-            Ramp
+            <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#34D399]" aria-hidden="true" />
+            <span>Ramp</span>
           </button>
           {allowCyclingPowerOverlay && (
             <button
               type="button"
+              aria-pressed={showEftpOverlay}
               onClick={() => setShowEftpOverlay((v) => !v)}
-              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono uppercase transition-colors border cursor-pointer ${
-                showEftpOverlay
-                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
-                  : 'liquid-glass-subtle text-slate-700 dark:text-slate-300'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
             >
-              eFTP
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" aria-hidden="true" />
+              <span>eFTP</span>
             </button>
           )}
         </div>

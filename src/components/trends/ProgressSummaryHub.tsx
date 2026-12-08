@@ -866,7 +866,10 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       )}
 
       {/* 2. DENSE UNIFIED 6-COLUMN KPI STRIP */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pb-3 border-b border-black/[0.05] dark:border-white/[0.06] tabular-nums">
+      <div
+        data-tour-anchor="progress-summary-kpis"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pb-3 border-b border-black/[0.05] dark:border-white/[0.06] tabular-nums"
+      >
         <div className="space-y-1">
           <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
             Distance
@@ -971,7 +974,10 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
       </div>
 
       {/* 3. ROW A: VOLUME BARS | PERIOD-AWARE CONSISTENCY HEATMAP */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div
+        data-tour-anchor="progress-consistency-and-scatter"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+      >
         {/* Volume / Load Bar Chart */}
         <div
           data-testid="progress-volume-chart"
@@ -1144,7 +1150,13 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 </span>
                 {peakBar && peakBar.sessionCount > 0 && (
                   <span>
-                    Peak <strong className="ap-text-brand">{peakBar.label}</strong> (
+                    Peak{' '}
+                    <strong className="ap-text-brand">
+                      {typeof peakBar.monthIdx === 'number'
+                        ? MONTH_NAMES[peakBar.monthIdx]
+                        : peakBar.label}
+                    </strong>{' '}
+                    (
                     {volumeMetric === 'LOAD'
                       ? `${peakBar.loadTss} TSS`
                       : formatDistance(peakBar.valueMeters, distanceUnit, 1)}
@@ -1710,7 +1722,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   }`}
                 >
                   <span className="w-2.5 h-1 rounded-full bg-[#1E4D36] dark:bg-[#34D399]" />
-                  <span>{scatterMode === 'EF_TIME' ? 'OLS Trend' : 'Riegel'}</span>
+                  <span>{scatterMode === 'EF_TIME' ? 'OLS Trend' : 'Race Curve'}</span>
                 </button>
               )}
               {scatterZoom && (

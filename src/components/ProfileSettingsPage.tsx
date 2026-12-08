@@ -57,6 +57,7 @@ import {
   SEASONAL_PALETTE_LIST,
 } from '../utils/seasonalThemeEngine';
 import { PWAInstallButton } from './PWAInstallButton';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
 import type { AthleteGearItem, AthleteProfile, DistanceUnit } from '../types';
 
 type ProfilePrimarySport = NonNullable<AthleteProfile['primarySport']>;
@@ -445,15 +446,18 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          data-testid="settings-back-to-workspace-btn"
-          onClick={() => (onBack ? onBack() : handleOpenTodayTab())}
-          className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{backLabel}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <PageGuideTrigger pageId="settings" />
+          <button
+            type="button"
+            data-testid="settings-back-to-workspace-btn"
+            onClick={() => (onBack ? onBack() : handleOpenTodayTab())}
+            className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:opacity-90 inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Split: Airy Left Rail + Open Elevated Right Canvas */}
@@ -490,15 +494,19 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
         </nav>
 
         {/* Right Content Canvas (Open Borderless Surface) */}
-        <div className="mr-open-surface p-5 sm:p-7 space-y-6 min-w-0">
+        <div data-tour-anchor="settings-right-canvas" className="mr-open-surface p-5 sm:p-7 space-y-6 min-w-0">
           {/* ==============================================================
               SECTION 1: PROFILE, THRESHOLDS, ZONES & PRS
              ============================================================== */}
           {activeSection === 'profile' && (
             <form onSubmit={handleSaveProfile} className="space-y-6 max-w-3xl">
+              <div
+                data-tour-anchor="settings-thresholds-grid"
+                className="space-y-6"
+              >
               <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
                 <div>
-                  <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
+                  <h2 className="text-base font-semibold text-ap-ink dark:text-ap-chalk">
                     Profile, Thresholds &amp; Zones
                   </h2>
                   <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
@@ -509,9 +517,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   <button
                     type="button"
                     onClick={handleOpenOfficialRaceModal}
-                    className="min-h-[36px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[#121413]/[0.04] dark:hover:bg-white/[0.06] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:opacity-90 inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Trophy className="w-3.5 h-3.5 text-[#B83A24]" />
+                    <Trophy className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Import Official PRs</span>
                   </button>
                   {intervalsConnected && (
@@ -519,7 +527,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="button"
                       disabled={isSyncingProfile}
                       onClick={() => void onSyncProfileFromRemote()}
-                      className="min-h-[36px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isSyncingProfile ? 'animate-spin' : ''}`} />
                       <span>Sync Remote</span>
@@ -530,20 +538,17 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 
               {/* Primary Sport Selector */}
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-mono uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
+                <span className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                   Primary Sport
                 </span>
-                <div className="inline-flex flex-wrap gap-1.5">
+                <div className="mr-pill-group flex-wrap">
                   {(['Running', 'Cycling', 'Triathlon', 'Hybrid', 'Swimming'] as ProfilePrimarySport[]).map((sp) => (
                     <button
                       key={sp}
                       type="button"
+                      aria-pressed={primarySport === sp}
                       onClick={() => setPrimarySport(sp)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
-                        primarySport === sp
-                          ? 'bg-[#121413] text-[#F6F3EC] border-[#121413] dark:bg-[#F6F3EC] dark:text-[#121413] dark:border-[#F6F3EC]'
-                          : 'border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3.5"
                     >
                       {sp}
                     </button>
@@ -554,7 +559,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               {/* 1-Value-Per-Input Calibration Grid (derived values outside inputs) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     LT2 Threshold Pace
                   </span>
                   <div className="flex items-center gap-2">
@@ -562,7 +567,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="text"
                       value={ltPaceInput}
                       onChange={(e) => setLtPaceInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder={distanceUnit === 'mi' ? '6:40' : '4:08'}
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
@@ -572,7 +577,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Lactate Threshold HR
                   </span>
                   <div className="flex items-center gap-2">
@@ -582,7 +587,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={215}
                       value={runLthrInput}
                       onChange={(e) => setRunLthrInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       bpm
@@ -591,7 +596,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Max Heart Rate
                   </span>
                   <div className="flex items-center gap-2">
@@ -601,7 +606,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={230}
                       value={maxHrInput}
                       onChange={(e) => setMaxHrInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       bpm
@@ -610,7 +615,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Outdoor Cycling FTP
                   </span>
                   <div className="flex items-center gap-2">
@@ -620,7 +625,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={600}
                       value={ftpInput}
                       onChange={(e) => setFtpInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
                       W {!isMinorWeightShielded ? `· ${wPerKg} W/kg` : ''}
@@ -629,7 +634,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Indoor Trainer FTP
                   </span>
                   <div className="flex items-center gap-2">
@@ -639,7 +644,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={600}
                       value={indoorFtpInput}
                       onChange={(e) => setIndoorFtpInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       W
@@ -648,7 +653,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Resting HR
                   </span>
                   <div className="flex items-center gap-2">
@@ -658,7 +663,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={110}
                       value={restingHrInput}
                       onChange={(e) => setRestingHrInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       bpm
@@ -668,7 +673,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 
                 {!isMinorWeightShielded && (
                   <label className="space-y-1 block">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                    <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       Body Weight
                     </span>
                     <div className="flex items-center gap-2">
@@ -679,7 +684,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         max={180}
                         value={weightKgInput}
                         onChange={(e) => setWeightKgInput(e.target.value)}
-                        className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       />
                       <span className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
                         kg ({Math.round(parsedWeightKg * 2.20462)} lb)
@@ -689,7 +694,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 )}
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     Swim CSS
                   </span>
                   <div className="flex items-center gap-2">
@@ -697,7 +702,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="text"
                       value={swimCssInput}
                       onChange={(e) => setSwimCssInput(e.target.value)}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder="1:42"
                     />
                     <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
@@ -706,19 +711,23 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   </div>
                 </label>
               </div>
+              </div>
 
               {/* Standardized Z1-Z6 Intensity Zone Table */}
-              <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-xs font-mono font-bold uppercase tracking-[0.08em] text-ap-ink dark:text-ap-chalk">
+              <div
+                data-tour-anchor="settings-zones-table"
+                className="space-y-2.5 pt-3 border-t border-[var(--mr-wb-hairline)]"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                     Standardized Z1–Z6 Training Zones
                   </h3>
-                  <span className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                     Synced across Calendar sparklines, Route maps &amp; Today mix
                   </span>
                 </div>
                 <div className="border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)] text-xs font-mono tabular-nums">
-                  <div className="py-1.5 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 text-[10px] uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
+                  <div className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 font-sans text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                     <span>Zone</span>
                     <span>Heart Rate</span>
                     <span>Run Pace</span>
@@ -727,9 +736,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   {standardizedZoneRows.map((row) => (
                     <div
                       key={row.zone}
-                      className="py-1.5 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 items-center"
+                      className="py-2 grid grid-cols-[120px_1fr_1fr_1fr] gap-2 items-center"
                     >
-                      <span className="inline-flex items-center gap-2 font-bold text-ap-ink dark:text-ap-chalk">
+                      <span className="inline-flex items-center gap-2 font-sans font-semibold text-ap-ink dark:text-ap-chalk">
                         <span
                           className="w-2.5 h-2.5 rounded-xs shrink-0"
                           style={{ backgroundColor: row.hex }}
@@ -752,7 +761,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   type="submit"
                   data-testid="settings-save-profile-btn"
                   disabled={isSavingProfile}
-                  className="ap-btn-primary min-h-[40px] px-5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-primary min-h-[44px] sm:min-h-[40px] px-5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{isSavingProfile ? 'Saving…' : 'Save Profile & Zones'}</span>
@@ -815,7 +824,11 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               SECTION 2: GEAR LOCKER (SHOES, SPIKES & BIKES)
              ============================================================== */}
           {activeSection === 'gear' && (
-            <div data-testid="settings-gear-locker-panel" className="space-y-6 max-w-4xl">
+            <div
+              data-testid="settings-gear-locker-panel"
+              data-tour-anchor="settings-gear-locker"
+              className="space-y-6 max-w-4xl"
+            >
               <div className="pb-3 border-b border-[var(--mr-wb-hairline)]">
                 <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
                   <Footprints className="w-4 h-4 text-[#B83A24]" />
@@ -1258,23 +1271,29 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
               SECTION 4: CONNECTED WATCHES & SYNC (Direct In-Page Controls)
              ============================================================== */}
           {activeSection === 'connections' && (
-            <SettingsConnectionsSection
-              onOpenSignInMethods={() => {
-                setActiveSection('display');
-                window.setTimeout(() => {
-                  document
-                    .getElementById('settings-signin-methods')
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 60);
-              }}
-            />
+            <div data-tour-anchor="settings-watches-sync">
+              <SettingsConnectionsSection
+                onOpenSignInMethods={() => {
+                  setActiveSection('display');
+                  window.setTimeout(() => {
+                    document
+                      .getElementById('settings-signin-methods')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 60);
+                }}
+              />
+            </div>
           )}
 
           {/* ==============================================================
               SECTION 5: THEMES, DISPLAY & ACCOUNT
              ============================================================== */}
           {activeSection === 'display' && (
-            <div data-testid="settings-display-panel" className="space-y-7 max-w-3xl">
+            <div
+              data-testid="settings-display-panel"
+              data-tour-anchor="settings-display-themes"
+              className="space-y-7 max-w-3xl"
+            >
               <div>
                 <h2 className="text-base font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
                   <Sliders className="w-4 h-4 ap-text-brand" />

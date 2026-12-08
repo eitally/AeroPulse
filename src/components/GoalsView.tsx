@@ -114,6 +114,8 @@ import {
 import { getTrackEventSeedPresets, TrackSpeedReservePanel } from './goals/TrackSpeedReservePanel';
 import { RacePhysicsSimulatorBody } from './goals/RacePhysicsSimulatorBody';
 import { ShoeSpikeClosetSection } from './goals/ShoeSpikeClosetSection';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
+import { computePlannedEventFuelCue } from '../physiology/sessionFuelingEngine';
 export type {
   GoalArchetypeCategory,
   GoalArchetypeId,
@@ -838,7 +840,10 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
           Plans
         </h1>
 
-        <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+        <div
+          data-tour-anchor="plans-mode-header"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0"
+        >
           {/* Unified Pill Selector */}
           <div
             role="group"
@@ -850,7 +855,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               data-testid="plan-mode-goal-block"
               aria-pressed={builderMode === 'GOAL_PLAN'}
               onClick={() => setBuilderMode('GOAL_PLAN')}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
+              className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
             >
               Goal Plan
             </button>
@@ -859,7 +864,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               data-testid="plan-mode-single-workout"
               aria-pressed={builderMode === 'SINGLE_WORKOUT'}
               onClick={() => setBuilderMode('SINGLE_WORKOUT')}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
+              className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
             >
               Single Workout
             </button>
@@ -870,7 +875,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               type="button"
               data-testid="goals-back-to-coach-btn"
               onClick={onBackToCoachWorkspace}
-              className="min-h-[38px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Coach Workspace</span>
@@ -881,12 +886,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             <button
               type="button"
               onClick={onOpenOfficialRaceModal}
-              className="min-h-[38px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 ap-text-brand" />
               <span>Log Race / PR</span>
             </button>
           )}
+
+          <PageGuideTrigger pageId="plans" />
         </div>
       </div>
 
@@ -1008,7 +1015,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             ) : null}
 
             {/* STEP 1: CHOOSE DISCIPLINE & GOAL PLAN */}
-            <div className="space-y-3">
+            <div data-tour-anchor="plans-step1-archetypes" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
@@ -1089,7 +1096,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#121413]/85 via-[#121413]/35 to-transparent" />
                         <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#D8FF2A] text-[#121413] font-extrabold">
+                          <span className="text-[11px] font-sans px-2 py-0.5 rounded-md bg-[#121413]/90 text-[#F6F3EC] border border-white/15 font-semibold">
                             {arch.badge}
                           </span>
                           <span className="text-[11px] font-mono font-bold text-[#F6F3EC]">
@@ -1166,7 +1173,10 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             )}
 
             {/* STEP 2: FIT YOUR WEEKLY SCHEDULE & START DATE */}
-            <div className="space-y-3 rounded-2xl bg-[var(--mr-wb-inset)] p-4">
+            <div
+              data-tour-anchor="plans-step2-schedule"
+              className="space-y-3 rounded-2xl bg-[var(--mr-wb-inset)] p-4"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
@@ -1182,7 +1192,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 {/* Start Anchor */}
                 <div>
-                  <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <div className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1">
                     When to Start
                   </div>
                   <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg liquid-capsule-track font-medium">
@@ -1204,7 +1214,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         className={`min-h-[44px] sm:min-h-[36px] py-1 rounded-md text-2xs transition-all cursor-pointer ${
                           startAnchorMode === m.id
                             ? 'liquid-capsule-active text-ap-cobalt dark:text-ap-volt font-bold'
-                            : 'text-slate-600 dark:text-slate-400'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
                         {m.label}
@@ -1218,14 +1228,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       min={todayIso}
                       value={targetRaceDateIso}
                       onChange={(e) => setTargetRaceDateIso(e.target.value)}
-                      className="mt-1.5 w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 font-mono text-xs text-slate-900 dark:text-white"
+                      className="mt-1.5 w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   )}
                 </div>
 
                 {/* Block Horizon */}
                 <div>
-                  <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <div className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1">
                     Block Length
                   </div>
                   <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg liquid-capsule-track font-mono">
@@ -1242,7 +1252,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         className={`min-h-[44px] sm:min-h-[36px] py-1 rounded-md text-2xs transition-all cursor-pointer ${
                           blockWeeks === wks
                             ? 'liquid-capsule-active text-ap-cobalt dark:text-ap-volt font-bold'
-                            : 'text-slate-600 dark:text-slate-400'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
                         {wks}w
@@ -1253,7 +1263,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
                 {/* Primary Long Session Day + Environment */}
                 <div>
-                  <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <div className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1">
                     Long Day &amp; Setting
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1268,7 +1278,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                           toggleWeekdayPill(dayOff);
                         }
                       }}
-                      className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2 text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="Sunday">Long: Sunday</option>
                       <option value="Saturday">Long: Saturday</option>
@@ -1279,7 +1289,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       onChange={(e) =>
                         setBlockEnvPref(e.target.value as 'FLEXIBLE' | 'OUTDOOR' | 'INDOOR')
                       }
-                      className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2 text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="FLEXIBLE">Hybrid</option>
                       <option value="OUTDOOR">Outdoor</option>
@@ -1290,14 +1300,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
                 {/* CTL Volume Tier */}
                 <div>
-                  <div className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <div className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1">
                     Weekly Volume Tier
                   </div>
                   <select
                     aria-label="Weekly volume tier"
                     value={volumeTier}
                     onChange={(e) => setVolumeTier(e.target.value as PlanVolumeTier)}
-                    className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="AUTO">Recommended for Your Fitness (CTL {Math.round(currentCtl)})</option>
                     <option value="STARTER">Starter (~3–5 hrs/wk)</option>
@@ -1309,7 +1319,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
               {/* Interactive Weekday Selector */}
               <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                   Training Days ({selectedWeekdays.length}/wk — min 3):
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Selected training weekdays">
@@ -1325,7 +1335,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                         className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer ${
                           active
                             ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt'
-                            : 'bg-white dark:bg-ap-turf text-slate-600 dark:text-slate-300 border-stone-300 dark:border-ap-edge-dark'
+                            : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark border-[var(--mr-wb-hairline)]'
                         }`}
                       >
                         {day.label}
@@ -1337,7 +1347,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             </div>
 
             {/* STEP 3: PREVIEW WORKOUT SKYLINES, CUSTOMIZE & SCHEDULE */}
-            <div className="space-y-3">
+            <div data-tour-anchor="plans-step3-preview" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
@@ -1641,10 +1651,30 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             )}
 
                             {resolvedFirstLine && (
-                              <div className="text-2xs font-mono text-slate-600 dark:text-slate-300 truncate">
+                              <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                                 {resolvedFirstLine}
                               </div>
                             )}
+
+                            {(() => {
+                              const fuelCue = computePlannedEventFuelCue({
+                                id: `preview-${sIdx}`,
+                                date: sess.date,
+                                name: sess.name,
+                                sportCategory: sess.sportCategory,
+                                environmentPreference: sess.environmentPreference,
+                                description: sess.description,
+                                plannedLoad: sess.plannedLoad,
+                                plannedDurationSecs: sess.plannedDurationSecs,
+                                targetZoneSummary: '',
+                                workoutSyntax: sess.workoutSyntax,
+                              });
+                              return fuelCue ? (
+                                <div className="text-[11px] font-mono tabular-nums text-[#1E4D36] dark:text-[#34D399] truncate">
+                                  {fuelCue}
+                                </div>
+                              ) : null;
+                            })()}
 
                             <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
                               {trackSpec && (
@@ -1750,7 +1780,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           TARGET RACES & PERFORMANCE MILESTONES
          ========================================================================== */}
-      <section className="mr-open-surface p-4 sm:p-5 space-y-4">
+      <section data-tour-anchor="plans-targets-simulator" className="mr-open-surface p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
             <Award className="w-4 h-4 ap-text-brand" />

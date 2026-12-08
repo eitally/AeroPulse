@@ -779,27 +779,42 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         </div>
         )}
 
+        {(() => {
+          const anyIndoorRunCurve =
+            curveDiscipline === 'Cycling' ||
+            calibratedCurves.some((c) => c.runningIndoorPaceSecsKm > 0);
+          const csPaceSecsKm = calibratedCurves[calibratedCurves.length - 2]?.runningOutdoorPaceSecsKm || 228;
+          return (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+              <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark text-xs">
                 <th className="py-2.5 px-4">Duration</th>
                 <th className="py-2.5 px-4 text-right">
                   {Array.from(empiricalByDuration.values()).some(
                     (p) => (p.bestGapSecsPerKm ?? 0) > 0 || (p.bestWatts ?? 0) > 0
                   )
-                    ? `Outdoor Peak ${envFilter === 'OUTDOOR' ? '(Active Filter)' : ''}`
+                    ? `Outdoor Peak ${envFilter === 'OUTDOOR' ? '(Active)' : ''}`
                     : `Modeled Outdoor (CS + D')`}
                 </th>
-                <th className="py-2.5 px-4 text-right">
-                  Indoor ({curveDiscipline === 'Cycling' ? 'Smart Trainer' : 'Treadmill'}){' '}
-                  {envFilter === 'INDOOR' ? '(Active Filter)' : ''}
-                </th>
-                <th className="py-2.5 px-4 text-right">Outdoor vs. Indoor Delta</th>
+                {anyIndoorRunCurve ? (
+                  <>
+                    <th className="py-2.5 px-4 text-right">
+                      Indoor ({curveDiscipline === 'Cycling' ? 'Smart Trainer' : 'Treadmill'}){' '}
+                      {envFilter === 'INDOOR' ? '(Active)' : ''}
+                    </th>
+                    <th className="py-2.5 px-4 text-right">Outdoor vs. Indoor Delta</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="py-2.5 px-4 text-right">Per 400m Split</th>
+                    <th className="py-2.5 px-4 text-right">% of Threshold</th>
+                  </>
+                )}
                 <th className="py-2.5 px-4 text-right">Season All-Time Best</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+            <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
               {calibratedCurves.map((pt) => {
                 if (curveDiscipline === 'Cycling') {
                   const outWkg =
@@ -812,20 +827,20 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                       : null;
                   const diffW = pt.cyclingOutdoorWatts - pt.cyclingIndoorWatts;
                   return (
-                    <tr key={pt.durationLabel} className="hover:bg-slate-50 dark:hover:bg-slate-900/50">
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+                    <tr key={pt.durationLabel} className="hover:bg-[var(--mr-wb-inset)]/60">
+                      <td className="py-3 px-4 font-bold text-ap-ink dark:text-ap-chalk">
                         {pt.durationLabel}
                       </td>
-                      <td className="py-3 px-4 text-right text-blue-600 dark:text-blue-400 font-semibold">
+                      <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                         {pt.cyclingOutdoorWatts} W{outWkg ? ` (${outWkg} W/kg)` : ''}
                       </td>
-                      <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <td className="py-3 px-4 text-right text-[#1E4D36] dark:text-[#34D399] font-semibold">
                         {pt.cyclingIndoorWatts} W{inWkg ? ` (${inWkg} W/kg)` : ''}
                       </td>
-                      <td className="py-3 px-4 text-right text-slate-600 dark:text-slate-300">
+                      <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
                         {diffW >= 0 ? `+${diffW} W Outdoor` : `${Math.abs(diffW)} W Indoor`}
                       </td>
-                      <td className="py-3 px-4 text-right text-slate-900 dark:text-slate-100 font-semibold">
+                      <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                         {pt.cyclingSeasonBestWatts} W{bestWkg ? ` (${bestWkg} W/kg)` : ''}
                       </td>
                     </tr>
@@ -838,26 +853,47 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   : 0;
                 const diffSecs =
                   distanceUnit === 'mi' ? Math.round(rawDiffSecs * 1.609344) : rawDiffSecs;
+                const per400Secs = Math.max(30, Math.round(pt.runningOutdoorPaceSecsKm * 0.4));
+                const per400Label =
+                  per400Secs >= 60
+                    ? `${Math.floor(per400Secs / 60)}:${String(per400Secs % 60).padStart(2, '0')}`
+                    : `${per400Secs}s`;
+                const pctOfThreshold = Math.round(
+                  (csPaceSecsKm / Math.max(90, pt.runningOutdoorPaceSecsKm)) * 100
+                );
                 return (
-                  <tr key={pt.durationLabel} className="hover:bg-[#EDE9DF]/50 dark:hover:bg-ap-turf/60">
+                  <tr key={pt.durationLabel} className="hover:bg-[var(--mr-wb-inset)]/60">
                     <td className="py-3 px-4 font-bold text-ap-ink dark:text-ap-chalk">
                       {pt.durationLabel}
                     </td>
                     <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                       {formatPace(pt.runningOutdoorPaceSecsKm, distanceUnit)}
                     </td>
-                    <td className="py-3 px-4 text-right text-emerald-700 dark:text-emerald-400 font-semibold">
-                      {hasIndoorRun ? formatPace(pt.runningIndoorPaceSecsKm, distanceUnit) : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
-                      {!hasIndoorRun
-                        ? 'No indoor runs yet'
-                        : diffSecs === 0
-                          ? `Even (0s/${distanceUnit})`
-                          : diffSecs > 0
-                            ? `-${diffSecs}s/${distanceUnit} faster Outdoor`
-                            : `${Math.abs(diffSecs)}s/${distanceUnit} faster Treadmill`}
-                    </td>
+                    {anyIndoorRunCurve ? (
+                      <>
+                        <td className="py-3 px-4 text-right text-[#1E4D36] dark:text-[#34D399] font-semibold">
+                          {hasIndoorRun ? formatPace(pt.runningIndoorPaceSecsKm, distanceUnit) : '—'}
+                        </td>
+                        <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
+                          {!hasIndoorRun
+                            ? '—'
+                            : diffSecs === 0
+                              ? `Even (0s/${distanceUnit})`
+                              : diffSecs > 0
+                                ? `-${diffSecs}s/${distanceUnit} faster Outdoor`
+                                : `${Math.abs(diffSecs)}s/${distanceUnit} faster Treadmill`}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
+                          {per400Label} /400m
+                        </td>
+                        <td className="py-3 px-4 text-right text-ap-muted dark:text-ap-muted-dark">
+                          {pctOfThreshold}%
+                        </td>
+                      </>
+                    )}
                     <td className="py-3 px-4 text-right text-ap-ink dark:text-ap-chalk font-semibold">
                       {formatPace(pt.runningSeasonBestPaceSecsKm, distanceUnit)}
                     </td>
@@ -867,6 +903,8 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             </tbody>
           </table>
         </div>
+          );
+        })()}
 
         {/* Empirical 1Hz Peak Efforts & PR Provenance Ledger */}
         {empiricalSummary.points.some((p) =>
@@ -1005,8 +1043,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     : 'ap-status-strained'
               }`}
             >
-              {durabilityReport.durabilityTier.replace(/_/g, ' ')} ·{' '}
-              {durabilityReport.retentionAtDeepFatiguePct.toFixed(1)}% Retained
+              {curveDiscipline === 'Running' &&
+              durabilityReport.durabilityTier === 'PRO_TOUR_RESILIENT'
+                ? 'Championship Resilient'
+                : durabilityReport.durabilityTier
+                    .toLowerCase()
+                    .replace(/_/g, ' ')
+                    .replace(/\b\w/g, (c) => c.toUpperCase())}{' '}
+              · {durabilityReport.retentionAtDeepFatiguePct.toFixed(1)}% Retained
             </span>
             <span className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-medium">
               -{durabilityReport.decaySlopePerUnitPct}% / bucket

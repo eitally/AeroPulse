@@ -140,12 +140,12 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
   return (
     <section
       data-testid="today-pending-checkin-card"
-      className="mr-open-surface ring-1 ring-[#B83A24]/25 overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
+      className="mr-open-surface overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
     >
       {/* Left: Compact Short-Blend HR Route Preview (when GPS exists) */}
       {hasMapRoute ? (
-        <div className="hidden lg:block border-r border-[var(--mr-wb-hairline)] bg-[#161918] min-h-[150px]">
-          <Suspense fallback={<div className="h-full min-h-[150px] bg-[#161918]" />}>
+        <div className="hidden lg:block border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] min-h-[150px]">
+          <Suspense fallback={<div className="h-full min-h-[150px] bg-[var(--mr-wb-inset)]" />}>
             <InteractiveRouteMap
               mode="SINGLE"
               activity={activity}
@@ -156,28 +156,33 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
           </Suspense>
         </div>
       ) : (
-        <div className="hidden lg:flex flex-col justify-center px-4 py-3 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] font-mono text-xs">
-          <span className="text-[10px] uppercase tracking-wider text-ap-muted">Latest Sync</span>
-          <span className="font-display text-2xl font-extrabold text-ap-ink dark:text-ap-chalk mt-0.5">
+        <div className="hidden lg:flex flex-col justify-center px-4 py-3 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs">
+          <span className="text-[11.5px] font-medium text-ap-muted dark:text-ap-muted-dark">Latest Sync</span>
+          <span className="font-mono text-2xl font-bold tabular-nums text-ap-ink dark:text-ap-chalk mt-0.5">
             {formatDuration(activity.movingTimeSecs || 0)}
           </span>
-          <span className="text-[11px] text-ap-muted">
+          <span className="font-mono text-xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
             {Math.round(activity.trainingLoad || 0)} TSS
           </span>
         </div>
       )}
 
-      {/* Right: Dense Inline RPE + Legs + Gear Used + Notes Form */}
-      <div className="p-3 sm:px-4 flex flex-col justify-between gap-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--mr-wb-hairline)]">
-          <div className="flex flex-wrap items-baseline gap-2 min-w-0">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#B83A24] dark:text-[#E05238]">
-              Log Latest
+      {/* Right: Tailored Inline RPE + Legs + Gear Used + Notes Form */}
+      <div className="p-4 sm:px-5 flex flex-col justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--mr-wb-hairline)]">
+          <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold ap-text-brand">
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
+                aria-hidden="true"
+              />
+              <span>Post-Session Check-In</span>
             </span>
-            <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+            <h2 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
               {activity.name}
             </h2>
-            <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums">
+            <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
               {(activity.distanceMeters || 0) > 100 &&
                 `${formatDistance(activity.distanceMeters, distanceUnit, 2)} · `}
               {formatDuration(activity.movingTimeSecs || 0)}
@@ -188,25 +193,25 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             <button
               type="button"
               onClick={() => onOpenStudio(activity)}
-              className="font-mono text-[11px] font-bold text-[#B83A24] dark:text-[#E05238] hover:underline cursor-pointer"
+              className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
             >
-              Inspect ↗
+              Inspect →
             </button>
           </div>
           <button
             type="button"
             data-testid="today-pending-checkin-skip"
             onClick={() => onDismiss(activity.id)}
-            className="font-mono text-[11px] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+            className="min-h-[44px] sm:min-h-[28px] px-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
           >
-            Skip ✕
+            Skip
           </button>
         </div>
 
         {/* Row 1: RPE 1-10 + Legs + Gear Used */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex items-center gap-1">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted mr-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark mr-1">
               RPE
             </span>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -215,10 +220,10 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                 type="button"
                 data-testid={`today-checkin-rpe-${n}`}
                 onClick={() => setRpe(n)}
-                className={`w-7 h-7 rounded font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
+                className={`min-h-[44px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] px-1.5 rounded-lg font-mono text-xs font-semibold tabular-nums border transition-colors cursor-pointer ${
                   rpe === n
-                    ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                    : 'bg-[var(--mr-wb-surface)] border-[var(--mr-wb-hairline)] text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]'
+                    ? 'bg-[var(--ap-school-accent,#B83A24)] border-transparent text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                    : 'bg-[var(--mr-wb-inset)] border-transparent text-ap-ink dark:text-ap-chalk hover:border-[var(--mr-wb-hairline-strong)]'
                 }`}
               >
                 {n}
@@ -226,50 +231,49 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             ))}
           </div>
 
-          <div className="flex items-center gap-1">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted mr-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
               Legs
             </span>
-            {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => (
-              <button
-                key={lf}
-                type="button"
-                onClick={() => setLegFeel(lf)}
-                className={`px-2 py-1 rounded font-mono text-[11px] font-bold border cursor-pointer ${
-                  legFeel === lf
-                    ? 'bg-[#121413] text-[#F6F3EC] border-[#121413] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                    : 'border-[var(--mr-wb-hairline)] text-ap-muted'
-                }`}
-              >
-                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
-              </button>
-            ))}
+            <div className="mr-pill-group">
+              {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => (
+                <button
+                  key={lf}
+                  type="button"
+                  aria-pressed={legFeel === lf}
+                  onClick={() => setLegFeel(lf)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
+                >
+                  {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setPainOpen((p) => !p)}
-              className={`px-2 py-1 rounded font-mono text-[11px] font-bold border cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                 painOpen
-                  ? 'bg-[#B83A24] text-white border-[#B83A24]'
-                  : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                  ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] border-transparent'
+                  : 'bg-[var(--mr-wb-inset)] border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
-              + Pain
+              + Soreness
             </button>
           </div>
 
           <div className="flex items-center gap-1.5 min-w-[180px]">
             <label
               htmlFor="today-checkin-gear-select"
-              className="font-mono text-[10px] font-bold uppercase tracking-wider text-ap-muted shrink-0"
+              className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark shrink-0"
             >
-              Gear Used
+              Gear
             </label>
             <select
               id="today-checkin-gear-select"
               data-testid="today-checkin-gear-select"
               value={selectedGearId}
               onChange={(e) => setSelectedGearId(e.target.value)}
-              className="flex-1 min-w-0 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-[11px] text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="flex-1 min-w-0 min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="">None selected</option>
               {activeGear.map((g) => (
@@ -282,16 +286,16 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
         </div>
 
         {painOpen && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {PAIN_AREAS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPainArea(p.id)}
-                className={`px-2 py-0.5 rounded font-mono text-[11px] border cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer ${
                   painArea === p.id
-                    ? 'bg-[#B83A24] text-white border-[#B83A24]'
-                    : 'border-[var(--mr-wb-hairline)] text-ap-ink dark:text-ap-chalk'
+                    ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] border-transparent'
+                    : 'bg-[var(--mr-wb-inset)] border-transparent text-ap-ink dark:text-ap-chalk'
                 }`}
               >
                 {p.label}
@@ -308,16 +312,16 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Quick session notes (optional — pacing, weather, soreness)..."
-            className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[#B83A24]"
+            className="flex-1 min-w-[200px] min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
           />
           <button
             type="button"
             data-testid="today-checkin-save-btn"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="px-3.5 py-1.5 rounded bg-[#1E4D36] hover:opacity-95 text-white font-mono text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60"
           >
-            {saving ? 'Saving...' : 'Save Check-In'}
+            {saving ? 'Saving…' : 'Save Check-In'}
           </button>
         </div>
       </div>

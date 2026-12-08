@@ -17,6 +17,7 @@ interface CustomChartsViewProps {
   activities: UnifiedActivity[];
   wellnessDays: UnifiedWellnessDay[];
   distanceUnit: DistanceUnit;
+  safeSportHideWeight?: boolean;
   onOpenCoachWithPrompt: (prompt: string) => void;
 }
 
@@ -116,6 +117,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
   activities,
   wellnessDays,
   distanceUnit = 'mi',
+  safeSportHideWeight = false,
   onOpenCoachWithPrompt,
 }) => {
   const isMobile = useIsMobileViewport();
@@ -171,6 +173,9 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
   const metricDefinitions = useMemo(
     () =>
       METRIC_DEFINITIONS.filter((m) => {
+        if (safeSportHideWeight && m.key === 'weightKg') {
+          return false;
+        }
         if (
           !hasCyclingOrPowerData &&
           (m.key === 'rideEftp' || m.key === 'runEftp' || m.key === 'normalizedPower' || m.key === 'avgPower') &&
@@ -195,7 +200,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         }
         return m;
       }),
-    [distanceUnit, hasCyclingOrPowerData, primaryMetric, secondaryMetric]
+    [distanceUnit, hasCyclingOrPowerData, primaryMetric, secondaryMetric, safeSportHideWeight]
   );
 
   const primaryDef =

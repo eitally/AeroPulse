@@ -72,6 +72,11 @@ import { generatePostWorkoutDebrief } from '../physiology/workoutDebrief';
 import { autoDetectUnstructuredIntervals } from '../physiology/scholasticEngine';
 import { buildCompleteAthleteProfile } from '../utils/telemetryStorage';
 import { QuickRunLoggerCard } from './QuickRunLoggerCard';
+import {
+  evaluateActivityExecution,
+  isSteadySessionForWholeDrift,
+} from '../physiology/workoutExecutionEngine';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
 
 interface ActivitiesViewProps {
   activities: UnifiedActivity[];
@@ -148,6 +153,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   const [minLoadFilter, setMinLoadFilter] = useState<string>('');
   const [rpeStatusFilter, setRpeStatusFilter] = useState<'ALL' | 'LOGGED' | 'UNLOGGED'>('ALL');
   const [gearFilter, setGearFilter] = useState<string>('ALL');
+  const [showMetricFilters, setShowMetricFilters] = useState<boolean>(false);
   const [visibleLimit, setVisibleLimit] = useState<number>(60);
   const [archiveImportProgress, setArchiveImportProgress] =
     useState<ArchiveImportProgress | null>(null);
@@ -708,7 +714,10 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            data-tour-anchor="activities-view-switcher"
+            className="flex flex-wrap items-center gap-2"
+          >
             <div
               role="tablist"
               aria-label="Activities views"
@@ -755,6 +764,8 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 Log Race
               </button>
             )}
+
+            <PageGuideTrigger pageId="activities" />
           </div>
         </div>
       )}
@@ -905,16 +916,30 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </select>
 
             <div className="relative flex-1 sm:flex-initial w-full sm:w-56 min-w-[180px]">
-              <Search className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 aria-label="Search workouts or routes"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search workouts, routes..."
-                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle pl-8 pr-3 py-1 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] pl-8 pr-3 py-1 text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
               />
             </div>
+
+            <button
+              type="button"
+              data-testid="archive-toggle-metric-filters"
+              aria-expanded={showMetricFilters || hasActiveMetricFilters}
+              onClick={() => setShowMetricFilters((prev) => !prev)}
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                showMetricFilters || hasActiveMetricFilters
+                  ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
+              }`}
+            >
+              {hasActiveMetricFilters ? 'Filters •' : 'More Filters'}
+            </button>
 
             {onOpenTracksideStopwatch && (
               <button
@@ -1091,10 +1116,11 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           </div>
         )}
 
-        {/* Metric Range Filters (Distance, Pace, Speed, Max HR, Load, RPE, Gear) */}
+        {/* Collapsible Metric Range Filters (Distance, Pace, Speed, Max HR, Load, RPE, Gear) */}
+        {(showMetricFilters || hasActiveMetricFilters) && (
         <div
           data-testid="archive-metric-filters"
-          className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--mr-wb-hairline)] text-[11px] font-mono"
+          className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--mr-wb-hairline)] text-xs font-mono"
         >
           <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
             <span>Dist ≥</span>
@@ -1207,6 +1233,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             Showing {filteredActivities.length} of {activities.length}
           </span>
         </div>
+        )}
 
         {/* Filtered Rollup Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs tabular-nums">
@@ -1615,18 +1642,18 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <tr className="border-b border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                     <th scope="col" className="py-3 px-4">Date &amp; Session</th>
                     <th scope="col" className="py-3 px-3">Sport &amp; Environment</th>
                     <th scope="col" className="py-3 px-3 text-right">Distance / Time</th>
                     <th scope="col" className="py-3 px-3 text-right">Output (NP / Pace)</th>
-                    <th scope="col" className="py-3 px-3 text-right">HR &amp; Decoupling</th>
-                    <th scope="col" className="py-3 px-3 text-right">Load &amp; Plan Compliance</th>
-                    <th scope="col" className="py-3 px-3 text-center">Split Compare</th>
+                    <th scope="col" className="py-3 px-3 text-right">HR &amp; Efficiency</th>
+                    <th scope="col" className="py-3 px-3 text-right">Load &amp; Execution</th>
+                    <th scope="col" className="py-3 px-3 text-center">Compare</th>
                     <th scope="col" className="py-3 px-4 text-right">Source</th>
                   </tr>
                 </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+              <tbody className="divide-y divide-[var(--mr-wb-hairline)] text-sm">
                 {filteredActivities.slice(0, visibleLimit).map((act) => {
                   const isSelected = selectedActivity?.id === act.id;
                   const isCompareA = compareIdA === act.id;
@@ -1650,18 +1677,18 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           onSelectActivity(act);
                         }
                       }}
-                      className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+                      className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ap-school-accent,#B83A24)] ${
                         isSelected
-                          ? 'bg-blue-50/70 dark:bg-blue-950/30'
+                          ? 'bg-[var(--mr-wb-inset)]'
                           : isCompareA
-                            ? 'bg-blue-500/5'
+                            ? 'bg-black/[0.03] dark:bg-white/[0.04]'
                             : isCompareB
                               ? 'bg-amber-500/5'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'
+                              : 'hover:bg-[var(--mr-wb-inset)]/60'
                       }`}
                     >
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk flex flex-wrap items-center gap-2">
                           <span>{act.name}</span>
                           {act.officialRaceData && (
                             <span
@@ -1675,23 +1702,23 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="text-slate-500 dark:text-slate-400 mt-0.5 font-mono text-xs flex flex-wrap items-center gap-1.5">
+                        <div className="text-ap-muted dark:text-ap-muted-dark mt-0.5 font-mono text-xs flex flex-wrap items-center gap-1.5">
                           <span>
                             {act.startDateLocal.slice(0, 10)} · {act.gearName || act.deviceName || act.subType}
                           </span>
                           {act.officialRaceData && act.officialRaceData.lapSplitsSecs.length > 0 && (
-                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                            <span className="text-amber-700 dark:text-amber-400 font-semibold">
                               · Splits ({act.officialRaceData.lapSplitDistanceMeters || 400}m):{' '}
                               {act.officialRaceData.lapSplitsSecs.map((s) => s.toFixed(1) + 's').join(', ')}
                             </span>
                           )}
                           {act.segmentEfforts && act.segmentEfforts.length > 0 && (
-                            <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                            <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
                               · {act.segmentEfforts.length} segments
                             </span>
                           )}
                           {act.stravaPrCount > 0 && (
-                            <span className="text-amber-600 dark:text-amber-400 font-bold">
+                            <span className="text-amber-700 dark:text-amber-400 font-bold">
                               · {act.stravaPrCount} PR{act.stravaPrCount > 1 ? 's' : ''}
                             </span>
                           )}
@@ -1704,7 +1731,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           )}
                           {((Array.isArray(act.routeLatLngs) && act.routeLatLngs.length > 2) ||
                             (act.streams?.latlng && act.streams.latlng.length > 2)) && (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                            <span className="inline-flex items-center gap-1 text-[#1E4D36] dark:text-[#34D399] font-semibold">
                               <span>·</span>
                               <MapPin className="w-3 h-3" />
                               <span>GPS</span>
@@ -1712,38 +1739,28 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300 text-xs">
-                        <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+                      <td className="py-3 px-3 text-ap-muted dark:text-ap-muted-dark text-xs">
+                        <div className="font-semibold text-sm text-ap-ink dark:text-ap-chalk">
                           {act.sportCategory}
                         </div>
-                        <div className="mt-1">
-                          {act.environment === 'INDOOR' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-2xs font-mono font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                              <span>
-                                {act.subType === 'Virtual Cycling' ||
-                                /zwift|watopia|makuri|virtual|rouvy|mywhoosh|trainerroad/i.test(
-                                  `${act.name} ${act.deviceName || ''}`
-                                )
-                                  ? 'Virtual · Zwift / Trainer'
-                                  : `Indoor · ${act.subType}`}
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-2xs font-mono font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              <span>Outdoor · {act.subType}</span>
-                            </span>
-                          )}
+                        <div className="mt-0.5 text-xs text-ap-muted dark:text-ap-muted-dark">
+                          {act.environment === 'INDOOR'
+                            ? act.subType === 'Virtual Cycling' ||
+                              /zwift|watopia|makuri|virtual|rouvy|mywhoosh|trainerroad/i.test(
+                                `${act.name} ${act.deviceName || ''}`
+                              )
+                              ? 'Virtual · Trainer'
+                              : `Indoor · ${act.subType}`
+                            : `Outdoor · ${act.subType}`}
                         </div>
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                           {act.distanceMeters > 0
                             ? formatDistance(act.distanceMeters, distanceUnit, 1)
                             : '—'}
                         </div>
-                        <div className="text-slate-500 text-xs">
+                        <div className="text-ap-muted dark:text-ap-muted-dark text-xs">
                           {formatDuration(act.movingTimeSecs)} · +{distanceUnit === 'mi' ? `${Math.round(act.elevationGainMeters * 3.28084).toLocaleString()}ft` : `${act.elevationGainMeters}m`}
                         </div>
                       </td>
@@ -1758,7 +1775,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           act.subType === 'Nordic Ski' ||
                           act.subType === 'Paddling & Water') ? (
                           <>
-                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                               {formatMultiSportPace(
                                 act.avgPaceSecsPerKm,
                                 distanceUnit,
@@ -1766,7 +1783,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                                 act.subType
                               )}
                             </div>
-                            <div className="text-slate-500 text-xs">
+                            <div className="text-ap-muted dark:text-ap-muted-dark text-xs">
                               {act.normalizedPower
                                 ? `${act.normalizedPower}W`
                                 : act.sportCategory === 'Running' && act.gapPaceSecsPerKm
@@ -1776,66 +1793,53 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           </>
                         ) : act.normalizedPower ? (
                           <>
-                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                               NP {act.normalizedPower}W
                             </div>
-                            <div className="text-slate-500 text-xs">
+                            <div className="text-ap-muted dark:text-ap-muted-dark text-xs">
                               Avg {act.avgPower}W · IF {act.intensityFactor?.toFixed(2) || '—'}
                             </div>
                           </>
                         ) : (
-                          <span className="text-slate-500">—</span>
+                          <span className="text-ap-muted dark:text-ap-muted-dark">—</span>
                         )}
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        <div className="text-slate-900 dark:text-slate-100">
+                        <div className="text-ap-ink dark:text-ap-chalk">
                           {act.avgHr > 0 ? `${act.avgHr} / ${act.maxHr} bpm` : '—'}
                         </div>
                         {act.efficiencyFactor > 0 && (
-                          <div className="text-emerald-600 dark:text-emerald-400 text-xs">
-                            EF {act.efficiencyFactor} · Drift {act.aerobicDecouplingPct}%
+                          <div className="text-ap-muted dark:text-ap-muted-dark text-xs">
+                            EF {act.efficiencyFactor}
+                            {isSteadySessionForWholeDrift(act)
+                              ? ` · Drift ${act.aerobicDecouplingPct}%`
+                              : ''}
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        <div className="font-bold text-[#0284C7] dark:text-[#60A5FA]">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk">
                           {act.trainingLoad} TSS
                         </div>
                         {(() => {
                           const dayPlans = plannedByDate.get(act.startDateLocal.slice(0, 10)) || [];
                           const matchedPlan =
                             dayPlans.find((p) => p.sportCategory === act.sportCategory) ||
-                            dayPlans[0];
-                          if (!matchedPlan || !matchedPlan.plannedLoad || matchedPlan.plannedLoad <= 0) {
-                            return (
-                              <span
-                                className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-2xs font-medium text-slate-500 dark:text-slate-400 bg-stone-100 dark:bg-slate-800/80"
-                                title="No scheduled calendar workout on this date"
-                              >
-                                Unscheduled
-                              </span>
-                            );
-                          }
-                          const adherence = Math.max(
-                            0,
-                            Math.min(
-                              100,
-                              Math.round(
-                                (1 -
-                                  Math.abs(act.trainingLoad - matchedPlan.plannedLoad) /
-                                    Math.max(25, matchedPlan.plannedLoad)) *
-                                  100
-                              )
-                            )
-                          );
+                            dayPlans[0] ||
+                            null;
+                          const exec = evaluateActivityExecution(act, matchedPlan);
                           return (
                             <span
-                              className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-2xs font-bold ${
-                                adherence >= 85 ? 'ap-status-prime' : 'ap-status-caution'
+                              className={`inline-block mt-0.5 px-2 py-0.5 rounded-full font-sans text-[11px] font-semibold ${
+                                exec.tone === 'PRIME'
+                                  ? 'bg-[#1E4D36]/10 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]'
+                                  : exec.tone === 'CAUTION'
+                                    ? 'bg-[#D97706]/12 text-[#92400E] dark:text-[#FBBF24]'
+                                    : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                               }`}
-                              title={`Scheduled: "${matchedPlan.name}" (${matchedPlan.plannedLoad} TSS)`}
+                              title={exec.tooltip}
                             >
-                              {adherence}% vs Plan
+                              {exec.badgeLabel}
                             </span>
                           );
                         })()}

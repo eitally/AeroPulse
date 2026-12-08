@@ -324,7 +324,23 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
     return 'STRAVA';
   };
 
-  const [tileStyle, setTileStyle] = useState<MapTileStyle>('DARK');
+  const [hasUserSelectedTile, setHasUserSelectedTile] = useState<boolean>(false);
+  const [tileStyle, setTileStyle] = useState<MapTileStyle>(() =>
+    typeof document !== 'undefined' && !document.documentElement.classList.contains('dark')
+      ? 'STREET'
+      : 'DARK'
+  );
+  useEffect(() => {
+    if (hasUserSelectedTile || typeof document === 'undefined') return;
+    const syncThemeTile = () => {
+      const isDarkDoc = document.documentElement.classList.contains('dark');
+      setTileStyle(isDarkDoc ? 'DARK' : 'STREET');
+    };
+    syncThemeTile();
+    const obs = new MutationObserver(syncThemeTile);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, [hasUserSelectedTile]);
   const [colorMode, setColorMode] = useState<RouteColorMode>(() =>
     props.mode === 'SINGLE' ? defaultColorModeForActivity(props.activity) : 'STRAVA'
   );
@@ -1003,7 +1019,10 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
               <button
                 key={styleKey}
                 type="button"
-                onClick={() => setTileStyle(styleKey)}
+                onClick={() => {
+                  setHasUserSelectedTile(true);
+                  setTileStyle(styleKey);
+                }}
                 className={`min-h-[24px] px-2 py-0.5 rounded font-medium transition-colors ${
                   tileStyle === styleKey
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
@@ -1038,7 +1057,9 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
       <div className={`relative w-full ${isCompact ? 'flex-1 min-h-0 h-full' : ''} ${tileStyle === 'DARK' ? 'mr-dark-map' : ''}`}>
         <div
           ref={mapContainerRef}
-          className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 bg-slate-900`}
+          className={`w-full ${isCompact ? 'h-full min-h-[240px]' : props.heightClass || 'h-80 sm:h-96'} z-10 ${
+            tileStyle === 'DARK' || tileStyle === 'SATELLITE' ? 'bg-[#161918]' : 'bg-[var(--mr-wb-inset)]'
+          }`}
         />
 
         {/* Offline Vector fallback indicator when map tiles are unreachable */}
@@ -1060,6 +1081,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
             SATELLITE: 'Sat',
           };
           const cycleTileStyle = () => {
+            setHasUserSelectedTile(true);
             const idx = styleOrder.indexOf(tileStyle);
             setTileStyle(styleOrder[(idx + 1) % styleOrder.length]);
           };

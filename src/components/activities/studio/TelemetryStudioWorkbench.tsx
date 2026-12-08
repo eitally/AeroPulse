@@ -33,6 +33,7 @@ import {
 } from './studioTelemetryMath';
 import { StudioTelemetryChart } from './StudioTelemetryChart';
 import { StudioModeAwareRightPane } from './StudioModeAwareRightPane';
+import { evaluateActivityExecution } from '../../../physiology/workoutExecutionEngine';
 
 export interface TelemetryStudioWorkbenchProps {
   activities: UnifiedActivity[];
@@ -461,18 +462,15 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
               className="w-full rounded-lg bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] pl-7 pr-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[#B83A24]"
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="mr-pill-group w-full">
             {(['ALL', 'RACES', 'TRACK', 'ROAD'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 data-testid={`studio-feed-filter-${f.toLowerCase()}`}
+                aria-pressed={feedFilter === f}
                 onClick={() => setFeedFilter(f)}
-                className={`flex-1 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
-                  feedFilter === f
-                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                    : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
+                className="mr-pill-btn flex-1 !py-1 !px-1.5 !text-[11.5px] justify-center"
               >
                 {f === 'ALL' ? 'All' : f === 'RACES' ? 'Races' : f === 'TRACK' ? 'Track' : 'Road'}
               </button>
@@ -752,7 +750,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
 
     if (physiology.hasRealHr) {
       cells.push({
-        k: 'Avg / Max HR',
+        k: 'HR (Avg/Max)',
         v: `${Math.round(activeActivity.avgHr)} / ${Math.round(activeActivity.maxHr || activeActivity.avgHr)}`,
         tip: 'Average and peak heart rate (bpm).',
       });
@@ -979,15 +977,28 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     {provenance.label}
                   </span>
 
-                  <h1 className="text-sm font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk truncate max-w-[340px] 2xl:max-w-[520px]">
+                  <h1 className="text-sm font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate max-w-[340px] 2xl:max-w-[520px]">
                     {activeActivity.quickLog?.customTitle || activeActivity.name}
                   </h1>
 
-                  {intervalSummary.executionVerdict && (
-                    <span className="hidden 2xl:inline-flex px-1.5 py-0.5 rounded bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#34D399] font-mono text-[11px] font-bold">
-                      {intervalSummary.executionVerdict}
-                    </span>
-                  )}
+                  {(() => {
+                    const exec = evaluateActivityExecution(activeActivity, matchedPlanForActive);
+                    return (
+                      <span
+                        data-testid="studio-execution-score-pill"
+                        title={exec.tooltip}
+                        className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                          exec.tone === 'PRIME'
+                            ? 'bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#34D399]'
+                            : exec.tone === 'CAUTION'
+                              ? 'bg-[#D97706]/14 text-[#92400E] dark:text-[#FBBF24]'
+                              : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {exec.badgeLabel}
+                      </span>
+                    );
+                  })()}
 
                   {/* SafeSport Viewer & Privacy Context Cue */}
                   {isMinorSafeguarded && (
@@ -1065,7 +1076,11 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
               </div>
 
               {/* Single-Row Dense KPI Ribbon (6 cells in Simple, 9 in Pro; Hover Glossaries) */}
-              <div data-testid="studio-kpi-ribbon" className="mr-wb-kpi-ribbon shrink-0">
+              <div
+                data-testid="studio-kpi-ribbon"
+                data-tour-anchor="activities-kpi-ribbon"
+                className="mr-wb-kpi-ribbon shrink-0"
+              >
                 {kpiCells.map((cell) => (
                   <div key={cell.k} className="mr-wb-kpi-cell">
                     <span className="mr-wb-kpi-k inline-flex items-center gap-1">
@@ -1093,23 +1108,28 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
               </div>
 
               {/* Synchronized Multi-Stream Telemetry Chart (or Discrete Lap Step-Timeline) */}
-              <StudioTelemetryChart
-                activity={activeActivity}
-                intervals={intervalSummary.rows}
-                physiology={physiology}
-                athleteProfile={athleteProfile}
-                distanceUnit={distanceUnit}
-                splitUnit={splitUnit}
-                selectedIntervalId={selectedIntervalId}
-                onSelectInterval={setSelectedIntervalId}
-                targetPaceSecsPerKm={intervalSummary.targetPaceSecsPerKm}
-                onHoverStreamIndex={setActiveStreamIndex}
-              />
+              <div data-tour-anchor="activities-stream-chart" className="shrink-0">
+                <StudioTelemetryChart
+                  activity={activeActivity}
+                  intervals={intervalSummary.rows}
+                  physiology={physiology}
+                  athleteProfile={athleteProfile}
+                  distanceUnit={distanceUnit}
+                  splitUnit={splitUnit}
+                  selectedIntervalId={selectedIntervalId}
+                  onSelectInterval={setSelectedIntervalId}
+                  targetPaceSecsPerKm={intervalSummary.targetPaceSecsPerKm}
+                  onHoverStreamIndex={setActiveStreamIndex}
+                />
+              </div>
 
               {/* Unclipped 3-Pane Lower Hairline Split (2-col on tablet, 3-col on >=1280px) */}
               <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr] divide-y lg:divide-y-0 lg:divide-x divide-[var(--mr-wb-hairline)]">
                 {/* Pane 1: Interactive Detected Intervals & Split-Unit Toggle */}
-                <div className="flex flex-col min-w-0 min-h-[220px] xl:min-h-0">
+                <div
+                  data-tour-anchor="activities-intervals-table"
+                  className="flex flex-col min-w-0 min-h-[220px] xl:min-h-0"
+                >
                   <div className="mr-wb-pane-hdr shrink-0">
                     <span className="mr-wb-pane-title truncate">
                       Intervals ({intervalSummary.workRows.length} Work)
@@ -1120,7 +1140,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                         aria-label="Interval detection source"
                         value={intervalSource}
                         onChange={(e) => setIntervalSource(e.target.value as IntervalSourceMode)}
-                        className="px-1 py-0.5 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-[11px] cursor-pointer"
+                        className="px-1.5 py-0.5 rounded-md border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-[11px] font-medium cursor-pointer"
                       >
                         <option value="AUTO">Auto</option>
                         <option value="LAPS">Laps</option>
@@ -1131,19 +1151,16 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                       <div
                         role="group"
                         aria-label="Split pace unit"
-                        className="inline-flex items-center rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] p-0.5"
+                        className="mr-pill-group !p-0.5"
                       >
                         {(['400m', '200m', 'km', 'mi'] as const).map((u) => (
                           <button
                             key={u}
                             type="button"
                             data-testid={`studio-split-unit-${u}`}
+                            aria-pressed={splitUnit === u}
                             onClick={() => setSplitUnit(u)}
-                            className={`px-1 py-0.5 rounded font-mono text-[11px] font-bold cursor-pointer ${
-                              splitUnit === u
-                                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                                : 'text-ap-muted'
-                            }`}
+                            className="mr-pill-btn !px-1.5 !py-0.5 !text-[11px] font-mono"
                           >
                             /{u}
                           </button>
@@ -1255,43 +1272,37 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                 </div>
 
                 {/* Pane 2: Unclipped Top-Pinned Check-In + Zones + Physiology / Coach Notes */}
-                <div className="flex flex-col min-w-0 min-h-[220px] xl:min-h-0">
+                <div
+                  data-tour-anchor="activities-checkin-zones"
+                  className="flex flex-col min-w-0 min-h-[220px] xl:min-h-0"
+                >
                   <div className="mr-wb-pane-hdr shrink-0">
                     <span className="mr-wb-pane-title">Check-In &amp; Zones</span>
-                    <div className="inline-flex items-center rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] p-0.5">
+                    <div className="mr-pill-group !p-0.5">
                       {physiology.hasRealHr && (
                         <button
                           type="button"
+                          aria-pressed={zoneTab === 'HR'}
                           onClick={() => setZoneTab('HR')}
-                          className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold cursor-pointer ${
-                            zoneTab === 'HR'
-                              ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                              : 'text-ap-muted'
-                          }`}
+                          className="mr-pill-btn !px-2 !py-0.5 !text-[11px]"
                         >
                           HR
                         </button>
                       )}
                       <button
                         type="button"
+                        aria-pressed={zoneTab === 'PACE'}
                         onClick={() => setZoneTab('PACE')}
-                        className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold cursor-pointer ${
-                          zoneTab === 'PACE'
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                            : 'text-ap-muted'
-                        }`}
+                        className="mr-pill-btn !px-2 !py-0.5 !text-[11px]"
                       >
                         Pace
                       </button>
                       {physiology.hasRealPower && (
                         <button
                           type="button"
+                          aria-pressed={zoneTab === 'POWER'}
                           onClick={() => setZoneTab('POWER')}
-                          className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold cursor-pointer ${
-                            zoneTab === 'POWER'
-                              ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                              : 'text-ap-muted'
-                          }`}
+                          className="mr-pill-btn !px-2 !py-0.5 !text-[11px]"
                         >
                           Power
                         </button>
@@ -1304,14 +1315,14 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     {!hideWellnessForPrivacy && !isNonOwnerView && (
                       <div
                         data-testid="studio-rpe-checkin-strip"
-                        className="pb-2 border-b border-[var(--mr-wb-hairline)] space-y-1.5"
+                        className="pb-2 border-b border-[var(--mr-wb-hairline)] space-y-2"
                       >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                          <span className="font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-ap-muted dark:text-ap-muted-dark">
                             Session RPE
                           </span>
-                          <span className="font-bold text-[#B83A24] dark:text-[#E05238]">
-                            {rpeValue}/10 · {legFeel}
+                          <span className="font-mono font-semibold tabular-nums ap-text-brand">
+                            {rpeValue}/10 · {legFeel === 'FRESH' ? 'Fresh' : legFeel === 'HEAVY' ? 'Weak' : 'Normal'}
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
@@ -1321,10 +1332,10 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                               type="button"
                               data-testid={`studio-rpe-dot-${n}`}
                               onClick={() => setRpeValue(n)}
-                              className={`flex-1 h-6 rounded font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
+                              className={`flex-1 min-h-[44px] sm:min-h-[28px] rounded-md font-mono text-[11px] font-semibold tabular-nums border transition-colors cursor-pointer ${
                                 rpeValue === n
-                                  ? 'bg-[#B83A24] border-[#B83A24] text-white'
-                                  : 'bg-[var(--mr-wb-inset)] border-[var(--mr-wb-hairline)] text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]'
+                                  ? 'bg-[var(--ap-school-accent,#B83A24)] border-transparent text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                                  : 'bg-[var(--mr-wb-inset)] border-transparent text-ap-ink dark:text-ap-chalk hover:border-[var(--mr-wb-hairline-strong)]'
                               }`}
                             >
                               {n}
@@ -1332,28 +1343,27 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                           ))}
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <div className="inline-flex items-center gap-1">
-                            {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => (
-                              <button
-                                key={lf}
-                                type="button"
-                                onClick={() => setLegFeel(lf)}
-                                className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold border cursor-pointer ${
-                                  legFeel === lf
-                                    ? 'bg-[#121413] text-[#F6F3EC] border-[#121413] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                                    : 'border-[var(--mr-wb-hairline)] text-ap-muted'
-                                }`}
-                              >
-                                {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
-                              </button>
-                            ))}
+                          <div className="flex flex-wrap items-center gap-1">
+                            <div className="mr-pill-group !p-0.5">
+                              {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => (
+                                <button
+                                  key={lf}
+                                  type="button"
+                                  aria-pressed={legFeel === lf}
+                                  onClick={() => setLegFeel(lf)}
+                                  className="mr-pill-btn min-h-[44px] sm:min-h-[24px] !px-2 !py-0.5 !text-[11px]"
+                                >
+                                  {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
+                                </button>
+                              ))}
+                            </div>
                             <button
                               type="button"
                               onClick={() => setPainOpen((p) => !p)}
-                              className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold border cursor-pointer ${
+                              className={`min-h-[44px] sm:min-h-[26px] px-2 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer ${
                                 painOpen
-                                  ? 'bg-[#B83A24] text-white border-[#B83A24]'
-                                  : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                                  ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] border-transparent'
+                                  : 'bg-[var(--mr-wb-inset)] border-transparent text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
                               }`}
                             >
                               + Pain
@@ -1364,7 +1374,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                               type="button"
                               data-testid="studio-save-checkin-btn"
                               onClick={() => void handleSaveQuickCheckIn(false)}
-                              className="px-2 py-0.5 rounded bg-[#1E4D36] text-white font-mono text-[11px] font-bold cursor-pointer"
+                              className="ap-btn-primary !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-[11px] font-semibold cursor-pointer"
                             >
                               Save
                             </button>

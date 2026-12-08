@@ -246,13 +246,30 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
     },
   ].filter((c) => c.val > 0);
 
+  const latestWellnessDay = wellnessDays[wellnessDays.length - 1] || null;
+  const hrvCorridorLow =
+    latestWellnessDay?.hrvNormalBandLow && latestWellnessDay.hrvNormalBandLow > 0
+      ? Math.round(latestWellnessDay.hrvNormalBandLow)
+      : productivity.hrv7dAvgMs > 0
+        ? Math.max(20, Math.round(productivity.hrv7dAvgMs * 0.92))
+        : 0;
+  const hrvCorridorHigh =
+    latestWellnessDay?.hrvNormalBandHigh && latestWellnessDay.hrvNormalBandHigh > 0
+      ? Math.round(latestWellnessDay.hrvNormalBandHigh)
+      : productivity.hrv7dAvgMs > 0
+        ? Math.round(productivity.hrv7dAvgMs * 1.09)
+        : 0;
+
   return (
     <section
       data-testid="today-readiness-panel"
       className="grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] gap-4 items-stretch"
     >
       {/* COL 1: Morning Readiness (Same-Polarity Rings) + Biometrics + Aerobic Durability */}
-      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+      <div
+        data-tour-anchor="today-morning-readiness"
+        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+      >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
@@ -328,9 +345,12 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                 <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
                   {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
                 </div>
-                {productivity.hrv7dAvgMs > 0 && (
-                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
-                    Avg {productivity.hrv7dAvgMs}
+                {hrvCorridorLow > 0 && hrvCorridorHigh > 0 && (
+                  <div
+                    data-testid="today-hrv-normal-corridor"
+                    className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1"
+                  >
+                    Normal {hrvCorridorLow}–{hrvCorridorHigh}
                   </div>
                 )}
               </div>
@@ -440,7 +460,10 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       </div>
 
       {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain (Pro) & Race Predictions */}
-      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+      <div
+        data-tour-anchor="today-fitness-pmc"
+        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+      >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
@@ -715,7 +738,10 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
       </div>
 
       {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors (Pro) */}
-      <div className="mr-open-surface p-5 flex flex-col justify-between gap-4">
+      <div
+        data-tour-anchor="today-zone-mix"
+        className="mr-open-surface p-5 flex flex-col justify-between gap-4"
+      >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">

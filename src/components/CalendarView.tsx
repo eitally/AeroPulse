@@ -53,6 +53,7 @@ import {
 } from '../utils/workoutScheduleUtils';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { CalendarWatchPushItems } from './calendar/CalendarWatchPushItems';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
 import { VisualWorkoutBuilder } from './VisualWorkoutBuilder';
 import {
   inferTrackWorkoutSpecFromPlannedEvent,
@@ -477,6 +478,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       totalElevationMeters: number;
       totalLoad: number;
       totalKcal: number;
+      plannedRemainingDurationSecs: number;
+      plannedRemainingLoad: number;
+      targetWeekDurationSecs: number;
+      targetWeekLoad: number;
+      projectedRamp7d: number;
       endOfWeekWellness?: UnifiedWellnessDay;
       ramp7d: number;
       bySport: {
@@ -500,6 +506,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       let totalElevationMeters = 0;
       let totalLoad = 0;
       let totalKcal = 0;
+      let plannedRemainingDurationSecs = 0;
+      let plannedRemainingLoad = 0;
       let endOfWeekWellness: UnifiedWellnessDay | undefined;
       let startOfWeekWellness: UnifiedWellnessDay | undefined;
 
@@ -523,6 +531,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         }
         const dayActivities = activitiesByDate.get(dateStr) || [];
         const dayPlanned = plannedByDate.get(dateStr) || [];
+
+        if (dateStr >= todayIso && dayActivities.length === 0 && dayPlanned.length > 0) {
+          for (const ev of dayPlanned) {
+            plannedRemainingDurationSecs += ev.plannedDurationSecs || 0;
+            plannedRemainingLoad += ev.plannedLoad || 0;
+          }
+        }
 
         for (const a of dayActivities) {
           totalDurationSecs += a.movingTimeSecs || 0;
@@ -567,10 +582,24 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       }
 
       const isoWeekNum = getIsoWeekNumber(days[0].dateStr);
-      const ramp7d =
+      const rawRamp7d =
         endOfWeekWellness && startOfWeekWellness
           ? Number((endOfWeekWellness.ctl - startOfWeekWellness.ctl).toFixed(1))
           : endOfWeekWellness?.rampRate || 0;
+
+      // Project end-of-week CTL ramp when future planned workouts remain in this week
+      let projectedRamp7d = rawRamp7d;
+      if (plannedRemainingLoad > 0 && endOfWeekWellness && startOfWeekWellness) {
+        let projCtl = endOfWeekWellness.ctl;
+        for (const dayCell of days) {
+          if (dayCell.dateStr >= todayIso && dayCell.dayActivities.length === 0) {
+            const pLoad = dayCell.dayPlanned.reduce((s, e) => s + (e.plannedLoad || 0), 0);
+            projCtl = projCtl + (pLoad - projCtl) / 42;
+          }
+        }
+        projectedRamp7d = Number((projCtl - startOfWeekWellness.ctl).toFixed(1));
+      }
+      const ramp7d = plannedRemainingLoad > 0 ? projectedRamp7d : rawRamp7d;
 
       const bySportOrder: SportCategory[] = ['Cycling', 'Running', 'Swimming', 'Strength', 'Multisport'];
       const bySport = bySportOrder
@@ -617,6 +646,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         totalElevationMeters,
         totalLoad,
         totalKcal,
+        plannedRemainingDurationSecs,
+        plannedRemainingLoad,
+        targetWeekDurationSecs: totalDurationSecs + plannedRemainingDurationSecs,
+        targetWeekLoad: totalLoad + plannedRemainingLoad,
+        projectedRamp7d,
         endOfWeekWellness,
         ramp7d,
         bySport,
@@ -770,7 +804,10 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       <section className="space-y-2.5">
         {/* Open-Canvas Calendar Header & Controls */}
         <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-2.5">
+        <div
+          data-tour-anchor="calendar-header-horizon"
+          className="flex flex-wrap items-baseline gap-2.5"
+        >
           <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </h1>
@@ -799,7 +836,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-w-full">
+        <div
+          data-tour-anchor="calendar-toolbar-actions"
+          className="flex flex-wrap items-center gap-2 max-w-full"
+        >
+          <PageGuideTrigger pageId="calendar" />
           {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
               type="button"
@@ -1239,22 +1280,22 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         data-testid="calendar-desktop-grid"
         className={`${
           mobileLayout === 'agenda' ? 'hidden xl:block' : 'block'
-        } rounded-2xl lg:rounded-md liquid-glass overflow-visible border border-[var(--mr-wb-hairline)]`}
+        } mr-open-surface overflow-visible`}
       >
         <div className="overflow-x-auto xl:overflow-visible">
           <div className="min-w-[940px]">
             {/* Sticky 8-Column Day Header Row */}
-            <div className="grid grid-cols-8 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-[11px] font-mono font-bold tracking-wider uppercase text-ap-muted dark:text-ap-muted-dark">
-              <div className="px-2.5 py-1.5 border-r border-[var(--mr-wb-hairline)] flex items-center justify-between gap-1">
-                <span>WEEK</span>
-                <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden 2xl:inline">CTL · TSB</span>
+            <div className="grid grid-cols-8 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/75 rounded-t-2xl text-[11.5px] font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
+              <div className="px-3 py-2 border-r border-[var(--mr-wb-hairline)] flex items-center justify-between gap-1">
+                <span>Week</span>
+                <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden 2xl:inline">CTL · Form</span>
               </div>
               {WEEKDAYS.map((day) => (
                 <div
                   key={day}
-                  className="px-2.5 py-1.5 border-r last:border-r-0 border-[var(--mr-wb-hairline)] text-center"
+                  className="px-2.5 py-2 border-r last:border-r-0 border-[var(--mr-wb-hairline)] text-center capitalize"
                 >
-                  {day}
+                  {day.slice(0, 1) + day.slice(1, 3).toLowerCase()}
                 </div>
               ))}
             </div>
@@ -1264,36 +1305,53 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               {calendarWeeks.map((week) => {
                 const eow = week.endOfWeekWellness;
                 const tsbVal = eow ? Math.round(eow.tsb) : null;
+                const weekContainsToday = week.days.some((d) => d.dateStr === todayIso);
+                const hasWeekPlannedRemaining = week.plannedRemainingLoad > 0;
+                const weekLoadPct =
+                  week.targetWeekLoad > 0
+                    ? Math.min(100, Math.round((week.totalLoad / week.targetWeekLoad) * 100))
+                    : 0;
                 const tsbColorClass =
                   tsbVal === null
-                    ? 'text-slate-500'
+                    ? 'text-ap-muted'
                     : tsbVal >= 5
                       ? 'text-[#0284C7] dark:text-sky-400'
                       : tsbVal >= -10
-                        ? 'text-slate-600 dark:text-slate-300'
+                        ? 'text-ap-ink dark:text-ap-chalk'
                         : tsbVal >= -30
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-[#1E4D36] dark:text-[#34D399]'
                           : 'text-rose-600 dark:text-rose-400';
 
                 return (
                   <div
                     key={week.weekIndex}
-                    className="grid grid-cols-8 min-h-[164px] bg-[var(--mr-wb-surface)]"
+                    className="grid grid-cols-8 min-h-[164px] bg-[var(--mr-wb-surface)] last:rounded-b-2xl"
                   >
                     {/* COLUMN 1 (LEFT): STREAMLINED WEEKLY SUMMARY COLUMN */}
-                    <div className="relative p-2 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/70 flex flex-col justify-between space-y-2 text-[11px]">
+                    <div
+                      data-tour-anchor={
+                        weekContainsToday || week.weekIndex === 0
+                          ? 'calendar-weekly-summary'
+                          : undefined
+                      }
+                      className="relative p-2.5 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/55 flex flex-col justify-between space-y-2 text-[11px]"
+                    >
                       <div className="space-y-2">
                         {/* Week Number Title + Weekly Ramp (+/-) */}
-                        <div className="flex items-center justify-between gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
                               W{week.isoWeekNum}
                             </span>
                             {Number.isFinite(week.ramp7d) && (
                               <span
                                 data-testid={`calendar-wk-ramp-${week.weekIndex}`}
-                                title="Weekly CTL Ramp Rate"
-                                className={`font-mono text-[10px] font-bold tabular-nums ${
+                                title={
+                                  hasWeekPlannedRemaining
+                                    ? 'Projected End-of-Week CTL Ramp (including scheduled sessions)'
+                                    : 'Weekly CTL Ramp Rate'
+                                }
+                                className={`font-mono text-[11px] font-semibold tabular-nums ${
                                   week.ramp7d > 4.5
                                     ? 'text-[#EF4444]'
                                     : week.ramp7d >= 0.5
@@ -1307,7 +1365,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2 text-[11px]">
                             {onBatchCreatePlannedEvents && (
                               <button
                                 type="button"
@@ -1317,11 +1375,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     prev === week.weekIndex ? null : week.weekIndex
                                   )
                                 }
-                                className="text-2xs font-semibold text-slate-700 dark:text-slate-200 hover:text-ap-clay dark:hover:text-ap-volt inline-flex items-center gap-0.5 cursor-pointer"
+                                className="font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
                                 title={`Copy Week ${week.isoWeekNum} planned workouts`}
                               >
                                 <Copy className="w-3 h-3" />
-                                <span className="whitespace-nowrap">Copy Week</span>
+                                <span className="whitespace-nowrap">Copy</span>
                               </button>
                             )}
                             <button
@@ -1331,7 +1389,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                   `Analyze Week ${week.isoWeekNum} (${week.days[0].dateStr} to ${week.days[6].dateStr}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Fatigue ${eow ? Math.round(eow.atl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                                 )
                               }
-                              className="text-2xs font-semibold ap-text-brand hover:underline cursor-pointer"
+                              className="font-medium ap-text-brand hover:underline cursor-pointer"
                               title="Ask AI Coach about this week"
                             >
                               Coach
@@ -1368,18 +1426,31 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                           </div>
                         )}
 
-                        {/* 4 Core Weekly Metrics: Time, Load, CTL, Form */}
+                        {/* 4 Core Weekly Metrics: Time (Done/Target), Load (Done/Target), CTL, Form */}
                         <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-2xs leading-tight">
                           <div className="flex flex-col min-w-0">
                             <span className="text-ap-muted dark:text-ap-muted-dark">Time</span>
-                            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 truncate">
+                            <span className="font-mono font-semibold tabular-nums text-ap-ink dark:text-ap-chalk truncate">
                               {formatCompactDuration(week.totalDurationSecs)}
+                              {hasWeekPlannedRemaining ? (
+                                <span className="text-ap-muted dark:text-ap-muted-dark font-normal">
+                                  /{formatCompactDuration(week.targetWeekDurationSecs)}
+                                </span>
+                              ) : null}
                             </span>
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-ap-muted dark:text-ap-muted-dark">Load</span>
-                            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100 truncate">
+                            <span
+                              data-testid={`calendar-wk-load-${week.weekIndex}`}
+                              className="font-mono font-semibold tabular-nums text-ap-ink dark:text-ap-chalk truncate"
+                            >
                               {week.totalLoad}
+                              {hasWeekPlannedRemaining ? (
+                                <span className="text-ap-muted dark:text-ap-muted-dark font-normal">
+                                  /{week.targetWeekLoad}
+                                </span>
+                              ) : null}
                             </span>
                           </div>
 
@@ -1387,14 +1458,14 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                             <>
                               <div className="flex flex-col min-w-0">
                                 <span className="text-ap-muted dark:text-ap-muted-dark">CTL</span>
-                                <span className="font-mono font-bold tabular-nums text-[#0F766E] dark:text-[#2DD4BF] truncate">
+                                <span className="font-mono font-semibold tabular-nums text-ap-ink dark:text-ap-chalk truncate">
                                   {Math.round(eow.ctl)}
                                 </span>
                               </div>
                               <div className="flex flex-col min-w-0">
                                 <span className="text-ap-muted dark:text-ap-muted-dark">Form</span>
                                 <span
-                                  className={`font-mono font-bold tabular-nums truncate ${tsbColorClass}`}
+                                  className={`font-mono font-semibold tabular-nums truncate ${tsbColorClass}`}
                                 >
                                   {tsbVal !== null && tsbVal > 0 ? `+${tsbVal}` : tsbVal}
                                 </span>
@@ -1402,6 +1473,18 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                             </>
                           )}
                         </div>
+
+                        {hasWeekPlannedRemaining && (
+                          <div
+                            className="h-1 w-full rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden"
+                            title={`Weekly load pacing: ${week.totalLoad} / ${week.targetWeekLoad} TSS (${weekLoadPct}%)`}
+                          >
+                            <div
+                              className="h-full rounded-full bg-[#1E4D36] dark:bg-[#34D399]"
+                              style={{ width: `${Math.max(6, weekLoadPct)}%` }}
+                            />
+                          </div>
+                        )}
 
                         {/* Per-Sport Time / Dist / Load Table */}
                         {week.bySport.length > 0 && (
@@ -1498,6 +1581,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                         <div
                           key={cell.dateStr}
                           data-testid={`calendar-day-cell-${cell.dateStr}`}
+                          data-tour-anchor={
+                            isToday
+                              ? 'calendar-today-cell'
+                              : cell.dayActivities.length > 0 || cell.dayPlanned.length > 0
+                                ? 'calendar-workout-cards'
+                                : undefined
+                          }
                           onDragOver={(e) => {
                             if (!onUpdatePlannedEvent) return;
                             if (draggingEventId || (e.dataTransfer && e.dataTransfer.types.length > 0)) {
@@ -1530,19 +1620,19 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               buildReschedulePlannedEventPatch(draggedEv, cell.dateStr)
                             );
                           }}
-                          className={`p-2 min-w-0 overflow-hidden border-r last:border-r-0 border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-colors group ${
+                          className={`p-2 min-w-0 overflow-hidden border-r last:border-r-0 border-[var(--mr-wb-hairline)] flex flex-col justify-between transition-colors group ${
                             dragOverDateStr === cell.dateStr
                               ? 'ring-2 ring-inset ring-ap-clay dark:ring-ap-volt bg-ap-clay/10 dark:bg-ap-volt/10'
                               : !cell.isCurrentMonth
-                                ? 'bg-slate-200/55 dark:bg-ap-turf/80'
+                                ? 'bg-[var(--mr-wb-inset)]/45'
                                 : isToday
-                                  ? 'bg-blue-50/40 dark:bg-blue-950/20'
-                                  : 'hover:bg-slate-50/60 dark:hover:bg-slate-900/30'
+                                  ? 'bg-[var(--ap-school-accent)]/[0.04]'
+                                  : 'hover:bg-[var(--mr-wb-inset)]/30'
                           }`}
                         >
                           <div className="space-y-2">
                             {/* Day Header + Compact Morning Wellness Strip + Planned Workout Effort Stripe */}
-                            <div className="space-y-1 text-center border-b border-slate-200/60 dark:border-slate-800/60 pb-1.5">
+                            <div className="space-y-1 text-center border-b border-[var(--mr-wb-hairline)] pb-1.5">
                               <div className="flex items-center justify-between gap-1">
                                 {plannedStripe && cell.dayActivities.length > 0 ? (
                                   <span
@@ -1760,157 +1850,99 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                   (z, idx) => `${z.code}: ${effort.zoneSharesPct[idx]}%`
                                 ).join(' · ');
 
+                                const sportAccentHex = act.officialRaceData
+                                  ? '#D97706'
+                                  : act.sportCategory === 'Cycling'
+                                    ? '#0284C7'
+                                    : act.sportCategory === 'Running'
+                                      ? '#1E4D36'
+                                      : act.sportCategory === 'Swimming'
+                                        ? '#0D9488'
+                                        : '#6D28D9';
+
                                 return (
                                   <button
                                     key={act.id}
                                     type="button"
                                     onClick={() => onSelectActivity(act)}
-                                    className="w-full text-left rounded-lg bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] shadow-xs hover:shadow-md hover:border-ap-clay/60 dark:hover:border-ap-volt/60 transition-all overflow-hidden flex flex-col"
+                                    style={{ borderLeftColor: sportAccentHex }}
+                                    className="w-full text-left rounded-xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] border-l-[3px] hover:border-[var(--mr-wb-hairline-strong)] shadow-2xs transition-all overflow-hidden flex flex-col p-2 space-y-1.5 cursor-pointer"
                                   >
-                                    {/* 1. Sport-Colored Top Bar (or Gold Championship Bar for Official FAT Races) */}
-                                    <div
-                                      className={`px-2 py-1 flex items-center justify-between gap-1 text-2xs font-bold font-mono tabular-nums ${
-                                        act.officialRaceData
-                                          ? 'bg-amber-400 text-ap-obsidian'
-                                          : getSportHeaderColor(act.sportCategory)
-                                      }`}
-                                    >
-                                      <span className="inline-flex items-center gap-1 min-w-0 flex-1">
-                                        {act.officialRaceData ? (
-                                          <Trophy className="w-3.5 h-3.5 shrink-0" />
-                                        ) : (
-                                          getSportIcon(act.sportCategory, 'w-3.5 h-3.5 shrink-0')
-                                        )}
-                                        <span className="truncate">
-                                          {act.officialRaceData
-                                            ? act.officialRaceData.eventLabel
-                                            : formatCompactDuration(act.movingTimeSecs)}
-                                        </span>
-                                      </span>
-                                      {act.officialRaceData ? (
-                                        <span className="font-extrabold shrink-0">
-                                          {act.officialRaceData.displayFatTime}
-                                        </span>
-                                      ) : act.distanceMeters > 100 ? (
-                                        <span className="truncate shrink-0">
-                                          {formatDistance(act.distanceMeters, distanceUnit, 1)}
-                                        </span>
-                                      ) : isVirtualRide ? (
-                                        <span className="text-2xs uppercase tracking-wider px-1 rounded bg-white/20 shrink-0">
-                                          Virtual
-                                        </span>
-                                      ) : null}
-                                    </div>
-
-                                    {/* 2. Centered Physiological Telemetry Readout */}
-                                    {cardDensity === 'intervals' && (
-                                      <div className="px-1.5 pt-1.5 pb-1 text-center space-y-0.5 font-mono tabular-nums">
-                                        {act.officialRaceData && (
-                                          <div className="text-2xs font-bold text-amber-700 dark:text-amber-400">
-                                            {act.officialRaceData.platform.replace(/^OFFICIAL\s+/i, '')} · VDOT{' '}
-                                            {act.officialRaceData.vdotScore.toFixed(1)}
-                                          </div>
-                                        )}
-                                        <div className="flex flex-wrap items-center justify-center gap-x-1.5 text-2xs font-bold leading-tight">
-                                          {act.avgHr > 0 && (
-                                            <span className="text-[#B91C1C] dark:text-rose-400">
-                                              {act.avgHr}bpm
-                                            </span>
-                                          )}
-                                          {powerVal > 0 && (
-                                            <span className="text-[#4338CA] dark:text-indigo-300">
-                                              {powerVal}W
-                                            </span>
-                                          )}
-                                          {paceLabel && (
-                                            <span className="text-[#0F766E] dark:text-[#2DD4BF]">
-                                              {paceLabel}
-                                            </span>
-                                          )}
-                                        </div>
-
-                                          <div className="flex items-center justify-center gap-1.5 text-2xs font-bold text-slate-800 dark:text-slate-200 leading-tight">
-                                            <span>Load {act.trainingLoad}</span>
-                                            {plannedStripe && (() => {
-                                              const targetMins = Math.max(
-                                                1,
-                                                plannedStripe.totalDurationMins
-                                              );
-                                              const actualMins = Math.max(
-                                                1,
-                                                Math.round(act.movingTimeSecs / 60)
-                                              );
-                                              const compliancePct = Math.round(
-                                                (actualMins / targetMins) * 100
-                                              );
-                                              const inRange =
-                                                compliancePct >= 85 && compliancePct <= 115;
-                                              return (
-                                                <span
-                                                  className={`px-1 py-0.5 rounded-xs text-2xs font-mono ${
-                                                    inRange
-                                                      ? 'ap-status-prime'
-                                                      : 'ap-status-caution'
-                                                  }`}
-                                                  title={`Scheduled vs. Actual Duration Adherence: ${compliancePct}% of scheduled ${plannedStripe.workoutName} (${targetMins}m)`}
-                                                >
-                                                  {compliancePct}% vs Plan
-                                                </span>
-                                              );
-                                            })()}
-                                          </div>
-
-                                          {gapLabel && (
-                                            <div className="text-2xs font-bold text-[#4338CA] dark:text-indigo-300 leading-tight">
-                                              GAP {gapLabel}
-                                            </div>
-                                          )}
-                                        </div>
-                                      )}
-
-                                    {/* 3. Dimensional Effort Zones Skyline Through the Activity (With Y-Axis Amplitude) */}
-                                    <div
-                                      className="w-full px-0.5 pt-1"
-                                      title={`Completed Effort Zones (${act.sportCategory}) — ${zoneTooltip}`}
-                                    >
-                                      <div className="relative h-[22px] w-full flex items-stretch bg-slate-100/75 dark:bg-ap-turf rounded-xs overflow-hidden">
-                                        <div className="relative flex-1 flex items-end px-[1px] pt-[2px]">
-                                          <div
-                                            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-slate-400/40 dark:border-slate-500/40"
-                                            style={{ bottom: '74%' }}
-                                          />
-                                          {effort.slices.map((s, idx) => (
-                                            <div
-                                              key={idx}
-                                              style={{
-                                                width: `${s.widthPct}%`,
-                                                height: `${s.heightPct}%`,
-                                                backgroundColor: s.color,
-                                              }}
-                                              className="transition-all border-r last:border-r-0 border-white/15 dark:border-slate-950/25 first:rounded-tl-[1px] last:rounded-tr-[1px]"
-                                            />
-                                          ))}
-                                          {/* Continuous Z2 baseline rule along the bottom */}
-                                          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0D9488]/85" />
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* 4. Centered Activity Title Footer */}
-                                    <div className="px-1.5 py-1.5 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-200/70 dark:border-slate-800/80 text-center flex items-center justify-center gap-1">
-                                      <span className="text-2xs font-medium text-slate-700 dark:text-slate-200 leading-tight line-clamp-2">
+                                    {/* 1. Left-Aligned Editorial Title & Sport Icon */}
+                                    <div className="flex items-start justify-between gap-1.5">
+                                      <span className="text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk leading-snug line-clamp-2">
                                         {act.name}
                                       </span>
-                                      {act.stravaPrCount > 0 ? (
-                                        <span
-                                          className="inline-flex items-center text-2xs font-mono font-bold text-amber-600 dark:text-amber-400 shrink-0"
-                                          title={`${act.stravaPrCount} Strava PR(s)`}
-                                        >
-                                          <Trophy className="w-2.5 h-2.5" />
+                                      <span className="text-ap-muted dark:text-ap-muted-dark shrink-0 mt-0.5">
+                                        {act.officialRaceData || act.stravaPrCount > 0 ? (
+                                          <Trophy className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                        ) : (
+                                          getSportIcon(act.sportCategory, 'w-3 h-3')
+                                        )}
+                                      </span>
+                                    </div>
+
+                                    {/* 2. Monochrome Tabular Metric Summary */}
+                                    <div className="font-mono text-[11px] tabular-nums text-ap-ink dark:text-ap-chalk flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 leading-tight">
+                                      <span className="font-semibold">
+                                        {act.officialRaceData
+                                          ? act.officialRaceData.displayFatTime
+                                          : act.distanceMeters > 100
+                                            ? formatDistance(act.distanceMeters, distanceUnit, 1)
+                                            : formatCompactDuration(act.movingTimeSecs)}
+                                      </span>
+                                      <span className="text-ap-muted dark:text-ap-muted-dark">
+                                        {paceLabel || (powerVal > 0 ? `${powerVal}W` : isVirtualRide ? 'Virtual' : formatCompactDuration(act.movingTimeSecs))}
+                                      </span>
+                                    </div>
+
+                                    {cardDensity === 'intervals' && (
+                                      <div className="font-mono text-[10.5px] tabular-nums text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-between gap-1 leading-tight">
+                                        <span>
+                                          {act.trainingLoad} TSS
+                                          {act.avgHr > 0 ? ` · ${act.avgHr} bpm` : ''}
+                                          {gapLabel ? ` · GAP ${gapLabel}` : ''}
                                         </span>
-                                      ) : (
-                                        <FileText className="w-2.5 h-2.5 text-slate-600 dark:text-slate-400 shrink-0 opacity-75" />
-                                      )}
+                                        {plannedStripe && (() => {
+                                          const targetMins = Math.max(1, plannedStripe.totalDurationMins);
+                                          const actualMins = Math.max(1, Math.round(act.movingTimeSecs / 60));
+                                          const compliancePct = Math.round((actualMins / targetMins) * 100);
+                                          const inRange = compliancePct >= 85 && compliancePct <= 115;
+                                          return (
+                                            <span
+                                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-sans font-semibold ${
+                                                inRange
+                                                  ? 'bg-[#1E4D36]/10 text-[#1E4D36] dark:text-[#34D399]'
+                                                  : 'bg-[#D97706]/12 text-[#92400E] dark:text-[#FBBF24]'
+                                              }`}
+                                              title={`Scheduled vs. Actual Duration Adherence: ${compliancePct}% of scheduled ${plannedStripe.workoutName} (${targetMins}m)`}
+                                            >
+                                              {compliancePct}% Plan
+                                            </span>
+                                          );
+                                        })()}
+                                      </div>
+                                    )}
+
+                                    {/* 3. Sleek Effort Zones Skyline */}
+                                    <div
+                                      className="w-full pt-0.5"
+                                      title={`Completed Effort Zones (${act.sportCategory}) — ${zoneTooltip}`}
+                                    >
+                                      <div className="relative h-[16px] w-full flex items-end bg-[var(--mr-wb-inset)] rounded-xs overflow-hidden px-[1px] pt-[2px]">
+                                        {effort.slices.map((s, idx) => (
+                                          <div
+                                            key={idx}
+                                            style={{
+                                              width: `${s.widthPct}%`,
+                                              height: `${s.heightPct}%`,
+                                              backgroundColor: s.color,
+                                            }}
+                                            className="border-r last:border-r-0 border-white/15 dark:border-black/25 first:rounded-tl-[1px] last:rounded-tr-[1px]"
+                                          />
+                                        ))}
+                                        <div className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0D9488]/80" />
+                                      </div>
                                     </div>
                                   </button>
                                 );
@@ -1938,12 +1970,12 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       setDraggingEventId(null);
                                       setDragOverDateStr(null);
                                     }}
-                                    className={`rounded-lg border border-dashed border-ap-ink/25 dark:border-ap-chalk/25 bg-[#EDE9DF]/70 dark:bg-ap-turf/90 overflow-hidden flex flex-col ${
+                                    className={`rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/85 overflow-hidden flex flex-col transition-opacity ${
                                       onUpdatePlannedEvent ? 'cursor-grab active:cursor-grabbing' : ''
                                     } ${draggingEventId === ev.id ? 'opacity-50' : ''}`}
                                   >
                                     {/* Top Effort Stripe along Planned Card Header */}
-                                    <div className="h-[4px] w-full flex">
+                                    <div className="h-[3px] w-full flex">
                                       {evStripe.steps.map((s, i) => (
                                         <div
                                           key={i}
@@ -1959,24 +1991,23 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     <div className="p-2 space-y-1.5">
                                       <div className="flex items-start justify-between gap-1">
                                         <div className="min-w-0">
-                                          <div className="flex items-center gap-1 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
-                                            <span>Planned · {ev.sportCategory}</span>
-                                            <span
-                                              className={`px-1 rounded-xs text-2xs font-bold bg-white/85 dark:bg-[#0B110E]/80 border border-slate-300/70 dark:border-white/15 ${evStripe.dominantZone.inkClass}`}
-                                            >
+                                          <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                                            <span>{ev.sportCategory}</span>
+                                            <span>·</span>
+                                            <span className={`font-semibold ${evStripe.dominantZone.inkClass}`}>
                                               {evStripe.dominantZone.code}
                                             </span>
                                           </div>
                                           <button
                                             type="button"
                                             onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
-                                            className="block w-full text-left text-2xs font-bold text-slate-900 dark:text-slate-100 hover:underline line-clamp-2 leading-snug cursor-pointer"
+                                            className="block w-full text-left text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk hover:underline line-clamp-2 leading-snug cursor-pointer mt-0.5"
                                             title="Click to edit workout in place"
                                           >
                                             {ev.name}
                                           </button>
                                           {formatSessionLogisticsLine(ev) && (
-                                            <div className="mt-0.5 flex items-center gap-1 text-2xs font-mono text-slate-600 dark:text-slate-300 truncate">
+                                            <div className="mt-0.5 flex items-center gap-1 text-[10.5px] font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                                               <MapPin className="w-3 h-3 shrink-0" />
                                               <span className="truncate">{formatSessionLogisticsLine(ev)}</span>
                                             </div>

@@ -121,13 +121,13 @@ const TREND_METRICS: TrendMetricMeta[] = [
   },
   {
     key: 'efficiencyFactor',
-    label: 'Aerobic Efficiency (EF×100)',
+    label: 'Aerobic Efficiency (EF)',
     shortLabel: 'Aerobic EF',
-    unit: 'EF×100',
+    unit: 'EF',
     color: '#D97706',
     axisGroup: 'RIGHT_AUTONOMIC_EF',
     decimals: 0,
-    description: 'Rolling Normalized Power / Heart Rate ratio (scaled ×100 for legibility)',
+    description: 'Rolling output-to-heart-rate efficiency ratio across steady aerobic sessions',
   },
 ];
 

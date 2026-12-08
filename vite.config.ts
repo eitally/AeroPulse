@@ -85,6 +85,8 @@ export default defineConfig(() => {
             '**/assets/StravaAuthGate-*',
             '**/assets/BrandGuidePage-*',
             '**/assets/UserGuideModal-*',
+            '**/assets/PageFieldGuideOverlay-*',
+            '**/assets/pageFieldGuideConfig-*',
             '**/assets/CoachWorkspaceView-*',
             '**/assets/CoachDeskDrawer-*',
             '**/assets/CoachPracticeHome-*',

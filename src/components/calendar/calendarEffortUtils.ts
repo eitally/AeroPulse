@@ -35,6 +35,11 @@ export interface CalendarWeekSummary {
   totalElevationMeters: number;
   totalLoad: number;
   totalKcal: number;
+  plannedRemainingDurationSecs?: number;
+  plannedRemainingLoad?: number;
+  targetWeekDurationSecs?: number;
+  targetWeekLoad?: number;
+  projectedRamp7d?: number;
   endOfWeekWellness?: UnifiedWellnessDay;
   ramp7d: number;
   bySport: Array<{

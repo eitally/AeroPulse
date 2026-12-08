@@ -139,7 +139,7 @@ export function resolveAutoSeasonEdition(now: Date = new Date()): SeasonEditionI
 }
 
 export function readSeasonalColorSchemePreference(): SeasonalColorSchemePreference {
-  if (typeof window === 'undefined') return 'auto';
+  if (typeof window === 'undefined') return 'track';
   try {
     const params = new URLSearchParams(window.location.search);
     const param = params.get('edition')?.trim().toLowerCase();
@@ -160,7 +160,7 @@ export function readSeasonalColorSchemePreference(): SeasonalColorSchemePreferen
   } catch {
     // ignore storage access errors
   }
-  return 'auto';
+  return 'track';
 }
 
 export function resolveActiveSeasonEdition(

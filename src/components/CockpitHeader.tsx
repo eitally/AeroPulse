@@ -417,10 +417,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             {isIndependentAthleteView && !activeTeam && (
               <span
                 data-testid="workspace-surface-badge"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk font-mono text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 rounded"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark font-sans text-[11.5px] font-medium whitespace-nowrap shrink-0"
                 title="Individual Athlete Analytics Workspace"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#B83A24]" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
+                  aria-hidden="true"
+                />
                 <span>Personal</span>
               </span>
             )}
@@ -443,10 +447,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   }
                   setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
                 }}
-                className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   activeTab === 'coach'
-                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                    : 'text-ap-ink dark:text-ap-chalk hover:bg-[var(--ap-inset-bg)]'
+                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-semibold'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                 }`}
                 title={
                   activeTab === 'coach'
@@ -469,7 +473,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {myTeams.length > 1 && activeTab !== 'coach' && (
+            {myTeams.length > 1 && Boolean(activeTeam) && activeTab !== 'coach' && (
               <div className="hidden xl:inline-flex items-center gap-1 rounded-xl liquid-capsule-track px-2 py-1 shrink-0">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"

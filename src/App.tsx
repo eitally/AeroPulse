@@ -1807,7 +1807,7 @@ export default function App() {
           />
         )}
 
-        <OnboardingTooltipTour role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : isSchoolAthleteMode ? 'SCHOOL_ATHLETE' : 'ATHLETE'} isDemoMode={isSampleDemoMode} forceOpenToken={tourReplayToken} />
+        <OnboardingTooltipTour role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : isSchoolAthleteMode ? 'SCHOOL_ATHLETE' : 'ATHLETE'} pageId={activeTab === 'coach' || isParentMode || isSchoolAthleteMode ? undefined : activeTab === 'fitness' ? 'today' : activeTab === 'activities' ? 'activities' : activeTab === 'calendar' ? 'calendar' : activeTab === 'trends' || activeTab === 'curves' || activeTab === 'charts' ? 'progress' : activeTab === 'totals' ? 'plans' : activeTab === 'settings' ? 'settings' : undefined} isDemoMode={isSampleDemoMode} forceOpenToken={tourReplayToken} />
 
         <MobileDock activeTab={activeTab} lastProgressTab={lastLabTabRef.current} coachSubTab={coachSubTab} onSelectCoachSubTab={setCoachSubTab} isParentMode={isParentMode} isSchoolAthleteMode={isSchoolAthleteMode} onSelectTab={(tab) => setActiveTab(tab)} />
 

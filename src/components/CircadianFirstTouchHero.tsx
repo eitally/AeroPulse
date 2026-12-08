@@ -49,6 +49,14 @@ import {
   evaluateRollingTrainingProductivity,
   getLocalDateIso,
 } from '../physiology/trainingProductivityEngine';
+import { computeSessionFuelPlan } from '../physiology/sessionFuelingEngine';
+import {
+  buildPrescriptionAdaptationReceipt,
+  scaleBlocksToTimeBudget,
+  type TimeBudgetSelection,
+} from '../physiology/prescriptionScalingEngine';
+import { evaluateActivityExecution } from '../physiology/workoutExecutionEngine';
+import { PageGuideTrigger } from './ui/PageGuideTrigger';
 
 export type { CircadianHeroMode };
 
@@ -238,9 +246,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   }, [loadedBikeAlternative, orthopedicSummary, todayScheduled, rxSport, productivity]);
 
   // Graphical drag-and-drop workout block editor state
-  const [blocks, setBlocks] = useState<EditableWorkoutBlock[]>(() =>
-    parseSyntaxToEditableBlocks(baseSyntax)
-  );
+  const baseParsedBlocks = useMemo(() => parseSyntaxToEditableBlocks(baseSyntax), [baseSyntax]);
+  const [blocks, setBlocks] = useState<EditableWorkoutBlock[]>(() => baseParsedBlocks);
+  const [timeBudget, setTimeBudget] = useState<TimeBudgetSelection>('PLAN');
   const [zonePaceOverridesKm, setZonePaceOverridesKm] = useState<
     Partial<Record<WorkoutBlockTypeId, number>>
   >({});
@@ -255,8 +263,86 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const [rxToast, setRxToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setBlocks(parseSyntaxToEditableBlocks(baseSyntax));
-  }, [baseSyntax]);
+    setTimeBudget('PLAN');
+    setBlocks(baseParsedBlocks);
+  }, [baseParsedBlocks]);
+
+  const handleSelectTimeBudget = (next: TimeBudgetSelection) => {
+    setTimeBudget(next);
+    if (next === 'PLAN') {
+      setBlocks(baseParsedBlocks);
+    } else {
+      setBlocks(scaleBlocksToTimeBudget(baseParsedBlocks, next));
+    }
+  };
+
+  const prescribedRunTitle =
+    todayScheduled?.name || productivity.gapPrescription.recommendedTitleRunning;
+
+  const plannedByDate = useMemo(() => {
+    const map = new Map<string, PlannedWorkoutEvent>();
+    for (const ev of plannedEvents) {
+      const d = (ev.date || '').slice(0, 10);
+      if (d && !map.has(d)) map.set(d, ev);
+    }
+    return map;
+  }, [plannedEvents]);
+
+  const yesterdayAndTomorrowLoad = useMemo(() => {
+    const dt = new Date(`${todayIso}T12:00:00Z`);
+    const yestIso = new Date(dt.getTime() - 86_400_000).toISOString().slice(0, 10);
+    const tomIso = new Date(dt.getTime() + 86_400_000).toISOString().slice(0, 10);
+    const yesterdayLoadTss = activities
+      .filter((a) => (a.startDateLocal || '').slice(0, 10) === yestIso)
+      .reduce((acc, a) => acc + (a.trainingLoad || 0), 0);
+    const tomorrowPlannedLoadTss = plannedEvents
+      .filter((ev) => (ev.date || '').slice(0, 10) === tomIso)
+      .reduce((acc, ev) => acc + (ev.plannedLoad || 0), 0);
+    return { yesterdayLoadTss, tomorrowPlannedLoadTss };
+  }, [activities, plannedEvents, todayIso]);
+
+  const fuelPlan = useMemo(
+    () =>
+      computeSessionFuelPlan({
+        sport: activeSport,
+        blocks,
+        yesterdayLoadTss: yesterdayAndTomorrowLoad.yesterdayLoadTss,
+        tomorrowPlannedLoadTss: yesterdayAndTomorrowLoad.tomorrowPlannedLoadTss,
+        isHotWeather,
+        plainLanguageMode,
+      }),
+    [activeSport, blocks, yesterdayAndTomorrowLoad, isHotWeather, plainLanguageMode]
+  );
+
+  const adaptationReceipt = useMemo(
+    () =>
+      buildPrescriptionAdaptationReceipt({
+        baseBlocks: baseParsedBlocks,
+        activeBlocks: blocks,
+        baseTitle,
+        prescribedRunTitle,
+        timeBudget,
+        loadedBikeAlternative,
+        shouldOfferBikeAlternative,
+        impactAcwr: orthopedicSummary?.impactAcwr ?? 0,
+        readinessScore: productivity.readinessScore,
+        isHotWeather,
+        plainLanguageMode,
+      }),
+    [
+      baseParsedBlocks,
+      blocks,
+      baseTitle,
+      prescribedRunTitle,
+      timeBudget,
+      loadedBikeAlternative,
+      shouldOfferBikeAlternative,
+      orthopedicSummary?.impactAcwr,
+      productivity.readinessScore,
+      isHotWeather,
+      plainLanguageMode,
+    ]
+  );
 
   const conditionsMultiplier = isHotWeather && activeSport === 'Running' ? 1.04 : 1;
   const thresholdPaceKm = athleteProfile?.thresholdPaceSecsPerKm || 228;
@@ -355,6 +441,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
           <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
             Today
           </h1>
+          <PageGuideTrigger pageId="today" />
         </div>
 
         {/* Pure Single-View Today Stage */}
@@ -412,11 +499,12 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
             <div
               data-testid="today-plan-card"
+              data-tour-anchor="today-prescription"
               className="xl:col-span-7 mr-open-surface p-5 flex flex-col justify-between gap-4"
             >
               <div className="space-y-4">
-                {/* Clean Modern Workout Heading */}
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                {/* Clean Modern Workout Heading + JOIN Time-Fit Selector */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
                     <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk leading-snug">
                       {plainLanguageMode ? 'Today’s Workout' : 'Today’s Prescription'} · {baseTitle}
@@ -426,16 +514,78 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </span>
                   </div>
 
-                  {loadedBikeAlternative && (
-                    <button
-                      type="button"
-                      onClick={() => setLoadedBikeAlternative(false)}
-                      className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      data-testid="today-time-fit-selector"
+                      role="group"
+                      aria-label="Scale workout to time available today"
+                      className="mr-pill-group"
                     >
-                      ← Prescribed Run
-                    </button>
-                  )}
+                      {(['PLAN', 30, 45, 60] as const).map((opt) => (
+                        <button
+                          key={String(opt)}
+                          type="button"
+                          data-testid={`today-time-fit-${String(opt).toLowerCase()}`}
+                          aria-pressed={timeBudget === opt}
+                          onClick={() => handleSelectTimeBudget(opt)}
+                          className="mr-pill-btn min-h-[44px] sm:min-h-[26px] !px-2 !py-0.5 !text-[11.5px] tabular-nums"
+                        >
+                          {opt === 'PLAN' ? 'As Planned' : `${opt}m`}
+                        </button>
+                      ))}
+                    </div>
+
+                    {loadedBikeAlternative && (
+                      <button
+                        type="button"
+                        onClick={() => setLoadedBikeAlternative(false)}
+                        className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+                      >
+                        ← Prescribed Run
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {/* IntervalCoach-Inspired Transparent Adaptation Receipt ("Every change comes with the reason") */}
+                {adaptationReceipt.trigger !== 'NONE' && (
+                  <div
+                    data-testid="today-adaptation-receipt"
+                    className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 space-y-1 text-xs"
+                  >
+                    {adaptationReceipt.isAdapted ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="line-through text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                            {adaptationReceipt.originalSummary}
+                          </span>
+                          <span className="text-ap-muted dark:text-ap-muted-dark" aria-hidden="true">
+                            →
+                          </span>
+                          <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums">
+                            {adaptationReceipt.adaptedSummary}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="today-adaptation-reset-btn"
+                          onClick={() => {
+                            setLoadedBikeAlternative(false);
+                            setIsHotWeather(false);
+                            handleSelectTimeBudget('PLAN');
+                          }}
+                          className="text-[11.5px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    ) : null}
+                    <p className="text-[12px] text-ap-muted dark:text-ap-muted-dark leading-snug">
+                      <strong className="font-semibold text-ap-ink dark:text-ap-chalk">Why ·</strong>{' '}
+                      {adaptationReceipt.whyReason}
+                    </p>
+                  </div>
+                )}
 
                   {/* Double-Day Switcher if Multiple Sessions Scheduled Today */}
                   {todayScheduledList.length > 1 && !loadedBikeAlternative && (
@@ -560,6 +710,29 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       </div>
                     </div>
                   )}
+
+                  {/* Hexis-Inspired SafeSport-Safe Session Fueling & Hydration Strip */}
+                  <div
+                    data-testid="today-fueling-strip"
+                    className="pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
+                  >
+                    <div className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: fuelPlan.dotColorLight }}
+                        aria-hidden="true"
+                      />
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk">
+                        {fuelPlan.tierLabel}
+                      </span>
+                      <span className="text-ap-muted dark:text-ap-muted-dark truncate">
+                        · {fuelPlan.whyShort}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[11.5px] font-medium tabular-nums text-ap-ink dark:text-ap-chalk">
+                      {fuelPlan.inSessionLine}
+                    </span>
+                  </div>
 
                   {/* Suggested Bike Alternative Placed BELOW Prescribed Workout */}
                   {shouldOfferBikeAlternative && !loadedBikeAlternative && orthopedicSummary && (
@@ -761,6 +934,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               {/* Right 5 cols: Clickable Recent Sessions (opens Full-Width Session Studio) */}
               <div
                 data-testid="today-recent-sessions-ledger"
+                data-tour-anchor="today-recent-sessions"
                 className="xl:col-span-5 mr-open-surface p-5 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-3">
@@ -790,16 +964,19 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   ) : (
                     <div className="space-y-0.5">
-                      <div className="px-2 grid grid-cols-[48px_minmax(0,1fr)_52px_58px_44px_36px] gap-1.5 pb-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <div className="px-2 grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 pb-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                         <span>Date</span>
                         <span>Session</span>
                         <span className="text-center">Zones</span>
                         <span className="text-right">Dist</span>
                         <span className="text-right">{plainLanguageMode ? 'Effort' : 'TSS'}</span>
-                        <span className="text-right">RPE</span>
+                        <span className="text-right">Exec</span>
                       </div>
                       {sortedRecentActivities.map((act) => {
                         const bars = buildActivityEffortBars(act);
+                        const actDay = (act.startDateLocal || '').slice(0, 10);
+                        const matchedPlan = plannedByDate.get(actDay) || null;
+                        const exec = evaluateActivityExecution(act, matchedPlan);
                         const rpeVal =
                           act.quickLog?.rpe ??
                           sessionCheckIns.find((c) => c.activityId === act.id)?.rpe ??
@@ -813,7 +990,12 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             key={act.id}
                             type="button"
                             onClick={() => onSelectActivity?.(act)}
-                            className="w-full px-2 py-2.5 rounded-lg grid grid-cols-[48px_minmax(0,1fr)_52px_58px_44px_36px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
+                            title={
+                              rpeVal != null
+                                ? `${exec.tooltip} · RPE ${rpeVal}/10`
+                                : exec.tooltip
+                            }
+                            className="w-full px-2 py-2.5 rounded-lg grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
                           >
                             <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                               {(act.startDateLocal || '').slice(5, 10)}
@@ -842,8 +1024,14 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             <span className="text-xs text-right text-ap-muted dark:text-ap-muted-dark">
                               {Math.round(act.trainingLoad || 0)}
                             </span>
-                            <span className="text-xs font-semibold text-right text-ap-ink dark:text-ap-chalk">
-                              {rpeVal != null ? rpeVal : '—'}
+                            <span
+                              className={`text-xs font-semibold text-right ${
+                                exec.mode === 'PLAN' && exec.score >= 85
+                                  ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                  : 'text-ap-ink dark:text-ap-chalk'
+                              }`}
+                            >
+                              {exec.shortLabel}
                             </span>
                           </button>
                         );
