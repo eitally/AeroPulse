@@ -759,13 +759,13 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
       </div>
 
       {/* Slim 44px Top Header */}
-      <header className="sticky top-0 z-30 h-[44px] min-h-[44px] bg-[#121413] text-[#F6F3EC] border-b border-white/10 px-2 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 h-[44px] min-h-[44px] bg-white/95 dark:bg-[#121413] text-ap-ink dark:text-[#F6F3EC] border-b border-black/[0.08] dark:border-white/10 px-2 flex items-center justify-between gap-2">
         <button
           type="button"
           data-testid="delegated-pad-back-btn"
           aria-label="Back"
           onClick={onExit}
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-sm font-mono font-bold text-[#F6F3EC] cursor-pointer"
+          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-sm font-mono font-bold text-ap-ink dark:text-[#F6F3EC] cursor-pointer"
         >
           ←
         </button>
@@ -786,7 +786,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               stopwatch: { ...prev.stopwatch, soundEnabled: !prev.stopwatch.soundEnabled },
             }))
           }
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#D8FF2A] cursor-pointer"
+          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ap-clay dark:text-[#D8FF2A] cursor-pointer"
         >
           {padData.stopwatch.soundEnabled ? (
             <SpeakerHigh className="w-4 h-4" weight="bold" />
@@ -797,13 +797,13 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
       </header>
 
       <main className="max-w-xl mx-auto px-3 pt-3 space-y-3">
-        {/* Giant Sunlight-Contrast Master Clock (NO top Pause button!) */}
-        <section className="rounded-2xl bg-[#121413] text-[#D8FF2A] p-4 border border-[#121413] dark:border-white/15 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-2xs font-mono text-[#A39E93]">
+        {/* Giant Contrast Master Clock (NO top Pause button!) */}
+        <section className="rounded-2xl bg-white dark:bg-[#121413] text-ap-clay dark:text-[#D8FF2A] p-4 border border-black/[0.10] dark:border-white/15 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-[#A39E93]">
             <span className="truncate">
               {session.meetTitle} · {session.splitPlanLabel}
             </span>
-            <span className="shrink-0 uppercase font-bold text-[#F6F3EC]">
+            <span className="shrink-0 uppercase font-bold text-ap-ink dark:text-[#F6F3EC]">
               {padData.stopwatch.isRunning
                 ? 'LIVE'
                 : elapsedMs > 0

@@ -663,16 +663,16 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
       />
 
       <section
-        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 rounded-xl bg-[#121413] text-[#F6F3EC] border border-[#2C312E] ap-card-clay-top p-3 sm:p-4 space-y-2.5 shadow-lg`}
+        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 rounded-xl bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#121413] text-ap-ink dark:text-[#F6F3EC] border border-black/[0.08] dark:border-[#2C312E] ap-card-clay-top p-3 sm:p-4 space-y-2.5 shadow-sm dark:shadow-lg`}
       >
-        {/* HUD Row 1: High-Glare Seiko / Karoo Track Asphalt Master Clock + Gun + Undo + Chute */}
+        {/* HUD Row 1: High-Glare Seiko / Karoo Track Master Clock + Gun + Undo + Chute */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             data-testid="stopwatch-master-clock"
-            className={`rounded-xl bg-[#0B0D0C] border px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
+            className={`rounded-xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] border px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
               stopwatchRunning
-                ? 'border-[#D8FF2A]/60 text-[#D8FF2A]'
-                : 'border-white/15 text-[#F6F3EC]'
+                ? 'border-ap-clay/60 text-ap-clay dark:border-[#D8FF2A]/60 dark:text-[#D8FF2A]'
+                : 'border-black/[0.10] text-ap-ink dark:border-white/15 dark:text-[#F6F3EC]'
             }`}
           >
             {formatStopwatchClockMs(stopwatchElapsedMs)}
@@ -757,7 +757,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                       type="button"
                       data-testid="stopwatch-chute-tap"
                       onClick={handleChuteTap}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] border border-[#121413] dark:border-white/25 text-xs font-bold cursor-pointer transition-colors"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[var(--mr-wb-inset,#F4F1EA)] hover:bg-black/[0.07] text-ap-ink border border-black/[0.14] dark:bg-[#1E2220] dark:hover:bg-[#2A2F2D] dark:text-[#F6F3EC] dark:border-white/25 text-xs font-bold cursor-pointer transition-colors"
                     >
                       <Lightning className="w-4 h-4 shrink-0" weight="fill" />
                       <span>Chute</span>

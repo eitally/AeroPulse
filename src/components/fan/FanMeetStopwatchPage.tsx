@@ -29,7 +29,6 @@ import {
   Plus,
   Sun,
   Timer,
-  Trash,
   Trophy,
 } from '../icons/PhosphorIcons';
 
@@ -586,7 +585,8 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       catalogOrder: 0,
       athletes: runners.map((r) => ({
         entryId: r.id,
-        name: formatFanRunnerDisplayName(r),
+        name: r.name,
+        schoolName: r.schoolName,
         laneOrHip: r.lane,
       })),
     }),
@@ -1035,18 +1035,6 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Compact Docked Chute Tap Trigger — reachable without scrolling during a live finish */}
-                  <button
-                    type="button"
-                    data-testid="fan-quick-chute-tap-btn"
-                    onClick={handleTapChute}
-                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                    title="Quick-tap a runner crossing the finish line into the Finish Chute queue"
-                  >
-                    <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                    <span>Chute Tap ({chuteQueue.length})</span>
-                  </button>
-
                   {totalRecordedRunners > 0 && (
                     <>
                       <ActionTooltip tip="Save these unofficial hand-timed splits privately on this device (visible only to you, even alongside official FAT times).">
@@ -1125,7 +1113,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               )}
             </section>
 
-            {/* Bespoke Oval + Radial Chronometer + Finish Tape + Lane Tap Strips (Primary Above-the-Fold Instrument) */}
+            {/* Bespoke Oval + Radial Chronometer + Finish Tape + Inline Editable Lane Tap Strips */}
             <MeetDayTrackInstrument
               item={queueItem}
               schoolMonogram={linkedTeamHub?.brand?.shortName?.slice(0, 4) || 'FAN'}
@@ -1136,112 +1124,57 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               isSavingHeat={false}
               onToggleGun={handleToggleGun}
               onReset={handleReset}
+              onChuteTap={handleTapChute}
+              chuteQueueCount={chuteQueue.length}
               onTapRunnerSplit={handleTapRunnerSplit}
               onUndoRunnerSplit={handleUndoRunnerSplit}
-            />
-
-            {/* Quick Add / Rename Athletes in Heat (Positioned Below Start Gun for Mobile Above-the-Fold Timing) */}
-            <section
-              aria-label="Heat runners"
-              className="rounded-2xl liquid-glass p-3.5 space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-                  Runners in This Heat ({runners.length}/{FAN_MAX_RUNNERS})
-                </span>
-                <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-                  Tap names to rename or add lanes
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {runners.map((r, idx) => (
-                  <div
-                    key={r.id}
-                    data-testid={`fan-runner-chip-${idx}`}
-                    className="inline-flex items-center gap-1 rounded-lg ap-card-inset px-2 py-1 text-xs"
-                  >
-                    <span className="font-mono text-2xs font-bold ap-text-brand">{r.lane}</span>
-                    <input
-                      type="text"
-                      aria-label={`Rename runner ${idx + 1}`}
-                      value={r.name}
-                      onChange={(e) =>
-                        setRunners((prev) =>
-                          prev.map((item) =>
-                            item.id === r.id ? { ...item, name: e.target.value } : item
-                          )
-                        )
-                      }
-                      className="w-24 min-h-[44px] sm:min-h-0 bg-transparent text-xs font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none"
-                    />
-                    {r.schoolName && (
-                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark px-1 rounded bg-white/70 dark:bg-ap-obsidian/70">
-                        {r.schoolName}
-                      </span>
-                    )}
-                    {runners.length > 1 && (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${r.name}`}
-                        onClick={() => handleRemoveRunner(r.id)}
-                        className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-ap-muted hover:text-rose-600 cursor-pointer p-0.5"
-                      >
-                        <Trash className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-
-                {runners.length < FAN_MAX_RUNNERS && (
+              onRenameRunner={(id, nextName) =>
+                setRunners((prev) =>
+                  prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
+                )
+              }
+              onRemoveRunner={handleRemoveRunner}
+              canRemoveRunner={runners.length > 1}
+              headerExtraControls={
+                runners.length < FAN_MAX_RUNNERS ? (
                   <form onSubmit={handleAddRunner} className="inline-flex items-center gap-1.5">
                     <input
                       type="text"
                       data-testid="fan-add-runner-input"
+                      aria-label="Add athlete name"
                       value={newRunnerName}
                       onChange={(e) => setNewRunnerName(e.target.value)}
                       placeholder="Add athlete name…"
-                      className="min-h-[44px] sm:min-h-[36px] w-36 rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs"
+                      className="min-h-[44px] sm:min-h-[34px] w-36 sm:w-44 rounded-lg border border-black/[0.12] dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
                       data-testid="fan-add-runner-btn"
-                      className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-2.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add</span>
                     </button>
                   </form>
-                )}
-              </div>
-            </section>
+                ) : null
+              }
+            />
 
-            {/* Finish Chute Capture Panel (mirrors Coach Stopwatch Chute + clear explanation) */}
-            <section
-              data-testid="fan-chute-panel"
-              className="rounded-2xl liquid-glass p-4 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5 min-w-0">
+            {/* Finish Chute Queue Assignment Strip (shown automatically once Chute Tap queues marks) */}
+            {chuteQueue.length > 0 && (
+              <section
+                data-testid="fan-chute-panel"
+                className="rounded-2xl liquid-glass p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                     <Flag className="w-4 h-4 ap-text-brand" />
-                    <span>Finish Chute Mode</span>
+                    <span>Finish Chute Queue ({chuteQueue.length})</span>
                   </div>
                   <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                    How to use Chute: during a crowded finish, tap <strong>Record Chute Finish</strong> each time any runner crosses the line to capture exact times in order, then assign each runner below once the race settles.
+                    Assign each queued finish time to the matching athlete lane.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  data-testid="fan-chute-tap-btn"
-                  onClick={handleTapChute}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[40px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <Flag className="w-3.5 h-3.5" />
-                  <span>Record Chute Finish ({chuteQueue.length})</span>
-                </button>
-              </div>
-
-              {chuteQueue.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-ap-frame/10 dark:border-white/10">
                   {chuteQueue.map((entry) => (
                     <div
@@ -1275,8 +1208,8 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     </div>
                   ))}
                 </div>
-              )}
-            </section>
+              </section>
+            )}
 
             {/* Saved Unofficial Hand-Timed Splits (Private to This Device Only) */}
             {savedHeats.length > 0 && (

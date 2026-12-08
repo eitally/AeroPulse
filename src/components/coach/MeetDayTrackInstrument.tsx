@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RotateCcw, Timer } from '../icons/PhosphorIcons';
+import { Flag, RotateCcw, Timer, Trash } from '../icons/PhosphorIcons';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import {
   acquireNativeKeepAwake,
@@ -41,6 +41,12 @@ export interface MeetDayTrackInstrumentProps {
   onOpenFullStopwatch?: () => void;
   onTapRunnerSplit: (entryId: string) => void;
   onUndoRunnerSplit: (entryId: string, e: React.MouseEvent) => void;
+  onChuteTap?: () => void;
+  chuteQueueCount?: number;
+  onRenameRunner?: (entryId: string, nextName: string) => void;
+  onRemoveRunner?: (entryId: string) => void;
+  canRemoveRunner?: boolean;
+  headerExtraControls?: React.ReactNode;
   onSaveAndNext?: () => void;
   saveAndNextLabel?: string;
 }
@@ -70,6 +76,12 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   onOpenFullStopwatch,
   onTapRunnerSplit,
   onUndoRunnerSplit,
+  onChuteTap,
+  chuteQueueCount = 0,
+  onRenameRunner,
+  onRemoveRunner,
+  canRemoveRunner = false,
+  headerExtraControls,
   onSaveAndNext,
   saveAndNextLabel,
 }) => {
@@ -299,37 +311,52 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
   const secsFraction = (effectiveElapsedMs % 60_000) / 60_000;
   const dashOffset = circumference * (1 - secsFraction);
 
+  const shortcutCount = Math.min(8, item.athletes.length);
+  const keyboardShortcutLabel =
+    shortcutCount <= 0
+      ? keyboardShortcutsEnabled
+        ? 'Space: ON'
+        : 'Shortcuts: OFF'
+      : shortcutCount === 1
+        ? keyboardShortcutsEnabled
+          ? 'Key 1 / Space: ON'
+          : 'Key 1: OFF'
+        : keyboardShortcutsEnabled
+          ? `Keys 1–${shortcutCount} / Space: ON`
+          : `Keys 1–${shortcutCount}: OFF`;
+
   return (
     <div className="space-y-4">
-      {/* Dark Trackside Instrument Stage: Compact Chronometer + Live 400m Oval + Controls */}
+      {/* Trackside Instrument Stage: Complies with Selected Light / Dark Theme */}
       <div
         data-testid="meet-day-track-instrument"
-        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[#141514] text-[#F7F5F0] p-3 sm:p-4 space-y-3 shadow-sm"
+        className="sticky top-[52px] md:static z-20 rounded-2xl bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514] text-ap-ink dark:text-[#F7F5F0] border border-black/[0.08] dark:border-white/[0.12] p-3.5 sm:p-5 space-y-3.5 shadow-sm"
       >
-        <div className="grid grid-cols-1 md:grid-cols-[136px_1fr] gap-3.5 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-[164px_1fr] gap-5 items-center">
           {/* Tactile 60s Radial-Sweep Chronometer (0.01s Precision) */}
-          <div className="relative w-[132px] h-[132px] mx-auto md:mx-0 flex items-center justify-center shrink-0">
+          <div className="relative w-[132px] h-[132px] md:w-[152px] md:h-[152px] mx-auto md:mx-0 flex items-center justify-center shrink-0">
             <svg
               width="132"
               height="132"
               viewBox="0 0 168 168"
               aria-hidden="true"
-              className="absolute inset-0 -rotate-90"
+              className="absolute inset-0 w-full h-full -rotate-90"
             >
               <circle
                 cx="84"
                 cy="84"
                 r={radius}
                 fill="none"
-                stroke="rgba(255,255,255,0.12)"
+                stroke="currentColor"
                 strokeWidth="4"
+                className="text-black/[0.10] dark:text-white/[0.14]"
               />
               <circle
                 cx="84"
                 cy="84"
                 r={radius}
                 fill="none"
-                stroke="var(--ap-school-accent-dark, #E06B55)"
+                stroke="var(--ap-school-accent, #B83A24)"
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference.toFixed(1)}
@@ -339,11 +366,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
             <div className="relative z-10 text-center">
               <div
                 data-testid="meet-day-live-clock"
-                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-[#F7F5F0]"
+                className="font-mono tabular-nums text-2xl sm:text-[28px] font-extrabold tracking-tight leading-none text-ap-ink dark:text-[#F7F5F0]"
               >
                 {formatHundredthsClock(effectiveElapsedMs)}
               </div>
-              <div className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-stone-300">
+              <div className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-ap-muted dark:text-stone-300">
                 {replayMs !== null
                   ? 'Replay'
                   : running
@@ -352,20 +379,20 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       ? 'Paused'
                       : 'Ready'}
               </div>
-              <div className="mt-0.5 text-[10px] font-mono text-stone-300">
+              <div className="mt-0.5 text-[10px] font-mono text-ap-muted dark:text-stone-300">
                 {maxSplits === 1 ? '1 finish' : `${maxSplits} splits max`}
               </div>
             </div>
           </div>
 
-          {/* Right Side of Instrument: Heading + Compact 400m Oval (Toggleable on Mobile) + Controls */}
-          <div className="space-y-2.5 min-w-0">
+          {/* Right Side of Instrument: Heading + Enlarged Desktop 400m Oval + Controls */}
+          <div className="space-y-3 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-base sm:text-lg font-extrabold leading-tight text-[#F7F5F0] truncate">
+                <div className="text-base sm:text-lg font-extrabold leading-tight text-ap-ink dark:text-[#F7F5F0] truncate">
                   {item.eventCode} · {item.divisionLabel}
                 </div>
-                <div className="text-xs text-stone-400 truncate">
+                <div className="text-xs text-ap-muted dark:text-stone-400 truncate">
                   {item.heatOrFlightLabel} · {item.scheduledTimeLabel} · {item.athletes.length}{' '}
                   runner{item.athletes.length === 1 ? '' : 's'}
                 </div>
@@ -373,19 +400,19 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
               <button
                 type="button"
                 onClick={() => setShowMobileOval((v) => !v)}
-                className="md:hidden min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/10 text-xs font-mono font-bold text-[#F7F5F0] shrink-0 cursor-pointer"
+                className="md:hidden min-h-[44px] px-3 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 text-xs font-mono font-bold text-ap-ink dark:text-[#F7F5F0] shrink-0 cursor-pointer"
               >
                 {showMobileOval ? 'Hide Oval' : 'Oval'}
               </button>
             </div>
 
-            {/* Custom 400m Stadium Oval Track SVG (Compact on desktop, collapsible on mobile so lanes sit above fold) */}
+            {/* Custom 400m Stadium Oval Track SVG (Enlarged on desktop, collapsible on mobile) */}
             <svg
               data-testid="meet-day-oval-svg"
               viewBox="0 0 380 148"
               role="img"
               aria-label={`Live 400m oval track view for ${item.eventCode}`}
-              className={`${showMobileOval ? 'block' : 'hidden md:block'} w-full max-w-[300px] max-h-[104px] h-auto`}
+              className={`${showMobileOval ? 'block' : 'hidden md:block'} w-full max-w-[600px] md:max-w-[640px] max-h-[248px] h-auto`}
             >
               {/* Outer 400m Mondo Clay Track Surface */}
               <rect
@@ -493,7 +520,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 x={CHUTE_110H_START_X}
                 y="142"
                 textAnchor="middle"
-                fill={eventConfig.eventCode === '110mH' ? '#D8FF2A' : 'rgba(246,243,236,0.68)'}
+                className={
+                  eventConfig.eventCode === '110mH'
+                    ? 'fill-ap-clay dark:fill-[#D8FF2A]'
+                    : 'fill-ap-muted dark:fill-stone-300'
+                }
                 fontSize="8.5"
                 fontWeight={eventConfig.eventCode === '110mH' ? '700' : '600'}
                 fontFamily="monospace"
@@ -520,10 +551,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 x={CHUTE_100M_START_X}
                 y="142"
                 textAnchor="middle"
-                fill={
+                className={
                   eventConfig.eventCode === '100m' || eventConfig.eventCode === '100mH'
-                    ? '#D8FF2A'
-                    : 'rgba(246,243,236,0.68)'
+                    ? 'fill-ap-clay dark:fill-[#D8FF2A]'
+                    : 'fill-ap-muted dark:fill-stone-300'
                 }
                 fontSize="8.5"
                 fontWeight={
@@ -554,7 +585,11 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       x={(pOuter.x - 4).toFixed(1)}
                       y="10"
                       textAnchor="middle"
-                      fill={is200 ? '#D8FF2A' : 'rgba(246,243,236,0.68)'}
+                      className={
+                        is200
+                          ? 'fill-ap-clay dark:fill-[#D8FF2A]'
+                          : 'fill-ap-muted dark:fill-stone-300'
+                      }
                       fontSize="8.5"
                       fontWeight={is200 ? '700' : '600'}
                       fontFamily="monospace"
@@ -586,7 +621,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                         x={(pInner.x - 22).toFixed(1)}
                         y="142"
                         textAnchor="middle"
-                        fill="#D8FF2A"
+                        className="fill-ap-clay dark:fill-[#D8FF2A]"
                         fontSize="8.5"
                         fontFamily="monospace"
                       >
@@ -637,7 +672,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 x={OVAL_CX2}
                 y="142"
                 textAnchor="middle"
-                fill="#F6F3EC"
+                className="fill-ap-ink dark:fill-[#F6F3EC]"
                 fontSize="9"
                 fontWeight="700"
                 fontFamily="monospace"
@@ -768,8 +803,8 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   onClick={handleResetClick}
                   className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     confirmReset
-                      ? 'border-amber-400 bg-amber-500/25 text-amber-200 font-bold'
-                      : 'border-white/20 bg-white/10 hover:bg-white/15 text-[#F7F5F0]'
+                      ? 'border-amber-600/50 bg-amber-500/15 text-amber-900 dark:border-amber-400 dark:bg-amber-500/25 dark:text-amber-200 font-bold'
+                      : 'border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-ap-ink dark:text-[#F7F5F0]'
                   }`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -777,13 +812,32 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 </button>
               </ActionTooltip>
 
+              {onChuteTap && (
+                <ActionTooltip tip="Finish chute: tap each time a runner crosses the line to queue exact times in order, then assign athlete names below.">
+                  <button
+                    type="button"
+                    data-testid="fan-chute-tap-btn"
+                    onClick={onChuteTap}
+                    className="min-h-[44px] px-3.5 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-xs font-semibold text-ap-ink dark:text-[#F7F5F0] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+                    <span>Chute Tap</span>
+                    {chuteQueueCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] font-mono text-[10px] leading-none">
+                        {chuteQueueCount}
+                      </span>
+                    )}
+                  </button>
+                </ActionTooltip>
+              )}
+
               {onDelegateQr && (
                 <ActionTooltip tip="Show a zero-login QR pass so an assistant coach or parent volunteer can time this heat from their phone.">
                   <button
                     type="button"
                     data-testid="meet-day-delegate-qr-btn"
                     onClick={onDelegateQr}
-                    className="min-h-[44px] px-3.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F7F5F0] cursor-pointer"
+                    className="min-h-[44px] px-3.5 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 hover:bg-black/[0.06] dark:hover:bg-white/15 text-xs font-semibold text-ap-ink dark:text-[#F7F5F0] cursor-pointer"
                   >
                     Delegate (QR)
                   </button>
@@ -796,7 +850,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     type="button"
                     data-testid="meet-day-full-stopwatch-btn"
                     onClick={onOpenFullStopwatch}
-                    className="min-h-[44px] px-3 rounded-lg text-xs font-semibold text-stone-300 hover:text-white hover:underline cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg text-xs font-semibold text-ap-muted hover:text-ap-ink dark:text-stone-300 dark:hover:text-white hover:underline cursor-pointer"
                   >
                     Full Stopwatch ↗
                   </button>
@@ -808,9 +862,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                 data-testid="chrono-kb-shortcuts-toggle"
                 aria-pressed={keyboardShortcutsEnabled}
                 onClick={() => setKeyboardShortcutsEnabled((prev) => !prev)}
-                className="hidden md:inline-flex items-center justify-center whitespace-nowrap min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/5 hover:bg-white/15 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer"
+                className="hidden md:inline-flex items-center justify-center whitespace-nowrap min-h-[44px] px-3 rounded-lg border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/5 hover:bg-black/[0.06] dark:hover:bg-white/15 font-mono text-[11px] font-bold text-ap-ink dark:text-[#F7F5F0] cursor-pointer"
               >
-                {keyboardShortcutsEnabled ? 'Keys 1–8 / Space: ON' : 'Keys 1–8: OFF'}
+                {keyboardShortcutLabel}
               </button>
             </div>
           </div>
@@ -819,9 +873,9 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
         {/* Rolling MeetReady Split Tape Strip (compact header until first split pin drops) */}
         <div
           data-testid="meet-day-finish-tape"
-          className="pt-2.5 border-t border-white/10 space-y-1.5"
+          className="pt-2.5 border-t border-black/[0.08] dark:border-white/10 space-y-1.5"
         >
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-400">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ap-muted dark:text-stone-400">
             <span className="uppercase tracking-wider font-bold">Finish Tape · Split Spacing</span>
             <span>
               {tapePins.length > 0
@@ -831,11 +885,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           </div>
           {tapePins.length > 0 && (
             <div
-              className="relative h-12 border-y border-white/15 overflow-hidden"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 28px)',
-              }}
+              className="relative h-12 border-y border-black/[0.08] dark:border-white/15 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.04] rounded-md overflow-hidden"
             >
               {tapePins.map((p) => {
                 const leftPct = 6 + ((p.secs - minSecs) / Math.max(0.5, maxSecs - minSecs)) * 78;
@@ -843,12 +893,12 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   <div
                     key={p.id}
                     style={{ left: `${leftPct.toFixed(1)}%` }}
-                    className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent-dark,#E06B55)]"
+                    className="absolute top-0 bottom-0 w-[2px] bg-[var(--ap-school-accent,#B83A24)]"
                   >
-                    <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-[#F7F5F0]">
+                    <span className="absolute top-1 left-1.5 whitespace-nowrap text-xs font-bold text-ap-ink dark:text-[#F7F5F0]">
                       {p.firstName}
                     </span>
-                    <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-[11px] text-stone-200">
+                    <span className="absolute bottom-1 left-1.5 whitespace-nowrap font-mono text-[11px] text-ap-muted dark:text-stone-200">
                       {formatTrackSplitTime(p.secs)}
                     </span>
                   </div>
@@ -872,7 +922,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   }
                   setIsReplaying(true);
                 }}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-[#F7F5F0] cursor-pointer disabled:opacity-45"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/10 font-mono text-[11px] font-bold text-ap-ink dark:text-[#F7F5F0] cursor-pointer disabled:opacity-45"
               >
                 {isReplaying ? '❚❚ Pause' : '▶ Replay'}
               </button>
@@ -888,7 +938,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   setIsReplaying(false);
                   setReplayMs(Number(e.target.value));
                 }}
-                className="flex-1 min-w-[140px] accent-[#D8FF2A] cursor-pointer disabled:opacity-45"
+                className="flex-1 min-w-[140px] accent-[var(--ap-school-accent,#B83A24)] dark:accent-[#D8FF2A] cursor-pointer disabled:opacity-45"
               />
               <button
                 type="button"
@@ -897,7 +947,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                   setIsReplaying(false);
                   setReplayMs(null);
                 }}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-white/20 bg-white/5 font-mono text-[11px] font-bold text-[#D8FF2A] cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded border border-black/[0.12] dark:border-white/20 bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/5 font-mono text-[11px] font-bold text-ap-clay dark:text-[#D8FF2A] cursor-pointer"
               >
                 Live
               </button>
@@ -908,28 +958,38 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
 
       {/* Editorial Full-Bleed Lane Tap Strips (Open-Canvas Surface) */}
       <div className="mr-open-surface overflow-hidden">
-        <div className="px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-            Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
-          </span>
-          {onSaveAndNext && (
-            <ActionTooltip tip="Save all recorded splits for this heat to athlete profiles and advance to the next scheduled event.">
-              <button
-                type="button"
-                data-testid="meet-day-save-next-btn"
-                disabled={isSavingHeat}
-                onClick={onSaveAndNext}
-                className="ap-btn-primary !min-h-[36px] px-3.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                {isSavingHeat
-                  ? 'Saving…'
-                  : saveAndNextLabel ||
-                    (totalRecordedRunners > 0
-                      ? `Save ${totalRecordedRunners} & Next Event →`
-                      : 'Next Event →')}
-              </button>
-            </ActionTooltip>
-          )}
+        <div className="px-4 sm:px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
+            </span>
+            {onRenameRunner && (
+              <span className="hidden sm:inline text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                · Click a name to edit inline
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {headerExtraControls}
+            {onSaveAndNext && (
+              <ActionTooltip tip="Save all recorded splits for this heat to athlete profiles and advance to the next scheduled event.">
+                <button
+                  type="button"
+                  data-testid="meet-day-save-next-btn"
+                  disabled={isSavingHeat}
+                  onClick={onSaveAndNext}
+                  className="ap-btn-primary !min-h-[36px] px-3.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingHeat
+                    ? 'Saving…'
+                    : saveAndNextLabel ||
+                      (totalRecordedRunners > 0
+                        ? `Save ${totalRecordedRunners} & Next Event →`
+                        : 'Next Event →')}
+                </button>
+              </ActionTooltip>
+            )}
+          </div>
         </div>
 
         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -949,18 +1009,13 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                       : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
                 }`}
               >
-                <button
-                  type="button"
-                  aria-disabled={isFinished ? 'true' : undefined}
-                  data-testid={`meet-day-runner-card-${idx}`}
-                  onClick={() => handleDebouncedRunnerTap(ath.entryId, isFinished)}
-                  className={`flex-1 min-w-0 text-left px-4 py-3 min-h-[72px] flex items-center justify-between gap-3 select-none ${
-                    isFinished ? 'cursor-default' : 'cursor-pointer'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
+                {onRenameRunner && (
+                  <div
+                    data-testid={`fan-runner-chip-${idx}`}
+                    className="flex items-center gap-1.5 sm:gap-2 pl-3 sm:pl-4 pr-1 sm:pr-2 py-2.5 shrink-0"
+                  >
                     <span
-                      className={`w-9 h-9 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold border ${
+                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold border ${
                         lastSplit !== undefined
                           ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] border-transparent'
                           : 'border-ap-frame/25 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
@@ -968,9 +1023,57 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                     >
                       {ath.laneOrHip || `#${idx + 1}`}
                     </span>
+                    <input
+                      type="text"
+                      aria-label={`Rename runner ${idx + 1}`}
+                      value={ath.name}
+                      onChange={(e) => onRenameRunner(ath.entryId, e.target.value)}
+                      className="w-24 sm:w-36 min-h-[44px] sm:min-h-[34px] px-2 rounded-lg bg-[var(--mr-wb-inset,#F4F1EA)]/75 dark:bg-white/[0.06] border border-transparent hover:border-black/[0.14] dark:hover:border-white/[0.18] focus:border-ap-clay dark:focus:border-ap-volt focus:bg-white dark:focus:bg-ap-carbon text-sm font-bold text-ap-ink dark:text-ap-chalk focus:outline-none transition-colors"
+                    />
+                    {ath.schoolName && (
+                      <span className="hidden sm:inline font-mono text-[10px] text-ap-muted dark:text-ap-muted-dark px-1.5 py-0.5 rounded bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-white/[0.08]">
+                        {ath.schoolName}
+                      </span>
+                    )}
+                    {onRemoveRunner && canRemoveRunner && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${ath.name}`}
+                        onClick={() => onRemoveRunner(ath.entryId)}
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-lg text-ap-muted hover:text-rose-600 dark:text-ap-muted-dark dark:hover:text-rose-400 cursor-pointer transition-colors"
+                      >
+                        <Trash className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  aria-disabled={isFinished ? 'true' : undefined}
+                  data-testid={`meet-day-runner-card-${idx}`}
+                  onClick={() => handleDebouncedRunnerTap(ath.entryId, isFinished)}
+                  className={`flex-1 min-w-0 text-left ${
+                    onRenameRunner ? 'px-2 sm:px-4' : 'px-4'
+                  } py-3 min-h-[72px] flex items-center justify-between gap-3 select-none ${
+                    isFinished ? 'cursor-default' : 'cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {!onRenameRunner && (
+                      <span
+                        className={`w-9 h-9 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-xs font-extrabold border ${
+                          lastSplit !== undefined
+                            ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] border-transparent'
+                            : 'border-ap-frame/25 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        {ath.laneOrHip || `#${idx + 1}`}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <div className="text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate flex items-center gap-2">
-                        <span>{ath.name}</span>
+                        {!onRenameRunner && <span>{ath.name}</span>}
                         {keyboardShortcutsEnabled && idx < 8 && !isFinished && (
                           <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-[2px] border border-ap-frame/25 dark:border-white/25 font-mono text-[10px] font-bold text-ap-muted dark:text-stone-300">
                             {idx + 1}
@@ -986,9 +1089,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
                         )}
                       </div>
                       <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
-                        {ath.seedMark ? `Seed ${ath.seedMark}` : 'No seed'}
+                        {!onRenameRunner && (ath.seedMark ? `Seed ${ath.seedMark}` : 'No seed')}
+                        {onRenameRunner && splits.length === 0 && (ath.seedMark ? `Seed ${ath.seedMark}` : 'Ready to split')}
                         {splits.length > 0
-                          ? ` · ${splits
+                          ? `${!onRenameRunner ? ' · ' : ''}${splits
                               .map((s, i) => {
                                 const lapDelta = i === 0 ? s : Math.max(0.1, s - splits[i - 1]);
                                 const lbl = splitLabels[i] || `L${i + 1}`;

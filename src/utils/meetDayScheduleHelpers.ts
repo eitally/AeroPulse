@@ -105,6 +105,7 @@ export interface MeetDayQueueAthlete {
   entryId: string;
   membershipId?: string;
   name: string;
+  schoolName?: string;
   laneOrHip?: string;
   seedMark?: string;
   division?: string;

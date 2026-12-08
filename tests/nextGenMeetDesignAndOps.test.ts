@@ -218,4 +218,66 @@ describe('MEE-30: Single-Accent School Identity, Fuzzy Matching, Scoping, Bespok
     );
     expect(reportHtml).toContain('Meet Report · Saturday Valley Classic');
   });
+
+  it('dynamically scopes keyboard shortcut labels, renders enlarged theme-aware track instrument, inline rename inputs, and Chute Tap button', () => {
+    const makeTrackHtml = (athleteCount: number, withInlineRename = false) =>
+      renderToStaticMarkup(
+        React.createElement(MeetDayTrackInstrument, {
+          item: {
+            id: `q-dyn-${athleteCount}`,
+            kind: 'TRACK',
+            eventCode: '800m',
+            eventLabel: '800m',
+            divisionLabel: 'Varsity',
+            heatOrFlightLabel: 'Heat 1',
+            scheduledTimeLabel: 'Hand-Timed',
+            hasDelayApplied: false,
+            sortMinutes: 600,
+            catalogOrder: 1,
+            athletes: Array.from({ length: athleteCount }, (_, i) => ({
+              entryId: `ath-${i + 1}`,
+              name: `Runner ${i + 1}`,
+              laneOrHip: `L${i + 1}`,
+            })),
+          },
+          schoolMonogram: 'FAN',
+          running: false,
+          elapsedMs: 0,
+          splitsByRunner: {},
+          totalRecordedRunners: 0,
+          isSavingHeat: false,
+          onToggleGun: () => {},
+          onReset: () => {},
+          onChuteTap: () => {},
+          chuteQueueCount: 2,
+          ...(withInlineRename
+            ? {
+                onRenameRunner: () => {},
+                onRemoveRunner: () => {},
+                canRemoveRunner: athleteCount > 1,
+              }
+            : {}),
+          onTapRunnerSplit: () => {},
+          onUndoRunnerSplit: () => {},
+        })
+      );
+
+    const html1 = makeTrackHtml(1);
+    expect(html1).toContain('Key 1 / Space: ON');
+    expect(html1).not.toContain('Keys 1–8');
+
+    const html3 = makeTrackHtml(3, true);
+    expect(html3).toContain('Keys 1–3 / Space: ON');
+    expect(html3).not.toContain('Keys 1–8');
+    expect(html3).toContain('data-testid="fan-chute-tap-btn"');
+    expect(html3).toContain('Chute Tap');
+    expect(html3).toContain('md:max-w-[640px]');
+    expect(html3).toContain('bg-[var(--mr-surface-elevated,#FFFFFF)] dark:bg-[#141514]');
+    expect(html3).toContain('aria-label="Rename runner 1"');
+    expect(html3).toContain('data-testid="fan-runner-chip-0"');
+    expect(html3).toContain('data-testid="meet-day-runner-card-0"');
+
+    const html10 = makeTrackHtml(10);
+    expect(html10).toContain('Keys 1–8 / Space: ON');
+  });
 });
