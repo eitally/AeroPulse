@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Bike,
   Check,
-  Database,
   Footprints,
   MessageSquare,
   Plus,
@@ -18,6 +17,7 @@ import {
   LogOut,
   RotateCcw,
 } from './icons/PhosphorIcons';
+import { SettingsConnectionsSection } from './settings/SettingsConnectionsSection';
 import { useSessionAuth } from '../contexts/SessionAuthContext';
 import { useTelemetryWorkspace } from '../contexts/TelemetryWorkspaceContext';
 import { useTeamCoach } from '../contexts/TeamCoachContext';
@@ -129,9 +129,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
 }) => {
   const {
     currentUser,
-    connectionStatus,
     intervalsConnected,
-    isSyncing,
     isSyncingProfile,
     distanceUnit,
     setDistanceUnit,
@@ -156,9 +154,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     onOpenMetricsGuide,
     onLogout,
     onLogoutAndClearData,
-    onSyncNow,
     onSyncProfileFromRemote,
-    idbSavedAt,
   } = useSessionAuth();
 
   const {
@@ -172,7 +168,6 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     handleSaveProfileOverride,
     handleSaveGearItems,
     handleOpenOfficialRaceModal,
-    handleOpenDataSources,
     handleOpenRosterModal,
     handleOpenTodayTab,
   } = useTelemetryWorkspace();
@@ -1193,111 +1188,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           )}
 
           {/* ==============================================================
-              SECTION 4: CONNECTED WATCHES & SYNC
+              SECTION 4: CONNECTED WATCHES & SYNC (Direct In-Page Controls)
              ============================================================== */}
-          {activeSection === 'connections' && (
-            <div data-testid="settings-connections-panel" className="space-y-5 max-w-3xl">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
-                <div>
-                  <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
-                    <Database className="w-4 h-4 text-[#1E4D36]" />
-                    <span>Connected Watches &amp; Telemetry Sync</span>
-                  </h2>
-                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
-                    {idbSavedAt
-                      ? `Local vault last synced ${new Date(idbSavedAt).toLocaleString()}`
-                      : 'Connect your GPS watch or import .FIT / .GPX files directly.'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isSyncing}
-                    onClick={() => void onSyncNow(true)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span>{isSyncing ? 'Syncing…' : 'Sync Now'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="settings-open-data-sources-btn"
-                    onClick={handleOpenDataSources}
-                    className="ap-btn-primary min-h-[36px] px-3.5 py-1.5 text-xs font-bold cursor-pointer"
-                  >
-                    Manage Connectors
-                  </button>
-                </div>
-              </div>
-
-              <div className="border-t border-b border-[var(--mr-wb-hairline)] divide-y divide-[var(--mr-wb-hairline)] text-xs">
-                {[
-                  {
-                    name: 'Strava',
-                    desc: 'Activities, HR/pace/power streams & private clean-room sync',
-                    connected: Boolean(connectionStatus.stravaConnected),
-                  },
-                  {
-                    name: 'Garmin Connect',
-                    desc: 'Direct watch sync, HRV, sleep & Training Status',
-                    connected: Boolean(connectionStatus.garminConnected),
-                  },
-                  {
-                    name: 'COROS',
-                    desc: 'Direct COROS Training Hub watch activities & pace streams',
-                    connected: Boolean(connectionStatus.corosConnected),
-                  },
-                  {
-                    name: 'Wahoo Fitness',
-                    desc: 'ELEMNT bike computers, KICKR trainers & workouts',
-                    connected: Boolean(connectionStatus.wahooConnected),
-                  },
-                  {
-                    name: 'Polar Flow',
-                    desc: 'Polar Vantage/Pacer workouts & nightly recovery',
-                    connected: Boolean(connectionStatus.polarConnected),
-                  },
-                  {
-                    name: 'Intervals.icu',
-                    desc: 'Cross-platform wellness, eFTP & historical archive',
-                    connected: Boolean(intervalsConnected),
-                  },
-                ].map((provider) => (
-                  <div
-                    key={provider.name}
-                    className="py-3 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="font-bold text-ap-ink dark:text-ap-chalk">
-                        {provider.name}
-                      </div>
-                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        {provider.desc}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`font-mono text-[11px] font-bold ${
-                          provider.connected
-                            ? 'text-[#1E4D36] dark:text-[#86efac]'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
-                      >
-                        {provider.connected ? 'Connected ●' : 'Not connected'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleOpenDataSources}
-                        className="min-h-[32px] px-2.5 py-1 rounded border border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[#121413]/[0.04] dark:hover:bg-white/[0.06] cursor-pointer"
-                      >
-                        {provider.connected ? 'Configure' : 'Connect'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {activeSection === 'connections' && <SettingsConnectionsSection />}
 
           {/* ==============================================================
               SECTION 5: THEMES, DISPLAY & ACCOUNT
