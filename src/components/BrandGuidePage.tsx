@@ -694,6 +694,203 @@ export default function BrandGuidePage({
             {/* Section D: Typography Scale, 0.01s Tabular Demo & Brand Policy */}
             <BrandTypographyAndUsageSection />
 
+            {/* Section E: 4K Press, 3D Hardware Emblem & Transparent PNG Master Kit */}
+            <section
+              id="brand-4k-master-kit"
+              aria-labelledby="brand-4k-master-heading"
+              className="scroll-mt-24 rounded-2xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white dark:bg-[#171A18] p-5 sm:p-6 space-y-6"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ap-frame/12 dark:border-white/10 pb-4">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-ap-clay dark:text-[#D8FF2A] font-semibold">
+                    <SquaresFour className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Native 4K Press &amp; Transparent PNG Master Kit</span>
+                  </div>
+                  <h2
+                    id="brand-4k-master-heading"
+                    className="text-xl sm:text-2xl font-bold tracking-tight text-[#121413] dark:text-[#F6F3EC]"
+                  >
+                    Print-Grade 4K Scenes, 3D Emblem &amp; Ultra-HD Cutouts
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+                    True 3840x2160 keynotes, hardware-grade 2048x2048 3D emblem, photorealistic OpenGraph social cards,
+                    and transparent 4K lockups ready for deck overlays, press kits, and jumbotron displays.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="/brand/meetready-og-1200x630.png"
+                    download="meetready-og-1200x630.png"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-[#F6F3EC] dark:bg-[#202421] px-3 py-2 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-ap-clay dark:hover:border-[#D8FF2A] transition-colors"
+                  >
+                    <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+                    <span>Team OG (1200x630)</span>
+                  </a>
+                  <a
+                    href="/brand/meetready-og-ad-1200x630.png"
+                    download="meetready-og-ad-1200x630.png"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-[#F6F3EC] dark:bg-[#202421] px-3 py-2 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-ap-clay dark:hover:border-[#D8FF2A] transition-colors"
+                  >
+                    <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+                    <span>AD OG (1200x630)</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Hero 4K Press Plates & 3D Emblem */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {[
+                  {
+                    title: '3D Anodized M Emblem',
+                    file: 'meetready-emblem-3d-4k.png',
+                    spec: '2048x2048 · Transparent RGBA',
+                    canvasClass: 'bg-[#121413]',
+                    imgClass: 'max-h-40 w-auto object-contain mx-auto',
+                  },
+                  {
+                    title: 'Track Season Press Master',
+                    file: 'meetready-press-hero-4k.png',
+                    spec: '3840x2160 · 16:9 Native 4K',
+                    canvasClass: 'bg-[#121413]',
+                    imgClass: 'w-full h-44 object-cover rounded-lg',
+                  },
+                  {
+                    title: 'Athletic Director Press Master',
+                    file: 'meetready-press-ad-4k.png',
+                    spec: '3840x2160 · 16:9 Night Stadium',
+                    canvasClass: 'bg-[#121413]',
+                    imgClass: 'w-full h-44 object-cover rounded-lg',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.file}
+                    className="flex flex-col justify-between rounded-xl border border-ap-frame/15 dark:border-white/10 bg-[#FAF8F4] dark:bg-[#121413] overflow-hidden"
+                  >
+                    <div className={`p-3 flex items-center justify-center min-h-[192px] ${item.canvasClass}`}>
+                      <img
+                        src={`/brand/4k/${item.file}`}
+                        alt={item.title}
+                        className={item.imgClass}
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="p-3.5 space-y-2.5">
+                      <div>
+                        <div className="text-sm font-bold text-[#121413] dark:text-[#F6F3EC]">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                          {item.spec}
+                        </div>
+                      </div>
+                      <a
+                        href={`/brand/4k/${item.file}`}
+                        download={item.file}
+                        className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#202421] px-3 py-2 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-ap-clay dark:hover:border-[#D8FF2A] transition-colors"
+                      >
+                        <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+                        <span>Download PNG</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Transparent 4K Vector-Mastered PNG Cutouts */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[
+                  {
+                    title: 'Horizontal Lockup (On Dark)',
+                    file: 'meetready-lockup-dark-4k.png',
+                    spec: '3840x1008 · Transparent',
+                    backdrop: 'bg-[#121413]',
+                  },
+                  {
+                    title: 'Horizontal Lockup (On Light)',
+                    file: 'meetready-lockup-light-4k.png',
+                    spec: '3840x1008 · Transparent',
+                    backdrop: 'bg-[#F6F3EC]',
+                  },
+                  {
+                    title: 'Stacked Crest (On Dark)',
+                    file: 'meetready-stacked-dark-4k.png',
+                    spec: '2560x1920 · Transparent',
+                    backdrop: 'bg-[#121413]',
+                  },
+                  {
+                    title: 'Stacked Crest (On Light)',
+                    file: 'meetready-stacked-light-4k.png',
+                    spec: '2560x1920 · Transparent',
+                    backdrop: 'bg-[#F6F3EC]',
+                  },
+                  {
+                    title: 'M Gauge Mark (On Dark)',
+                    file: 'meetready-mark-dark-4k.png',
+                    spec: '2048x2048 · Transparent',
+                    backdrop: 'bg-[#121413]',
+                  },
+                  {
+                    title: 'M Gauge Mark (On Light)',
+                    file: 'meetready-mark-light-4k.png',
+                    spec: '2048x2048 · Transparent',
+                    backdrop: 'bg-[#F6F3EC]',
+                  },
+                  {
+                    title: '1-Ink Black Stencil',
+                    file: 'meetready-1ink-stencil-4k.png',
+                    spec: '3840x1008 · Transparent',
+                    backdrop: 'bg-[#F6F3EC]',
+                  },
+                  {
+                    title: '1-Ink White Stencil',
+                    file: 'meetready-1ink-stencil-white-4k.png',
+                    spec: '3840x1008 · Transparent',
+                    backdrop: 'bg-[#121413]',
+                  },
+                  {
+                    title: 'Full-Bleed App Icon',
+                    file: 'meetready-icon-app-4k.png',
+                    spec: '2048x2048 · App Master',
+                    backdrop: 'bg-[#121413]',
+                  },
+                ].map((asset) => (
+                  <div
+                    key={asset.file}
+                    className="flex flex-col justify-between rounded-xl border border-ap-frame/15 dark:border-white/10 bg-[#FAF8F4] dark:bg-[#121413] p-3 gap-3"
+                  >
+                    <div
+                      className={`h-24 rounded-lg px-4 py-3 flex items-center justify-center border border-ap-frame/10 dark:border-white/10 ${asset.backdrop}`}
+                    >
+                      <img
+                        src={`/brand/4k/${asset.file}`}
+                        alt={asset.title}
+                        className="max-h-16 max-w-full object-contain"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#121413] dark:text-[#F6F3EC] truncate">
+                          {asset.title}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                          {asset.spec}
+                        </div>
+                      </div>
+                      <a
+                        href={`/brand/4k/${asset.file}`}
+                        download={asset.file}
+                        aria-label={`Download ${asset.title}`}
+                        className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#202421] px-2.5 py-2 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] hover:border-ap-clay dark:hover:border-[#D8FF2A] transition-colors"
+                      >
+                        <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             {/* Brand Studio Footer */}
             <footer className="pt-5 border-t border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex items-center gap-2.5">

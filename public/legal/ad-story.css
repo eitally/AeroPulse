@@ -298,8 +298,8 @@ code,
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(10, 13, 18, 0.76) 0%, transparent 25%),
-    radial-gradient(ellipse 65% 66% at 24% 40%, rgba(10, 13, 18, 0.72) 0%, rgba(10, 13, 18, 0.28) 56%, transparent 84%);
+    linear-gradient(180deg, rgba(10, 13, 18, 0.78) 0%, transparent 24%, rgba(10, 13, 18, 0.28) 54%, rgba(10, 13, 18, 0.82) 100%),
+    linear-gradient(95deg, rgba(10, 13, 18, 0.84) 0%, rgba(10, 13, 18, 0.68) 46%, rgba(10, 13, 18, 0.30) 64%, transparent 82%);
 }
 
 .cover-copy {
@@ -376,6 +376,7 @@ code,
   padding: 10px 4px;
   text-decoration: underline;
   text-underline-offset: 5px;
+  text-shadow: 0 1px 10px rgba(10, 13, 18, 0.85);
 }
 
 .cover-ledger-strip {
@@ -401,7 +402,7 @@ code,
   font-size: 0.72rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: rgba(246, 243, 236, 0.74);
+  color: rgba(246, 243, 236, 0.88);
 }
 
 .cover-stat-val {
