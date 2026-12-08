@@ -1784,21 +1784,21 @@ export default function App() {
               <WorkspaceRouter />
             </main>
             </div>
-
-            {!isStopwatchFullscreen && !isSchoolAthleteMode && !isParentMode && (
-              <CockpitFooter
-                athleteFtp={effectiveAthleteProfile.ftp}
-                hideCyclingFtpLabel={
-                  activeTab === 'coach' || effectiveAthleteProfile.primarySport === 'Running'
-                }
-                onOpenProfile={handleOpenProfileModal}
-                onOpenDataSources={handleOpenDataSourcesModal}
-                onOpenGuide={handleOpenMetricsGuideModal}
-                onOpenBrandStudio={openBrand}
-              />
-            )}
           </div>
         </div>
+
+        {!isStopwatchFullscreen && !isSchoolAthleteMode && !isParentMode && (
+          <CockpitFooter
+            athleteFtp={effectiveAthleteProfile.ftp}
+            hideCyclingFtpLabel={
+              activeTab === 'coach' || effectiveAthleteProfile.primarySport !== 'Cycling'
+            }
+            onOpenProfile={handleOpenProfileModal}
+            onOpenDataSources={handleOpenDataSourcesModal}
+            onOpenGuide={handleOpenMetricsGuideModal}
+            onOpenBrandStudio={openBrand}
+          />
+        )}
 
         <OnboardingTooltipTour role={activeTab === 'coach' ? 'COACH' : isParentMode ? 'PARENT' : isSchoolAthleteMode ? 'SCHOOL_ATHLETE' : 'ATHLETE'} isDemoMode={isSampleDemoMode} forceOpenToken={tourReplayToken} />
 

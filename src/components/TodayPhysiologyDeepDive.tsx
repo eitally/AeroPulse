@@ -696,19 +696,16 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     </h3>
                     {(() => {
                       const badges: string[] = [];
-                      if (raceAndFtpPredictions.runEftp > 0) {
-                        badges.push(`Run eFTP ${raceAndFtpPredictions.runEftp}W`);
-                      }
-                      if (raceAndFtpPredictions.vo2maxRun > 0) {
-                        badges.push(`VO2max ${raceAndFtpPredictions.vo2maxRun}`);
-                      }
-                      if (badges.length === 0 && raceAndFtpPredictions.thresholdPaceSecsPerKm > 0) {
+                      if (raceAndFtpPredictions.thresholdPaceSecsPerKm > 0) {
                         badges.push(
                           `LT2 ${formatPace(raceAndFtpPredictions.thresholdPaceSecsPerKm, distanceUnit)}`
                         );
                       }
+                      if (raceAndFtpPredictions.vo2maxRun > 0) {
+                        badges.push(`VO2max ${raceAndFtpPredictions.vo2maxRun}`);
+                      }
                       return (
-                        <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400">
                           {badges.length > 0 ? badges.join(' · ') : 'Awaiting Calibration'}
                         </span>
                       );

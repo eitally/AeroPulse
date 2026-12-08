@@ -255,14 +255,13 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
 
         {/* Card 4: Sport-Aware Threshold KPI (Threshold Pace / VDOT / LTHR for pure runners; Bike FTP / W/kg for cyclists) */}
         {(() => {
-          const hasCyclingActs = activities.some((a) => a.sportCategory === 'Cycling');
-          const hasRunningActs = activities.some((a) => a.sportCategory === 'Running');
+          const cyclingCount = activities.filter((a) => a.sportCategory === 'Cycling').length;
+          const runningCount = activities.filter((a) => a.sportCategory === 'Running').length;
           const isPureRunner =
-            (athleteProfile?.primarySport === 'Running' && !hasCyclingActs) ||
-            (!hasCyclingActs &&
-              hasRunningActs &&
-              athleteProfile?.primarySport !== 'Cycling' &&
-              athleteProfile?.primarySport !== 'Triathlon');
+            athleteProfile?.primarySport === 'Running' ||
+            (athleteProfile?.primarySport !== 'Cycling' &&
+              athleteProfile?.primarySport !== 'Triathlon' &&
+              runningCount >= cyclingCount);
 
           if (isPureRunner) {
             const threshPaceSecs = athleteProfile?.thresholdPaceSecsPerKm || 0;

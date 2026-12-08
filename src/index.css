@@ -558,36 +558,36 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
   border-top-color: #e05238;
 }
 
-/* Full-Bleed Sticky Navigation Header — Warm Chalk Surface with 1px Hairline Rule */
+/* Full-Bleed Sticky Navigation Header — Theme-Responsive Chrome Surface with 1px Hairline Rule */
 .liquid-glass-header,
 .ap-header-bar {
-  background: #faf8f4;
-  border-bottom: 1px solid var(--ap-content-border);
+  background: var(--ap-header-bg, #f3efe7);
+  border-bottom: 1px solid var(--mr-wb-hairline, var(--ap-content-border));
   box-shadow: none;
 }
 
 .dark .liquid-glass-header,
 .dark .ap-header-bar {
-  background: #161917;
-  border-bottom: 1px solid var(--ap-content-border);
+  background: var(--ap-header-bg, #151817);
+  border-bottom: 1px solid var(--mr-wb-hairline, var(--ap-content-border));
   box-shadow: none;
 }
 
-/* Logged-In Workspace Identity: Team (Mondo Clay) vs. Individual Athlete (Track Asphalt + Starter Volt) */
+/* Logged-In Workspace Identity: Team vs. Individual Athlete */
 .ap-surface-team .liquid-glass-header,
 .ap-surface-team .ap-header-bar {
-  background: #faf6f3;
+  background: var(--ap-header-bg, #f3efe7);
   border-top: 3px solid var(--ap-school-accent);
 }
 
 .dark .ap-surface-team .liquid-glass-header,
 .dark .ap-surface-team .ap-header-bar {
-  background: #191615;
+  background: var(--ap-header-bg, #151817);
   border-top: 3px solid var(--ap-school-accent);
 }
 
 .ap-surface-individual {
-  /* Inherits --ap-school-accent* from :root (seasonal scheme when unbranded) */
+  /* Inherits --ap-school-accent* from :root (seasonal/theme scheme when unbranded) */
   --ap-brand-volt: var(--ap-school-accent);
   --ap-brand-primary: var(--ap-school-accent);
   --ap-action-cobalt: var(--ap-school-accent);
@@ -596,7 +596,7 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
 
 .ap-surface-individual .liquid-glass-header,
 .ap-surface-individual .ap-header-bar {
-  background: #faf8f4;
+  background: var(--ap-header-bg, #f3efe7);
   border-top: 3px solid var(--ap-school-accent);
 }
 
@@ -609,7 +609,7 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
 }
 
 .dark .ap-surface-individual {
-  /* Inherits dark-mode --ap-school-accent* from :root/.dark (seasonal scheme when unbranded) */
+  /* Inherits dark-mode --ap-school-accent* from :root/.dark */
   --ap-brand-volt: var(--ap-school-accent-dark);
   --ap-brand-primary: var(--ap-school-accent);
   --ap-action-cobalt: var(--ap-school-accent);
@@ -618,7 +618,7 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
 
 .dark .ap-surface-individual .liquid-glass-header,
 .dark .ap-surface-individual .ap-header-bar {
-  background: #161917;
+  background: var(--ap-header-bg, #151817);
   border-top: 3px solid var(--ap-school-accent-dark);
 }
 
@@ -1253,7 +1253,7 @@ html.dark.ap-midnight-slate .ap-pill-active {
 
 @media (min-width: 768px) {
   .ap-shell {
-    padding-bottom: 2.5rem;
+    padding-bottom: 0;
   }
 }
 
@@ -1607,8 +1607,8 @@ html.dark.ap-midnight-slate .ap-pill-active {
 
 /* Native-Grade Solid Opaque Edge-to-Edge TabView (Zero Blur / Zero Scroll Bleed) */
 .ap-mobile-dock {
-  background: #FAF8F4;
-  border-top: 1px solid rgba(18, 20, 19, 0.14);
+  background: var(--ap-header-bg, #f3efe7);
+  border-top: 1px solid var(--mr-wb-hairline, rgba(18, 20, 19, 0.14));
   padding-bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
@@ -1616,8 +1616,8 @@ html.dark.ap-midnight-slate .ap-pill-active {
 }
 
 .dark .ap-mobile-dock {
-  background: #161917;
-  border-top: 1px solid rgba(246, 243, 236, 0.16);
+  background: var(--ap-header-bg, #151817);
+  border-top: 1px solid var(--mr-wb-hairline, rgba(246, 243, 236, 0.16));
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.42);
 }
 
@@ -1805,13 +1805,15 @@ dialog.mr-command-dialog:not([open]) {
 html[data-mr-theme='sunlit'] {
   --ap-outer-bg: #f8f6f2;
   --ap-canvas-bg: #f8f6f2;
+  --ap-header-bg: #f2ede4;
+  --ap-footer-bg: #f2ede4;
   --ap-card-bg: #ffffff;
   --mr-surface-elevated: #ffffff;
   --mr-surface-edge: rgba(18, 20, 19, 0.055);
   --mr-surface-shadow: 0 1px 2px rgba(18, 20, 19, 0.025), 0 12px 32px -18px rgba(18, 20, 19, 0.09);
   --ap-card-border: rgba(18, 20, 19, 0.075);
   --ap-content-border: rgba(18, 20, 19, 0.075);
-  --mr-wb-hairline: rgba(18, 20, 19, 0.075);
+  --mr-wb-hairline: rgba(18, 20, 19, 0.085);
   --mr-wb-surface: #ffffff;
   --mr-wb-inset: #f4f1ea;
   --ap-inset-bg: #f4f1ea;
@@ -1820,13 +1822,15 @@ html[data-mr-theme='sunlit'] {
 html.dark[data-mr-theme='sunlit'] {
   --ap-outer-bg: #0f1110;
   --ap-canvas-bg: #0f1110;
+  --ap-header-bg: #161918;
+  --ap-footer-bg: #161918;
   --ap-card-bg: #171a19;
   --mr-surface-elevated: #171a19;
   --mr-surface-edge: rgba(255, 255, 255, 0.065);
   --mr-surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.32), 0 14px 32px -18px rgba(0, 0, 0, 0.6);
   --ap-card-border: rgba(255, 255, 255, 0.075);
   --ap-content-border: rgba(255, 255, 255, 0.075);
-  --mr-wb-hairline: rgba(255, 255, 255, 0.075);
+  --mr-wb-hairline: rgba(255, 255, 255, 0.085);
   --mr-wb-surface: #171a19;
   --mr-wb-inset: #1f2321;
   --ap-inset-bg: #1c201e;
@@ -1835,13 +1839,15 @@ html.dark[data-mr-theme='sunlit'] {
 html[data-mr-theme='nordic'] {
   --ap-outer-bg: #f2f6fa;
   --ap-canvas-bg: #f2f6fa;
+  --ap-header-bg: #e4edf7;
+  --ap-footer-bg: #e4edf7;
   --ap-card-bg: #ffffff;
   --mr-surface-elevated: #ffffff;
   --mr-surface-edge: rgba(15, 23, 42, 0.055);
   --mr-surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.025), 0 14px 34px -18px rgba(37, 99, 235, 0.12);
   --ap-card-border: rgba(15, 23, 42, 0.07);
   --ap-content-border: rgba(15, 23, 42, 0.07);
-  --mr-wb-hairline: rgba(15, 23, 42, 0.075);
+  --mr-wb-hairline: rgba(15, 23, 42, 0.09);
   --mr-wb-surface: #ffffff;
   --mr-wb-inset: #ebf1f7;
   --ap-inset-bg: #ebf1f7;
@@ -1853,13 +1859,15 @@ html[data-mr-theme='nordic'] {
 html.dark[data-mr-theme='nordic'] {
   --ap-outer-bg: #0b1018;
   --ap-canvas-bg: #0b1018;
+  --ap-header-bg: #101926;
+  --ap-footer-bg: #101926;
   --ap-card-bg: #131b26;
   --mr-surface-elevated: #131b26;
   --mr-surface-edge: rgba(148, 163, 184, 0.1);
   --mr-surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.38), 0 14px 36px -18px rgba(0, 0, 0, 0.65);
   --ap-card-border: rgba(148, 163, 184, 0.1);
   --ap-content-border: rgba(148, 163, 184, 0.1);
-  --mr-wb-hairline: rgba(148, 163, 184, 0.1);
+  --mr-wb-hairline: rgba(148, 163, 184, 0.12);
   --mr-wb-surface: #131b26;
   --mr-wb-inset: #1a2433;
   --ap-inset-bg: #1a2433;
@@ -1872,13 +1880,15 @@ html.dark[data-mr-theme='nordic'] {
 html[data-mr-theme='botanical'] {
   --ap-outer-bg: #f2f6f3;
   --ap-canvas-bg: #f2f6f3;
+  --ap-header-bg: #e4efe7;
+  --ap-footer-bg: #e4efe7;
   --ap-card-bg: #ffffff;
   --mr-surface-elevated: #ffffff;
   --mr-surface-edge: rgba(20, 48, 34, 0.06);
   --mr-surface-shadow: 0 1px 2px rgba(20, 48, 34, 0.025), 0 14px 34px -18px rgba(30, 77, 54, 0.11);
   --ap-card-border: rgba(20, 48, 34, 0.075);
   --ap-content-border: rgba(20, 48, 34, 0.075);
-  --mr-wb-hairline: rgba(20, 48, 34, 0.08);
+  --mr-wb-hairline: rgba(20, 48, 34, 0.095);
   --mr-wb-surface: #ffffff;
   --mr-wb-inset: #e8f0ea;
   --ap-inset-bg: #e8f0ea;
@@ -1890,13 +1900,15 @@ html[data-mr-theme='botanical'] {
 html.dark[data-mr-theme='botanical'] {
   --ap-outer-bg: #0c120f;
   --ap-canvas-bg: #0c120f;
+  --ap-header-bg: #111c16;
+  --ap-footer-bg: #111c16;
   --ap-card-bg: #141d18;
   --mr-surface-elevated: #141d18;
   --mr-surface-edge: rgba(134, 239, 172, 0.08);
   --mr-surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.36), 0 14px 36px -18px rgba(0, 0, 0, 0.65);
   --ap-card-border: rgba(134, 239, 172, 0.09);
   --ap-content-border: rgba(134, 239, 172, 0.09);
-  --mr-wb-hairline: rgba(134, 239, 172, 0.09);
+  --mr-wb-hairline: rgba(134, 239, 172, 0.11);
   --mr-wb-surface: #141d18;
   --mr-wb-inset: #1b2821;
   --ap-inset-bg: #1b2821;
@@ -1909,13 +1921,15 @@ html.dark[data-mr-theme='botanical'] {
 html[data-mr-theme='sunrise'] {
   --ap-outer-bg: #fcf6ee;
   --ap-canvas-bg: #fcf6ee;
+  --ap-header-bg: #f6e7d6;
+  --ap-footer-bg: #f6e7d6;
   --ap-card-bg: #ffffff;
   --mr-surface-elevated: #ffffff;
   --mr-surface-edge: rgba(124, 45, 18, 0.06);
   --mr-surface-shadow: 0 1px 2px rgba(124, 45, 18, 0.025), 0 14px 34px -18px rgba(194, 65, 12, 0.11);
   --ap-card-border: rgba(124, 45, 18, 0.075);
   --ap-content-border: rgba(124, 45, 18, 0.075);
-  --mr-wb-hairline: rgba(124, 45, 18, 0.08);
+  --mr-wb-hairline: rgba(124, 45, 18, 0.095);
   --mr-wb-surface: #ffffff;
   --mr-wb-inset: #f6eadc;
   --ap-inset-bg: #f6eadc;
@@ -1927,13 +1941,15 @@ html[data-mr-theme='sunrise'] {
 html.dark[data-mr-theme='sunrise'] {
   --ap-outer-bg: #14100e;
   --ap-canvas-bg: #14100e;
+  --ap-header-bg: #1e1713;
+  --ap-footer-bg: #1e1713;
   --ap-card-bg: #1e1815;
   --mr-surface-elevated: #1e1815;
   --mr-surface-edge: rgba(251, 146, 60, 0.09);
   --mr-surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.38), 0 14px 36px -18px rgba(0, 0, 0, 0.65);
   --ap-card-border: rgba(251, 146, 60, 0.1);
   --ap-content-border: rgba(251, 146, 60, 0.1);
-  --mr-wb-hairline: rgba(251, 146, 60, 0.1);
+  --mr-wb-hairline: rgba(251, 146, 60, 0.12);
   --mr-wb-surface: #1e1815;
   --mr-wb-inset: #28201c;
   --ap-inset-bg: #28201c;
@@ -1946,13 +1962,15 @@ html.dark[data-mr-theme='sunrise'] {
 html[data-mr-theme='studio'] {
   --ap-outer-bg: #f4f4f6;
   --ap-canvas-bg: #f4f4f6;
+  --ap-header-bg: #e9eaee;
+  --ap-footer-bg: #e9eaee;
   --ap-card-bg: #ffffff;
   --mr-surface-elevated: #ffffff;
   --mr-surface-edge: rgba(24, 24, 27, 0.055);
   --mr-surface-shadow: 0 1px 2px rgba(24, 24, 27, 0.025), 0 14px 34px -18px rgba(24, 24, 27, 0.1);
   --ap-card-border: rgba(24, 24, 27, 0.075);
   --ap-content-border: rgba(24, 24, 27, 0.075);
-  --mr-wb-hairline: rgba(24, 24, 27, 0.08);
+  --mr-wb-hairline: rgba(24, 24, 27, 0.095);
   --mr-wb-surface: #ffffff;
   --mr-wb-inset: #ececef;
   --ap-inset-bg: #ececef;
@@ -1964,13 +1982,15 @@ html[data-mr-theme='studio'] {
 html.dark[data-mr-theme='studio'] {
   --ap-outer-bg: #0b0c0e;
   --ap-canvas-bg: #0b0c0e;
+  --ap-header-bg: #13151a;
+  --ap-footer-bg: #13151a;
   --ap-card-bg: #14161a;
   --mr-surface-elevated: #14161a;
   --mr-surface-edge: rgba(255, 255, 255, 0.07);
   --mr-surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px -18px rgba(0, 0, 0, 0.7);
   --ap-card-border: rgba(255, 255, 255, 0.08);
   --ap-content-border: rgba(255, 255, 255, 0.08);
-  --mr-wb-hairline: rgba(255, 255, 255, 0.08);
+  --mr-wb-hairline: rgba(255, 255, 255, 0.1);
   --mr-wb-surface: #14161a;
   --mr-wb-inset: #1d2026;
   --ap-inset-bg: #1d2026;

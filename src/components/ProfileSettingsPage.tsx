@@ -1277,7 +1277,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     <div>
                       <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
                       <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
+                        Light, Dark, or Auto switching to Dark around local sunset (~{sunsetLabel12h})
                       </div>
                     </div>
                     <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
@@ -1287,21 +1287,35 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                           { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
                           { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
                         ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={sundownPolicy === opt.id}
-                          onClick={() => onSelectSundownPolicy(opt.id)}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            sundownPolicy === opt.id
-                              ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
+                      ).map((opt) => {
+                        const isSelected =
+                          opt.id === 'ALWAYS_MIDNIGHT_SLATE'
+                            ? sundownPolicy === 'ALWAYS_MIDNIGHT_SLATE' ||
+                              (sundownPolicy === 'DAYTIME_ONLY' && daytimePalette === 'TRACK_PINE')
+                            : opt.id === 'DAYTIME_ONLY'
+                              ? sundownPolicy === 'DAYTIME_ONLY' && daytimePalette !== 'TRACK_PINE'
+                              : sundownPolicy === 'AUTO_MIDNIGHT_SLATE';
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                              if (opt.id !== 'ALWAYS_MIDNIGHT_SLATE' && onSelectDaytimePalette) {
+                                onSelectDaytimePalette('DAYLIGHT');
+                              }
+                              onSelectSundownPolicy(opt.id);
+                            }}
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                                : 'text-ap-muted dark:text-ap-muted-dark'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : onToggleDark ? (
@@ -1322,40 +1336,6 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     </button>
                   </div>
                 ) : null}
-
-                {/* Daytime Tint */}
-                {onSelectDaytimePalette && sundownPolicy !== 'ALWAYS_MIDNIGHT_SLATE' && (
-                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">Daytime Tint</div>
-                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        Warm Daylight vs. cool Track Pine surface tint
-                      </div>
-                    </div>
-                    <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
-                      {(
-                        [
-                          { id: 'DAYLIGHT', label: 'Daylight' },
-                          { id: 'TRACK_PINE', label: 'Track Pine' },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          aria-pressed={daytimePalette === opt.id}
-                          onClick={() => onSelectDaytimePalette(opt.id)}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            daytimePalette === opt.id
-                              ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 {/* Seasonal Accent Schemes */}
                 {onSelectSeasonalPreference && (

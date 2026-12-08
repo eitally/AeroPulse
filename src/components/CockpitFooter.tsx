@@ -19,22 +19,26 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
   onOpenBrandStudio,
 }) => {
   return (
-    <footer className="pt-4 sm:pt-5 pb-2 border-t border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 text-xs text-ap-muted dark:text-ap-muted-dark">
-      <div className="flex items-center gap-3">
-        <AeroPulseLogo size="sm" surface="auto" />
-        <span className="hidden sm:inline opacity-45">·</span>
-        <span className="hidden sm:inline font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
-          Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 sm:gap-y-1 font-medium">
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
-        >
-          {hideCyclingFtpLabel ? 'Profile & Zones' : `Zones & FTP (${athleteFtp}W)`}
-        </button>
+    <footer
+      data-testid="cockpit-footer"
+      className="w-full mt-8 bg-[var(--ap-footer-bg,var(--ap-outer-bg))] border-t border-[var(--mr-wb-hairline,var(--ap-content-border))]"
+    >
+      <div className="ap-container ap-container-workbench py-4 sm:py-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3 text-xs text-ap-muted dark:text-ap-muted-dark">
+        <div className="flex items-center gap-3">
+          <AeroPulseLogo size="sm" surface="auto" />
+          <span className="hidden sm:inline opacity-45">·</span>
+          <span className="hidden sm:inline font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+            Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 sm:gap-y-1 font-medium">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+          >
+            {hideCyclingFtpLabel || !athleteFtp ? 'Profile & Zones' : `Profile & Zones (${athleteFtp}W)`}
+          </button>
         <button
           type="button"
           onClick={onOpenDataSources}
@@ -79,6 +83,7 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
         >
           Brand &amp; Style Guide
         </a>
+        </div>
       </div>
     </footer>
   );

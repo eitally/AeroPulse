@@ -408,7 +408,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               Today
             </h1>
             {activeTab === 'POST_SESSION' && latestActivity && (
-              <span className="hidden sm:inline text-xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
+              <span className="hidden sm:inline text-xs font-medium text-ap-muted dark:text-ap-muted-dark tabular-nums">
                 · {(latestActivity.startDateLocal || '').slice(0, 10)} · Studio
               </span>
             )}
@@ -446,9 +446,6 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               }`}
             >
               <span>Session Analysis</span>
-              {hasCompletedToday && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-              )}
             </button>
           </div>
         </div>
@@ -625,7 +622,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     <ul className="divide-y divide-[var(--ap-card-border)] text-xs">
                       {readableStepLines.slice(0, 6).map((line, i) => (
                         <li key={i} className="py-1.5 flex items-baseline gap-2.5">
-                          <span className="font-mono font-bold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                          <span className="font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark">
                             {String(i + 1).padStart(2, '0')}
                           </span>
                           <span className="text-ap-ink dark:text-ap-chalk">{line}</span>
@@ -634,42 +631,42 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </ul>
                   )}
 
-                  {/* Live Target Splits (Hairline KPI Strip) */}
+                  {/* Live Target Splits (Enlarged Unified Data Figures) */}
                   {activeSport === 'Running' && (
                     <div
                       data-testid="today-target-splits"
-                      className="space-y-1.5 text-xs pt-1"
+                      className="space-y-2 pt-1"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                           Target Splits ({WORKOUT_BLOCK_TYPES[primaryWorkZone].label})
                         </span>
-                        <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
+                        <span className="font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
                           {isHotWeather ? '84°F (+4%)' : 'Optimal'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-4 gap-2 font-mono tabular-nums">
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2">
-                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      <div className="grid grid-cols-4 gap-2 tabular-nums">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             400m
                           </div>
-                          <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2">
-                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             800m
                           </div>
-                          <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 800)}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2">
-                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             {distanceUnit === 'mi' ? '1 mi' : '1 km'}
                           </div>
-                          <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
                             {formatPacePerUnit(
                               distanceUnit === 'mi'
                                 ? primaryWorkPaceKm * 1.609344
@@ -678,11 +675,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             ).replace(`/${distanceUnit}`, '')}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2">
-                          <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             Easy
                           </div>
-                          <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
                             {formatPacePerUnit(
                               distanceUnit === 'mi' ? easyPaceKm * 1.609344 : easyPaceKm,
                               distanceUnit
@@ -922,7 +919,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   ) : (
                     <div className="space-y-0.5">
-                      <div className="px-2 grid grid-cols-[44px_minmax(0,1fr)_52px_54px_42px_36px] gap-1.5 pb-1.5 text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <div className="px-2 grid grid-cols-[48px_minmax(0,1fr)_52px_58px_44px_36px] gap-1.5 pb-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                         <span>Date</span>
                         <span>Session</span>
                         <span className="text-center">Zones</span>
@@ -945,9 +942,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             key={act.id}
                             type="button"
                             onClick={() => onSelectActivity?.(act)}
-                            className="w-full px-2 py-2.5 rounded-lg grid grid-cols-[44px_minmax(0,1fr)_52px_54px_42px_36px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+                            className="w-full px-2 py-2.5 rounded-lg grid grid-cols-[48px_minmax(0,1fr)_52px_58px_44px_36px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
                           >
-                            <span className="text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                            <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                               {(act.startDateLocal || '').slice(5, 10)}
                             </span>
                             <span className="text-xs font-medium text-ap-ink dark:text-ap-chalk truncate">
@@ -968,13 +965,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                                 />
                               ))}
                             </span>
-                            <span className="text-[11px] font-mono tabular-nums text-right text-ap-ink dark:text-ap-chalk">
+                            <span className="text-xs font-medium text-right text-ap-ink dark:text-ap-chalk">
                               {distLabel}
                             </span>
-                            <span className="text-[11px] font-mono tabular-nums text-right text-ap-muted dark:text-ap-muted-dark">
+                            <span className="text-xs text-right text-ap-muted dark:text-ap-muted-dark">
                               {Math.round(act.trainingLoad || 0)}
                             </span>
-                            <span className="text-[11px] font-mono font-semibold tabular-nums text-right text-ap-ink dark:text-ap-chalk">
+                            <span className="text-xs font-semibold text-right text-ap-ink dark:text-ap-chalk">
                               {rpeVal != null ? rpeVal : '—'}
                             </span>
                           </button>
@@ -984,7 +981,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-ap-muted dark:text-ap-muted-dark">
                   Click any session to inspect in full-width Session Studio.
                 </div>
               </div>
