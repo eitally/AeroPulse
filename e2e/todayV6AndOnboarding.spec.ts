@@ -28,11 +28,16 @@ test.describe('Today v6 Redesign, Workout Block Editor & Full-Width Mobile', () 
     await expect(page.getByTestId('today-workout-block-editor')).toBeVisible();
     await expect(page.getByTestId('workout-builder-zone-pace').first()).toBeVisible();
 
-    // Switch to Post-Session and interact with 1-10 dot-rail RPE
-    await page.getByTestId('today-tab-post-session').click();
+    // Open Soreness Check-In & Guardrails drawer on Today and interact with 1-10 dot-rail RPE
+    await page.getByTestId('toggle-guardrails-tools').click();
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible();
+    const didBtn = page.getByTestId('watchless-did-workout-btn');
+    if (await didBtn.isVisible().catch(() => false)) {
+      await didBtn.click();
+    }
     await page.getByTestId('checkin-rpe-8').click();
-    await expect(page.getByTestId('post-session-rpe-readout')).toContainText('8/10');
+    await page.getByTestId('checkin-submit-clear').click();
+    await expect(page.getByTestId('checkin-logged-summary')).toContainText('RPE 8/10');
 
     // Verify Calendar & Plans render cleanly without errors
     const nav = page.locator('nav[aria-label="Primary workspaces"]');

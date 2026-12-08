@@ -97,7 +97,9 @@ describe('BRD-02 & SYNC-02 · S2 × W-A Brand Modularity, Multi-Sport TSS v4 & N
     expect(footerHtml).toContain('--thresh-ink:#121413');
     expect(footerHtml).toContain('--thresh-ink:#F6F3EC');
     expect(footerHtml).toContain('text-ap-muted');
-    expect(footerHtml).toContain('/brand');
+    expect(footerHtml).toContain('/privacy');
+    expect(footerHtml).toContain('/terms');
+    expect(footerHtml).not.toContain('280W');
   });
 
   it('classifies all non-run/non-bike sports cleanly and uses Load Model v4 without inflating casual/strength work', () => {

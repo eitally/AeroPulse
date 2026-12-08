@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Search,
   SlidersHorizontal,
   Timer,
   X,
@@ -141,6 +142,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [sidebarTab, setSidebarTab] = useState<'SESSIONS' | 'SQUAD'>('SESSIONS');
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'RACES' | 'TRACK' | 'ROAD'>('ALL');
+  const [sidebarSearch, setSidebarSearch] = useState<string>('');
   const [visibleCount, setVisibleCount] = useState<number>(50);
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(() => new Set());
   const [showingTodayPlan, setShowingTodayPlan] = useState<boolean>(false);
@@ -170,13 +172,18 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
   );
 
   const filteredActivities = useMemo(() => {
+    const q = sidebarSearch.trim().toLowerCase();
     return sortedActivities.filter((a) => {
-      if (feedFilter === 'RACES') return Boolean(a.officialRaceData || a.isCompetitionDay);
-      if (feedFilter === 'TRACK') return a.subType === 'Track';
-      if (feedFilter === 'ROAD') return a.subType !== 'Track' && !a.officialRaceData;
+      if (feedFilter === 'RACES' && !Boolean(a.officialRaceData || a.isCompetitionDay)) return false;
+      if (feedFilter === 'TRACK' && a.subType !== 'Track') return false;
+      if (feedFilter === 'ROAD' && (a.subType === 'Track' || Boolean(a.officialRaceData))) return false;
+      if (q) {
+        const hay = `${a.quickLog?.customTitle || a.name} ${a.subType} ${a.gearName || ''} ${(a.startDateLocal || '').slice(0, 10)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [sortedActivities, feedFilter]);
+  }, [sortedActivities, feedFilter, sidebarSearch]);
 
   const activeActivity = useMemo(
     () => selectedActivity || filteredActivities[0] || sortedActivities[0] || null,
@@ -439,24 +446,38 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
         </span>
       </div>
 
-      {/* 1-Row Session Filter Bar */}
+      {/* 1-Row Session Filter & Search Bar */}
       {sidebarTab === 'SESSIONS' && (
-        <div className="flex items-center gap-1 px-2 py-1 border-b border-[var(--mr-wb-hairline)] shrink-0">
-          {(['ALL', 'RACES', 'TRACK', 'ROAD'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              data-testid={`studio-feed-filter-${f.toLowerCase()}`}
-              onClick={() => setFeedFilter(f)}
-              className={`flex-1 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer transition-colors ${
-                feedFilter === f
-                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                  : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
-            >
-              {f === 'ALL' ? 'All' : f === 'RACES' ? 'Races' : f === 'TRACK' ? 'Track' : 'Road'}
-            </button>
-          ))}
+        <div className="px-2 py-1.5 space-y-1.5 border-b border-[var(--mr-wb-hairline)] shrink-0">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              data-testid="studio-sidebar-search"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              placeholder="Search workouts..."
+              aria-label="Search workouts in sidebar"
+              className="w-full rounded-lg bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] pl-7 pr-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[#B83A24]"
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            {(['ALL', 'RACES', 'TRACK', 'ROAD'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                data-testid={`studio-feed-filter-${f.toLowerCase()}`}
+                onClick={() => setFeedFilter(f)}
+                className={`flex-1 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                  feedFilter === f
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                    : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
+                }`}
+              >
+                {f === 'ALL' ? 'All' : f === 'RACES' ? 'Races' : f === 'TRACK' ? 'Track' : 'Road'}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -804,7 +825,7 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
       className={
         compactSplit
           ? 'overflow-hidden flex flex-col h-full min-h-0 bg-[var(--mr-wb-surface)]'
-          : 'mr-wb-frame overflow-hidden flex flex-col xl:h-[calc(100dvh-180px)] xl:min-h-[580px] xl:max-h-[920px]'
+          : 'mr-open-surface overflow-hidden flex flex-col xl:h-[calc(100dvh-185px)] xl:min-h-[580px] xl:max-h-[920px]'
       }
     >
       {/* Tablet Slide-Over Sessions Drawer (<1280px) */}
@@ -1023,31 +1044,22 @@ export const TelemetryStudioWorkbench: React.FC<TelemetryStudioWorkbenchProps> =
                     </button>
                   )}
 
-                  {/* Context-Aware Primary CTA (Hidden in compact split to prevent button clutter) */}
-                  {!compactSplit && (
-                  <button
-                    type="button"
-                    data-testid="studio-primary-cta"
-                    onClick={() => {
-                      if (!hasConnectedWatch && onOpenTracksideStopwatch) {
-                        onOpenTracksideStopwatch();
-                      } else if (onOpenTodayPlanEditor) {
-                        onOpenTodayPlanEditor();
-                      } else {
-                        setShowingTodayPlan(true);
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded bg-[#B83A24] text-white font-mono text-[11px] font-bold hover:opacity-95 cursor-pointer inline-flex items-center gap-1"
-                  >
-                    {!hasConnectedWatch && <Timer className="w-3.5 h-3.5" />}
-                    <span>
-                      {isCoachMode && isNonOwnerView
-                        ? "Adjust Today's Plan"
-                        : !hasConnectedWatch
-                          ? 'Log / View Splits'
-                          : 'Send Next to Watch'}
-                    </span>
-                  </button>
+                  {/* Coach-only Today Plan adjustment CTA when inspecting a roster athlete */}
+                  {!compactSplit && isCoachMode && isNonOwnerView && (
+                    <button
+                      type="button"
+                      data-testid="studio-primary-cta"
+                      onClick={() => {
+                        if (onOpenTodayPlanEditor) {
+                          onOpenTodayPlanEditor();
+                        } else {
+                          setShowingTodayPlan(true);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-[#B83A24] text-white text-xs font-semibold hover:opacity-95 cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <span>Adjust Today&apos;s Plan</span>
+                    </button>
                   )}
                 </div>
               </div>

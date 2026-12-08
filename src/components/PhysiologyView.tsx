@@ -11,7 +11,6 @@ import {
   UnifiedWellnessDay,
 } from '../types';
 import { formatPace, formatStopwatch } from '../utils/formatters';
-import { buildRepeatedSegmentsFromActivities } from './SegmentEffortOverTimeChart';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { loadAllActivityStreamsMapFromDexie } from '../db/workoutStore';
 import { buildEmpiricalMmpSummary } from '../physiology/mmpCurves';
@@ -53,14 +52,20 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
   athleteWeightKg,
   athleteProfile,
   onSelectActivity,
-  onOpenActivitiesSegments,
   onOpenCoachWithPrompt,
 }) => {
   const hideWeight = Boolean(athleteProfile?.safeSportHideWeight);
   const validWeightKg = !hideWeight && athleteWeightKg > 0 ? Math.max(35, athleteWeightKg) : 0;
   const isMobile = useIsMobileViewport();
+  const hasCyclingActivities = useMemo(
+    () =>
+      athleteProfile?.primarySport === 'Cycling' ||
+      athleteProfile?.primarySport === 'Triathlon' ||
+      activities.some((a) => a.sportCategory === 'Cycling'),
+    [activities, athleteProfile?.primarySport]
+  );
   const [curveDiscipline, setCurveDiscipline] = useState<'Cycling' | 'Running'>(() =>
-    athleteProfile?.primarySport === 'Running' ? 'Running' : 'Cycling'
+    athleteProfile?.primarySport === 'Cycling' ? 'Cycling' : 'Running'
   );
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [streamMap, setStreamMap] = useState<ReadonlyMap<string, ActivityStreamSet>>(
@@ -287,29 +292,32 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
     };
   }, [wellnessDays, activities, curves, athleteProfile, empiricalSummary, empiricalByDuration]);
 
-  const repeatedSegments = useMemo(
-    () => buildRepeatedSegmentsFromActivities(activities),
-    [activities]
-  );
-
   const activeCurveHover =
     hoverIdx !== null && calibratedCurves[hoverIdx]
       ? calibratedCurves[hoverIdx]
       : calibratedCurves[3]; // 20 min default
 
   return (
-    <div className="ap-dense-telemetry space-y-4 sm:space-y-6">
-      {/* 1. Speed & Power Duration Curve */}
-      <section className="rounded-none sm:rounded-2xl liquid-glass p-3 sm:p-5 space-y-4 sm:space-y-5">
+    <div className="space-y-4">
+      {/* 1. Sport-Aware Pace or Power Duration Curve */}
+      <section className="mr-open-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk">
-              Speed &amp; Power Curve
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              {curveDiscipline === 'Cycling' ? 'Power Duration Curve' : 'Pace Duration Curve'}
             </h2>
             <ChartInfoTooltip
-              title="Critical Power (CP) & Pace Duration Curve (5s – 2hr)"
-              subtitle="3-Parameter Bioenergetic Model (Pmax · W' · CP/eFTP)"
-              whatItMeasures="Maps your maximum sustainable output across sprint (5s–15s), anaerobic reserve (1m–5m), and endurance threshold (20m–2h), split by Outdoor vs. Indoor."
+              title={
+                curveDiscipline === 'Cycling'
+                  ? 'Critical Power & Duration Curve (5s – 2hr)'
+                  : 'Critical Speed & Pace Duration Curve (5s – 2hr)'
+              }
+              subtitle={
+                curveDiscipline === 'Cycling'
+                  ? "3-Parameter Critical Power Model (Pmax · W' · CP)"
+                  : "Critical Speed (CS) & Speed Reserve (D')"
+              }
+              whatItMeasures="Maps your maximum sustainable output across sprint (5s–15s), speed reserve (1m–5m), and endurance threshold (20m–2h), split by Outdoor vs. Indoor."
               benchmarks="Indoor 20m output is typically within 3–6% of Outdoor output."
               liveStatus={{
                 label:
@@ -330,34 +338,34 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track">
-            {(['Running', 'Cycling'] as const).map((disc) => (
-              <button
-                key={disc}
-                onClick={() => setCurveDiscipline(disc)}
-                className={`min-h-[38px] sm:min-h-[34px] px-3.5 py-1 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                  curveDiscipline === disc
-                    ? 'liquid-capsule-active text-ap-ink dark:text-white font-semibold'
-                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white font-medium'
-                }`}
-              >
-                {disc === 'Cycling'
-                  ? validWeightKg > 0
-                    ? 'Cycling (W/kg)'
-                    : 'Cycling (W)'
-                  : `Running (/${distanceUnit})`}
-              </button>
-            ))}
-          </div>
+          {hasCyclingActivities && (
+            <div className="mr-pill-group">
+              {(['Running', 'Cycling'] as const).map((disc) => (
+                <button
+                  key={disc}
+                  type="button"
+                  aria-pressed={curveDiscipline === disc}
+                  onClick={() => setCurveDiscipline(disc)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                >
+                  {disc === 'Cycling'
+                    ? validWeightKg > 0
+                      ? 'Cycling (W/kg)'
+                      : 'Cycling (W)'
+                    : `Running (/${distanceUnit})`}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Clean 3-Metric Curve Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
               {curveDiscipline === 'Cycling' ? 'Critical Power (CP)' : 'Critical Speed (CS)'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-clay dark:text-ap-volt">
+            <div className="mt-0.5 text-lg font-bold tracking-tight tabular-nums text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.criticalPowerWatts
                   ? `${empiricalSummary.criticalPowerWatts} W${validWeightKg > 0 ? ` (${(empiricalSummary.criticalPowerWatts / validWeightKg).toFixed(2)} W/kg)` : ''}`
@@ -372,11 +380,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
               {curveDiscipline === 'Cycling' ? 'Anaerobic Reserve' : 'Speed Reserve'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
+            <div className="mt-0.5 text-lg font-bold tracking-tight tabular-nums text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.wPrimeJoules
                   ? `${(empiricalSummary.wPrimeJoules / 1000).toFixed(1)} kJ`
@@ -387,11 +395,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl ap-card-inset px-3 py-2.5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
               {curveDiscipline === 'Cycling' ? 'Sprint Peak' : '15s Sprint Peak'}
             </div>
-            <div className="mt-0.5 text-sm font-mono font-bold tabular-nums ap-ink-emerald">
+            <div className="mt-0.5 text-lg font-bold tracking-tight tabular-nums ap-ink-emerald">
               {curveDiscipline === 'Cycling'
                 ? empiricalSummary.pMaxWatts
                   ? `${empiricalSummary.pMaxWatts} W`
@@ -972,28 +980,23 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         )}
       </section>
 
-      {/* 1B. Fatigue-Sliced Physiological Durability Engine (kJ/kg & kcal Threshold Retention) */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-4">
+      {/* 1B. Fatigue-Sliced Physiological Durability Engine */}
+      <section className="mr-open-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="ap-status-info px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
-                Fatigue-Sliced Durability
-              </span>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {curveDiscipline === 'Cycling'
-                  ? 'Mechanical Work Durability (0 → 40 kJ/kg Threshold Retention)'
-                  : 'Metabolic Energy Durability (0 → 2,000 kcal GAP Retention)'}
-              </h2>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Measures how much of your fresh (`0 {durabilityReport.unitLabel}`) 5-minute and 20-minute output survives deep into endurance races.
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              {curveDiscipline === 'Cycling'
+                ? 'Endurance Work Durability (0 → 40 kJ/kg Retention)'
+                : 'Endurance Pace Durability (0 → 2,000 kcal Retention)'}
+            </h2>
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
+              Measures how much of your fresh 5-minute and 20-minute output survives deep into long runs and races.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
             <span
-              className={`px-2.5 py-1 rounded-lg font-bold ${
+              className={`px-2.5 py-1 rounded-full font-semibold ${
                 durabilityReport.durabilityTier === 'PRO_TOUR_RESILIENT' ||
                 durabilityReport.durabilityTier === 'WELL_CONDITIONED'
                   ? 'ap-status-prime'
@@ -1005,13 +1008,13 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               {durabilityReport.durabilityTier.replace(/_/g, ' ')} ·{' '}
               {durabilityReport.retentionAtDeepFatiguePct.toFixed(1)}% Retained
             </span>
-            <span className="px-2.5 py-1 rounded-lg liquid-capsule-track text-slate-700 dark:text-slate-200 font-semibold">
-              Slope: -{durabilityReport.decaySlopePerUnitPct}% / bucket
+            <span className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-medium">
+              -{durabilityReport.decaySlopePerUnitPct}% / bucket
             </span>
           </div>
         </div>
 
-        {/* 5-Bucket Durability Retention Visual Bars & Table */}
+        {/* 5-Bucket Durability Retention Visual Bars */}
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
           {durabilityReport.buckets.map((b) => {
             const barColor =
@@ -1025,41 +1028,41 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             return (
               <div
                 key={b.bucketIndex}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-ap-turf/60 p-3 space-y-2 font-mono tabular-nums"
+                className="rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-2 tabular-nums"
               >
-                <div className="flex items-center justify-between text-2xs">
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                     {b.fatigueLabel}
                   </span>
-                  <span className="font-bold text-blue-600 dark:text-sky-400">
+                  <span className="font-bold ap-ink-emerald">
                     {b.retentionPct.toFixed(1)}%
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
                   <div
                     className={`h-full ${barColor} transition-all`}
                     style={{ width: `${Math.max(25, Math.min(100, b.retentionPct))}%` }}
                   />
                 </div>
-                <div className="space-y-0.5 text-2xs text-slate-600 dark:text-slate-300">
+                <div className="space-y-0.5 text-xs text-ap-muted dark:text-ap-muted-dark">
                   <div className="flex justify-between">
-                    <span>20m Hold:</span>
-                    <strong className="text-slate-900 dark:text-white">
+                    <span>20m Hold</span>
+                    <strong className="text-ap-ink dark:text-ap-chalk">
                       {curveDiscipline === 'Cycling'
                         ? `${b.best20mWatts ?? 0}W`
                         : formatPace(b.best20mGapSecsPerKm ?? 250, distanceUnit)}
                     </strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>5m Peak:</span>
-                    <strong>
+                    <span>5m Peak</span>
+                    <strong className="text-ap-ink dark:text-ap-chalk">
                       {curveDiscipline === 'Cycling'
                         ? `${b.best5mWatts ?? 0}W`
                         : formatPace(b.best5mGapSecsPerKm ?? 230, distanceUnit)}
                     </strong>
                   </div>
-                  <div className="flex justify-between text-slate-500">
-                    <span>HR Drift:</span>
+                  <div className="flex justify-between">
+                    <span>HR Drift</span>
                     <span>+{b.heartRateDriftPct.toFixed(1)}%</span>
                   </div>
                 </div>
@@ -1070,31 +1073,31 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
 
         {/* Limiter Attribution & Fueling Prescription */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-xl liquid-glass-subtle p-3.5 space-y-1">
-            <div className="text-2xs font-mono uppercase tracking-wider text-slate-500 font-bold">
-              Primary Late-Race Limiter · {durabilityReport.primaryLimiter.replace(/_/g, ' ')}
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
+            <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+              Late-Race Limiter · {durabilityReport.primaryLimiter.replace(/_/g, ' ')}
             </div>
-            <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+            <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               {durabilityReport.limiterExplanation}
             </p>
           </div>
-          <div className="rounded-xl liquid-glass-subtle p-3.5 space-y-1">
-            <div className="text-2xs font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-bold">
-              Exogenous Carbohydrate &amp; Durability Prescription
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
+            <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+              Fueling &amp; Durability Guidance
             </div>
-            <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+            <p className="text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               {durabilityReport.fuelingPrescription}
             </p>
           </div>
         </div>
       </section>
 
-      {/* 2. Coggan Power Profile & WMA Age-Graded Percentile Radars */}
+      {/* 2. Age-Graded Percentile Radar */}
       {athleteProfile && (
         <WorkspaceErrorBoundary fallbackTitle="Performance Radar" restoreTab="curves">
           <Suspense
             fallback={
-              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-64 mr-open-surface flex items-center justify-center text-xs text-ap-muted dark:text-ap-muted-dark">
                 Loading Performance Radar…
               </div>
             }
@@ -1110,26 +1113,6 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
           </Suspense>
         </WorkspaceErrorBoundary>
       )}
-
-      {/* Canonical Segment Analytics Pointer (Deduplicated from PhysiologyView) */}
-      <section className="rounded-2xl liquid-glass px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate-600 dark:text-slate-300">
-          <strong className="text-slate-900 dark:text-white">
-            Segment Trophy Case &amp; Repeated Climb/Loop Progression ({repeatedSegments.length} tracked segments):
-          </strong>{' '}
-          Segment PRs and effort-over-time charts now live canonically inside the{' '}
-          <strong>Activities</strong> workspace alongside your route maps and workout logs.
-        </div>
-        {onOpenActivitiesSegments && (
-          <button
-            type="button"
-            onClick={onOpenActivitiesSegments}
-            className="min-h-[34px] px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-600 dark:text-amber-300 text-xs font-semibold transition-colors whitespace-nowrap"
-          >
-            Open Segment Trophy Case in Activities →
-          </button>
-        )}
-      </section>
     </div>
   );
 };

@@ -23,8 +23,12 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    await page.getByTestId('today-tab-post-session').click();
+    await page.getByTestId('toggle-guardrails-tools').click();
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible({ timeout: 15000 });
+    const didBtnDesk = page.getByTestId('watchless-did-workout-btn');
+    if (await didBtnDesk.isVisible().catch(() => false)) {
+      await didBtnDesk.click();
+    }
 
     // Athlete check-in exposes T&F pain chips & 1-10 dot-rail RPE inside Today Post-Session
     await page.getByTestId('checkin-toggle-pain').click();
@@ -95,7 +99,11 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    await page.getByTestId('today-tab-post-session').click();
+    await page.getByTestId('toggle-guardrails-tools').click();
+    const didBtnMob = page.getByTestId('watchless-did-workout-btn');
+    if (await didBtnMob.isVisible().catch(() => false)) {
+      await didBtnMob.click();
+    }
     const rpeDotBtn = page.getByTestId('checkin-rpe-6');
     await expect(rpeDotBtn).toBeVisible({ timeout: 15000 });
     const rpeDotBox = await rpeDotBtn.boundingBox();

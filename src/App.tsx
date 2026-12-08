@@ -5,51 +5,22 @@ import { useSeasonalTheme } from './utils/seasonalThemeEngine';
 import { useDesignTheme } from './utils/designThemeEngine';
 import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
 import type {
-  ActiveTab,
-  AnnualMileageGoal,
-  AthleteGearItem,
-  AthletePrivacySettings,
-  AthleteProfile,
-  BenchmarkSegmentHistory,
-  CoachWorkspaceSubTab,
-  ConnectedAthleteRecord,
-  ConnectionStatus,
-  DistanceUnit,
-  EnvironmentFilter,
-  PlannedWorkoutEvent,
-  PracticeVenueCategory,
-  SportCategory,
-  TargetGoal,
-  TeamMessageChannelScope,
-  TeamSummaryWithRole,
-  ThreshUser,
-  TrackWorkoutSpec,
-  UnifiedActivity,
-  UnifiedWellnessDay,
-  WorkoutSessionSlot,
+  ActiveTab, AnnualMileageGoal, AthleteGearItem, AthletePrivacySettings, AthleteProfile,
+  BenchmarkSegmentHistory, CoachWorkspaceSubTab, ConnectedAthleteRecord, ConnectionStatus,
+  DistanceUnit, EnvironmentFilter, PlannedWorkoutEvent, PracticeVenueCategory, SportCategory,
+  TargetGoal, TeamMessageChannelScope, TeamSummaryWithRole, ThreshUser, TrackWorkoutSpec,
+  UnifiedActivity, UnifiedWellnessDay, WorkoutSessionSlot,
 } from './types';
-import {
-  INITIAL_ANNUAL_MILEAGE_GOALS,
-} from './data/mockTelemetry';
-import {
-  DEFAULT_SELF_PRIVACY_SETTINGS,
-  buildInitialConnectedAthletes,
-} from './data/athleteRosterData';
+import { INITIAL_ANNUAL_MILEAGE_GOALS } from './data/mockTelemetry';
+import { DEFAULT_SELF_PRIVACY_SETTINGS, buildInitialConnectedAthletes } from './data/athleteRosterData';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import type { RosterTab } from './components/AthleteRosterModal';
 import type { UserGuideChapterId } from './components/UserGuideModal';
 import {
-  buildCompleteAthleteProfile,
-  isGenericAthleteName,
-  mergeActivitiesNonDestructive,
-  reRankActivitiesSegments,
+  buildCompleteAthleteProfile, isGenericAthleteName, mergeActivitiesNonDestructive, reRankActivitiesSegments,
 } from './utils/telemetryStorage';
-
 import { CockpitHeader } from './components/CockpitHeader';
-import {
-  OnboardingTooltipTour,
-  resetOnboardingTourSeen,
-} from './components/ui/OnboardingTooltipTour';
+import { OnboardingTooltipTour, resetOnboardingTourSeen } from './components/ui/OnboardingTooltipTour';
 import { CockpitStageBanners } from './components/CockpitStageBanners';
 import { WorkspaceRouter } from './components/WorkspaceRouter';
 import { CockpitFooter } from './components/CockpitFooter';
@@ -58,16 +29,11 @@ import { CockpitModals, type TeamMessagesOpenRequest } from './components/Cockpi
 import { SessionAuthProvider } from './contexts/SessionAuthContext';
 import { TelemetryWorkspaceProvider } from './contexts/TelemetryWorkspaceContext';
 import { TeamCoachProvider } from './contexts/TeamCoachContext';
-
 import { useTelemetrySync, hasStravaClientCredentials, type CompleteStravaAuthFn } from './hooks/useTelemetrySync';
 import { useTelemetryConnectors } from './hooks/useTelemetryConnectors';
 import { useRouteStreams } from './hooks/useRouteStreams';
 import { usePlannedEvents } from './hooks/usePlannedEvents';
-import {
-  useTeamRoster,
-  buildConnectedRosterFromTeam,
-  resolveEffectiveActiveTeam,
-} from './hooks/useTeamRoster';
+import { useTeamRoster, buildConnectedRosterFromTeam, resolveEffectiveActiveTeam } from './hooks/useTeamRoster';
 import { useAppPersistenceAndPushBridge } from './hooks/useAppPersistenceAndPushBridge';
 import { useEffectiveWorkspaceTelemetry } from './hooks/useEffectiveWorkspaceTelemetry';
 import { useCoachChat } from './hooks/useCoachChat';
@@ -89,6 +55,7 @@ import {
   sanitizePersistedTargetGoals,
 } from './utils/lazyWithRetry';
 import { STORAGE_KEYS } from './utils/storageKeys';
+import { readBootSnapshotSync } from './utils/bootSnapshotCache';
 import { hasSessionActiveHint } from './utils/sessionHint';
 import { captureLandingAttribution } from './utils/attribution';
 
@@ -268,14 +235,34 @@ export default function App() {
   });
   const [envFilter, setEnvFilter] = useState<EnvironmentFilter>('COMBINED');
   const [selectedSport, setSelectedSport] = useState<SportCategory | 'ALL'>('ALL');
+  const initialSampleParsed = useMemo(
+    () => (typeof window === 'undefined' ? { isSampleQuery: false } : parseSampleDemoSearch(window.location.search)),
+    []
+  );
+  const initialBootSnapshot = useMemo(
+    () => (initialSampleParsed.isSampleQuery ? null : readBootSnapshotSync()),
+    [initialSampleParsed.isSampleQuery]
+  );
 
-  // Telemetry state — hydrated from Browser IndexedDB on boot when workspace session is active
-  const [wellnessDays, setWellnessDays] = useState<UnifiedWellnessDay[]>([]);
-  const [activities, setActivities] = useState<UnifiedActivity[]>([]);
-  const [plannedEvents, setPlannedEvents] = useState<PlannedWorkoutEvent[]>([]);
+  // Telemetry state — synchronously seeded from compact localStorage boot snapshot (0ms frame-0) then hydrated from IndexedDB
+  const [wellnessDays, setWellnessDays] = useState<UnifiedWellnessDay[]>(
+    () => initialBootSnapshot?.wellnessDays ?? []
+  );
+  const [activities, setActivities] = useState<UnifiedActivity[]>(
+    () => initialBootSnapshot?.activities ?? []
+  );
+  const [plannedEvents, setPlannedEvents] = useState<PlannedWorkoutEvent[]>(
+    () => initialBootSnapshot?.plannedEvents ?? []
+  );
   const [gearItems, setGearItems] = useState<AthleteGearItem[]>([]);
   const [athleteProfile, setAthleteProfile] = useState<AthleteProfile>(() =>
-    buildCompleteAthleteProfile(null)
+    initialBootSnapshot?.athleteProfile
+      ? buildCompleteAthleteProfile(
+          initialBootSnapshot.athleteProfile,
+          initialBootSnapshot.wellnessDays[initialBootSnapshot.wellnessDays.length - 1],
+          initialBootSnapshot.activities
+        )
+      : buildCompleteAthleteProfile(null)
   );
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
   const [isOfficialRaceModalOpen, setIsOfficialRaceModalOpen] = useState<boolean>(false);
@@ -294,6 +281,7 @@ export default function App() {
         localStorage.getItem('aeropulse_logged_out') !== '1';
       const hasStravaSession = Boolean(
         hasSessionActiveHint() ||
+          initialBootSnapshot ||
           localStorage.getItem('aeropulse_strava_access_token') ||
           localStorage.getItem('aeropulse_strava_refresh_token')
       );
@@ -348,12 +336,14 @@ export default function App() {
   const [selectedActivity, setSelectedActivity] = useState<UnifiedActivity | null>(null);
   const [inspectorCompareTargetId, setInspectorCompareTargetId] = useState<string | null>(null);
   const clearInspectorCompareTargetId = useCallback(() => setInspectorCompareTargetId(null), []);
-  const [idbSavedAt, setIdbSavedAt] = useState<string | null>(null);
+  const [idbSavedAt, setIdbSavedAt] = useState<string | null>(
+    () => initialBootSnapshot?.savedAt ?? null
+  );
 
   const idbHydratedRef = useRef<boolean>(false);
-  const activitiesRef = useRef<UnifiedActivity[]>([]);
-  const wellnessDaysRef = useRef<UnifiedWellnessDay[]>([]);
-  const plannedEventsRef = useRef<PlannedWorkoutEvent[]>([]);
+  const activitiesRef = useRef<UnifiedActivity[]>(activities);
+  const wellnessDaysRef = useRef<UnifiedWellnessDay[]>(wellnessDays);
+  const plannedEventsRef = useRef<PlannedWorkoutEvent[]>(plannedEvents);
   const gearItemsRef = useRef<AthleteGearItem[]>([]);
   const athleteProfileRef = useRef<AthleteProfile>(athleteProfile);
   const redactedStravaCountRef = useRef<number>(0);
@@ -409,10 +399,6 @@ export default function App() {
     }
   });
   const [dismissedQuickConnectBanner, setDismissedQuickConnectBanner] = useState<boolean>(false);
-  const initialSampleParsed = useMemo(
-    () => (typeof window === 'undefined' ? { isSampleQuery: false } : parseSampleDemoSearch(window.location.search)),
-    []
-  );
   const {
     isSampleDemoMode, setIsSampleDemoMode, sampleDemoPersona, preferProAnalyticsView, setPreferProAnalyticsView,
     sampleDemoPlannedEvents, setSampleDemoPlannedEvents, sampleDemoProfile, setSampleDemoProfile,
@@ -452,13 +438,16 @@ export default function App() {
         setActiveTab('fitness');
       } else if (e.key === '2') {
         e.preventDefault();
-        setActiveTab('calendar');
+        setActiveTab('activities');
       } else if (e.key === '3') {
         e.preventDefault();
-        setActiveTab('totals');
+        setActiveTab('calendar');
       } else if (e.key === '4') {
         e.preventDefault();
-        setActiveTab('activities');
+        setActiveTab('trends');
+      } else if (e.key === '5') {
+        e.preventDefault();
+        setActiveTab('totals');
       }
     };
     window.addEventListener('keydown', onGlobalKeyDown);
@@ -1346,6 +1335,7 @@ export default function App() {
       handleOpenProfileModal,
       handleOpenOfficialRaceModal,
       handleOpenDataSources: handleOpenWatchesSettings,
+      handleOpenDataSourcesModal,
       handleOpenRosterModal,
       handleOpenCoachWithPrompt: handleOpenCoachPromptMutex,
     }),
@@ -1404,6 +1394,7 @@ export default function App() {
       handleOpenProfileModal,
       handleOpenOfficialRaceModal,
       handleOpenWatchesSettings,
+      handleOpenDataSourcesModal,
       handleOpenRosterModal,
       handleOpenCoachPromptMutex,
     ]

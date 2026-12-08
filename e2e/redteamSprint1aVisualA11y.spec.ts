@@ -31,8 +31,7 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
     await expect(stage).toBeVisible({ timeout: 15000 });
     const viewport = page.viewportSize()!;
     if (viewport.width >= 1280) {
-      await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
-      await page.getByTestId('calendar-subview-grid').click();
+      await expect(page.getByTestId('calendar-desktop-grid')).toBeVisible({ timeout: 15000 });
       await expect(
         page.locator('main button[title="Click to edit workout in place"]').first()
       ).toBeVisible({ timeout: 15000 });
@@ -107,8 +106,12 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
     );
     expect(actOverflow).toBe(false);
 
-    // Check Plan Builder Race Physics mobile cards vs desktop table
+    // Check Plan Builder Race Physics mobile cards vs desktop table (expand collapsed calculator drawer)
     await page.goto('/?demo=1#plan-builder');
+    const simToggle = page.getByTestId('plans-race-simulator-toggle');
+    await simToggle.scrollIntoViewIfNeeded();
+    await expect(simToggle).toBeVisible({ timeout: 15000 });
+    await simToggle.click();
     const raceCards = page.getByTestId('race-physics-mobile-cards');
     const raceTable = page.locator('table th', { hasText: 'Course Segment' }).first();
     if (isMobile) {

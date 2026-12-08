@@ -2225,11 +2225,11 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             className="pt-3 space-y-2"
           >
             <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--ap-card-border)]">
-              <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                 {schoolMode ? 'Track & XC Benchmarks' : 'Personal Records'}
               </div>
-              <span className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
-                Tap row to open or compare
+              <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                Click any record to inspect
               </span>
             </div>
             {analytics.personalRecords.length === 0 ? (
@@ -2237,38 +2237,29 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 Standard race &amp; time-trial benchmarks appear once timed efforts sync.
               </div>
             ) : (
-              <div className="divide-y divide-[var(--ap-card-border)]">
+              <div className="space-y-0.5">
                 {analytics.personalRecords.map((pr) => (
-                  <div
+                  <button
                     key={pr.bracketKey}
-                    className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs"
+                    type="button"
+                    onClick={() => handleOpenById(pr.activityId)}
+                    className="w-full min-h-[44px] sm:min-h-[34px] px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 text-xs hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleOpenById(pr.activityId)}
-                      className="min-h-[44px] sm:min-h-[28px] text-left min-w-0 cursor-pointer hover:underline"
-                    >
-                      <span className="font-extrabold text-ap-ink dark:text-ap-chalk">
+                    <span className="text-left min-w-0">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                         {pr.label}
                       </span>{' '}
-                      <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      <span className="tabular-nums text-ap-muted dark:text-ap-muted-dark">
                         · {pr.date}
                       </span>
-                    </button>
-                    <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                      <span className="font-extrabold ap-ink-emerald">{pr.displayTime}</span>
-                      <span className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
-                        ({pr.displayPace})
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0 tabular-nums">
+                      <span className="font-bold ap-ink-emerald">{pr.displayTime}</span>
+                      <span className="text-ap-muted dark:text-ap-muted-dark">
+                        {pr.displayPace}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCompareById(pr.activityId)}
-                        className="min-h-[44px] sm:min-h-[28px] px-1.5 font-bold underline decoration-dotted underline-offset-4 text-ap-ink dark:text-ap-chalk hover:text-[#B83A24] dark:hover:text-[#F07A65] cursor-pointer"
-                      >
-                        Compare →
-                      </button>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 ))}
               </div>
             )}

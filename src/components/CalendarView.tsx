@@ -766,80 +766,55 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
   }, [targetGoals, athleteProfile, athleteFtp, distanceUnit, selectedSport]);
 
   return (
-    <div className="space-y-2.5 lg:space-y-2">
-      {/* Primary Objective & Block Phase Ribbon (1-line compact) */}
-      <section className="rounded-2xl lg:rounded-md liquid-glass px-3.5 py-2 lg:px-3 lg:py-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
-            {primaryObjective.title}
-          </span>
-          <span className="px-2 py-0.5 rounded-md ap-status-prime text-2xs font-mono font-bold shrink-0">
-            {primaryObjective.phase}
-          </span>
-          {primaryObjective.hasGoal ? (
-            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
-              {primaryObjective.weeksOut}w · {primaryObjective.currentStr} →{' '}
-              <strong>{primaryObjective.targetStr}</strong> ({primaryObjective.pct}%)
+    <div className="space-y-4">
+      <section className="space-y-2.5">
+        {/* Open-Canvas Calendar Header & Controls */}
+        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </h1>
+          <ChartInfoTooltip
+            title="Training Calendar & Activity Effort Zones"
+            subtitle="Weekly Load, Morning Readiness & Effort Skyline"
+            whatItMeasures="Combines weekly load totals with daily morning vitals and intra-workout effort zones (Z1–Z6+)."
+            benchmarks="Polarized weeks: 75–85% in Z1–Z2; 15–20% in Z4–Z6."
+            coachingAction="Keep easy days in Z1/Z2 green so key sessions hit Z4–Z6 targets."
+          />
+          {primaryObjective.hasGoal && (
+            <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              {primaryObjective.title} · {primaryObjective.weeksOut}w out ({primaryObjective.phase})
             </span>
-          ) : (
-            <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-              {primaryObjective.currentStr}
+          )}
+          {athleteOpenRtpCase && (
+            <span
+              data-testid="calendar-at-rtp-badge"
+              title={athleteOpenRtpCase.restrictions}
+              className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold inline-flex items-center gap-1 ${
+                athleteOpenRtpCase.rtpStage === 'OUT' ? 'ap-status-strained' : 'ap-status-caution'
+              }`}
+            >
+              AT RTP: {athleteOpenRtpCase.rtpStage} · {athleteOpenRtpCase.bodyRegion}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {onOpenTodayWorkout && (
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
               type="button"
-              onClick={onOpenTodayWorkout}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl liquid-glass-subtle hover:border-ap-frame text-ap-muted dark:text-ap-muted-dark text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              data-testid="calendar-bar-stopwatch-btn"
+              onClick={onOpenTracksideStopwatch}
+              className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
             >
-              <span>Today&apos;s Readiness &amp; Workout →</span>
-            </button>
-          )}
-          {onOpenGoalsArchitect && (
-            <button
-              type="button"
-              onClick={onOpenGoalsArchitect}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-obsidian hover:bg-[#242826] text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink border border-ap-frame text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Training Block &amp; Race Goals →</span>
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* Top Calendar Header & Controls */}
-      <section className="rounded-2xl lg:rounded-md liquid-glass p-3.5 sm:p-4 lg:px-3 lg:py-2 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <CalendarIcon className="w-4 h-4 ap-text-brand" />
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
-              {MONTH_NAMES[viewMonth]} {viewYear}
-            </h1>
-            <ChartInfoTooltip
-              title="Training Calendar & Activity Effort Zones"
-              subtitle="Weekly Load, Morning Readiness & Effort Skyline"
-              whatItMeasures="Combines weekly load totals with daily morning vitals and intra-workout effort zones (Z1–Z6+)."
-              benchmarks="Polarized weeks: 75–85% in Z1–Z2; 15–20% in Z4–Z6."
-              coachingAction="Keep easy days in Z1/Z2 green so key sessions hit Z4–Z6 targets."
-            />
-            {athleteOpenRtpCase && (
-              <span
-                data-testid="calendar-at-rtp-badge"
-                title={athleteOpenRtpCase.restrictions}
-                className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold inline-flex items-center gap-1 ${
-                  athleteOpenRtpCase.rtpStage === 'OUT' ? 'ap-status-strained' : 'ap-status-caution'
-                }`}
-              >
-                AT RTP: {athleteOpenRtpCase.rtpStage} · {athleteOpenRtpCase.bodyRegion}
+              <Timer className="w-3.5 h-3.5 ap-text-brand" />
+              <span>
+                {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
+                  ? 'Practice Timer'
+                  : 'Stopwatch'}
               </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 max-w-full">
+            </button>
+          )}
             <input
               type="search"
               data-testid="calendar-search-input"
@@ -1183,20 +1158,16 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       </div>
 
         {/* Mobile / Tablet Layout Switcher (< xl only) */}
-        <div className="flex xl:hidden pt-2 border-t border-slate-200/70 dark:border-slate-800/80 items-center justify-between gap-2 text-xs">
-          <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
-            Calendar Layout
+        <div className="flex xl:hidden px-1 pt-1 items-center justify-between gap-2 text-xs">
+          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+            Calendar View
           </span>
-          <div className="flex items-center gap-0.5 p-1 rounded-lg liquid-capsule-track">
+          <div className="mr-pill-group">
             <button
               type="button"
               aria-pressed={mobileLayout === 'agenda'}
               onClick={() => setMobileLayout('agenda')}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-md transition-all cursor-pointer ${
-                mobileLayout === 'agenda'
-                  ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
             >
               Agenda
             </button>
@@ -1204,11 +1175,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               type="button"
               aria-pressed={mobileLayout === 'grid'}
               onClick={() => setMobileLayout('grid')}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-md transition-all cursor-pointer ${
-                mobileLayout === 'grid'
-                  ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
             >
               Full Grid
             </button>

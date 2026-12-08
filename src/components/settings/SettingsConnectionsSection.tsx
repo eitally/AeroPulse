@@ -57,7 +57,11 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
     onSaveMapTileConfig,
   } = useSessionAuth();
 
-  const { effectiveActivities, handleOpenDataSources } = useTelemetryWorkspace();
+  const {
+    effectiveActivities,
+    handleOpenDataSources,
+    handleOpenDataSourcesModal,
+  } = useTelemetryWorkspace();
 
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -696,7 +700,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
               <button
                 type="button"
                 data-testid="settings-open-data-sources-btn"
-                onClick={handleOpenDataSources}
+                onClick={handleOpenDataSourcesModal || handleOpenDataSources}
                 className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline cursor-pointer"
               >
                 Open Developer &amp; Backup Bundle Tools

@@ -8,6 +8,7 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import { getStoreMetadata, saveStoreMetadata } from '../db/workoutStore';
+import { clearBootSnapshotSync, writeBootSnapshotSync } from '../utils/bootSnapshotCache';
 import { clearAllUserBrowserStorage } from '../utils/storageKeys';
 import { registerNativeAppStateListener } from '../utils/nativeMobileBridge';
 import {
@@ -84,8 +85,18 @@ export function useTelemetrySync({
           localStorage.getItem('aeropulse_store_owner_athlete_id') ||
           localStorage.getItem('aeropulse_strava_athlete_id') ||
           '';
+        // Never downgrade or wipe an authenticated unified usr_... cache when linking/reconciling a bare provider ID
+        if (prevOwner.startsWith('usr_') && !cleanId.startsWith('usr_')) {
+          try {
+            localStorage.setItem('aeropulse_strava_athlete_id', cleanId);
+          } catch {
+            // ignore
+          }
+          return;
+        }
         const allowedSet = new Set([cleanId, ...allowedPreviousIds.map((x) => String(x).trim()).filter(Boolean)]);
         if (prevOwner && !allowedSet.has(prevOwner)) {
+          clearBootSnapshotSync();
           await clearPersistedTelemetrySnapshot();
           setIdbSavedAt(null);
           setActivities([]);
@@ -292,6 +303,13 @@ export function useTelemetrySync({
             redactedStravaCountRef.current = cached.redactedStravaCount;
           }
           setIdbSavedAt(cached.savedAt);
+          writeBootSnapshotSync({
+            activities: cached.activities,
+            wellnessDays: cached.wellnessDays,
+            plannedEvents: cached.plannedEvents || [],
+            athleteProfile: athleteProfileRef.current,
+            savedAt: cached.savedAt,
+          });
 
           const totalGarmin = cached.activities.filter(
             (a) => a.sourceBadges.includes('Garmin') || a.sourceBadges.includes('Intervals.icu')

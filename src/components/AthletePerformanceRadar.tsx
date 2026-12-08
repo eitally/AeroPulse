@@ -249,9 +249,18 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
     athletes.find((a) => a.id === athleteBId) ||
     athletes[Math.min(1, athletes.length - 1)];
 
+  const hasCyclingData = useMemo(
+    () =>
+      selfProfile?.primarySport === 'Cycling' ||
+      selfProfile?.primarySport === 'Triathlon' ||
+      selfActivities.some((a) => a.sportCategory === 'Cycling'),
+    [selfProfile?.primarySport, selfActivities]
+  );
   const [ageBracketA, setAgeBracketA] = useState<AgeBracketCode>('35-39');
   const [ageBracketB, setAgeBracketB] = useState<AgeBracketCode>('18-29');
-  const [scaleSportMode, setScaleSportMode] = useState<'BOTH' | 'CYCLING' | 'RUNNING'>('BOTH');
+  const [scaleSportMode, setScaleSportMode] = useState<'BOTH' | 'CYCLING' | 'RUNNING'>(() =>
+    selfProfile?.primarySport === 'Cycling' ? 'CYCLING' : 'RUNNING'
+  );
 
   const bracketConfigA =
     AGE_BRACKETS.find((b) => b.code === ageBracketA) || AGE_BRACKETS[2];
@@ -770,64 +779,58 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
   };
 
   return (
-    <section className="rounded-2xl liquid-glass p-5 space-y-5 border border-indigo-500/25">
+    <section className="mr-open-surface p-5 space-y-4">
       {/* Top Header & Mode Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200/80 dark:border-slate-800/80 pb-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-mono uppercase tracking-wider bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
-              <Award className="w-3 h-3" />
-              Performance &amp; Age-Graded Radars
-            </span>
-            <ChartInfoTooltip
-              title="Athlete Performance & Age-Graded Radars"
-              subtitle="Multi-Dimensional Normalization + Age-Bracket Power & Distance Profiling"
-              whatItMeasures="1) Compares two athletes across 5 normalized (0–100) training dimensions: CTL Efficiency, HRV Stability, Workout Compliance, Peak Power-to-Weight, and Weekly Load Consistency. 2) Evaluates each athlete against Dr. Andrew Coggan's Cycling Power Profile (5s, 1m, 5m, 20m, 60m FTP, 180m) and World Masters Athletics (WMA) / Daniels Running Distance Standards (400m, 800m, 1500m, 5K, 10K, Half Marathon) scaled to their selected age bracket."
-              benchmarks="90–100%: World-Class / Domestic Pro (Cat 1). 80–89%: National Class (Cat 1/2). 70–79%: Regional Competitive (Cat 2/3). 60–69%: Trained Endurance Athlete (Cat 3/4)."
-              liveStatus={{
-                label: `${athleteA.name.split(' ')[0]} (${ageBracketA}): 5-Dim ${avgFiveDimA}/100 · Cycling ${avgCogganA}% (${cogganTierA.cat}) · Running ${avgWmaRunA}% AG`,
-                state: avgFiveDimA >= 75 ? 'optimal' : 'caution',
-                interpretation: `${athleteA.name.split(' ')[0]}'s age-adjusted cycling profile classifies as ${cogganTierA.tier} (${cogganTierA.cat}) for age bracket ${ageBracketA}.`,
-              }}
-              coachingAction="Inspect where an athlete's radar polygon indents inward—for example, high 5m VO2max but lower 180m stamina or 5-dimension Weekly Load Consistency—to target the next mesocycle."
-            />
-          </div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            Athlete Performance &amp; Age-Graded Radars
-          </h3>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.05] dark:border-white/[0.06] pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+            Age-Graded Performance Radar
+          </h2>
+          <ChartInfoTooltip
+            title="Age-Graded Performance Radars"
+            subtitle="Multi-Dimensional Normalization & Age-Bracket Standards"
+            whatItMeasures="Compares training dimensions (Efficiency, HRV Stability, Workout Compliance, Load Consistency) alongside age-graded distance or power profiles."
+            benchmarks="90–100%: World-Class. 80–89%: National Class. 70–79%: Regional Competitive. 60–69%: Trained Endurance Athlete."
+            liveStatus={{
+              label:
+                scaleSportMode === 'RUNNING'
+                  ? `${athleteA.name.split(' ')[0]} (${ageBracketA}): 5-Dim ${avgFiveDimA}/100 · Running ${avgWmaRunA}% Age-Graded`
+                  : `${athleteA.name.split(' ')[0]} (${ageBracketA}): 5-Dim ${avgFiveDimA}/100 · Cycling ${avgCogganA}% · Running ${avgWmaRunA}%`,
+              state: avgFiveDimA >= 75 ? 'optimal' : 'caution',
+              interpretation: `Age-adjusted profile for bracket ${ageBracketA}.`,
+            }}
+            coachingAction="Inspect where your radar polygon indents inward to target your next training block."
+          />
         </div>
 
-        {/* Sport Scale View Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-0.5 p-1 rounded-xl liquid-capsule-track text-xs font-mono">
+        {/* Sport Scale View Switcher (shown only when cycling data is relevant) */}
+        {hasCyclingData && (
+          <div className="mr-pill-group">
             {(
               [
-                { id: 'BOTH', label: 'All Radars' },
-                { id: 'CYCLING', label: 'Cycling Power Profile' },
-                { id: 'RUNNING', label: 'Running Distance Profile' },
+                { id: 'RUNNING', label: 'Running' },
+                { id: 'CYCLING', label: 'Cycling' },
+                { id: 'BOTH', label: 'Both' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={scaleSportMode === tab.id}
                 onClick={() => setScaleSportMode(tab.id)}
-                className={`px-2.5 py-1 rounded-lg transition-all ${
-                  scaleSportMode === tab.id
-                    ? 'liquid-capsule-active text-indigo-600 dark:text-indigo-300 font-semibold'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
               >
                 {tab.label}
               </button>
             ))}
           </div>
-        </div>
+        )}
       </div>
 
       {/* Athlete A & Athlete B + Age Bracket Selector Bar */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
         {/* Athlete A + Age Bracket Selector */}
-        <div className="lg:col-span-5 rounded-xl bg-sky-500/10 border border-sky-500/35 p-3.5 space-y-2.5">
+        <div className="lg:col-span-5 rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] shrink-0" />
@@ -839,28 +842,32 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                   if (next) setAgeBracketA(next.defaultAgeBracket);
                 }}
                 aria-label="Select Radar Athlete A"
-                className="ap-touch-row bg-transparent text-sm font-bold text-slate-900 dark:text-white cursor-pointer truncate rounded"
+                className="ap-touch-row bg-transparent text-sm font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer truncate rounded"
               >
                 {athletes.map((a) => (
                   <option key={`rad-a-${a.id}`} value={a.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                    {a.name} ({hideWeight ? `${a.ftp}W` : `${a.wPerKg} W/kg`})
+                    {scaleSportMode === 'RUNNING'
+                      ? a.name
+                      : `${a.name} (${hideWeight ? `${a.ftp}W` : `${a.wPerKg} W/kg`})`}
                   </option>
                 ))}
               </select>
             </div>
 
-            <span className={`px-2 py-0.5 rounded text-2xs font-mono border ${cogganTierA.colorClass}`}>
-              {cogganTierA.cat} • {avgCogganA}% AG
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-xs font-semibold tabular-nums text-ap-ink dark:text-ap-chalk">
+              {scaleSportMode === 'RUNNING'
+                ? `${avgWmaRunA}% AG`
+                : `${cogganTierA.cat} · ${avgCogganA}% AG`}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-sky-500/20 text-xs font-mono">
-            <label className="text-2xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <span>Age Bracket (Coggan/WMA):</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
+            <label className="text-ap-muted dark:text-ap-muted-dark flex items-center gap-1.5">
+              <span>Age Bracket:</span>
               <select
                 value={ageBracketA}
                 onChange={(e) => setAgeBracketA(e.target.value as AgeBracketCode)}
-                className="ap-touch-row bg-white dark:bg-ap-turf text-sky-800 dark:text-sky-300 border border-sky-600/40 rounded px-2 py-0.5 text-xs font-mono"
+                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline)] rounded-lg px-2 py-0.5 text-xs"
               >
                 {AGE_BRACKETS.map((b) => (
                   <option key={`age-a-${b.code}`} value={b.code}>
@@ -869,36 +876,26 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 ))}
               </select>
             </label>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
-              Factor: {(bracketConfigA.cyclingAgeFactor * 100).toFixed(0)}% Sr Std
+            <span className="tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              {((scaleSportMode === 'RUNNING' ? bracketConfigA.runningAgeFactor : bracketConfigA.cyclingAgeFactor) * 100).toFixed(0)}% Std
             </span>
           </div>
         </div>
 
-        {/* Center Summary / Roster Action */}
-        <div className="lg:col-span-2 flex flex-col items-center justify-center gap-1.5 text-center font-mono">
-          <div className="text-2xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            5-AXIS COMPOSITE
+        {/* Center Summary */}
+        <div className="lg:col-span-2 flex flex-col items-center justify-center gap-1 text-center tabular-nums">
+          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+            Composite
           </div>
-          <div className="text-base font-extrabold">
+          <div className="text-lg font-bold">
             <span className="text-sky-600 dark:text-[#38BDF8]">{avgFiveDimA}</span>
-            <span className="text-slate-500 mx-1.5">vs</span>
+            <span className="text-ap-muted mx-1.5 text-xs">vs</span>
             <span className="text-orange-600 dark:text-[#F97316]">{avgFiveDimB}</span>
           </div>
-          {onOpenRosterModal && (
-            <button
-              type="button"
-              onClick={onOpenRosterModal}
-              className="ap-touch-row px-2.5 py-1 rounded-lg liquid-glass-subtle text-2xs text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white flex items-center gap-1 cursor-pointer"
-            >
-              <Users className="w-3 h-3 text-sky-500 dark:text-sky-400" />
-              <span>Roster</span>
-            </button>
-          )}
         </div>
 
         {/* Athlete B + Age Bracket Selector */}
-        <div className="lg:col-span-5 rounded-xl bg-orange-500/10 border border-orange-500/35 p-3.5 space-y-2.5">
+        <div className="lg:col-span-5 rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F97316] shrink-0" />
@@ -910,28 +907,32 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                   if (next) setAgeBracketB(next.defaultAgeBracket);
                 }}
                 aria-label="Select Radar Athlete B"
-                className="ap-touch-row bg-transparent text-sm font-bold text-slate-900 dark:text-white cursor-pointer truncate rounded"
+                className="ap-touch-row bg-transparent text-sm font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer truncate rounded"
               >
                 {athletes.map((b) => (
                   <option key={`rad-b-${b.id}`} value={b.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                    {b.name} ({hideWeight ? `${b.ftp}W` : `${b.wPerKg} W/kg`})
+                    {scaleSportMode === 'RUNNING'
+                      ? b.name
+                      : `${b.name} (${hideWeight ? `${b.ftp}W` : `${b.wPerKg} W/kg`})`}
                   </option>
                 ))}
               </select>
             </div>
 
-            <span className={`px-2 py-0.5 rounded text-2xs font-mono border ${cogganTierB.colorClass}`}>
-              {cogganTierB.cat} • {avgCogganB}% AG
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-xs font-semibold tabular-nums text-ap-ink dark:text-ap-chalk">
+              {scaleSportMode === 'RUNNING'
+                ? `${avgWmaRunB}% AG`
+                : `${cogganTierB.cat} · ${avgCogganB}% AG`}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-orange-500/20 text-xs font-mono">
-            <label className="text-2xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <span>Age Bracket (Coggan/WMA):</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
+            <label className="text-ap-muted dark:text-ap-muted-dark flex items-center gap-1.5">
+              <span>Age Bracket:</span>
               <select
                 value={ageBracketB}
                 onChange={(e) => setAgeBracketB(e.target.value as AgeBracketCode)}
-                className="ap-touch-row bg-white dark:bg-ap-turf text-orange-800 dark:text-orange-300 border border-orange-600/40 rounded px-2 py-0.5 text-xs font-mono"
+                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline)] rounded-lg px-2 py-0.5 text-xs"
               >
                 {AGE_BRACKETS.map((b) => (
                   <option key={`age-b-${b.code}`} value={b.code}>
@@ -940,8 +941,8 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 ))}
               </select>
             </label>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
-              Factor: {(bracketConfigB.cyclingAgeFactor * 100).toFixed(0)}% Sr Std
+            <span className="tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              {((scaleSportMode === 'RUNNING' ? bracketConfigB.runningAgeFactor : bracketConfigB.cyclingAgeFactor) * 100).toFixed(0)}% Std
             </span>
           </div>
         </div>

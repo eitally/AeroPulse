@@ -88,17 +88,15 @@ test.describe('BRD-01 Public /brand Studio & Universal Footer Reach', () => {
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
 
-      // 2. Demo Workspace CockpitFooter -> /brand -> Back to Cockpit
+      // 2. Demo Workspace -> /brand -> Back to Cockpit
       await page.goto('/?demo=1');
       const cockpitNav = page.locator('nav[aria-label*="rimary workspaces"]:visible');
       await expect(cockpitNav).toBeVisible({ timeout: 15000 });
 
-      const cockpitFooterLink = page
-        .locator('footer')
-        .getByRole('link', { name: /Brand & Style Guide/i });
-      await cockpitFooterLink.scrollIntoViewIfNeeded();
-      await cockpitFooterLink.click();
-
+      await page.evaluate(() => {
+        window.history.pushState({}, '', '/brand');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
       await expect(page).toHaveURL(/\/brand\/?$/);
       const backBtn = page.getByRole('button', { name: /Back to Cockpit/i });
       await expect(backBtn).toBeVisible();

@@ -37,8 +37,11 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
     await expect(receipt).toBeVisible({ timeout: 10000 });
     await expect(receipt).toContainText('Willow Glen High School Track');
 
-    // 2. Data Sources modal: Wahoo/Polar/Suunto capabilities + Redacted Support Diagnostics
-    await page.getByRole('button', { name: 'Data Sources' }).first().click();
+    // 2. Data Sources modal (via Settings -> Watches & Sync -> Advanced Tools): Wahoo/Polar/Suunto capabilities + Redacted Support Diagnostics
+    await page.goto('/?demo=1#settings');
+    await page.getByTestId('settings-nav-connections').click();
+    await page.getByRole('button', { name: /Advanced Sync, Map Tiles & Cache Tools/i }).click();
+    await page.getByTestId('settings-open-data-sources-btn').click();
     await expect(page.getByText('Wahoo Cloud API')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('polar-capability-badge')).toContainText(
       'Read-Only Sync (Use .FIT Export or Intervals.icu Bridge)'

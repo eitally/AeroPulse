@@ -92,7 +92,7 @@ describe('UI-03 & UI-04 SVG Micro-Graphics, Today Stopwatch Link & Editorial Com
 
     const hero = readSrc('src/components/CircadianFirstTouchHero.tsx');
     expect(hero).toContain('data-testid="today-open-stopwatch-btn"');
-    expect(hero).toContain('<TodayReadinessPanel');
+    expect(hero).toContain('<TodayStatusBroadsheet');
     expect(hero).toContain('<TodayWorkoutBlockEditor');
   });
 

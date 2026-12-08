@@ -35,6 +35,8 @@ export interface UPlotPMCDashboardProps {
   onSelectDateRange?: (startDate: string, endDate: string) => void;
   height?: number;
   embedded?: boolean;
+  allowCyclingPowerOverlay?: boolean;
+  defaultShowEftpOverlay?: boolean;
 }
 
 const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
@@ -44,6 +46,8 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
   onSelectDateRange,
   height: _height = 540,
   embedded = false,
+  allowCyclingPowerOverlay = false,
+  defaultShowEftpOverlay = false,
 }) => {
   const chartWrapperRef = useRef<HTMLDivElement | null>(null);
   const pane1Ref = useRef<HTMLDivElement | null>(null);
@@ -55,7 +59,11 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
   const uplot3Ref = useRef<uPlot | null>(null);
 
   const [showEftpOverlay, setShowEftpOverlay] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+    allowCyclingPowerOverlay && defaultShowEftpOverlay
+      ? typeof window !== 'undefined'
+        ? window.innerWidth >= 640
+        : true
+      : false
   );
   const [showTssBars, setShowTssBars] = useState<boolean>(true);
   const [showRampSubplot, setShowRampSubplot] = useState<boolean>(true);
@@ -939,17 +947,19 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
           >
             Ramp
           </button>
-          <button
-            type="button"
-            onClick={() => setShowEftpOverlay((v) => !v)}
-            className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono uppercase transition-colors border cursor-pointer ${
-              showEftpOverlay
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
-                : 'liquid-glass-subtle text-slate-700 dark:text-slate-300'
-            }`}
-          >
-            eFTP
-          </button>
+          {allowCyclingPowerOverlay && (
+            <button
+              type="button"
+              onClick={() => setShowEftpOverlay((v) => !v)}
+              className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-2xs font-mono uppercase transition-colors border cursor-pointer ${
+                showEftpOverlay
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                  : 'liquid-glass-subtle text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              eFTP
+            </button>
+          )}
         </div>
       </div>
 
@@ -1126,10 +1136,14 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                 )}
               </strong>
 
-              <span className="text-amber-600 dark:text-amber-400">● Modeled eFTP</span>
-              <strong className="text-amber-600 dark:text-amber-400 text-right">
-                {Math.round(activeHoverDay.eftp)} W
-              </strong>
+              {allowCyclingPowerOverlay && showEftpOverlay && (
+                <>
+                  <span className="text-amber-600 dark:text-amber-400">● Modeled eFTP</span>
+                  <strong className="text-amber-600 dark:text-amber-400 text-right">
+                    {Math.round(activeHoverDay.eftp)} W
+                  </strong>
+                </>
+              )}
             </div>
 
             {/* Form Zone */}

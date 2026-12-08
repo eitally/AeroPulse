@@ -17,8 +17,6 @@ import {
   type WorkoutBlockTypeId,
   WORKOUT_BLOCK_TYPES,
 } from './today/TodayWorkoutBlockEditor';
-import { TodayReadinessPanel } from './today/TodayReadinessPanel';
-import { TodayPostSessionCard } from './today/TodayPostSessionCard';
 import { TodayStatusBroadsheet } from './today/TodayStatusBroadsheet';
 import {
   TodayPendingCheckInCard,
@@ -49,7 +47,6 @@ import {
 import type { SafetySwapEventInput } from '../physiology/sessionCheckInAndDigestEngine';
 import {
   evaluateRollingTrainingProductivity,
-  evaluateSessionImpactReceipt,
   getLocalDateIso,
 } from '../physiology/trainingProductivityEngine';
 
@@ -112,8 +109,6 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   studentGuardrail = null,
   rxSport: controlledRxSport,
   onRxSportChange,
-  mode: controlledMode,
-  onModeChange,
   sessionCheckIns = [],
   onRecordSessionCheckIn,
   onSelectActivity,
@@ -128,12 +123,6 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   const [dismissedCheckInIds, setDismissedCheckInIds] = useState<Set<string>>(() => new Set());
   const todayIso = useMemo(() => getLocalDateIso(), []);
 
-  const todayCompletedCount = useMemo(
-    () => activities.filter((a) => (a.startDateLocal || '').slice(0, 10) === todayIso).length,
-    [activities, todayIso]
-  );
-  const hasCompletedToday = todayCompletedCount > 0;
-
   const sortedRecentActivities = useMemo(() => {
     if (activities.length === 0) return [];
     return [...activities]
@@ -143,34 +132,6 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
 
   const latestActivity = sortedRecentActivities[0] || null;
 
-  // Interactive Compare hand-off from Today Analytics cards directly into Post-Session Studio
-  const [requestedCompareId, setRequestedCompareId] = useState<string | null>(null);
-
-  // Status-First Overview leads by default; pending <48h check-in appears inline above status until saved/skipped
-  const [internalMode, setInternalMode] = useState<'MORNING' | 'POST_SESSION'>('MORNING');
-  const rawMode = controlledMode ?? internalMode;
-  const activeTab: 'MORNING' | 'POST_SESSION' =
-    rawMode === 'POST_SESSION' || rawMode === 'TONIGHT' ? 'POST_SESSION' : 'MORNING';
-
-  const setActiveTab = (next: 'MORNING' | 'POST_SESSION') => {
-    setInternalMode(next);
-    onModeChange?.(next);
-  };
-
-  const handleOpenCompareInStudio = (compareActivity?: UnifiedActivity | null) => {
-    if (compareActivity) {
-      setRequestedCompareId(compareActivity.id);
-    } else if (activities.length >= 2 && latestActivity) {
-      const otherSameSport = activities.find(
-        (a) => a.id !== latestActivity.id && a.sportCategory === latestActivity.sportCategory
-      );
-      setRequestedCompareId(otherSameSport?.id || '__AUTO__');
-    } else {
-      setRequestedCompareId('__AUTO__');
-    }
-    setActiveTab('POST_SESSION');
-  };
-
   const productivity = useMemo(
     () =>
       evaluateRollingTrainingProductivity({
@@ -178,18 +139,6 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         wellnessDays,
         athleteProfile,
         asOfDateIso: todayIso,
-        distanceUnit,
-      }),
-    [activities, wellnessDays, athleteProfile, todayIso, distanceUnit]
-  );
-
-  const sessionReceipt = useMemo(
-    () =>
-      evaluateSessionImpactReceipt({
-        activities,
-        wellnessDays,
-        athleteProfile,
-        todayIso,
         distanceUnit,
       }),
     [activities, wellnessDays, athleteProfile, todayIso, distanceUnit]
@@ -403,126 +352,61 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
 
         {/* Airy Editorial Header directly on the open canvas */}
         <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
-              Today
-            </h1>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Today workspace view"
-            className="mr-pill-group"
-          >
-            <button
-              type="button"
-              role="tab"
-              data-testid="today-tab-plan"
-              aria-selected={activeTab === 'MORNING'}
-              onClick={() => setActiveTab('MORNING')}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
-            >
-              Overview
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-testid="today-tab-post-session"
-              aria-selected={activeTab === 'POST_SESSION'}
-              onClick={() => setActiveTab('POST_SESSION')}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
-            >
-              <span>Session Analysis</span>
-            </button>
-          </div>
+          <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+            Today
+          </h1>
         </div>
 
-        {/* Open-Canvas Body Stage */}
-        {activeTab === 'POST_SESSION' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div className={latestActivity ? 'lg:col-span-12 xl:col-span-9' : 'lg:col-span-7'}>
-              <TodayPostSessionCard
-                todayIso={todayIso}
-                activities={activities}
-                plannedEvents={plannedEvents}
-                sessionReceipt={sessionReceipt}
-                athleteProfile={athleteProfile}
+        {/* Pure Single-View Today Stage */}
+        <div className="space-y-4">
+          {/* CONDITIONAL <48H PENDING DEBRIEF: Shown ONLY when latest activity is <48h old AND lacks RPE/notes */}
+          {latestActivity &&
+            isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds) && (
+              <TodayPendingCheckInCard
+                activity={latestActivity}
                 distanceUnit={distanceUnit}
-                sessionCheckIns={sessionCheckIns}
-                initialCompareActivityId={
-                  requestedCompareId === '__AUTO__' ? null : requestedCompareId
+                gearItems={gearItems}
+                onDismiss={(id) =>
+                  setDismissedCheckInIds((prev) => {
+                    const next = new Set(prev);
+                    next.add(id);
+                    return next;
+                  })
                 }
-                autoOpenCompare={requestedCompareId !== null}
-                onRecordSessionCheckIn={onRecordSessionCheckIn}
-                onSelectActivity={onSelectActivity}
-              />
-            </div>
-
-            <div className={latestActivity ? 'lg:col-span-12 xl:col-span-3' : 'lg:col-span-5'}>
-              <TodayReadinessPanel
-                productivity={productivity}
-                orthopedicSummary={orthopedicSummary}
-                studentGuardrail={studentGuardrail}
-                activities={activities}
-                distanceUnit={distanceUnit}
-                primarySport={activeSport}
-                onOpenDataSources={onOpenDataSources}
-                onOpenAthleteProfileModal={onOpenAthleteProfileModal}
-                onSelectActivity={onSelectActivity}
-                onCompareActivities={(_a, b) => handleOpenCompareInStudio(b)}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* CONDITIONAL <48H PENDING DEBRIEF: Shown ONLY when latest activity is <48h old AND lacks RPE/notes */}
-            {latestActivity &&
-              isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds) && (
-                <TodayPendingCheckInCard
-                  activity={latestActivity}
-                  distanceUnit={distanceUnit}
-                  gearItems={gearItems}
-                  onDismiss={(id) =>
-                    setDismissedCheckInIds((prev) => {
-                      const next = new Set(prev);
-                      next.add(id);
-                      return next;
-                    })
-                  }
-                  onOpenStudio={(act) => onSelectActivity?.(act)}
-                  onSaveCheckIn={async ({ activity, quickLog, rpe, legFeel, painArea }) => {
-                    wsCtx?.handleUpdateActivityQuickLog?.(activity.id, quickLog, { syncGear: true });
-                    if (onRecordSessionCheckIn) {
-                      await onRecordSessionCheckIn({
-                        date: (activity.startDateLocal || todayIso).slice(0, 10),
-                        activityId: activity.id,
-                        rpe,
-                        legFeel,
-                        painArea,
-                      });
-                    }
-                    setDismissedCheckInIds((prev) => {
-                      const next = new Set(prev);
-                      next.add(activity.id);
-                      return next;
+                onOpenStudio={(act) => onSelectActivity?.(act)}
+                onSaveCheckIn={async ({ activity, quickLog, rpe, legFeel, painArea }) => {
+                  wsCtx?.handleUpdateActivityQuickLog?.(activity.id, quickLog, { syncGear: true });
+                  if (onRecordSessionCheckIn) {
+                    await onRecordSessionCheckIn({
+                      date: (activity.startDateLocal || todayIso).slice(0, 10),
+                      activityId: activity.id,
+                      rpe,
+                      legFeel,
+                      painArea,
                     });
-                  }}
-                />
-              )}
+                  }
+                  setDismissedCheckInIds((prev) => {
+                    const next = new Set(prev);
+                    next.add(activity.id);
+                    return next;
+                  });
+                }}
+              />
+            )}
 
-            {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Readiness + Fitness/PMC/Race + Z1-Z6 Mix) */}
-            <TodayStatusBroadsheet
-              productivity={productivity}
-              orthopedicSummary={orthopedicSummary ?? null}
-              studentGuardrail={studentGuardrail ?? null}
-              wellnessDays={wellnessDays}
-              activities={activities}
-              athleteProfile={athleteProfile}
-              distanceUnit={distanceUnit}
-              plainLanguageMode={plainLanguageMode}
-              onOpenDataSources={onOpenDataSources}
-              onOpenProfile={onOpenAthleteProfileModal}
-            />
+          {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Readiness + Fitness/PMC/Race + Z1-Z6 Mix) */}
+          <TodayStatusBroadsheet
+            productivity={productivity}
+            orthopedicSummary={orthopedicSummary ?? null}
+            studentGuardrail={studentGuardrail ?? null}
+            wellnessDays={wellnessDays}
+            activities={activities}
+            athleteProfile={athleteProfile}
+            distanceUnit={distanceUnit}
+            plainLanguageMode={plainLanguageMode}
+            onOpenDataSources={onOpenDataSources}
+            onOpenProfile={onOpenAthleteProfileModal}
+          />
 
             {/* SECOND ROW: Today's Workout (Left 7 cols) + Clickable Recent Sessions (Right 5 cols) */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
@@ -895,7 +779,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         onClick={() => wsCtx.handleOpenActivitiesTab()}
                         className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
                       >
-                        All Archive →
+                        All Activities →
                       </button>
                     )}
                   </div>
@@ -969,12 +853,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </div>
 
                 <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-ap-muted dark:text-ap-muted-dark">
-                  Click any session to inspect splits, heart rate &amp; route map.
+                  Click any session to inspect splits, heart rate &amp; route map in Activities.
                 </div>
               </div>
             </div>
-          </div>
-        )}
+        </div>
       </section>
     </div>
   );

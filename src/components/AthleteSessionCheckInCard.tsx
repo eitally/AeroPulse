@@ -102,13 +102,6 @@ export interface AthleteSessionCheckInCardProps {
   onLogWatchlessCompletion?: (input: WatchlessCompletionInput) => Promise<void> | void;
 }
 
-const RPE_PRESETS: Array<{ rpe: number; label: string; hint: string }> = [
-  { rpe: 3, label: 'Easy', hint: 'RPE 3' },
-  { rpe: 5, label: 'Moderate', hint: 'RPE 5' },
-  { rpe: 7, label: 'Hard', hint: 'RPE 7' },
-  { rpe: 9, label: 'All-Out', hint: 'RPE 9' },
-];
-
 const SLEEP_QUALITY_OPTIONS: Array<{ value: 1 | 2 | 3 | 4 | 5; face: string; label: string }> = [
   { value: 1, face: '😫', label: 'Poor' },
   { value: 2, face: '😕', label: 'Fair' },
@@ -544,25 +537,24 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
               <div
                 role="group"
                 aria-label="Select today's workout effort RPE"
-                className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 flex-1"
+                className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 flex-1"
               >
-                {RPE_PRESETS.map((preset) => {
-                  const active = selectedRpe === preset.rpe;
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((rpeVal) => {
+                  const active = selectedRpe === rpeVal;
                   return (
                     <button
-                      key={preset.rpe}
+                      key={rpeVal}
                       type="button"
-                      data-testid={`checkin-rpe-${preset.rpe}`}
+                      data-testid={`checkin-rpe-${rpeVal}`}
                       aria-pressed={active}
-                      onClick={() => setSelectedRpe(preset.rpe)}
-                      className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors border ${
+                      onClick={() => setSelectedRpe(rpeVal)}
+                      className={`min-h-[44px] sm:min-h-[36px] px-2 py-1 rounded-lg font-mono text-xs font-bold flex items-center justify-center cursor-pointer transition-colors border ${
                         active
                           ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
                           : 'ap-card-inset border-transparent text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      <span>{preset.label}</span>
-                      <span className="font-mono text-2xs opacity-80">{preset.hint}</span>
+                      {rpeVal}
                     </button>
                   );
                 })}

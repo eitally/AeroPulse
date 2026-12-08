@@ -160,9 +160,27 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const formId = useId();
 
+  const hasCyclingOrPowerData = useMemo(
+    () =>
+      activities.some(
+        (a) => a.sportCategory === 'Cycling' || (a.normalizedPower || a.avgPower || 0) > 0
+      ),
+    [activities]
+  );
+
   const metricDefinitions = useMemo(
     () =>
-      METRIC_DEFINITIONS.map((m) => {
+      METRIC_DEFINITIONS.filter((m) => {
+        if (
+          !hasCyclingOrPowerData &&
+          (m.key === 'rideEftp' || m.key === 'runEftp' || m.key === 'normalizedPower' || m.key === 'avgPower') &&
+          m.key !== primaryMetric &&
+          m.key !== secondaryMetric
+        ) {
+          return false;
+        }
+        return true;
+      }).map((m) => {
         if (m.key === 'weightKg') {
           return { ...m, unit: distanceUnit === 'mi' ? 'lbs' : 'kg' };
         }
@@ -177,7 +195,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         }
         return m;
       }),
-    [distanceUnit]
+    [distanceUnit, hasCyclingOrPowerData, primaryMetric, secondaryMetric]
   );
 
   const primaryDef =
@@ -558,69 +576,70 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
       : dailyJoinedPoints[dailyJoinedPoints.length - 1];
 
   return (
-    <div className="space-y-6">
-      {/* Saved Custom & Preset Charts Ribbon */}
-      <section className="rounded-2xl liquid-glass p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Custom Chart Builder &amp; Correlation Lab
-              </h2>
-              <ChartInfoTooltip
-                title="Custom Multi-Metric Time-Series & Correlation Lab"
-                subtitle="Bivariate Physiological Regression (r, R², Linear Fit)"
-                whatItMeasures="Lets you pair any wellness biomarker (Sleep Score, HRV rMSSD, Resting HR, CTL, ATL, TSB, Weight) with any workout performance metric (Normalized Power, Efficiency Factor, Decoupling, Load) as either a Dual-Axis Time-Series or X-vs-Y Scatter Plot."
-                benchmarks="|r| ≥ 0.50 indicates a strong physiological correlation; |r| between 0.25 and 0.49 indicates a moderate relationship."
-                liveStatus={{
-                  label: `${primaryDef.label} vs ${secondaryDef?.label || 'Time'} · r = ${regressionStats.r} (R² = ${regressionStats.r2})`,
-                  state: Math.abs(regressionStats.r) >= 0.35 ? 'optimal' : 'neutral',
-                  interpretation: `Analyzing ${regressionStats.count} paired observations across the ${dateRangePreset} window (${startBound} to ${endBound}).`,
-                }}
-                coachingAction="Switch Chart Mode to 'Scatter / Correlation (X vs Y)' to test hypotheses like 'Does Sleep Score predict next-day Efficiency Factor?' or 'How strongly does CTL correlate with Cycling eFTP?'"
-              />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Plot any combination of Sleep, HRV, CTL/ATL/TSB, Power, Heart Rate, Pace, and Efficiency over any custom date window
-            </p>
+    <section className="mr-open-surface p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.05] dark:border-white/[0.06]">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              Custom Correlation &amp; Trend Lab
+            </h2>
+            <ChartInfoTooltip
+              title="Custom Multi-Metric Time-Series & Correlation Lab"
+              subtitle="Bivariate Physiological Regression (r, R², Linear Fit)"
+              whatItMeasures="Pair any wellness biomarker (Sleep Score, HRV, Resting HR, CTL, ATL, TSB) with any workout performance metric (Pace, Efficiency Factor, Decoupling, Load) as either a Dual-Axis Time-Series or X-vs-Y Scatter Plot."
+              benchmarks="|r| ≥ 0.50 indicates a strong physiological correlation; |r| between 0.25 and 0.49 indicates a moderate relationship."
+              liveStatus={{
+                label: `${primaryDef.label} vs ${secondaryDef?.label || 'Time'} · r = ${regressionStats.r} (R² = ${regressionStats.r2})`,
+                state: Math.abs(regressionStats.r) >= 0.35 ? 'optimal' : 'neutral',
+                interpretation: `Analyzing ${regressionStats.count} paired observations across the ${dateRangePreset} window (${startBound} to ${endBound}).`,
+              }}
+              coachingAction="Switch Chart Mode to 'Scatter / Correlation (X vs Y)' to test relationships like Sleep Score vs. Efficiency Factor or Pace vs. Heart Rate."
+            />
           </div>
-          <button
-            type="button"
-            onClick={handleSaveCurrentChart}
-            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-sm font-semibold flex items-center gap-1.5 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Save Current Chart View</span>
-          </button>
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
+            Plot any combination of readiness, training load, heart rate, pace, and efficiency over custom time horizons.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={handleSaveCurrentChart}
+          className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-ap-ink dark:text-ap-chalk text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Save View</span>
+        </button>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          {savedCharts.map((cfg) => (
+      {/* Saved & Preset Views as Unified Pills */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {savedCharts
+          .filter((cfg) => hasCyclingOrPowerData || cfg.id !== 'preset-scatter-power-hr')
+          .map((cfg) => (
             <div
               key={cfg.id}
-              className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1 text-xs"
+              className="inline-flex items-center rounded-full bg-[var(--mr-wb-inset)] px-3 py-1 text-xs"
             >
               <button
                 type="button"
                 onClick={() => loadPresetChart(cfg)}
-                className="min-h-[44px] sm:min-h-[32px] font-medium text-slate-800 dark:text-slate-200 hover:text-blue-500 transition-colors text-left"
+                className="min-h-[44px] sm:min-h-[26px] font-medium text-ap-ink dark:text-ap-chalk hover:opacity-80 text-left cursor-pointer"
               >
                 {cfg.title}
               </button>
               {!cfg.id.startsWith('preset-') &&
                 (pendingDeleteChartId === cfg.id ? (
-                  <div className="inline-flex items-center gap-1 ml-1">
+                  <div className="inline-flex items-center gap-1 ml-1.5">
                     <button
                       type="button"
                       onClick={() => handleDeleteSavedChart(cfg.id)}
-                      className="min-h-[44px] sm:min-h-[28px] px-2 py-0.5 rounded bg-rose-600 text-white text-2xs font-bold"
+                      className="min-h-[44px] sm:min-h-[24px] px-2 py-0.5 rounded-full bg-rose-600 text-white text-2xs font-bold cursor-pointer"
                     >
                       Delete
                     </button>
                     <button
                       type="button"
                       onClick={() => setPendingDeleteChartId(null)}
-                      className="min-h-[44px] sm:min-h-[28px] px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-2xs"
+                      className="min-h-[44px] sm:min-h-[24px] px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs cursor-pointer"
                     >
                       Keep
                     </button>
@@ -630,7 +649,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                     type="button"
                     onClick={() => setPendingDeleteChartId(cfg.id)}
                     aria-label={`Delete saved chart ${cfg.title}`}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] inline-flex items-center justify-center rounded text-slate-600 dark:text-slate-400 hover:text-red-500 ml-1"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[24px] sm:min-w-[24px] inline-flex items-center justify-center rounded-full text-ap-muted hover:text-rose-500 ml-1 cursor-pointer"
                     title="Delete saved chart"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -638,17 +657,16 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                 ))}
             </div>
           ))}
-        </div>
-      </section>
+      </div>
 
       {/* Interactive Chart Configuration Matrix */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-5">
+      <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
           {/* 1. Chart Type */}
           <div>
             <label
               htmlFor={`${formId}-chart-mode`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Chart Mode
             </label>
@@ -656,7 +674,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-chart-mode`}
               value={chartType}
               onChange={(e) => setChartType(e.target.value as 'TIME_SERIES' | 'SCATTER')}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="TIME_SERIES">Multi-Axis Time-Series</option>
               <option value="SCATTER">Scatter / Correlation (X vs Y)</option>
@@ -667,7 +685,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
           <div>
             <label
               htmlFor={`${formId}-primary-metric`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               {chartType === 'SCATTER' ? 'X-Axis Metric' : 'Primary Metric (Left Axis)'}
             </label>
@@ -675,7 +693,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-primary-metric`}
               value={primaryMetric}
               onChange={(e) => setPrimaryMetric(e.target.value as ChartMetricKey)}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               {metricDefinitions.map((m) => (
                 <option key={m.key} value={m.key}>
@@ -689,7 +707,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
           <div>
             <label
               htmlFor={`${formId}-secondary-metric`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               {chartType === 'SCATTER' ? 'Y-Axis Metric' : 'Secondary Metric (Right Axis)'}
             </label>
@@ -699,7 +717,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               onChange={(e) =>
                 setSecondaryMetric(e.target.value as ChartMetricKey | 'NONE')
               }
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               {chartType === 'TIME_SERIES' && <option value="NONE">None (Single Metric)</option>}
               {metricDefinitions.map((m) => (
@@ -714,7 +732,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
           <div>
             <label
               htmlFor={`${formId}-time-aggregation`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Time Aggregation
             </label>
@@ -724,7 +742,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               onChange={(e) =>
                 setAggregation(e.target.value as 'DAILY' | 'WEEKLY' | 'MONTHLY')
               }
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="DAILY">Daily Data Points</option>
               <option value="WEEKLY">Weekly Aggregated</option>
@@ -736,7 +754,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
           <div>
             <label
               htmlFor={`${formId}-rolling-smoothing`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Rolling Smoothing
             </label>
@@ -747,7 +765,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                 setRollingWindowDays(Number(e.target.value) as 1 | 7 | 14 | 28 | 42 | 90)
               }
               disabled={chartType === 'SCATTER' || aggregation !== 'DAILY'}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium disabled:opacity-50"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium disabled:opacity-50"
             >
               <option value={1}>Raw (1-Day)</option>
               <option value={7}>7-Day Rolling Avg</option>
@@ -762,7 +780,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
           <div>
             <label
               htmlFor={`${formId}-sport-filter`}
-              className="block font-medium text-slate-500 dark:text-slate-400 mb-1"
+              className="block font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Sport Filter
             </label>
@@ -770,10 +788,10 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-sport-filter`}
               value={sportFilter}
               onChange={(e) => setSportFilter(e.target.value as SportCategory | 'ALL')}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="ALL">All Sports</option>
-              <option value="Cycling">Cycling Only</option>
+              {hasCyclingOrPowerData && <option value="Cycling">Cycling Only</option>}
               <option value="Running">Running Only</option>
               <option value="Strength">Strength / HIIT</option>
               <option value="Swimming">Swimming</option>
@@ -783,39 +801,33 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         </div>
 
         {/* Date Range Presets & Environment Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor={`${formId}-time-period`} className="text-slate-500 font-medium">
+            <span className="text-ap-muted dark:text-ap-muted-dark font-medium">
               Time Period:
-            </label>
-            <select
-              id={`${formId}-time-period`}
-              aria-label="Chart time period"
-              value={dateRangePreset}
-              onChange={(e) =>
-                setDateRangePreset(
-                  e.target.value as '30D' | '90D' | '6M' | '1Y' | '2Y' | 'ALL' | 'CUSTOM'
-                )
-              }
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
-            >
-              <option value="30D">30d</option>
-              <option value="90D">90d</option>
-              <option value="6M">6m</option>
-              <option value="1Y">1y</option>
-              <option value="2Y">2y</option>
-              <option value="ALL">All-Time</option>
-              <option value="CUSTOM">Custom Dates</option>
-            </select>
+            </span>
+            <div className="mr-pill-group">
+              {(['30D', '90D', '6M', '1Y', 'ALL', 'CUSTOM'] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={dateRangePreset === p}
+                  onClick={() => setDateRangePreset(p)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
+                >
+                  {p === 'ALL' ? 'All' : p === 'CUSTOM' ? 'Custom' : p.toLowerCase()}
+                </button>
+              ))}
+            </div>
 
             {dateRangePreset === 'CUSTOM' && (
-              <div className="flex flex-wrap items-center gap-1.5 font-mono">
+              <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                 <input
                   type="date"
                   value={customStartDate}
                   aria-label="Custom chart start date"
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1"
+                  className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1"
                 />
                 <span>to</span>
                 <input
@@ -823,14 +835,14 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                   value={customEndDate}
                   aria-label="Custom chart end date"
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1"
+                  className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1"
                 />
               </div>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor={`${formId}-env-filter`} className="text-slate-500 font-medium">
+            <label htmlFor={`${formId}-env-filter`} className="text-ap-muted dark:text-ap-muted-dark font-medium">
               Environment:
             </label>
             <select
@@ -838,7 +850,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               aria-label="Chart environment filter"
               value={environmentFilter}
               onChange={(e) => setEnvironmentFilter(e.target.value as EnvironmentFilter)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] rounded-full bg-[var(--mr-wb-inset)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="COMBINED">Combined</option>
               <option value="OUTDOOR">Outdoor</option>
@@ -848,16 +860,16 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         </div>
 
         {/* Active Canvas Header & Readout */}
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm font-mono tabular-nums">
-          <div className="font-sans font-bold text-slate-900 dark:text-slate-100">
+        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+          <div className="font-semibold text-ap-ink dark:text-ap-chalk">
             {primaryDef.label}{' '}
             {secondaryDef ? `vs. ${secondaryDef.label}` : ''} ({startBound} → {endBound})
           </div>
 
           {chartType === 'TIME_SERIES' && activeHoverPoint ? (
-            <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-              <span className="font-bold text-slate-700 dark:text-slate-200">
-                Date: {activeHoverPoint.date}
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="font-semibold text-ap-ink dark:text-ap-chalk">
+                {activeHoverPoint.date}
               </span>
               <span style={{ color: primaryDef.color }} className="font-bold">
                 {primaryDef.label}: {activeHoverPoint.val1 ?? '—'} {primaryDef.unit}
@@ -869,21 +881,21 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-              <span>Matched Pairs: {regressionStats.count}</span>
-              <span className="text-blue-500 font-bold">
-                Pearson r = {regressionStats.r} (R² = {regressionStats.r2})
+            <div className="flex flex-wrap items-center gap-4">
+              <span>Pairs: {regressionStats.count}</span>
+              <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                r = {regressionStats.r} (R² = {regressionStats.r2})
               </span>
-              <span className="text-emerald-500 font-semibold">
+              <span className="ap-ink-emerald font-semibold">
                 Slope: {regressionStats.slope} {secondaryDef?.unit}/{primaryDef.unit}
               </span>
             </div>
           )}
         </div>
 
-        {/* SVG Chart Canvas with Full X & Y Axis Titles and Larger Tick Labels */}
+        {/* SVG Chart Canvas */}
         <div
-          className="rounded-xl border border-slate-200 dark:border-slate-800 p-2 sm:p-4 select-none"
+          className="rounded-xl border border-[var(--mr-wb-hairline)] p-2 sm:p-4 select-none"
           onMouseLeave={() => setHoverIdx(null)}
         >
           {(() => {
@@ -1250,21 +1262,22 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-slate-500">
-            Showing {dailyJoinedPoints.length} data points across {startBound} to {endBound} (Sport: {sportFilter} · Env: {environmentFilter})
+          <div className="text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
+            Showing {dailyJoinedPoints.length} data points across {startBound} to {endBound}
           </div>
           <button
+            type="button"
             onClick={() =>
               onOpenCoachWithPrompt(
                 `Analyze the relationship between ${primaryDef.label} (${primaryDef.unit}) and ${secondaryDef?.label || 'training load'} over ${startBound} to ${endBound} (Pearson r = ${regressionStats.r}). What actionable training takeaways do you see?`
               )
             }
-            className="min-h-[38px] px-4 py-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-sm font-semibold transition-colors"
+            className="ap-btn-pine !rounded-full text-xs font-semibold cursor-pointer"
           >
-            Ask AI Coach to Interpret This Chart
+            Ask AI Coach to Interpret
           </button>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 };

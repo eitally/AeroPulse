@@ -535,20 +535,20 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
   }
 }
 
-/* Primary Card Surface — Crisp Matte White / Track Asphalt Card */
+/* Primary Card Surface — Unified Soft Open-Canvas Surface */
 .liquid-glass,
 .ap-card {
-  background: var(--ap-card-bg);
-  border: 1px solid var(--ap-card-border);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px 0 rgba(18, 20, 19, 0.04);
+  background: var(--mr-surface-elevated, var(--ap-card-bg));
+  border: 1px solid var(--mr-surface-edge, var(--ap-card-border));
+  border-radius: 16px;
+  box-shadow: var(--mr-surface-shadow, 0 1px 2px rgba(18, 20, 19, 0.03), 0 10px 28px -16px rgba(18, 20, 19, 0.08));
 }
 
 .dark .liquid-glass,
 .dark .ap-card {
-  background: var(--ap-card-bg);
-  border: 1px solid var(--ap-card-border);
-  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.45);
+  background: var(--mr-surface-elevated, var(--ap-card-bg));
+  border: 1px solid var(--mr-surface-edge, var(--ap-card-border));
+  box-shadow: var(--mr-surface-shadow, 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -16px rgba(0, 0, 0, 0.55));
 }
 
 .ap-card-clay-top {
@@ -646,48 +646,48 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
   border: 1px solid var(--ap-inset-border);
 }
 
-/* Segmented Switcher Track */
+/* Segmented Switcher Track — Harmonized with Universal Pill Group */
 .liquid-capsule-track,
 .ap-pill-track {
-  background: var(--ap-inset-bg, #ede9df);
-  border: 1px solid var(--mr-wb-hairline, rgba(18, 20, 19, 0.14));
+  background: rgba(18, 20, 19, 0.055);
+  border: 1px solid transparent;
 }
 
 .dark .liquid-capsule-track,
 .dark .ap-pill-track {
-  background: #151816;
-  border: 1px solid rgba(246, 243, 236, 0.14);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid transparent;
 }
 
-/* Raised Active Switcher Pill — Crisp Ink Ring & Flat Definition */
+/* Raised Active Switcher Pill — Clean Elevated Fill Without Heavy Border Rings */
 .liquid-capsule-active,
 .ap-pill-active {
   background: #ffffff;
   color: #121413;
-  border: 1.5px solid #121413;
-  box-shadow: none;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .dark .liquid-capsule-active,
 .dark .ap-pill-active {
-  background: #242826;
+  background: #232725;
   color: #f6f3ec;
-  border: 1.5px solid rgba(246, 243, 236, 0.72);
-  box-shadow: none;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 html.dark.ap-midnight-slate .liquid-capsule-track,
 html.dark.ap-midnight-slate .ap-pill-track {
-  background: #0a0d12;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid transparent;
 }
 
 html.dark.ap-midnight-slate .liquid-capsule-active,
 html.dark.ap-midnight-slate .ap-pill-active {
-  background: #1b2430;
+  background: #232725;
   color: #eef2f6;
-  border: 1.5px solid rgba(238, 242, 246, 0.72);
-  box-shadow: none;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* WCAG 2.1 AA/AAA Semantic Status Pills (>= 6.8:1 Light Mode Contrast) */

@@ -9,9 +9,39 @@ export function parseWorkspaceHash(rawHash: string): {
   if (hash === 'today' || hash === 'fitness') return { tab: 'fitness' };
   if (hash === 'workouts' || hash === 'school_workouts') return { tab: 'school_workouts' };
   if (hash === 'meets' || hash === 'school_meets') return { tab: 'school_meets' };
-  if (hash === 'progress' || hash === 'curves') return { tab: 'curves' };
-  if (hash === 'trends') return { tab: 'trends' };
-  if (hash === 'charts') return { tab: 'charts' };
+  if (hash === 'progress') {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('thresh_progress_subview', 'SUMMARY');
+        window.dispatchEvent(new CustomEvent('thresh-progress-subview', { detail: 'SUMMARY' }));
+      }
+    } catch {
+      // ignore
+    }
+    return { tab: 'trends' };
+  }
+  if (hash === 'trends') {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('thresh_progress_subview', 'TRENDS');
+        window.dispatchEvent(new CustomEvent('thresh-progress-subview', { detail: 'TRENDS' }));
+      }
+    } catch {
+      // ignore
+    }
+    return { tab: 'trends' };
+  }
+  if (hash === 'curves' || hash === 'charts') {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('thresh_progress_subview', 'CURVES');
+        window.dispatchEvent(new CustomEvent('thresh-progress-subview', { detail: 'CURVES' }));
+      }
+    } catch {
+      // ignore
+    }
+    return { tab: hash === 'charts' ? 'charts' : 'curves' };
+  }
   if (hash === 'plan-builder') return { tab: 'totals' };
   if (hash === 'totals') return { tab: 'totals' };
   if (hash === 'coach-sync' || hash === 'coach') return { tab: 'coach' };
@@ -34,7 +64,7 @@ export function parseWorkspaceHash(rawHash: string): {
     }
     return { tab: 'coach' };
   }
-  if (['calendar', 'activities', 'stopwatch'].includes(hash)) {
+  if (['calendar', 'activities', 'stopwatch', 'settings'].includes(hash)) {
     return { tab: hash as ActiveTab };
   }
   return {};
@@ -42,6 +72,7 @@ export function parseWorkspaceHash(rawHash: string): {
 
 export function buildWorkspaceHash(tab: ActiveTab, coachSubTab: CoachWorkspaceSubTab): string {
   if (tab === 'fitness') return '#today';
+  if (tab === 'trends') return '#progress';
   if (tab === 'totals') return '#plan-builder';
   if (tab === 'school_workouts') return '#workouts';
   if (tab === 'school_meets') return '#meets';

@@ -102,15 +102,10 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     });
 
     test('1b. PMC Interactive Dashboard (uPlot) — Light and Dark Mode', async ({ page }) => {
-      await enterSampleDemoMode(page);
+      await enterSampleDemoMode(page, '#progress');
 
-      // PMC defaults expanded on Desktop (>= 1024px) under Analytics-First IA; expand if collapsed
-      const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
       await expect(page.locator('#main-content')).toBeVisible({ timeout: 15000 });
-      if (await expandPmcBtn.isVisible().catch(() => false)) {
-        await expandPmcBtn.scrollIntoViewIfNeeded();
-        await expandPmcBtn.click();
-      }
+      await page.getByTestId('today-deep-dive-tab-trends').click();
 
       // Verify PMC dashboard controls (Load Bars, Ramp, eFTP) are mounted
       const loadBarsBtn = page.getByRole('button', { name: 'Load Bars', exact: true });
@@ -144,9 +139,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('2. Plan Screen — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page, '#calendar');
 
-      // Desktop defaults to 46/54 Split View; verify it loads cleanly, then switch to Full Calendar grid
-      await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
-      await page.getByTestId('calendar-subview-grid').click();
+      // Desktop opens Full Calendar grid directly
+      await expect(page.getByTestId('calendar-desktop-grid')).toBeVisible({ timeout: 15000 });
 
       // DES-03: Verify consolidated toolbar has <= 4 control groups and exactly one solid primary CTA (+ Schedule)
       const scheduleBtn = page.getByRole('button', { name: 'Schedule', exact: true });
@@ -264,11 +258,11 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       });
       await toggleDarkMode(page, false);
 
-      // Clear state and verify Airplane-Mode workflow via 3-Pillar Athlete Nav (Today -> Training Calendar -> Activity Log -> Time Session while Offline)
+      // Clear state and verify Airplane-Mode workflow via 5-Pillar Athlete Nav (Today · Activities · Calendar · Progress · Plans)
       await page.evaluate(() => localStorage.removeItem('thresh_trackside_stopwatch_v1'));
       await enterSampleDemoMode(page);
       const desktopNav = page.locator('nav[aria-label="Primary workspaces"]');
-      for (const label of ['Today', 'Calendar', 'Progress', 'Plans']) {
+      for (const label of ['Today', 'Activities', 'Calendar', 'Progress', 'Plans']) {
         await expect(desktopNav.getByRole('link', { name: label })).toBeVisible();
       }
       await expect(desktopNav.getByRole('link', { name: 'Stopwatch' })).toHaveCount(0);
@@ -366,13 +360,11 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     });
 
     test('4b. PMC Interactive Dashboard (Mobile 390) — Light and Dark Mode', async ({ page }) => {
-      await enterSampleDemoMode(page);
+      await enterSampleDemoMode(page, '#progress');
 
-      // Expand collapsed Fitness & Form (90d) PMC drawer on mobile
-      const expandPmcBtn = page.getByTestId('today-expand-pmc-btn');
-      await expect(expandPmcBtn).toBeVisible({ timeout: 15000 });
-      await expandPmcBtn.scrollIntoViewIfNeeded();
-      await expandPmcBtn.click();
+      const trendsTab = page.getByTestId('today-deep-dive-tab-trends');
+      await expect(trendsTab).toBeVisible({ timeout: 15000 });
+      await trendsTab.click();
 
       // Verify PMC dashboard controls are mounted on mobile
       const loadBarsBtn = page.getByRole('button', { name: 'Load Bars', exact: true });
@@ -424,9 +416,9 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('5b. Trackside Stopwatch Workspace (Mobile 390) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
 
-      // Verify 4-pillar Athlete MobileDock switches cleanly to 4-tab Coach MobileDock
+      // Verify 5-pillar Athlete MobileDock switches cleanly to 4-tab Coach MobileDock
       const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
-      for (const label of ['Today', 'Calendar', 'Progress', 'Plans']) {
+      for (const label of ['Today', 'Activities', 'Calendar', 'Progress', 'Plans']) {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
@@ -445,8 +437,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       await page.getByTestId('toggle-coach-workspace').click();
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toBeVisible();
       await mobileDock.getByRole('button', { name: 'Calendar' }).click();
-      await page.getByTestId('calendar-subview-log').click();
-      await page.getByTestId('log-open-stopwatch-btn').click();
+      await page.getByTestId('calendar-bar-stopwatch-btn').click();
       await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
         timeout: 10000,
       });

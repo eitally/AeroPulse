@@ -1,5 +1,4 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
-import { Activity, Calendar, Timer } from './icons/PhosphorIcons';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { buildWatchlessSelfLoggedActivity } from '../utils/delegatedTimingRoute';
 import type { DelegatedTimingSessionRecord } from '../types';
@@ -11,10 +10,6 @@ import { useTeamCoach } from '../contexts/TeamCoachContext';
 const CalendarView = lazyWithRetry(
   () => import('./CalendarView').then((m) => ({ default: m.CalendarView })),
   { chunkKey: 'CalendarView', restoreTab: 'calendar' }
-);
-const CalendarSplitStudioShell = lazyWithRetry(
-  () => import('./calendar/CalendarSplitStudioShell').then((m) => ({ default: m.CalendarSplitStudioShell })),
-  { chunkKey: 'CalendarSplitStudioShell', restoreTab: 'calendar' }
 );
 const FitnessHealthView = lazyWithRetry(
   () => import('./FitnessHealthView').then((m) => ({ default: m.FitnessHealthView })),
@@ -78,17 +73,6 @@ export const ViewLoadingSkeleton: React.FC = () => (
 export const WorkspaceRouter: React.FC = () => {
   const [activeDelegatedAssignment, setActiveDelegatedAssignment] =
     useState<DelegatedTimingSessionRecord | null>(null);
-  const [calendarLayoutMode, setCalendarLayoutMode] = useState<'SPLIT' | 'GRID'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1280 ? 'SPLIT' : 'GRID'
-  );
-  const [isXlDesktop, setIsXlDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
-  );
-  useEffect(() => {
-    const onResize = () => setIsXlDesktop(window.innerWidth >= 1280);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
   const {
     distanceUnit,
     resendConfigured,
@@ -201,12 +185,11 @@ export const WorkspaceRouter: React.FC = () => {
           : 'Back to Today';
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void import('./calendar/CalendarSplitStudioShell');
       void import('./CalendarView');
-      void import('./TracksideStopwatchView');
       void import('./ActivitiesView');
       void import('./activities/studio/TelemetryStudioWorkbench');
       if (isStaffRole) {
+        void import('./TracksideStopwatchView');
         void import('./CoachWorkspaceView');
       }
     }, 900);
@@ -219,136 +202,8 @@ export const WorkspaceRouter: React.FC = () => {
       restoreTab={activeTab}
       fallbackTitle="Workspace View Needs Recovery"
     >
-      {/* Unified Open-Canvas Pill Switcher for Calendar & Studio (Matches Today Pill Style) */}
-      {!isParentRole && (activeTab === 'calendar' || activeTab === 'activities') && (
-        <div className="mb-3 px-1 flex flex-wrap items-center justify-between gap-2.5">
-          <div
-            role="tablist"
-            aria-label="Training Calendar views"
-            className="mr-pill-group"
-          >
-            {isXlDesktop && !isSchoolAthleteMode && (
-              <button
-                type="button"
-                role="tab"
-                data-testid="calendar-subview-split"
-                aria-selected={activeTab === 'calendar' && calendarLayoutMode === 'SPLIT'}
-                onClick={() => {
-                  setCalendarLayoutMode('SPLIT');
-                  setActiveTab('calendar');
-                }}
-                className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
-              >
-                <span>Split View</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar-subview-grid"
-              aria-selected={activeTab === 'calendar' && (!isXlDesktop || isSchoolAthleteMode || calendarLayoutMode === 'GRID')}
-              onClick={() => {
-                setCalendarLayoutMode('GRID');
-                setActiveTab('calendar');
-              }}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>{isXlDesktop && !isSchoolAthleteMode ? 'Full Calendar' : 'Calendar'}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              data-testid="calendar-subview-log"
-              aria-selected={activeTab === 'activities'}
-              onClick={() => setActiveTab('activities')}
-              className="mr-pill-btn min-h-[38px] sm:min-h-[32px]"
-            >
-              <Activity className="w-3.5 h-3.5" />
-              <span>Activities ({effectiveActivities.length})</span>
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {(Boolean(activeTeam) || isStaffRole) && (
-              <button
-                type="button"
-                data-testid="calendar-bar-stopwatch-btn"
-                onClick={() => setActiveTab('stopwatch')}
-                className="min-h-[38px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
-              >
-                <Timer className="w-3.5 h-3.5 ap-text-brand" />
-                <span>
-                  {activeTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
-                    ? 'Practice Timer'
-                    : 'Stopwatch'}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleOpenOfficialRaceModal}
-              className="min-h-[38px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-opacity"
-            >
-              Log Race
-            </button>
-          </div>
-        </div>
-      )}
-
       <Suspense fallback={<ViewLoadingSkeleton />}>
-      {activeTab === 'calendar' && isXlDesktop && !isParentRole && !isSchoolAthleteMode && calendarLayoutMode === 'SPLIT' && (
-        <CalendarSplitStudioShell
-          activities={effectiveActivities}
-          wellnessDays={effectiveWellnessDays}
-          plannedEvents={effectivePlannedEvents}
-          selectedActivity={selectedActivity}
-          onSelectActivity={handleSelectActivity}
-          onExpandFullStudio={() => setActiveTab('activities')}
-          onOpenCompare={() => setActiveTab('activities')}
-          onOpenTracksideStopwatch={
-            activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
-          }
-          onOpenTodayWorkout={handleOpenTodayTab}
-          onOpenScheduleBuilder={() => setCalendarLayoutMode('GRID')}
-          onLoadActivityStreams={loadStreamsForActivity}
-          onRecordSessionCheckIn={onRecordSessionCheckIn}
-          onAddCoachComment={handleAddActivityComment}
-          onUpdateActivityGear={(activityId, gearId) => {
-            if (!handleUpdateActivityQuickLog) return;
-            const act = effectiveActivities.find((a) => a.id === activityId);
-            const gear = effectiveGearItems.find((g) => g.id === gearId);
-            handleUpdateActivityQuickLog(
-              activityId,
-              {
-                rpe: act?.quickLog?.rpe ?? 5,
-                feelRating: act?.quickLog?.feelRating ?? 'NORMAL',
-                ...(act?.quickLog || {}),
-                gearId: gearId || undefined,
-                gearName: gear?.name || undefined,
-                loggedAt: act?.quickLog?.loggedAt || new Date().toISOString(),
-              },
-              { syncGear: true }
-            );
-          }}
-          sessionCheckIns={effectiveSessionCheckIns}
-          gearItems={effectiveGearItems}
-          athleteProfile={effectiveAthleteProfile}
-          distanceUnit={distanceUnit}
-          plainLanguageMode={plainLanguageMode}
-          onTogglePlainLanguage={onTogglePlainLanguage}
-          activeTeam={activeTeam}
-          combinedRoster={combinedRoster}
-          activeViewedAthleteId={activeViewedAthleteId}
-          onSelectAthleteViewport={onSelectAthleteViewport}
-          latestCtl={latestCtl}
-          latestHrvMs={effectiveWellnessDays?.[effectiveWellnessDays.length - 1]?.hrvRMSSD ?? null}
-        />
-      )}
-
-      {activeTab === 'calendar' && (!isXlDesktop || isParentRole || isSchoolAthleteMode || calendarLayoutMode === 'GRID') && (
+      {activeTab === 'calendar' && (
         <CalendarView
           activities={effectiveActivities}
           wellnessDays={effectiveWellnessDays}
@@ -455,9 +310,7 @@ export const WorkspaceRouter: React.FC = () => {
             onOpenDataSources={onOpenDataSources}
             onOpenCoachWithPrompt={handleOpenCoachWithPrompt}
             onQuickLogRun={handleImportSingleParsedActivity}
-            onOpenTracksideStopwatch={
-              activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
-            }
+            onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
             onLaunchDelegatedTiming={(assignment) => setActiveDelegatedAssignment(assignment)}
             onLogWatchlessCompletion={(input) => {
               handleImportSingleParsedActivity(buildWatchlessSelfLoggedActivity(input));
@@ -471,6 +324,7 @@ export const WorkspaceRouter: React.FC = () => {
         <TodayPhysiologyDeepDive
           activities={effectiveActivities}
           wellnessDays={effectiveWellnessDays}
+          plannedEvents={effectivePlannedEvents}
           annualMileageGoals={effectiveAnnualMileageGoals}
           targetGoals={effectiveTargetGoals}
           benchmarkSegments={benchmarkSegments}
@@ -484,8 +338,7 @@ export const WorkspaceRouter: React.FC = () => {
           stravaSyncWindow={stravaSyncWindow}
           standalone={true}
           initialOpen={true}
-          initialSection={activeTab === 'curves' ? 'CURVES' : 'TRENDS'}
-          initialTrendsSubView={activeTab === 'charts' ? 'CUSTOM_LAB' : 'TRENDS'}
+          initialSection={activeTab === 'curves' || activeTab === 'charts' ? 'CURVES' : 'SUMMARY'}
           onScanMoreSegments={handleScanMoreSegments}
           onSelectActivity={handleSelectActivityAndOpenTab}
           onOpenActivitiesSegments={handleOpenActivitiesTab}
@@ -494,6 +347,7 @@ export const WorkspaceRouter: React.FC = () => {
           onSaveProfileOverride={handleSaveProfileOverride}
           onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
           onOpenDataSources={onOpenDataSources}
+          onOpenSettings={handleOpenProfileModal}
         />
       )}
 
@@ -518,7 +372,9 @@ export const WorkspaceRouter: React.FC = () => {
           onOpenOfficialRaceModal={handleOpenOfficialRaceModal}
           onImportParsedActivity={handleImportSingleParsedActivity}
           onImportParsedActivities={handleImportMultipleParsedActivities}
-          onOpenTracksideStopwatch={() => setActiveTab('stopwatch')}
+          onOpenTracksideStopwatch={
+            activeTeam || isStaffRole ? () => setActiveTab('stopwatch') : undefined
+          }
           athleteWeightKg={latestWeightKg}
           athleteProfile={effectiveAthleteProfile}
         />

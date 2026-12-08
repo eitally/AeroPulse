@@ -13,6 +13,7 @@ import type {
   UnifiedWellnessDay,
 } from '../types';
 import type { TeamMessagesOpenRequest } from '../components/CockpitModals';
+import { writeBootSnapshotSync } from '../utils/bootSnapshotCache';
 import { savePersistedTelemetrySnapshot } from '../utils/telemetryStorage';
 import {
   clearNativeSessionToken,
@@ -101,7 +102,16 @@ export function useAppPersistenceAndPushBridge({
         earliestActivityDate,
       })
         .then((savedTimestamp) => {
-          if (savedTimestamp) setIdbSavedAt(savedTimestamp);
+          if (savedTimestamp) {
+            setIdbSavedAt(savedTimestamp);
+            writeBootSnapshotSync({
+              activities,
+              wellnessDays,
+              plannedEvents,
+              athleteProfile,
+              savedAt: savedTimestamp,
+            });
+          }
         })
         .catch(() => undefined);
     };

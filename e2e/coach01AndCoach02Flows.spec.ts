@@ -45,9 +45,13 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    await page.getByTestId('today-tab-post-session').click();
+    await page.getByTestId('toggle-guardrails-tools').click();
     const checkInCard = page.getByTestId('athlete-session-checkin-card');
     await expect(checkInCard).toBeVisible({ timeout: 15000 });
+    const didWorkoutBtn = page.getByTestId('watchless-did-workout-btn');
+    if (await didWorkoutBtn.isVisible().catch(() => false)) {
+      await didWorkoutBtn.click();
+    }
 
     // 1. Athlete logs RPE 7 + SHIN Pain Flag with Safety Swap inside Today Post-Session
     await page.getByTestId('checkin-rpe-7').click();
@@ -104,8 +108,12 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width >= 768), 'Mobile only');
 
     await page.goto('/?demo=1');
-    await page.getByTestId('today-tab-post-session').click();
+    await page.getByTestId('toggle-guardrails-tools').click();
     await expect(page.getByTestId('athlete-session-checkin-card')).toBeVisible({ timeout: 15000 });
+    const didWorkoutBtnMobile = page.getByTestId('watchless-did-workout-btn');
+    if (await didWorkoutBtnMobile.isVisible().catch(() => false)) {
+      await didWorkoutBtnMobile.click();
+    }
 
     const rpeBox = await page.getByTestId('checkin-rpe-5').boundingBox();
     expect(rpeBox?.height).toBeGreaterThanOrEqual(44);

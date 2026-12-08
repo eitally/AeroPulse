@@ -24,6 +24,7 @@ import { useTelemetryWorkspace } from '../contexts/TelemetryWorkspaceContext';
 import { useTeamCoach } from '../contexts/TeamCoachContext';
 import { ShoeSpikeClosetSection } from './goals/ShoeSpikeClosetSection';
 import { StudentAthleteProfileCard } from './athlete/StudentAthleteProfileCard';
+import { TrackProgressionAndCalibrationPanel } from './track/TrackProgressionAndCalibrationPanel';
 import { STANDARD_ZONE_COLORS } from '../physiology/zoneColors';
 import {
   buildCompleteAthleteProfile,
@@ -161,6 +162,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   const {
     effectiveAthleteProfile,
     effectiveActivities,
+    effectiveWellnessDays,
     effectiveGearItems,
     latestWellness,
     latestWeightKg,
@@ -773,6 +775,36 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     onTeamsUpdated={onTeamsUpdated}
                     onSwitchToAdvancedZones={() => {}}
                     onClose={() => (onBack ? onBack() : handleOpenTodayTab())}
+                  />
+                </div>
+              )}
+
+              {/* Empirical Auto-Calibration & 5-Axis Track Progression (Moved from Progress) */}
+              {(primarySport !== 'Cycling' ||
+                effectiveActivities.some((a) => a.sportCategory === 'Running')) && (
+                <div className="pt-4 border-t border-[var(--mr-wb-hairline)]">
+                  <TrackProgressionAndCalibrationPanel
+                    activities={effectiveActivities}
+                    wellnessDays={effectiveWellnessDays}
+                    athleteProfile={effectiveAthleteProfile}
+                    distanceUnit={distanceUnit}
+                    onApplyPosteriorCalibration={async (updatedPaceSecsKm, vdotAer) => {
+                      const updated = buildCompleteAthleteProfile(
+                        {
+                          ...effectiveAthleteProfile,
+                          thresholdPaceSecsPerKm: Math.round(updatedPaceSecsKm),
+                          vo2MaxRunning: Math.round(vdotAer),
+                          source: 'CUSTOM_OVERRIDE',
+                          lastSyncedAt: new Date().toISOString(),
+                        },
+                        latestWellness || undefined
+                      );
+                      await handleSaveProfileOverride(updated);
+                      setLtPaceInput(
+                        formatPaceSecsForInput(Math.round(updatedPaceSecsKm), distanceUnit)
+                      );
+                      setSaveFeedback('Applied empirical threshold pace calibration.');
+                    }}
                   />
                 </div>
               )}

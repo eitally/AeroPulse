@@ -84,23 +84,10 @@ describe('Today v6 Redesign, Workout Block Editor & Onboarding', () => {
     expect(html).toContain('data-testid="today-checkin-rpe-1"');
     expect(html).toContain('data-testid="today-checkin-rpe-10"');
     expect(html).toContain('data-testid="today-readiness-panel"');
-    // Explicit Post-Session tab continues to render full post-session analysis card
-    const studioHtml = renderToStaticMarkup(
-      React.createElement(CircadianFirstTouchHero, {
-        wellnessDays: ds.wellnessDays,
-        activities: [todayRun, ...ds.activities.slice(1)],
-        plannedEvents: ds.plannedEvents,
-        athleteProfile: ds.athleteProfile,
-        distanceUnit: 'mi',
-        isWorkbenchExpanded: false,
-        onToggleWorkbench: () => {},
-        onRecordSessionCheckIn: () => {},
-        mode: 'POST_SESSION',
-      })
-    );
-    expect(studioHtml).toContain('data-testid="today-post-session-card"');
-    expect(studioHtml).toContain('data-testid="post-session-segments"');
-    expect(studioHtml).toContain('data-testid="post-session-share-card-btn"');
+    expect(html).toContain('data-testid="today-plan-card"');
+    // Today stays a pure single-view morning cockpit (session analysis lives in dedicated Activities tab)
+    expect(html).not.toContain('today-post-session-card');
+    expect(html).not.toContain('today-tab-post-session');
     // Pro/Plain toggle & Tonight tab are retired
     expect(html).not.toContain('today-plain-pro-toggle');
     expect(html).not.toContain('circadian-mode-tonight');

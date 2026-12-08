@@ -59,13 +59,36 @@ export async function runFetchServerConfigStatus(
   try {
     const isNotLoggedOut = () => !isBrowserSessionLoggedOut();
     const origin = encodeURIComponent(window.location.origin);
-    const resp = await fetch(`/api/config/status?origin=${origin}`, {
-      credentials: 'include',
-      headers: getSavedIntervalsHeaders(),
-    });
+    const shouldCheckAuthMe = isNotLoggedOut();
+    const [resp, authMeResp] = await Promise.all([
+      fetch(`/api/config/status?origin=${origin}`, {
+        credentials: 'include',
+        headers: getSavedIntervalsHeaders(),
+      }),
+      shouldCheckAuthMe
+        ? fetch('/api/auth/me', { credentials: 'include' }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
     if (!resp.ok) return null;
     const data = await safeParseResponseJson<WearablesServerConfigStatusResponse>(resp);
     if (data?.error && !data?.callbackUrl) return null;
+
+    let authMeData: {
+      authenticated?: boolean;
+      sessionToken?: string;
+      user?: ThreshUser;
+    } | null = null;
+    if (authMeResp && authMeResp.ok) {
+      try {
+        authMeData = (await authMeResp.json()) as {
+          authenticated?: boolean;
+          sessionToken?: string;
+          user?: ThreshUser;
+        };
+      } catch {
+        authMeData = null;
+      }
+    }
 
     let notLoggedOut = isNotLoggedOut();
     let savedStravaName: string | undefined;
@@ -79,8 +102,19 @@ export async function runFetchServerConfigStatus(
     let isActiveStravaSession = Boolean(
       notLoggedOut && (data.stravaConnected || hasStravaClientCredentials())
     );
+    const authenticatedUser =
+      notLoggedOut && authMeData?.authenticated && authMeData?.user ? authMeData.user : null;
 
-    if (isActiveStravaSession && data.stravaAthleteId) {
+    if (authenticatedUser) {
+      setCurrentUser(authenticatedUser);
+      const linkedIds: string[] = [
+        ...(data.stravaAthleteId ? [String(data.stravaAthleteId)] : []),
+        ...((authenticatedUser.authProviders || [])
+          .filter((p) => p.provider === 'strava' && p.providerId)
+          .map((p) => String(p.providerId))),
+      ];
+      await reconcileStoreOwnerAthleteId(authenticatedUser.id, linkedIds);
+    } else if (isActiveStravaSession && data.stravaAthleteId) {
       await reconcileStoreOwnerAthleteId(data.stravaAthleteId);
     }
 
@@ -91,7 +125,8 @@ export async function runFetchServerConfigStatus(
 
     if (
       notLoggedOut &&
-      (isActiveStravaSession ||
+      (Boolean(authenticatedUser) ||
+        isActiveStravaSession ||
         data.garminConnected ||
         data.corosConnected ||
         data.wahooConnected ||
@@ -118,58 +153,33 @@ export async function runFetchServerConfigStatus(
       }
     }
 
-    if (isNotLoggedOut()) {
+    if (authenticatedUser && isNotLoggedOut()) {
+      markSessionActiveHint();
       try {
-        const authMeResp = await fetch('/api/auth/me', { credentials: 'include' });
-        if (authMeResp.ok) {
-          const authMeData = (await authMeResp.json()) as {
-            authenticated?: boolean;
-            sessionToken?: string;
-            user?: ThreshUser;
-          };
-          if (isNotLoggedOut() && authMeData?.authenticated && authMeData?.user) {
-            const authenticatedUser = authMeData.user;
-            setCurrentUser(authenticatedUser);
-            const linkedIds: string[] = [
-              ...(data.stravaAthleteId ? [String(data.stravaAthleteId)] : []),
-              ...((authenticatedUser.authProviders || [])
-                .filter((p) => p.provider === 'strava' && p.providerId)
-                .map((p) => String(p.providerId))),
-            ];
-            await reconcileStoreOwnerAthleteId(authenticatedUser.id, linkedIds);
-            if (isNotLoggedOut()) {
-              markSessionActiveHint();
-              try {
-                if (localStorage.getItem('aeropulse_auth_gate_passed') === '1') {
-                  setIsSessionLoggedOut(false);
-                  hasEnteredWorkspaceRef.current = true;
-                  setHasEnteredWorkspace(true);
-                }
-              } catch {
-                // ignore
-              }
-              if (authenticatedUser.name && isGenericAthleteName(athleteProfileRef.current?.name)) {
-                setAthleteProfile((prev) => ({
-                  ...prev,
-                  name: authenticatedUser.name,
-                  ...(authenticatedUser.birthMonthYear
-                    ? { birthMonthYear: authenticatedUser.birthMonthYear }
-                    : {}),
-                }));
-              } else if (
-                authenticatedUser.birthMonthYear &&
-                !athleteProfileRef.current?.birthMonthYear
-              ) {
-                setAthleteProfile((prev) => ({
-                  ...prev,
-                  birthMonthYear: authenticatedUser.birthMonthYear,
-                }));
-              }
-            }
-          }
+        if (localStorage.getItem('aeropulse_auth_gate_passed') === '1') {
+          setIsSessionLoggedOut(false);
+          hasEnteredWorkspaceRef.current = true;
+          setHasEnteredWorkspace(true);
         }
       } catch {
         // ignore
+      }
+      if (authenticatedUser.name && isGenericAthleteName(athleteProfileRef.current?.name)) {
+        setAthleteProfile((prev) => ({
+          ...prev,
+          name: authenticatedUser.name,
+          ...(authenticatedUser.birthMonthYear
+            ? { birthMonthYear: authenticatedUser.birthMonthYear }
+            : {}),
+        }));
+      } else if (
+        authenticatedUser.birthMonthYear &&
+        !athleteProfileRef.current?.birthMonthYear
+      ) {
+        setAthleteProfile((prev) => ({
+          ...prev,
+          birthMonthYear: authenticatedUser.birthMonthYear,
+        }));
       }
     }
     notLoggedOut = isNotLoggedOut();

@@ -4,6 +4,7 @@ import {
   Award,
   Calendar as CalendarIcon,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Download,
   Gauge,
@@ -988,9 +989,9 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   ) : null}
                 </div>
               </div>
-            ) : activeCalendarBlock && onDeletePlanBlock ? (
-              <div className="rounded-xl bg-stone-50 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-700 dark:text-slate-200">
+              ) : activeCalendarBlock && onDeletePlanBlock ? (
+              <div className="rounded-xl bg-[var(--mr-wb-inset)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-ap-ink dark:text-ap-chalk">
                   Active calendar block: <strong>{activeCalendarBlock.name}</strong> (
                   {activeCalendarBlock.count} workouts scheduled)
                 </span>
@@ -999,7 +1000,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   data-testid="goals-remove-active-block"
                   disabled={isRemovingBlock}
                   onClick={() => void handleUndoPopulatedBlock(activeCalendarBlock.id)}
-                  className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/10 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-full border border-rose-500/40 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/10 cursor-pointer"
                 >
                   {isRemovingBlock ? 'Removing...' : 'Remove Active Block'}
                 </button>
@@ -1009,14 +1010,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             {/* STEP 1: CHOOSE DISCIPLINE & GOAL PLAN */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     1
                   </span>
                   <span>Choose Discipline &amp; Goal Plan ({visibleArchetypes.length} Plans)</span>
                 </h2>
 
-                <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+                <div className="mr-pill-group overflow-x-auto no-scrollbar max-w-full">
                   {(
                     [
                       { id: 'ALL', label: 'All Goals' },
@@ -1043,11 +1044,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             handleSelectArchetype(nextList[0]);
                           }
                         }}
-                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'bg-ap-cobalt text-white border-ap-cobalt font-bold'
-                            : 'bg-white/80 dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border-[var(--ap-card-border)] hover:border-ap-cobalt/50'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px] shrink-0"
                       >
                         {cat.label}
                       </button>
@@ -1169,15 +1166,15 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             )}
 
             {/* STEP 2: FIT YOUR WEEKLY SCHEDULE & START DATE */}
-            <div className="space-y-3 rounded-xl bg-stone-50/90 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800">
+            <div className="space-y-3 rounded-2xl bg-[var(--mr-wb-inset)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink font-mono text-xs font-extrabold inline-flex items-center justify-center">
                     2
                   </span>
                   <span>Fit Your Weekly Schedule &amp; Start Date</span>
                 </h2>
-                <span className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-sans tabular-nums text-ap-muted dark:text-ap-muted-dark">
                   Block starts Mon {resolvedStartMondayIso}
                 </span>
               </div>
@@ -1753,11 +1750,16 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           TARGET RACES & PERFORMANCE MILESTONES
          ========================================================================== */}
-      <section className="rounded-2xl liquid-glass p-5 space-y-5">
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-          <Award className="w-4 h-4 ap-text-brand" />
-          <span>Target Races &amp; Performance Milestones</span>
-        </h2>
+      <section className="mr-open-surface p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
+            <Award className="w-4 h-4 ap-text-brand" />
+            <span>Target Races &amp; Performance Milestones</span>
+          </h2>
+          <span className="text-xs font-sans tabular-nums text-ap-muted dark:text-ap-muted-dark">
+            {targetGoals.length} active
+          </span>
+        </div>
 
         {targetGoals.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1893,9 +1895,9 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
         <form
           onSubmit={handleAddGoalSubmit}
-          className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+          className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3"
         >
-          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+          <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
             Add Target Race or Performance Goal
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -2070,30 +2072,32 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       </section>
 
       {/* ==========================================================================
-          SHOE & TRACK SPIKE CLOSET
+          OPTIONAL RACE COURSE & WEATHER PACING CALCULATOR (COLLAPSED BY DEFAULT)
          ========================================================================== */}
-      <div id="plans-gear-closet">
-        <ShoeSpikeClosetSection
-          gearItems={gearItems}
-          activities={activities}
-          distanceUnit={distanceUnit}
-          onSaveGearItems={onSaveGearItems || (() => {})}
-        />
-      </div>
+      <details id="plans-race-simulator" className="mr-open-surface p-4 sm:p-5 group">
+        <summary
+          data-testid="plans-race-simulator-toggle"
+          className="min-h-[44px] sm:min-h-[34px] flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk">
+              Race Course &amp; Weather Pacing Calculator
+            </span>
+            <span className="text-xs text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
+              · Race Physics &amp; Fueling Simulator ({isImperial ? 'mi / ft / °F' : 'km / m / °C'})
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+            <span className="group-open:hidden">Open Calculator</span>
+            <span className="hidden group-open:inline">Hide Calculator</span>
+            <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
 
-      {/* ==========================================================================
-          UNIT-AWARE RACE PHYSICS & FUELING SIMULATOR
-         ========================================================================== */}
-      <section id="plans-race-simulator" className="rounded-xl liquid-glass p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Race Physics &amp; Fueling Simulator
-              </h2>
-              <span className="ap-status-info px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
-                {isImperial ? 'mi / ft / °F' : 'km / m / °C'}
-              </span>
+        <div className="pt-4 mt-3 border-t border-[var(--mr-wb-hairline)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark">
+              <span>Grade, thermal, altitude &amp; carb/sodium derating</span>
               <ChartInfoTooltip
                 title="Race Physics & Fueling Simulator"
                 subtitle="Grade, Thermal & Altitude Split Derating"
@@ -2102,53 +2106,82 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 coachingAction="Cap early hills inside Target Cap to protect negative-split finish reserves."
               />
             </div>
+
+            <div className="mr-pill-group">
+              {(['Running', 'Cycling'] as const).map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  aria-pressed={simSport === sp}
+                  onClick={() => {
+                    setSimSport(sp);
+                    if (sp === 'Cycling' && simDistKm < 30) {
+                      setSimDistKm(112);
+                      setSimElevM(1450);
+                    } else if (sp === 'Running' && simDistKm > 45) {
+                      setSimDistKm(21.1);
+                      setSimElevM(185);
+                    }
+                  }}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                >
+                  {sp === 'Running' ? 'Road / Trail Run' : 'Road / Gravel / TT Bike'}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl liquid-capsule-track">
-            {(['Running', 'Cycling'] as const).map((sp) => (
-              <button
-                key={sp}
-                type="button"
-                onClick={() => {
-                  setSimSport(sp);
-                  if (sp === 'Cycling' && simDistKm < 30) {
-                    setSimDistKm(112);
-                    setSimElevM(1450);
-                  } else if (sp === 'Running' && simDistKm > 45) {
-                    setSimDistKm(21.1);
-                    setSimElevM(185);
-                  }
-                }}
-                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  simSport === sp
-                    ? 'liquid-capsule-active text-slate-900 dark:text-white'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                {sp === 'Running' ? 'Road / Trail Run' : 'Road / Gravel / TT Bike'}
-              </button>
-            ))}
-          </div>
+          <RacePhysicsSimulatorBody
+            formId={formId}
+            distanceUnit={distanceUnit}
+            athleteProfile={athleteProfile}
+            simRaceName={simRaceName}
+            setSimRaceName={setSimRaceName}
+            setSimDistKm={setSimDistKm}
+            setSimElevM={setSimElevM}
+            setSimTempC={setSimTempC}
+            setSimAltM={setSimAltM}
+            isImperial={isImperial}
+            simDistDisplay={simDistDisplay}
+            simElevDisplay={simElevDisplay}
+            simTempDisplay={simTempDisplay}
+            simAltDisplay={simAltDisplay}
+            raceSimulationReport={raceSimulationReport}
+          />
         </div>
+      </details>
 
-        <RacePhysicsSimulatorBody
-          formId={formId}
-          distanceUnit={distanceUnit}
-          athleteProfile={athleteProfile}
-          simRaceName={simRaceName}
-          setSimRaceName={setSimRaceName}
-          setSimDistKm={setSimDistKm}
-          setSimElevM={setSimElevM}
-          setSimTempC={setSimTempC}
-          setSimAltM={setSimAltM}
-          isImperial={isImperial}
-          simDistDisplay={simDistDisplay}
-          simElevDisplay={simElevDisplay}
-          simTempDisplay={simTempDisplay}
-          simAltDisplay={simAltDisplay}
-          raceSimulationReport={raceSimulationReport}
-        />
-      </section>
+      {/* ==========================================================================
+          OPTIONAL SHOE & TRACK SPIKE CLOSET DRAWER (CANONICAL HOME: SETTINGS)
+         ========================================================================== */}
+      <details id="plans-gear-closet" className="mr-open-surface p-4 sm:p-5 group">
+        <summary
+          data-testid="plans-gear-closet-toggle"
+          className="min-h-[44px] sm:min-h-[34px] flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk">
+              Shoe &amp; Spike Rotation ({gearItems.length})
+            </span>
+            <span className="text-xs text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
+              · Also available in Settings → Gear Locker
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+            <span className="group-open:hidden">Show Gear</span>
+            <span className="hidden group-open:inline">Hide Gear</span>
+            <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="pt-4 mt-3 border-t border-[var(--mr-wb-hairline)]">
+          <ShoeSpikeClosetSection
+            gearItems={gearItems}
+            activities={activities}
+            distanceUnit={distanceUnit}
+            onSaveGearItems={onSaveGearItems || (() => {})}
+          />
+        </div>
+      </details>
 
       {/* Modal: Customize Previewed Session via VisualWorkoutBuilder */}
       {editingPreviewTarget && (

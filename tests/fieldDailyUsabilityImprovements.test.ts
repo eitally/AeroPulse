@@ -157,9 +157,10 @@ describe('Field Daily Usability Improvements', () => {
     );
 
     expect(html).toContain('Morning Readiness');
-    expect(html).toContain('data-testid="today-tab-plan"');
-    expect(html).toContain('data-testid="today-tab-post-session"');
-    // Unified check-in lives inside Post-Session (never duplicated below the hero)
+    expect(html).toContain('data-testid="today-readiness-panel"');
+    expect(html).toContain('data-testid="today-plan-card"');
+    expect(html).not.toContain('data-testid="today-tab-post-session"');
+    // Unified check-in is never duplicated below the hero
     const checkInCardMatches = html.match(/data-testid="athlete-session-checkin-card"/g) || [];
     expect(checkInCardMatches.length).toBeLessThanOrEqual(1);
   });
@@ -238,7 +239,7 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     const teamIdx = urgentHtml.indexOf('data-testid="athlete-team-status-and-notes"');
-    const heroIdx = urgentHtml.indexOf('data-testid="today-tab-post-session"');
+    const heroIdx = urgentHtml.indexOf('data-testid="today-readiness-panel"');
     expect(teamIdx).toBeGreaterThan(-1);
     expect(heroIdx).toBeGreaterThan(teamIdx);
 
@@ -284,7 +285,7 @@ describe('Field Daily Usability Improvements', () => {
       })
     );
     const calmTeamIdx = calmHtml.indexOf('data-testid="athlete-team-status-and-notes"');
-    const calmHeroIdx = calmHtml.indexOf('data-testid="today-tab-post-session"');
+    const calmHeroIdx = calmHtml.indexOf('data-testid="today-readiness-panel"');
     expect(calmTeamIdx).toBeGreaterThan(calmHeroIdx);
 
     const cardHtml = renderToStaticMarkup(

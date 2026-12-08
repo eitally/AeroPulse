@@ -38,17 +38,15 @@ test.describe('Option A Editorial Telemetry Studio & Fluid Desktop Workbench', (
     await page.getByTestId('settings-back-to-workspace-btn').click();
     await expect(page.getByTestId('today-pro-calibration-anchors')).toBeVisible();
 
-    // Navigate to Calendar (46/54 Split View default) -> Full Calendar Grid -> Full Studio
+    // Navigate to full-width Calendar -> dedicated Activities workbench
     const nav = page.locator('nav[aria-label="Primary workspaces"]');
     await nav.getByRole('link', { name: 'Calendar' }).click();
-    await expect(page.getByTestId('calendar-split-studio-shell')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('calendar-subview-grid').click();
     await expect(page.getByTestId('calendar-desktop-grid')).toBeVisible({ timeout: 15000 });
     const calBox = await page.getByTestId('calendar-desktop-grid').boundingBox();
     expect(calBox).not.toBeNull();
     expect(calBox!.width).toBeGreaterThan(1480);
 
-    await page.getByTestId('calendar-subview-log').click();
+    await nav.getByRole('link', { name: 'Activities' }).click();
     await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('studio-desktop-sidebar')).toBeVisible();
     await expect(page.getByTestId('studio-kpi-ribbon')).toBeVisible();

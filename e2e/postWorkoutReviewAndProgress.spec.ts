@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub', () => {
-  test('Desktop (1440x900): Review Studio streams, diverging splits, inline compare, map drawer, RPE & Trends Progress Hub', async ({
+test.describe('Activities Telemetry Studio, Compare Mode & Progress Summary Hub', () => {
+  test('Desktop (1440x900): Single-view Today -> dedicated Activities workbench, Compare view & Progress Summary Hub', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width < 768), 'Desktop only');
@@ -10,62 +10,43 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    // Status-First Overview leads with Morning Readiness broadsheet & clickable Recent Sessions ledger
+    // Pure single-view Today leads with Morning Readiness broadsheet & clickable Recent Sessions ledger
     await expect(page.getByTestId('today-readiness-panel')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('today-recent-sessions-ledger')).toBeVisible();
+    await expect(page.getByTestId('today-tab-post-session')).toHaveCount(0);
 
-    await page.getByTestId('today-tab-post-session').click();
-    await expect(page.getByTestId('today-post-session-card')).toBeVisible({ timeout: 15000 });
-
-    // Single non-duplicated check-in card with 1-10 RPE rail
-    await expect(page.getByTestId('athlete-session-checkin-card')).toHaveCount(1);
-
-    // Interactive stream series toggles, click-to-pin crosshair & diverging split click
-    await expect(page.getByTestId('activity-stream-canvas')).toBeVisible();
-    await page.getByTestId('series-toggle-hr').click();
-    await page.getByTestId('series-toggle-hr').click();
-
-    const streamSvg = page.getByTestId('activity-stream-canvas').getByRole('img', { name: 'Activity Telemetry Streams' }).first().or(
-      page.getByTestId('activity-stream-canvas').locator('svg[aria-label="Activity Telemetry Streams"]').first()
-    );
-    await streamSvg.click();
-    await expect(page.getByTestId('stream-unpin-btn')).toBeVisible();
-    await page.getByTestId('stream-unpin-btn').click();
-    await expect(page.getByTestId('stream-unpin-btn')).toHaveCount(0);
-
-    await expect(page.getByTestId('diverging-splits-panel')).toBeVisible();
-    await page.getByTestId('split-row-0').click();
-
-    // Activate inline Head-to-Head Compare Mode
-    await page.getByTestId('review-compare-toggle-btn').click();
-    await expect(page.getByTestId('inline-compare-selector-bar')).toBeVisible();
-    await expect(page.getByTestId('compare-timeline-track')).toBeVisible();
-    await expect(page.getByTestId('stream-compare-overlay-chart')).toBeVisible();
-    await expect(page.getByTestId('diverging-splits-compare-table')).toBeVisible();
-    await page.getByTestId('compare-split-row-0').click();
-
-    // Expand interactive route & split map drawer and switch color overlay
-    await page.getByTestId('review-compare-toggle-btn').click();
-    await page.getByTestId('expand-split-map-btn').click();
-    await expect(page.getByTestId('expanded-split-map-drawer')).toBeVisible();
-    await page.getByTestId('map-overlay-hr').click();
-    await page.getByTestId('close-expanded-map-btn').click();
-
-    // Save RPE 7 linear rating
-    await page.getByTestId('checkin-rpe-7').click();
-    await page.getByTestId('checkin-submit-clear').click();
-    await expect(page.getByTestId('checkin-logged-summary')).toContainText('RPE 7/10');
-
-    // Open Progress workspace -> Trends & Progress Summary Hub
+    // Open dedicated Activities workspace -> Session Detail workbench
     const nav = page.locator('nav[aria-label="Primary workspaces"]');
+    await nav.getByRole('link', { name: 'Activities' }).click();
+    await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('studio-desktop-sidebar')).toBeVisible();
+    await expect(page.getByTestId('studio-sidebar-search')).toBeVisible();
+    await expect(page.getByTestId('studio-kpi-ribbon')).toBeVisible();
+    await expect(page.getByTestId('studio-intervals-table')).toBeVisible();
+    await expect(page.getByTestId('studio-rpe-checkin-strip')).toBeVisible();
+
+    // Switch right pane modes (Splits / Oval / Map) & save quick RPE check-in
+    await page.getByTestId('studio-right-mode-oval').click();
+    await expect(page.getByTestId('studio-oval-visualizer')).toBeVisible();
+    await page.getByTestId('studio-right-mode-splits').click();
+    await expect(page.getByTestId('studio-splits-progression-view')).toBeVisible();
+    await page.getByTestId('studio-save-checkin-btn').click();
+
+    // Switch to All Workouts & Compare pill modes cleanly
+    await page.getByTestId('activities-mode-log').click();
+    await expect(page.locator('table th', { hasText: 'Output (NP / Pace)' }).first()).toBeVisible();
+    await page.getByTestId('activities-mode-compare').click();
+    await page.getByTestId('activities-mode-studio').click();
+    await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible();
+
+    // Open Progress workspace -> Summary & Consistency opens by default
     await nav.getByRole('link', { name: 'Progress' }).click();
-    await page.getByTestId('today-deep-dive-tab-trends').click();
     await expect(page.getByTestId('progress-summary-hub')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('progress-scope-month').click();
     await page.getByTestId('progress-scope-year').click();
     await page.getByTestId('progress-volume-metric-load').click();
 
-    // Click scatter dot -> verify inline Open / Compare bar launches Full-Width Session Studio directly
+    // Click scatter dot -> verify inline Open / Compare bar launches Activities Session Detail directly
     await page.getByTestId('progress-scatter-dot-0').click();
     await expect(page.getByTestId('progress-selected-dot-bar')).toBeVisible();
     await page.getByTestId('progress-compare-selected-run-btn').click();
@@ -74,7 +55,7 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     expect(pageErrors).toEqual([]);
   });
 
-  test('Mobile (390x844): Layout A Review Studio has single check-in dock, 44px hit targets & zero horizontal overflow', async ({
+  test('Mobile (390x844): 5-tab mobile dock opens Activities cards -> Session Detail with 44px hit targets & zero overflow', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width >= 768), 'Mobile only');
@@ -83,20 +64,18 @@ test.describe('Post-Workout Review Studio, Inline Compare, Maps & Progress Hub',
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    await page.getByTestId('today-tab-post-session').click();
-    await expect(page.getByTestId('today-post-session-card')).toBeVisible({ timeout: 15000 });
+    const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
+    await expect(mobileDock.getByRole('button', { name: 'Activities' })).toBeVisible({ timeout: 15000 });
+    const actTabBox = await mobileDock.getByRole('button', { name: 'Activities' }).boundingBox();
+    expect(actTabBox).not.toBeNull();
+    expect(actTabBox!.height).toBeGreaterThanOrEqual(44);
 
-    await expect(page.getByTestId('athlete-session-checkin-card')).toHaveCount(1);
-    const rpeBox = await page.getByTestId('checkin-rpe-5').boundingBox();
-    expect(rpeBox).not.toBeNull();
-    expect(rpeBox!.height).toBeGreaterThanOrEqual(44);
+    await mobileDock.getByRole('button', { name: 'Activities' }).click();
+    const mobileCards = page.getByTestId('activities-mobile-cards');
+    await expect(mobileCards).toBeVisible({ timeout: 15000 });
 
-    // Switch mobile review sub-tabs: Splits -> 90d & Segs -> Split Map
-    await page.getByTestId('review-mobile-tab-context').click();
-    await expect(page.getByTestId('prior-90d-context-panel')).toBeVisible();
-
-    await page.getByTestId('review-mobile-tab-map').click();
-    await expect(page.getByTestId('expanded-split-map-drawer')).toBeVisible();
+    await page.getByTestId('activities-mode-studio').click();
+    await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 10000 });
 
     const overflowPx = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth

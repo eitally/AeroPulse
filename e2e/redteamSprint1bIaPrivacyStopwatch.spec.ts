@@ -69,9 +69,9 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await recentLedger.getByRole('button', { name: /Morning Aerobic Base Loop/i }).click();
     await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 10000 });
 
-    // 2. Clicking Progress navigates cleanly to standalone #curves without Today stacked above and with single visible H1
+    // 2. Clicking Progress navigates cleanly to standalone #progress without Today stacked above and with single visible H1
     await nav.getByRole('link', { name: 'Progress' }).click();
-    await expect.poll(() => new URL(page.url()).hash).toBe('#curves');
+    await expect.poll(() => new URL(page.url()).hash).toBe('#progress');
     const progressView = page.getByTestId('standalone-progress-view');
     await expect(progressView).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Morning Readiness' })).toHaveCount(0);
@@ -82,7 +82,7 @@ test.describe('Sprint 1B E2E: 4-Pillar IA, Standalone #progress, Post-Join Priva
     await page.goto('/?demo=1#charts');
     await expect(page.getByTestId('standalone-progress-view')).toBeVisible({ timeout: 15000 });
     await expect(
-      page.getByRole('heading', { name: /Custom Chart Builder & Correlation Lab/i })
+      page.getByRole('heading', { name: /Custom Correlation & Trend Lab|Custom Chart Builder & Correlation Lab/i })
     ).toBeVisible();
 
     // 3. Authenticated athlete: 1440px multi-team switcher + post-join sharingTier + Leave confirmation

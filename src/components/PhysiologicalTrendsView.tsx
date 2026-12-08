@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Activity,
   ChevronDown,
@@ -16,19 +16,9 @@ import {
   UnifiedWellnessDay,
 } from '../types';
 import { formatDistance } from '../utils/formatters';
-import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { ChartInfoTooltip } from './ChartInfoTooltip';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { getLocalDateIso, shiftIsoDate } from '../physiology/stravaLoadCalibration';
-import {
-  useTelemetryWorkspace,
-  type TelemetryWorkspaceContextValue,
-} from '../contexts/TelemetryWorkspaceContext';
-
-const ProgressSummaryHub = lazyWithRetry(
-  () => import('./trends/ProgressSummaryHub').then((m) => ({ default: m.ProgressSummaryHub })),
-  { chunkKey: 'ProgressSummaryHub', restoreTab: 'trends' }
-);
 
 interface PhysiologicalTrendsViewProps {
   activities: UnifiedActivity[];
@@ -163,31 +153,23 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
   athleteWeightKg,
   primarySport = 'Running',
   safeSportHideWeight = false,
-  annualMileageGoals: annualMileageGoalsProp,
-  schoolMode = false,
-  onSelectActivity: onSelectActivityProp,
-  onCompareActivities: onCompareActivitiesProp,
   onOpenCoachWithPrompt,
   subViewToggle,
 }) => {
-  let wsCtx: TelemetryWorkspaceContextValue | null = null;
-  try {
-    wsCtx = useTelemetryWorkspace();
-  } catch {
-    wsCtx = null;
-  }
-  const effectiveAnnualMileageGoals = annualMileageGoalsProp ?? wsCtx?.effectiveAnnualMileageGoals ?? [];
-  const effectiveOnSelectActivity = onSelectActivityProp ?? wsCtx?.handleSelectActivityAndOpenTab;
-  const effectiveOnCompareActivities =
-    onCompareActivitiesProp ?? wsCtx?.handleInspectCompareActivities;
   const isMobile = useIsMobileViewport();
   const hideWeight = Boolean(safeSportHideWeight || athleteWeightKg <= 0);
   const isCyclingPrimary = primarySport === 'Cycling' || primarySport === 'Triathlon';
+  const hasAnyCyclingInHistory = useMemo(
+    () => isCyclingPrimary || activities.some((a) => a.sportCategory === 'Cycling'),
+    [isCyclingPrimary, activities]
+  );
   const visibleMetrics = useMemo(
     () =>
       TREND_METRICS.filter((m) => {
         if (hideWeight && m.key === 'wPerKg') return false;
-        if (!isCyclingPrimary && (m.key === 'rideEftp' || m.key === 'wPerKg')) return false;
+        if (!isCyclingPrimary && (m.key === 'rideEftp' || m.key === 'wPerKg' || m.key === 'runEftp')) {
+          return false;
+        }
         return true;
       }),
     [hideWeight, isCyclingPrimary]
@@ -551,19 +533,6 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
 
   return (
     <div className="space-y-4">
-      {/* Progress & Summary Hub (Week | Month | Year | All Time + Volume + Period-Aware Heatmap + Scatter + Segments + PRs) */}
-      <Suspense fallback={null}>
-        <ProgressSummaryHub
-          activities={activities}
-          distanceUnit={distanceUnit}
-          annualMileageGoals={effectiveAnnualMileageGoals}
-          schoolMode={schoolMode}
-          safeSportHideWeight={safeSportHideWeight}
-          onSelectActivity={effectiveOnSelectActivity}
-          onCompareActivities={effectiveOnCompareActivities}
-        />
-      </Suspense>
-
       {/* ==========================================================================
           1. UNIFIED INTERACTIVE MULTI-METRIC PHYSIOLOGICAL TRENDS CHART
          ========================================================================== */}
@@ -755,10 +724,12 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
           </div>
 
           <div
-            className={`grid gap-2 ${
-              visibleMetrics.length <= 5
-                ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
-                : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7'
+            className={`grid gap-2.5 ${
+              visibleMetrics.length <= 4
+                ? 'grid-cols-2 lg:grid-cols-4'
+                : visibleMetrics.length <= 5
+                  ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+                  : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7'
             }`}
           >
             {visibleMetrics.map((meta) => {
@@ -780,43 +751,37 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   type="button"
                   onClick={() => toggleMetric(meta.key)}
                   title={meta.description}
-                  className={`text-left rounded p-2.5 transition-all border cursor-pointer ${
+                  className={`text-left rounded-xl p-3 transition-all border cursor-pointer ${
                     isSelected
-                      ? 'bg-ap-paper dark:bg-ap-asphalt border-[var(--ap-card-border)]'
-                      : 'border-[var(--ap-card-border)] opacity-55 hover:opacity-90'
+                      ? 'bg-[var(--mr-wb-inset)] border-[var(--mr-wb-hairline-strong)]'
+                      : 'bg-transparent border-[var(--mr-wb-hairline)] opacity-60 hover:opacity-95'
                   }`}
                   style={isSelected ? { borderColor: meta.color } : undefined}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ap-ink dark:text-ap-chalk truncate">
                       <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        className="w-2 h-2 rounded-full shrink-0"
                         style={{
                           backgroundColor: isSelected ? meta.color : '#94A3B8',
                         }}
                       />
                       <span className="truncate">{meta.shortLabel}</span>
                     </span>
-                    <span
-                      className={`text-[11px] font-mono px-1 rounded ${
-                        isSelected
-                          ? 'text-ap-ink dark:text-ap-chalk font-semibold'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {isSelected ? 'ON' : 'OFF'}
+                    <span className="text-[11px] font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      {isSelected ? 'Active' : 'Off'}
                     </span>
                   </div>
 
-                  <div className="mt-1.5 flex items-baseline justify-between font-mono tabular-nums">
+                  <div className="mt-1.5 flex items-baseline justify-between tabular-nums">
                     <span
-                      className="text-sm font-extrabold"
+                      className="text-lg font-bold tracking-tight"
                       style={{ color: isSelected ? meta.color : undefined }}
                     >
                       {formatMetricDisplay(activePoint, meta)}
                     </span>
                     <span
-                      className={`text-[11px] font-semibold ${
+                      className={`text-xs font-semibold ${
                         pctDelta === null
                           ? 'text-ap-muted dark:text-ap-muted-dark'
                           : meta.key === 'restingHR'
@@ -829,7 +794,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                       }`}
                     >
                       {pctDelta === null
-                        ? 'No data'
+                        ? '—'
                         : pctDelta >= 0
                           ? `+${pctDelta.toFixed(1)}%`
                           : `${pctDelta.toFixed(1)}%`}
@@ -1193,28 +1158,28 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
       </section>
 
       {/* ==========================================================================
-          2. MULTI-YEAR SEASON COMPARISON TABLE (WITH STICKY HEADERS & SEASON COLUMN)
+          2. MULTI-YEAR SEASON COMPARISON TABLE
          ========================================================================== */}
-      <section className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--ap-card-border)]">
+      <section className="mr-open-surface p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.05] dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 ap-text-brand" />
-            <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
               Multi-Year Season Comparison
             </h2>
             <ChartInfoTooltip
               title="Multi-Year Macrocycle Progression Ledger"
-              subtitle="Annualized Volume, Modality Split & Peak Physiological Ceiling"
-              whatItMeasures="Aggregates annual workout counts (including explicit Virtual/Smart-Trainer vs. Outdoor Cycling breakdown), cumulative moving hours, TSS training load, peak Cycling/Running eFTP, and average Aerobic Efficiency (EF) per year."
+              subtitle="Annualized Volume & Aerobic Efficiency"
+              whatItMeasures="Aggregates annual workout counts, cumulative moving hours, total distance, TSS training load, and average Aerobic Efficiency (EF) per year."
               benchmarks="Progressive year-over-year aerobic development typically targets a 5–12% increase in annual training hours or average Efficiency Factor while protecting recovery."
-              coachingAction="Compare your current season's Virtual + Outdoor volume and average EF against prior peak years to gauge macrocycle trajectory."
+              coachingAction="Compare your current season's volume and average EF against prior peak years to gauge macrocycle trajectory."
             />
           </div>
 
           <button
             type="button"
             onClick={() => setShowSeasonTable((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded border border-[var(--ap-card-border)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
           >
             <span>{showSeasonTable ? 'Hide Season Table' : 'Show Season Table'}</span>
             {showSeasonTable ? (
@@ -1226,24 +1191,28 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
         </div>
 
         {showSeasonTable && (
-          <div className="mr-scroll-track max-h-[380px] overflow-auto border border-[var(--ap-card-border)]">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm font-mono tabular-nums">
-              <thead className="sticky top-0 z-20 bg-ap-paper dark:bg-ap-asphalt">
-                <tr className="border-b border-[var(--ap-card-border)] text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
-                  <th className="sticky left-0 z-30 bg-ap-paper dark:bg-ap-asphalt py-2.5 px-3 border-r border-[var(--ap-card-border)]">
+          <div className="mr-scroll-track max-h-[380px] overflow-auto rounded-xl border border-[var(--mr-wb-hairline)]">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+              <thead className="sticky top-0 z-20 bg-[var(--mr-wb-surface)]">
+                <tr className="border-b border-[var(--mr-wb-hairline)] text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <th className="sticky left-0 z-30 bg-[var(--mr-wb-surface)] py-2.5 px-3 border-r border-[var(--mr-wb-hairline)]">
                     Season
                   </th>
                   <th className="py-2.5 px-3 text-right">Sessions</th>
-                  <th className="py-2.5 px-3 text-right">Bike (Virt / Out)</th>
+                  {hasAnyCyclingInHistory && (
+                    <th className="py-2.5 px-3 text-right">Bike (Virt / Out)</th>
+                  )}
                   <th className="py-2.5 px-3 text-right">Runs</th>
                   <th className="py-2.5 px-3 text-right">Hours</th>
                   <th className="py-2.5 px-3 text-right">Distance</th>
                   <th className="py-2.5 px-3 text-right">Load</th>
-                  <th className="py-2.5 px-3 text-right">Peak Bike / Run eFTP</th>
+                  {isCyclingPrimary && (
+                    <th className="py-2.5 px-3 text-right">Peak Bike eFTP</th>
+                  )}
                   <th className="py-2.5 px-3 text-right">Avg EF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--ap-card-border)]">
+              <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
                 {yearlyComparison.map((yr) => {
                   const outdoorBikes = Math.max(
                     0,
@@ -1254,19 +1223,21 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                       key={yr.year}
                       className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="sticky left-0 z-10 bg-ap-paper dark:bg-ap-asphalt py-2.5 px-3 font-sans font-bold text-ap-ink dark:text-ap-chalk border-r border-[var(--ap-card-border)]">
+                      <td className="sticky left-0 z-10 bg-[var(--mr-wb-surface)] py-2.5 px-3 font-bold text-ap-ink dark:text-ap-chalk border-r border-[var(--mr-wb-hairline)]">
                         {yr.year}
                       </td>
                       <td className="py-2.5 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                         {yr.sessions}
                       </td>
-                      <td className="py-2.5 px-3 text-right">
-                        <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
-                          {yr.virtualCyclingSessions}V
-                        </span>
-                        <span className="text-ap-muted dark:text-ap-muted-dark"> / </span>
-                        <span className="ap-ink-emerald font-semibold">{outdoorBikes}O</span>
-                      </td>
+                      {hasAnyCyclingInHistory && (
+                        <td className="py-2.5 px-3 text-right">
+                          <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
+                            {yr.virtualCyclingSessions}V
+                          </span>
+                          <span className="text-ap-muted dark:text-ap-muted-dark"> / </span>
+                          <span className="ap-ink-emerald font-semibold">{outdoorBikes}O</span>
+                        </td>
+                      )}
                       <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                         {yr.runningSessions}
                       </td>
@@ -1276,13 +1247,14 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                       <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                         {formatDistance(yr.totalDistanceMeters, distanceUnit, 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[#D97706] font-semibold">
+                      <td className="py-2.5 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                         {yr.totalLoad.toLocaleString()} TSS
                       </td>
-                      <td className="py-2.5 px-3 text-right ap-text-brand font-semibold">
-                        {yr.peakRideEftp > 0 ? `${yr.peakRideEftp}W` : '—'} /{' '}
-                        {yr.peakRunEftp > 0 ? `${yr.peakRunEftp}W` : '—'}
-                      </td>
+                      {isCyclingPrimary && (
+                        <td className="py-2.5 px-3 text-right ap-text-brand font-semibold">
+                          {yr.peakRideEftp > 0 ? `${yr.peakRideEftp}W` : '—'}
+                        </td>
+                      )}
                       <td className="py-2.5 px-3 text-right ap-ink-emerald font-bold">
                         {yr.avgEfCount > 0 ? (yr.avgEfSum / yr.avgEfCount).toFixed(2) : '—'}
                       </td>

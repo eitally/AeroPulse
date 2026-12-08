@@ -38,17 +38,20 @@ function makeActivity(id: string, sportCategory: UnifiedActivity['sportCategory'
 }
 
 describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Profile/Coach Fixes', () => {
-  it('UX-08: standardizes Athlete nav on 4 pillars (Today, Training Calendar, Progress, Plan Builder) with #plan-builder alias and in-place Inspector', () => {
+  it('UX-08: standardizes Athlete nav on 5 single-purpose pillars (Today, Activities, Calendar, Progress, Plans) with #plan-builder alias and dedicated Activities studio', () => {
     const header = readSrc('src/components/CockpitHeader.tsx');
     expect(header).toContain("label: 'Today'");
+    expect(header).toContain("label: 'Activities'");
     expect(header).toContain("label: 'Calendar'");
     expect(header).toContain("label: 'Progress'");
     expect(header).toContain("label: 'Plans'");
     expect(header).toContain("href: '#plan-builder'");
+    expect(header).toContain('data-testid="header-silent-sync-indicator"');
     expect(header).toContain('data-testid={`coach-subtab-${item.id.toLowerCase()}`}');
 
     const dock = readSrc('src/components/MobileDock.tsx');
-    expect(dock).toContain('grid-cols-4');
+    expect(dock).toContain('grid-cols-5');
+    expect(dock).toContain("label: 'Activities'");
     expect(dock).toContain("label: 'Calendar'");
     expect(dock).toContain("label: 'Progress'");
     expect(dock).toContain("label: 'Plans'");
@@ -61,33 +64,42 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     expect(match?.[0]).toContain("setActiveTab('activities')");
 
     const router = readSrc('src/components/WorkspaceRouter.tsx');
-    expect(router).toContain('data-testid="calendar-subview-split"');
-    expect(router).toContain('data-testid="calendar-subview-grid"');
-    expect(router).toContain('data-testid="calendar-subview-log"');
-    expect(router).toContain('data-testid="calendar-bar-stopwatch-btn"');
+    expect(router).not.toContain('data-testid="calendar-subview-split"');
+    expect(router).not.toContain('data-testid="calendar-subview-grid"');
+    expect(router).not.toContain('data-testid="calendar-subview-log"');
+
+    const calendar = readSrc('src/components/CalendarView.tsx');
+    expect(calendar).toContain('data-testid="calendar-bar-stopwatch-btn"');
 
     const banners = readSrc('src/components/CockpitStageBanners.tsx');
-    expect(banners).toContain('post-login-welcome-launchpad');
-    expect(banners).toContain('Build a Workout or Plan');
+    expect(banners).not.toContain('post-login-welcome-launchpad');
+    expect(banners).toContain('isSyncing && activitiesCount === 0');
   });
 
-  it('UX-11: consolidates retrospective physiology into Today deep-dive, removes historical tables from GoalsView, and removes Wearable needed clutter', () => {
+  it('UX-11: consolidates Progress into 3 unified views, moves Zone Calibration to Settings, and keeps Plans focused', () => {
     const deepDive = readSrc('src/components/TodayPhysiologyDeepDive.tsx');
     expect(deepDive).toContain('today-physiology-deep-dive-toggle');
-    expect(deepDive).toContain('Power, Pace & PRs');
-    expect(deepDive).toContain('Durability & Distribution');
-    expect(deepDive).toContain('Zone Progression & Calibration');
-    expect(deepDive).toContain('Trends & Custom Lab');
-    expect(deepDive).toContain('<TrackProgressionAndCalibrationPanel');
+    expect(deepDive).toContain('Summary & Consistency');
+    expect(deepDive).toContain('Fitness & Trends');
+    expect(deepDive).toContain('Curves & Lab');
+    expect(deepDive).toContain('<ProgressSummaryHub');
+    expect(deepDive).toContain('<ProgressFitnessPmcPanel');
+    expect(deepDive).toContain('<PhysiologyView');
+    expect(deepDive).toContain('<CustomChartsView');
     expect(deepDive).toContain('strava-90d-history-cue');
+
+    const settingsPage = readSrc('src/components/ProfileSettingsPage.tsx');
+    expect(settingsPage).toContain('<TrackProgressionAndCalibrationPanel');
 
     const goals = readSrc('src/components/GoalsView.tsx');
     expect(goals).not.toContain('Running Race Time Predictor');
     expect(goals).not.toContain('Gear Lifespan Tracker');
+    expect(goals).toContain('Race Course &amp; Weather Pacing Calculator');
     expect(goals).toContain('Race Physics &amp; Fueling Simulator');
 
     const hero = readSrc('src/components/CircadianFirstTouchHero.tsx');
     expect(hero).toContain('Send to Watch');
+    expect(hero).not.toContain('today-tab-post-session');
     const readinessPanel = readSrc('src/components/today/TodayReadinessPanel.tsx');
     expect(readinessPanel).toContain('strava-only-readiness-summary');
 

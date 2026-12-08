@@ -156,7 +156,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   const [activeWorkspace, setActiveWorkspace] = useState<
     'STUDIO' | 'LOG' | 'MAP_KUDOS' | 'SEGMENTS' | 'COMPARE'
   >(() =>
-    !inspectorOnly && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'STUDIO' : 'LOG'
+    !inspectorOnly && (Boolean(selectedActivity?.id) || (typeof window !== 'undefined' && window.innerWidth >= 1024))
+      ? 'STUDIO'
+      : 'LOG'
   );
   const [studioSelectedActivityId, setStudioSelectedActivityId] = useState<string | null>(
     () => selectedActivity?.id || null
@@ -164,8 +166,11 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   useEffect(() => {
     if (selectedActivity?.id) {
       setStudioSelectedActivityId(selectedActivity.id);
+      if (!inspectorOnly) {
+        setActiveWorkspace('STUDIO');
+      }
     }
-  }, [selectedActivity?.id]);
+  }, [selectedActivity?.id, inspectorOnly]);
   const [compareIdA, setCompareIdA] = useState<string | null>(null);
   const [compareIdB, setCompareIdB] = useState<string | null>(null);
   const [selectedMatchedClusterKey, setSelectedMatchedClusterKey] = useState<string | null>(null);
@@ -684,65 +689,82 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
     return filteredActivities[0] || activities[0] || null;
   }, [studioSelectedActivityId, activities, filteredActivities]);
 
-  const isStudioMode = !inspectorOnly && !isMobile && activeWorkspace === 'STUDIO';
+  const isStudioMode = !inspectorOnly && activeWorkspace === 'STUDIO';
 
   if (inspectorOnly && !selectedActivity) {
     return null;
   }
 
   return (
-    <div className={inspectorOnly ? undefined : isStudioMode ? 'space-y-2' : 'space-y-6'}>
-      {!inspectorOnly && isStudioMode && (
-        <>
-          {/* Compact 34px Hairline Studio Mode Switcher Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 mr-wb-frame">
-            <div
-              role="tablist"
-              aria-label="Activities views"
-              className="inline-flex items-center gap-1"
-            >
-              {(
-                [
-                  { id: 'STUDIO', label: 'Telemetry Studio' },
-                  { id: 'LOG', label: `Archive (${filteredActivities.length})` },
-                  { id: 'MAP_KUDOS', label: 'Map & Kudos' },
-                  { id: 'SEGMENTS', label: `Segments (${repeatedSegmentsList.length})` },
-                  { id: 'COMPARE', label: 'Compare' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  data-testid={`activities-mode-${tab.id.toLowerCase()}`}
-                  aria-selected={activeWorkspace === tab.id}
-                  onClick={() => {
-                    if (tab.id === 'COMPARE') {
-                      handleActivateSplitCompare();
-                    } else {
-                      setActiveWorkspace(tab.id);
-                    }
-                  }}
-                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold transition-colors cursor-pointer ${
-                    activeWorkspace === tab.id
-                      ? 'bg-[#B83A24] text-white'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <span className="font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
-              {filteredActivities.length} sessions · Click any row or sidebar item
+    <div className={inspectorOnly ? undefined : 'space-y-4'}>
+      {!inspectorOnly && (
+        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+              Activities
+            </h1>
+            <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              {filteredActivities.length.toLocaleString()} workouts
             </span>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="Activities views"
+              className="mr-pill-group"
+            >
+              <button
+                type="button"
+                role="tab"
+                data-testid="activities-mode-studio"
+                aria-selected={activeWorkspace === 'STUDIO'}
+                onClick={() => setActiveWorkspace('STUDIO')}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+              >
+                Session Detail
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="activities-mode-log"
+                aria-selected={activeWorkspace === 'LOG'}
+                onClick={() => setActiveWorkspace('LOG')}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+              >
+                All Workouts ({filteredActivities.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="activities-mode-compare"
+                aria-selected={activeWorkspace === 'COMPARE'}
+                onClick={handleActivateSplitCompare}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+              >
+                Compare
+              </button>
+            </div>
+
+            {onOpenOfficialRaceModal && (
+              <button
+                type="button"
+                onClick={onOpenOfficialRaceModal}
+                className="min-h-[44px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-opacity"
+              >
+                Log Race
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!inspectorOnly && isStudioMode && (
+        <>
           <Suspense
             fallback={
-              <div className="mr-wb-frame p-8 text-center font-mono text-xs text-ap-muted animate-pulse">
-                Loading Editorial Telemetry Studio...
+              <div className="mr-open-surface p-8 text-center text-xs text-ap-muted animate-pulse">
+                Loading workout analysis…
               </div>
             }
           >
@@ -811,13 +833,13 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
 
       {!inspectorOnly && !isStudioMode && (
         <>
-      {/* Filter, Summary KPI Strip & 4-Mode Workspace Switcher Header Card */}
-      <section className="relative z-20 rounded-2xl liquid-glass p-5 space-y-4">
+      {/* Filter & Summary KPI Strip */}
+      <section className="relative z-20 mr-open-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              Activities
-            </h1>
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+              Filter &amp; Search Archive
+            </h2>
             <ChartInfoTooltip
               title="Activity Log, Modality Separation & Aerobic Durability"
               subtitle="Exercise Physiology & Performance Coaching Context"
@@ -1187,108 +1209,36 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
         </div>
 
         {/* Filtered Rollup Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs font-mono tabular-nums">
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
-            <span className="text-slate-500 block font-sans">Workouts</span>
-            <span className="text-base font-bold text-slate-900 dark:text-slate-100">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs tabular-nums">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
+            <span className="text-ap-muted dark:text-ap-muted-dark block">Workouts</span>
+            <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
               {filteredActivities.length.toLocaleString()}
             </span>
           </div>
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
-            <span className="text-slate-500 block font-sans">Distance</span>
-            <span className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
+            <span className="text-ap-muted dark:text-ap-muted-dark block">Distance</span>
+            <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
               {formatDistance(summaryStats.totalDistanceMeters, distanceUnit, 1)}
             </span>
           </div>
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
-            <span className="text-slate-500 block font-sans">Duration</span>
-            <span className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
+            <span className="text-ap-muted dark:text-ap-muted-dark block">Duration</span>
+            <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
               {formatDuration(summaryStats.totalDurationSecs)}
             </span>
           </div>
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5">
-            <span className="text-slate-500 block font-sans">Load</span>
-            <span className="text-base font-bold text-blue-600 dark:text-sky-400">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
+            <span className="text-ap-muted dark:text-ap-muted-dark block">Load</span>
+            <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
               {summaryStats.totalLoad.toLocaleString()} TSS
             </span>
           </div>
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5 col-span-2 sm:col-span-1">
-            <span className="text-slate-500 block font-sans">Avg EF</span>
-            <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 col-span-2 sm:col-span-1">
+            <span className="text-ap-muted dark:text-ap-muted-dark block">Avg EF</span>
+            <span className="text-lg font-bold ap-ink-emerald">
               {summaryStats.avgEf}
             </span>
-          </div>
-        </div>
-
-        {/* Tabbed Workspace Switcher (One Active Panel at a Time) */}
-        <div className="pt-2 border-t border-slate-200/70 dark:border-white/10">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-1.5 p-1 rounded-xl liquid-capsule-track">
-            {!isMobile && (
-              <button
-                type="button"
-                data-testid="activities-mode-studio"
-                onClick={() => setActiveWorkspace('STUDIO')}
-                className="min-h-[38px] hidden lg:flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all text-[#B83A24] dark:text-[#E05238] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer"
-              >
-                <span>Telemetry Studio</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setActiveWorkspace('LOG')}
-              className={`min-h-[38px] flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                activeWorkspace === 'LOG'
-                  ? 'liquid-capsule-active text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <span>Log</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-2xs font-mono">
-                {filteredActivities.length.toLocaleString()}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveWorkspace('MAP_KUDOS')}
-              className={`min-h-[38px] flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                activeWorkspace === 'MAP_KUDOS'
-                  ? 'liquid-capsule-active ap-text-strava'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <ThumbsUp className="w-3.5 h-3.5" />
-              <span>Map &amp; Kudos</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveWorkspace('SEGMENTS')}
-              className={`min-h-[38px] flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                activeWorkspace === 'SEGMENTS'
-                  ? 'liquid-capsule-active text-emerald-600 dark:text-emerald-400'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Trophy className="w-3.5 h-3.5" />
-              <span>Segments</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-2xs font-mono">
-                {repeatedSegmentsList.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleActivateSplitCompare}
-              className={`min-h-[38px] flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                activeWorkspace === 'COMPARE'
-                  ? 'liquid-capsule-active text-blue-600 dark:text-sky-300'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Columns2 className="w-3.5 h-3.5" />
-              <span>Compare</span>
-            </button>
           </div>
         </div>
       </section>
@@ -1528,7 +1478,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             );
           })()}
 
-        <section className="rounded-2xl liquid-glass overflow-hidden">
+        <section className="mr-open-surface overflow-hidden">
         {filteredActivities.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -1584,7 +1534,11 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => onSelectActivity(act)}
+                      onClick={() => {
+                        setStudioSelectedActivityId(act.id);
+                        setActiveWorkspace('STUDIO');
+                        onSelectActivity(act);
+                      }}
                       className="w-full text-left min-h-[44px] space-y-1.5 cursor-pointer rounded-lg"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -1684,7 +1638,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       aria-label={`Inspect workout ${act.name} on ${act.startDateLocal.slice(0, 10)}`}
                       onClick={() => {
                         setStudioSelectedActivityId(act.id);
-                        if (!isMobile) setActiveWorkspace('STUDIO');
+                        setActiveWorkspace('STUDIO');
                         onSelectActivity(act);
                       }}
                       onKeyDown={(e) => {
@@ -1692,7 +1646,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setStudioSelectedActivityId(act.id);
-                          if (!isMobile) setActiveWorkspace('STUDIO');
+                          setActiveWorkspace('STUDIO');
                           onSelectActivity(act);
                         }
                       }}

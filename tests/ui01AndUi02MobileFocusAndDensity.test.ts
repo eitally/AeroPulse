@@ -56,11 +56,11 @@ describe('UI-01 & UI-02 Mobile Focus Stopwatch, Squad Triage Placement & Compact
     const tooltip = readSrc('src/components/ChartInfoTooltip.tsx');
     expect(tooltip).toContain('after:-inset-3');
 
-    const fitness = readSrc('src/components/FitnessHealthView.tsx');
-    expect(fitness).toContain('Custom…');
-    const customBtnSlice = fitness.slice(
-      fitness.indexOf('setIsDatePickerOpen((prev) => !prev)'),
-      fitness.indexOf('Custom…')
+    const pmcPanel = readSrc('src/components/progress/ProgressFitnessPmcPanel.tsx');
+    expect(pmcPanel).toContain('Custom…');
+    const customBtnSlice = pmcPanel.slice(
+      pmcPanel.indexOf('setIsDatePickerOpen((prev) => !prev)'),
+      pmcPanel.indexOf('Custom…')
     );
     expect(customBtnSlice).not.toContain("rangePreset === '7D'");
   });

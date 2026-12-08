@@ -109,6 +109,7 @@ export interface TelemetryWorkspaceContextValue {
   handleOpenProfileModal: () => void;
   handleOpenOfficialRaceModal: () => void;
   handleOpenDataSources: () => void;
+  handleOpenDataSourcesModal?: () => void;
   handleOpenRosterModal: () => void;
   handleOpenCoachWithPrompt: (prompt: string) => void;
 }

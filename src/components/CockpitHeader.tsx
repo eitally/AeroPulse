@@ -22,6 +22,7 @@ import { TracksideLiveHeaderPill } from './TracksideLiveHeaderPill';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { RosterTab } from './AthleteRosterModal';
 import {
+  Activity,
   HeartPulse,
   Calendar,
   Target,
@@ -665,18 +666,25 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                     match: ['fitness'],
                   },
                   {
+                    id: 'activities',
+                    label: 'Activities',
+                    icon: Activity,
+                    href: '#activities',
+                    match: ['activities'],
+                  },
+                  {
                     id: 'calendar',
                     label: 'Calendar',
                     icon: Calendar,
                     href: '#calendar',
-                    match: ['calendar', 'activities', 'stopwatch'],
+                    match: ['calendar', 'stopwatch'],
                   },
                   {
-                    id: 'curves',
+                    id: 'trends',
                     label: 'Progress',
                     icon: TrendingUp,
                     href: '#progress',
-                    match: ['curves', 'trends', 'charts'],
+                    match: ['trends', 'curves', 'charts'],
                   },
                   {
                     id: 'totals',
@@ -717,6 +725,18 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
           {/* Right: Compact Utility Cluster (zero overlap/squishing at all widths) */}
           <div className="flex items-center gap-1.5 shrink-0">
+            {isSyncing && (
+              <span
+                data-testid="header-silent-sync-indicator"
+                role="status"
+                aria-label="Syncing latest workouts in background"
+                title="Syncing latest workouts in background"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--mr-wb-inset)] text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className="w-3 h-3 animate-spin ap-text-brand" />
+                <span className="hidden xl:inline">Syncing</span>
+              </span>
+            )}
             <span
               data-testid="header-today-date"
               className="hidden sm:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums"

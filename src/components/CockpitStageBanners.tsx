@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   RefreshCw,
@@ -7,11 +7,6 @@ import {
   Eye,
   Lock,
   Shield,
-  Sparkles,
-  Target,
-  TrendingUp,
-  Users,
-  X,
 } from './icons/PhosphorIcons';
 import type {
   AthleteProfile,
@@ -19,7 +14,6 @@ import type {
   ConnectionStatus,
   DistanceUnit,
 } from '../types';
-import { formatPace } from '../utils/formatters';
 
 interface CockpitStageBannersProps {
   pendingUrlJoinOffer: {
@@ -95,31 +89,8 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
   myTeamsCount = 0,
   isCoachMode = false,
   isStopwatchMode = false,
-  athleteProfile,
-  distanceUnit = 'mi',
-  onOpenProfileModal,
-  onOpenPlanBuilder,
-  onExploreFitness,
   onReturnToCoachWorkspace,
-  onOpenCoachWorkspace,
 }) => {
-  const [dismissedWelcomeFork, setDismissedWelcomeFork] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('thresh_dismiss_welcome_fork_v1') === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const dismissWelcomeFork = () => {
-    setDismissedWelcomeFork(true);
-    try {
-      window.localStorage.setItem('thresh_dismiss_welcome_fork_v1', '1');
-    } catch {
-      // ignore storage failure
-    }
-  };
-
   const activeBannerSlot = readOnlyNotice
     ? 'READ_ONLY'
     : activeConnectedAthlete && !isCoachMode
@@ -128,7 +99,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         ? 'JOIN_OFFER'
         : isSampleDemoMode && !isStopwatchMode
           ? 'SAMPLE_DEMO'
-          : isSyncing && !isStopwatchMode
+          : isSyncing && activitiesCount === 0 && !isStopwatchMode
             ? 'SYNCING'
             : redactedStravaCount > 0 &&
                 !connectionStatus.stravaConnected &&
@@ -146,15 +117,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
                   !isCoachMode &&
                   !isStopwatchMode
                 ? 'QUICK_CONNECT'
-                : !isSampleDemoMode &&
-                    connectionStatus.stravaConnected &&
-                    activitiesCount > 0 &&
-                    !isSyncing &&
-                    !isCoachMode &&
-                    !isStopwatchMode &&
-                    !dismissedWelcomeFork
-                  ? 'WELCOME_FORK'
-                  : null;
+                : null;
 
   return (
     <>
@@ -436,74 +399,6 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             </div>
           </div>
         )}
-
-      {activeBannerSlot === 'WELCOME_FORK' && (
-        <section
-          data-testid="post-login-welcome-launchpad"
-          aria-label="Post-login quick start"
-          className="rounded-xl liquid-glass border-[#28573B]/35 dark:border-ap-volt/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
-        >
-          <div className="flex items-center gap-2 min-w-0 text-xs">
-            <Sparkles className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" weight="duotone" />
-            <span className="font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
-              {activitiesCount.toLocaleString()} synced
-            </span>
-            {athleteProfile && (
-              <span className="font-mono text-2xs px-2 py-0.5 rounded-md bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt whitespace-nowrap">
-                {athleteProfile.primarySport === 'Running'
-                  ? `Run · LT ${formatPace(athleteProfile.thresholdPaceSecsPerKm || 250, distanceUnit)}`
-                  : `Bike · ${athleteProfile.ftp}W`}
-              </span>
-            )}
-            {onOpenProfileModal && (
-              <button
-                type="button"
-                onClick={onOpenProfileModal}
-                className="min-h-[44px] sm:min-h-[32px] px-1.5 text-2xs font-semibold underline text-ap-cobalt dark:text-ap-volt cursor-pointer whitespace-nowrap"
-              >
-                Edit Zones
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                onExploreFitness?.();
-                window.setTimeout(() => {
-                  const target =
-                    document.getElementById('fitness-sec-pmc') ||
-                    document.querySelector('[data-testid="today-physiology-deep-dive"]');
-                  target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 60);
-              }}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>Trends</span>
-            </button>
-            <button
-              type="button"
-              data-testid="welcome-open-plan-builder-btn"
-              onClick={() => onOpenPlanBuilder?.()}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Target className="w-3.5 h-3.5" />
-              <span>Build a Workout or Plan</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Dismiss welcome quick start"
-              onClick={dismissWelcomeFork}
-              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center rounded-lg text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
-              title="Dismiss"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </section>
-      )}
     </>
   );
 };
