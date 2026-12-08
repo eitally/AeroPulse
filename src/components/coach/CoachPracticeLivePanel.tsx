@@ -624,19 +624,19 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     .toUpperCase();
 
   return (
-    <div data-testid="coach-practice-live-panel" className="space-y-3.5">
+    <div data-testid="coach-practice-live-panel" className="space-y-4">
       {/* Unified Today's Practice Header: Linked Directly to Today's Workout + Pod Filter + Surface Switch */}
-      <div className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-3">
+      <div className="mr-open-surface p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold">
                 {isActiveWorkoutToday
                   ? `Today's Practice · ${todayIso}`
                   : `Recent Workout · ${(activeWorkout?.date || '').slice(0, 10)}`}
               </span>
               {activeWorkout && (
-                <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                <h2 className="text-sm sm:text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate">
                   {activeWorkout.name}
                 </h2>
               )}
@@ -651,7 +651,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
           <div
             role="tablist"
             aria-label="Practice timing instrument"
-            className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl liquid-capsule-track max-w-full shrink-0"
+            className="flex flex-wrap sm:inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--mr-wb-inset)] max-w-full shrink-0"
           >
             <ActionTooltip tip="Time track intervals and repeats with our live oval chronometer and tap-to-split lane strips.">
               <button
@@ -660,10 +660,10 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 data-testid="practice-mode-track"
                 aria-selected={practiceSurface === 'TRACK'}
                 onClick={() => setPracticeSurface('TRACK')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                   practiceSurface === 'TRACK'
-                    ? 'liquid-capsule-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
+                    ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
                 <Timer className="w-3.5 h-3.5" />
@@ -678,10 +678,10 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   data-testid="practice-mode-field"
                   aria-selected={practiceSurface === 'FIELD'}
                   onClick={() => setPracticeSurface('FIELD')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                     practiceSurface === 'FIELD'
-                      ? 'liquid-capsule-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
+                      ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
                   <Target className="w-3.5 h-3.5" />
@@ -696,10 +696,10 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 data-testid="practice-mode-advanced"
                 aria-selected={practiceSurface === 'ADVANCED_STOPWATCH'}
                 onClick={() => setPracticeSurface('ADVANCED_STOPWATCH')}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   practiceSurface === 'ADVANCED_STOPWATCH'
-                    ? 'liquid-capsule-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
+                    ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
                 <span>Multi-Pod Waves</span>
@@ -709,10 +709,10 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
         </div>
 
         {/* Workout Selector + Training Pod Filter */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-ap-frame/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
           {practiceWorkouts.length > 0 ? (
             <label className="flex items-center gap-1.5 text-xs max-w-full min-w-0">
-              <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark shrink-0">
+              <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark shrink-0">
                 Workout
               </span>
               <select
@@ -722,7 +722,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   setSelectedWorkoutId(e.target.value);
                   handleReset();
                 }}
-                className="min-w-0 max-w-full flex-1 sm:flex-none truncate min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="min-w-0 max-w-full flex-1 sm:flex-none truncate min-h-[44px] sm:min-h-[36px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 {practiceWorkouts.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -735,7 +735,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             <button
               type="button"
               onClick={onOpenBuildWorkout}
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold cursor-pointer"
+              className="rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
             >
               + Create Today&apos;s Workout
             </button>
@@ -743,8 +743,8 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
 
           {podOptions.length > 0 && practiceSurface !== 'ADVANCED_STOPWATCH' && (
             <label className="inline-flex items-center gap-1.5 text-xs">
-              <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
-                Training Pod
+              <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                Pod
               </span>
               <select
                 data-testid="practice-pod-filter"
@@ -753,7 +753,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   setSelectedPod(e.target.value);
                   setShowAllPracticeRunners(false);
                 }}
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="min-h-[44px] sm:min-h-[36px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <option value="ALL">All Pods ({connectedAthletes.length})</option>
                 {podOptions.map((pod) => (
@@ -767,7 +767,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
 
           {practiceSurface !== 'ADVANCED_STOPWATCH' && connectedAthletes.length > 0 && (
             <div className="relative min-w-[170px] flex-1 max-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-ap-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-ap-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 data-testid="practice-athlete-search"
@@ -775,21 +775,21 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 value={athleteSearch}
                 onChange={(e) => setAthleteSearch(e.target.value)}
                 placeholder={`Search ${filteredAthletes.length} athletes…`}
-                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset pl-8 pr-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl bg-[var(--mr-wb-inset)]/70 pl-8.5 pr-3 text-xs font-medium text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
               />
             </div>
           )}
 
           {practiceSurface === 'FIELD' && (
             <label className="inline-flex items-center gap-1.5 text-xs">
-              <span className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+              <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
                 Field Event
               </span>
               <select
                 data-testid="practice-field-event-select"
                 value={selectedFieldCode}
                 onChange={(e) => setSelectedFieldCode(e.target.value)}
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="min-h-[44px] sm:min-h-[36px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 {PRACTICE_FIELD_EVENTS.map((ev) => (
                   <option key={ev.code} value={ev.code}>

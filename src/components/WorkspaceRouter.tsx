@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Activity, Calendar, Timer } from './icons/PhosphorIcons';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { buildWatchlessSelfLoggedActivity } from '../utils/delegatedTimingRoute';
@@ -181,6 +181,24 @@ export const WorkspaceRouter: React.FC = () => {
   );
   const isParentRole = activeTeam?.myRole === 'PARENT_FOLLOWER';
   const canAccessCoachWorkspace = Boolean(isSampleDemoMode || isStaffRole || !activeTeam);
+  const lastNonSettingsTabRef = useRef<typeof activeTab>(isStaffRole ? 'coach' : 'fitness');
+  useEffect(() => {
+    if (activeTab !== 'settings') {
+      lastNonSettingsTabRef.current = activeTab;
+    }
+  }, [activeTab]);
+  const settingsReturnTab =
+    lastNonSettingsTabRef.current === 'coach' && !canAccessCoachWorkspace
+      ? 'fitness'
+      : lastNonSettingsTabRef.current || (isStaffRole ? 'coach' : 'fitness');
+  const settingsBackLabel =
+    settingsReturnTab === 'coach'
+      ? 'Back to Coach Workspace'
+      : isParentRole
+        ? 'Back to Family Hub'
+        : isSchoolAthleteMode
+          ? 'Back to Home'
+          : 'Back to Today';
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void import('./calendar/CalendarSplitStudioShell');
@@ -367,7 +385,7 @@ export const WorkspaceRouter: React.FC = () => {
         />
       )}
 
-      {isParentRole && activeTab !== 'calendar' && (
+      {isParentRole && activeTab !== 'calendar' && activeTab !== 'settings' && (
           <ParentFamilyWorkspace
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -561,7 +579,18 @@ export const WorkspaceRouter: React.FC = () => {
       )}
 
       {activeTab === 'settings' && (
-        <ProfileSettingsPage onBack={handleOpenTodayTab} />
+        <ProfileSettingsPage
+          onBack={() => setActiveTab(settingsReturnTab)}
+          backLabel={settingsBackLabel}
+          onOpenCoachDesk={
+            isStaffRole && canAccessCoachWorkspace
+              ? () => {
+                  setActiveTab('coach');
+                  setCoachSubTab('DESK');
+                }
+              : undefined
+          }
+        />
       )}
 
       {activeTab === 'coach' && canAccessCoachWorkspace && (

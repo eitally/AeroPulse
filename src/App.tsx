@@ -1178,6 +1178,12 @@ export default function App() {
         setPreferProAnalyticsView(true);
         setActiveTab('fitness');
       },
+      onToggleAthleteViewMode: effectiveActiveTeam
+        ? () => {
+            setPreferProAnalyticsView((p) => !p);
+            setActiveTab('fitness');
+          }
+        : undefined,
       plainLanguageMode,
       onTogglePlainLanguage: handleTogglePlainLanguage,
       distanceUnit,
@@ -1239,7 +1245,7 @@ export default function App() {
     [
       currentUser, setCurrentUser, setIsRosterModalOpen, handleLogoutAndClearData, hasStandaloneAccount,
       connectionStatus, isSyncingProfile, isSyncing, syncError, idbSavedAt, activities.length,
-      isSampleDemoMode, isParentMode, isSchoolAthleteMode, setPreferProAnalyticsView,
+      isSampleDemoMode, isParentMode, isSchoolAthleteMode, effectiveActiveTeam, setPreferProAnalyticsView,
       plainLanguageMode, handleTogglePlainLanguage, distanceUnit, setDistanceUnit,
       isDark, toggleQuickLightDark, designTheme, setDesignTheme, daytimePalette, setDaytimePalette,
       sundownPolicy, setSundownPolicy, sunsetLabel12h, seasonalPreference, activeSeasonEdition,

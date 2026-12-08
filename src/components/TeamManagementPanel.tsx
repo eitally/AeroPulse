@@ -930,11 +930,11 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
          ==================================================================== */}
       {activeTeam && (
         <div className="space-y-4">
-          {/* Compact Header for ROSTER_ONLY mode */}
+          {/* Compact Header for ROSTER_ONLY mode (Borderless Open-Canvas Bar) */}
           {isRosterOnly && (
             <div
               data-testid="roster-compact-header"
-              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5"
+              className="mr-open-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
             >
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                 <span
@@ -944,7 +944,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk truncate">
                   {activeTeam.brand.name}
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold tabular-nums">
                   {activeAthleteCount} athletes
                 </span>
                 <span className="hidden sm:inline font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
@@ -958,7 +958,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     data-testid="roster-quick-import-toggle"
                     aria-expanded={showQuickImporter}
                     onClick={() => setShowQuickImporter((prev) => !prev)}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>{showQuickImporter ? 'Hide Add / Import' : 'Add / Import'}</span>
@@ -968,7 +968,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   <button
                     type="button"
                     onClick={onOpenClipboard}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <CalendarPlus className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Clipboard</span>
@@ -980,7 +980,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
 
           {/* Team Identity & Zero-Cost Share Banner (ALL & SETTINGS_ONLY) */}
           {!isRosterOnly && (
-          <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          <div className="mr-open-surface p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
             <div className="flex items-start sm:items-center gap-4 min-w-0">
               {activeQrSvg && (
                 <div

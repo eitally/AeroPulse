@@ -817,10 +817,10 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
       ) : (
         /* SCREEN 1: 100% FULL-WIDTH 3-STEP MEET PLANNER + SLIDE-OVER CALENDAR DRAWER */
         <div className="space-y-4">
-          {/* Clean Full-Width Meet Switcher Header (Replaces Horizon Bar) */}
+          {/* Clean Full-Width Meet Switcher Header (Open-Canvas Surface) */}
           <div
             data-testid="selected-meet-planning-header"
-            className="rounded-xl liquid-glass mr-masthead p-4 sm:p-5 space-y-4"
+            className="mr-open-surface p-5 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
@@ -830,7 +830,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     data-testid="meet-planner-switcher"
                     value={selectedMeet.id}
                     onChange={(e) => setSelectedMeetId(e.target.value)}
-                    className="min-h-[42px] rounded-lg border border-ap-frame/30 dark:border-white/20 bg-white dark:bg-[#141715] px-3 text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk max-w-full"
+                    className="min-h-[42px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk max-w-full cursor-pointer"
                   >
                     {seasonMeets.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -839,7 +839,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     ))}
                   </select>
                 ) : (
-                  <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
+                  <h2 className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
                     Season Meet Planner
                   </h2>
                 )}
@@ -848,7 +848,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   (isXcOnlyTeam ? (
                     <span
                       data-testid="meet-xc-only-pill"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold uppercase tracking-wider"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold uppercase tracking-wider"
                     >
                       <span>Cross Country</span>
                       {selectedMeet.courseDistanceLabel && (
@@ -856,15 +856,15 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       )}
                     </span>
                   ) : (
-                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15 font-mono text-2xs font-bold">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--mr-wb-inset)] text-xs font-semibold">
                       <button
                         type="button"
                         data-testid="meet-sport-mode-track"
                         aria-pressed={activeSportMode === 'TRACK_FIELD'}
                         onClick={() => void handleToggleSportMode('TRACK_FIELD')}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-lg transition-all cursor-pointer ${
                           activeSportMode === 'TRACK_FIELD'
-                            ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -875,9 +875,9 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         data-testid="meet-sport-mode-xc"
                         aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
                         onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-lg transition-all cursor-pointer ${
                           activeSportMode === 'CROSS_COUNTRY'
-                            ? 'bg-[#1E4D36] text-[#F6F3EC]'
+                            ? 'bg-[#1E4D36] text-[#F6F3EC] shadow-xs'
                             : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
@@ -891,12 +891,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 {selectedMeet && (
                   <span
                     data-testid="meet-draft-status-pill"
-                    className={`px-2.5 py-1 rounded font-mono text-2xs font-bold ${
+                    className={`px-3 py-1 rounded-full font-mono text-2xs font-semibold ${
                       effectivePublishedAt && !hasUnpublishedChanges
                         ? 'ap-status-prime'
                         : hasUnpublishedChanges
                           ? 'ap-status-caution'
-                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
                     {draftSaveState === 'SAVING'
@@ -916,7 +916,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setOpenComposerSignal(0);
                     setCalendarDrawerOpen(true);
                   }}
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>Calendar &amp; Schedule</span>
@@ -929,7 +929,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setCalendarDrawerOpen(true);
                     setOpenComposerSignal((n) => n + 1);
                   }}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Meet</span>
@@ -957,7 +957,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         href={selectedMeet.liveResultsUrl.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-bold ap-text-brand hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold ap-text-brand hover:underline"
                       >
                         <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
                         <ExternalLink className="w-3 h-3" />
@@ -966,12 +966,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 </div>
               )}
 
-            {/* Linear 3-Step Workflow Rail (Zero Nested Sub-Tab Maze!) */}
+            {/* Linear 3-Step Workflow Rail (Borderless Tonal Steps) */}
             {selectedMeet && (
               <div
                 role="tablist"
                 aria-label="Meet Planning Steps"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-ap-frame/15 dark:border-white/10"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]"
               >
                 <button
                   type="button"
@@ -979,25 +979,25 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-meetday"
                   aria-selected={activeStep === 1}
                   onClick={() => setActiveStep(1)}
-                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
                     activeStep === 1
-                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
+                      : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 1</div>
-                    <div className="text-xs sm:text-sm font-extrabold">
+                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 1</div>
+                    <div className="text-xs sm:text-sm font-bold">
                       {activeSportMode === 'CROSS_COUNTRY'
                         ? 'Varsity / JV Roster'
                         : 'Roster & Events'}
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold tabular-nums ${
+                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold tabular-nums ${
                       activeStep === 1
                         ? 'bg-white/15 dark:bg-black/15'
-                        : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                        : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
                     {activeEntryCount}
@@ -1010,25 +1010,25 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meet-step-2-btn"
                   aria-selected={activeStep === 2}
                   onClick={() => setActiveStep(2)}
-                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
                     activeStep === 2
-                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
+                      : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 2</div>
-                    <div className="text-xs sm:text-sm font-extrabold">
+                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 2</div>
+                    <div className="text-xs sm:text-sm font-bold">
                       {activeSportMode === 'CROSS_COUNTRY'
                         ? 'Race Sheets & Boxes'
                         : 'Heats & Lanes'}
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold ${
+                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-semibold ${
                       activeStep === 2
                         ? 'bg-white/15 dark:bg-black/15'
-                        : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                        : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
                     {activeMeetSnapshot.seedingAuthority === 'HOST_DUAL_MEET' ? 'Home' : 'Away'}
@@ -1041,25 +1041,25 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-logistics"
                   aria-selected={activeStep === 3}
                   onClick={() => setActiveStep(3)}
-                  className={`min-h-[48px] px-3.5 py-2 rounded-lg border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
                     activeStep === 3
-                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                      : 'bg-white dark:bg-[#141715] border-ap-frame/20 dark:border-white/15 text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40'
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
+                      : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-2xs font-bold uppercase opacity-75">Step 3</div>
-                    <div className="text-xs sm:text-sm font-extrabold">
+                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 3</div>
+                    <div className="text-xs sm:text-sm font-bold">
                       Review, Bus &amp; Publish
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold ${
+                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-semibold ${
                       activeStep === 3
                         ? 'bg-white/15 dark:bg-black/15'
                         : effectivePublishedAt
                           ? 'ap-status-prime'
-                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                          : 'bg-black/[0.06] dark:bg-white/[0.08] text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
                     {effectivePublishedAt ? 'Live ✓' : 'Draft'}

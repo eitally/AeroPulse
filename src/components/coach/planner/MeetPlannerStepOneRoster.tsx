@@ -318,14 +318,14 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
 
   return (
     <div data-testid="meet-planner-step1" className="space-y-4">
-      {/* Step 1 Action & Compliance Bar */}
-      <div className="rounded-xl liquid-glass p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Step 1 Action & Compliance Bar (Directly on Open Canvas — Zero Extra Wrapper Box) */}
+      <div className="px-1 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {sportMode === 'TRACK_FIELD' ? (
             <div
               role="tablist"
               aria-label="Step 1 Assignment Mode"
-              className="inline-flex items-center gap-1 p-1 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15"
+              className="inline-flex items-center gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06]"
             >
               <button
                 type="button"
@@ -333,9 +333,9 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 data-testid="step1-view-athlete"
                 aria-selected={subMode === 'BY_ATHLETE'}
                 onClick={() => setSubMode('BY_ATHLETE')}
-                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                   subMode === 'BY_ATHLETE'
-                    ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                    ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
@@ -347,9 +347,9 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                 data-testid="step1-view-event"
                 aria-selected={subMode === 'BY_EVENT'}
                 onClick={() => setSubMode('BY_EVENT')}
-                className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                   subMode === 'BY_EVENT'
-                    ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                    ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
@@ -362,9 +362,9 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
                   data-testid="meets-subview-relays"
                   aria-selected={subMode === 'RELAYS'}
                   onClick={() => setSubMode('RELAYS')}
-                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                     subMode === 'RELAYS'
-                      ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                      ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
                       : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
@@ -373,7 +373,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
               )}
             </div>
           ) : (
-            <span className="px-2.5 py-1 rounded-md bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold uppercase tracking-wider">
               Cross Country · Varsity Top 7 / JV / Frosh
             </span>
           )}
@@ -491,7 +491,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search athlete or squad..."
-              className="w-full min-h-[40px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon pl-8 pr-3 text-xs"
+              className="w-full min-h-[40px] rounded-xl bg-[var(--mr-surface-elevated)] shadow-xs pl-8.5 pr-3 text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
             />
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -701,7 +701,7 @@ export const MeetPlannerStepOneRoster: React.FC<MeetPlannerStepOneRosterProps> =
         /* TRACK & FIELD: BY ATHLETE QUICK-ASSIGN GRID */
         <div
           data-testid="step1-by-athlete-grid"
-          className="rounded-xl liquid-glass divide-y divide-ap-frame/15 dark:divide-white/10"
+          className="mr-open-surface divide-y divide-black/[0.05] dark:divide-white/[0.06]"
         >
           {visibleStep1Athletes.length === 0 ? (
             <div className="p-8 text-center text-xs text-ap-muted dark:text-ap-muted-dark">

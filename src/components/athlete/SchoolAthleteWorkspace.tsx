@@ -300,19 +300,19 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-          <section className="lg:col-span-7 rounded-xl liquid-glass p-4 space-y-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <section className="lg:col-span-7 mr-open-surface p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 ap-text-brand shrink-0" />
-                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   Upcoming Team Schedule
                 </h2>
               </div>
               {todayWorkout?.locationName && (
                 <span
                   data-testid="school-workout-location-badge"
-                  className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold inline-flex items-center gap-1"
+                  className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold inline-flex items-center gap-1"
                 >
                   <MapPin className="w-3 h-3" />
                   <span>{todayWorkout.locationName}</span>
@@ -324,13 +324,13 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 No upcoming team workouts scheduled yet.
               </p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 {upcomingScheduleEvents.slice(0, 7).map((ev) => {
                   const isToday = (ev.date || '').slice(0, 10) === todayIso;
                   return (
                     <div
                       key={ev.id}
-                      className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                      className="px-2 py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -340,7 +340,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                             }`}
                             aria-hidden="true"
                           />
-                          <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                          <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                             {ev.name}
                           </span>
                         </div>
@@ -362,17 +362,17 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
 
           <section
             data-testid="school-training-splits-card"
-            className="lg:col-span-5 rounded-xl liquid-glass p-4 space-y-2.5"
+            className="lg:col-span-5 mr-open-surface p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Timer className="w-4 h-4 ap-text-brand shrink-0" />
-                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   Timed Splits &amp; PRs
                 </h2>
               </div>
               {myMembership?.seedMarkOrFtp && (
-                <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-bold text-ap-ink dark:text-ap-chalk">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
                   PR {myMembership.seedMarkOrFtp}
                 </span>
               )}
@@ -383,7 +383,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 No timed splits or logged sessions yet.
               </p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 {recentTimedSplitsAndLogs.map((act) => {
                   const markDisplay =
                     act.officialRaceData?.displayFatTime ||
@@ -398,10 +398,10 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                       key={act.id || `${act.startDateLocal}-${act.name}`}
                       type="button"
                       onClick={() => wsCtx?.handleSelectActivityAndOpenTab?.(act)}
-                      className="w-full text-left rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] hover:bg-[#FAF8F4] dark:hover:bg-[#1F2421] px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                      className="w-full text-left px-2 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                           {titleDisplay}
                         </div>
                         <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
@@ -409,7 +409,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         </div>
                       </div>
                       {markDisplay && (
-                        <span className="font-mono tabular-nums font-extrabold ap-text-brand shrink-0">
+                        <span className="font-mono tabular-nums font-bold ap-text-brand shrink-0">
                           {markDisplay}
                         </span>
                       )}
@@ -492,17 +492,17 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       {/* LEFT COLUMN (7 cols): #1 Today's Workout (+ compact 1-line Practice Check-In) & Streamlined Check-In */}
-      <div className="lg:col-span-7 space-y-3.5 min-w-0">
+      <div className="lg:col-span-7 space-y-4 min-w-0">
         <section
           data-testid="school-home-today-workout"
-          className="rounded-xl liquid-glass p-4 space-y-2.5"
+          className="mr-open-surface p-5 space-y-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-0.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
+                <span className="text-xs font-semibold ap-text-brand">
                   Today&apos;s Workout · {formatFriendlyDay(todayIso)}
                 </span>
                 {nextMeet && (() => {
@@ -517,7 +517,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   return (
                     <span
                       data-testid="school-athlete-meet-countdown"
-                      className="px-2 py-0.5 rounded-md bg-ap-inset dark:bg-ap-turf font-mono text-2xs font-bold text-ap-ink dark:text-ap-volt"
+                      className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] font-mono text-2xs font-semibold text-ap-ink dark:text-ap-volt"
                     >
                       {daysAway === 0
                         ? `Race Day · ${nextMeet.title}`
@@ -526,13 +526,13 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                   );
                 })()}
               </div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-ap-ink dark:text-ap-chalk leading-tight">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk leading-tight">
                 {todayWorkout?.name || 'Rest / Recovery Day'}
               </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {todayWorkout?.locationName && (
-                <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold inline-flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold inline-flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{todayWorkout.locationName}</span>
                 </span>
@@ -540,7 +540,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('school_workouts')}
-                className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-semibold ap-text-brand hover:underline cursor-pointer inline-flex items-center whitespace-nowrap"
               >
                 Week &amp; Splits →
               </button>
@@ -548,9 +548,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           </div>
 
           {todayWorkout ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {todayWorkout.description && (
-                <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                   {todayWorkout.description}
                 </p>
               )}
@@ -560,35 +560,52 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 return (
                   <div
                     data-testid="school-home-structured-workout"
-                    className="rounded-lg ap-card-inset p-3 divide-y divide-ap-frame/10 dark:divide-white/10 space-y-2"
+                    className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 divide-y divide-black/[0.05] dark:divide-white/[0.06] space-y-2.5"
                   >
-                    {parsedSections.map((sec, idx) => (
-                      <div key={`${sec.heading}-${idx}`} className={idx > 0 ? 'pt-2' : ''}>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
-                            {sec.heading}
-                          </span>
+                    {parsedSections.map((sec, idx) => {
+                      const hLower = sec.heading.toLowerCase();
+                      const zoneHex =
+                        hLower.includes('warm') || hLower.includes('cool')
+                          ? '#3B82F6'
+                          : hLower.includes('sprint') || hLower.includes('stride') || hLower.includes('speed')
+                            ? '#DC2626'
+                            : '#F59E0B';
+                      return (
+                        <div key={`${sec.heading}-${idx}`} className={idx > 0 ? 'pt-2.5' : ''}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: zoneHex }}
+                            />
+                            <span className="text-[11px] font-semibold tracking-wide text-ap-ink dark:text-ap-chalk">
+                              {sec.heading}
+                            </span>
+                          </div>
+                          {sec.steps.length > 0 && (
+                            <ul
+                              className="mt-1.5 space-y-1 pl-3 border-l-2"
+                              style={{ borderLeftColor: `${zoneHex}66` }}
+                            >
+                              {sec.steps.map((step, sIdx) => (
+                                <li
+                                  key={`${idx}-${sIdx}`}
+                                  className="text-xs font-sans tabular-nums text-ap-ink dark:text-ap-chalk leading-snug"
+                                >
+                                  {step}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
-                        {sec.steps.length > 0 && (
-                          <ul className="mt-1 space-y-0.5 pl-2.5 border-l-2 border-[#B83A24]/50 dark:border-[#D8FF2A]/50">
-                            {sec.steps.map((step, sIdx) => (
-                              <li
-                                key={`${idx}-${sIdx}`}
-                                className="text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk leading-snug"
-                              >
-                                {step}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
               })()}
             </div>
           ) : (
-            <div className="rounded-lg ap-card-inset p-3 text-xs text-ap-muted dark:text-ap-muted-dark">
+            <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-3.5 text-xs text-ap-muted dark:text-ap-muted-dark">
               No team workout posted today
               {nextScheduledWorkout
                 ? ` · Next (${formatFriendlyDay(nextScheduledWorkout.date)}): ${nextScheduledWorkout.name}`
@@ -643,34 +660,34 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
       </div>
 
       {/* RIGHT COLUMN (5 cols): #2 ONE Merged Next Race / Meet + Assignment + Rounded RSVP + #3 Coach Notes */}
-      <div className="lg:col-span-5 space-y-3.5 min-w-0">
+      <div className="lg:col-span-5 space-y-4 min-w-0">
         <section
           data-testid="school-home-logistics-card"
-          className="rounded-xl liquid-glass p-4 space-y-3"
+          className="mr-open-surface p-5 space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-              <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+              <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
                 {isXcOnlyTeam ? 'Next Race & Bus RSVP' : 'Next Meet & Bus RSVP'}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab('school_meets')}
-              className="min-h-[44px] sm:min-h-8 px-1.5 text-2xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
+              className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-semibold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
             >
               All {isXcOnlyTeam ? 'Races' : 'Meets'} →
             </button>
           </div>
 
           {nextMeet ? (
-            <div className="space-y-2.5 text-xs">
+            <div className="space-y-3 text-xs">
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-bold text-ap-ink dark:text-ap-chalk">{nextMeet.title}</span>
+                  <span className="font-bold text-sm text-ap-ink dark:text-ap-chalk">{nextMeet.title}</span>
                   {nextMeet.courseDistanceLabel && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#1E4D36] text-[#F6F3EC] font-mono text-2xs font-bold">
                       {nextMeet.courseDistanceLabel}
                     </span>
                   )}
@@ -682,13 +699,13 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Merged Official Race / Heat Assignment Strip (Zero Separate Meet Card!) */}
+              {/* Merged Official Race / Heat Assignment Strip (Clean Borderless Tonal Rows) */}
               {upcomingAssignments.length > 0 && (
                 <div className="space-y-1.5">
                   {upcomingAssignments.map((item) => (
                     <div
                       key={`${item.packetId}-${item.eventCode}`}
-                      className="rounded-xl bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                      className="rounded-xl bg-[var(--mr-wb-inset)]/55 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -702,12 +719,12 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs">
                         {item.officialHeat && (
-                          <span className="px-2 py-0.5 rounded-lg ap-card-inset font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 font-semibold">
                             Heat {item.officialHeat}
                           </span>
                         )}
                         {item.officialLaneOrHip && (
-                          <span className="px-2 py-0.5 rounded-lg ap-card-inset font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 font-semibold">
                             {/^box\b/i.test(item.officialLaneOrHip)
                               ? item.officialLaneOrHip
                               : isXcOnlyTeam

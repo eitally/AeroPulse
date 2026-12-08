@@ -244,7 +244,14 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     }
   })();
   const hasStaffTeam = myTeams.some((t) => STAFF_TEAM_ROLES.has(t.myRole));
-  const isCoachRoleView = activeTab === 'coach';
+  const lastNonSettingsTabRef = useRef<ActiveTab>(activeTab === 'settings' ? 'fitness' : activeTab);
+  useEffect(() => {
+    if (activeTab !== 'settings') {
+      lastNonSettingsTabRef.current = activeTab;
+    }
+  }, [activeTab]);
+  const isCoachRoleView =
+    activeTab === 'coach' || (activeTab === 'settings' && lastNonSettingsTabRef.current === 'coach');
   const isParentView = !isCoachRoleView && isParentMode;
   const isSchoolAthleteView = !isCoachRoleView && !isParentView && isSchoolAthleteMode;
   const isIndependentAthleteView = !isCoachRoleView && !isParentView && !isSchoolAthleteMode;
@@ -530,7 +537,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             aria-label="Primary workspaces"
             className="hidden md:flex items-center justify-center gap-0.5 lg:gap-1.5 px-0.5 py-1 min-w-0 shrink"
           >
-            {activeTab === 'coach' && onSelectCoachSubTab ? (
+            {isCoachRoleView && onSelectCoachSubTab ? (
               (
                 [
                   { id: 'CLIPBOARD', label: 'Home', icon: ClipboardText, match: ['CLIPBOARD'] },
@@ -541,14 +548,18 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 ] as const
               ).map((item) => {
                 const NavIcon = item.icon;
-                const isActive = (item.match as readonly string[]).includes(coachSubTab);
+                const isActive =
+                  activeTab === 'coach' && (item.match as readonly string[]).includes(coachSubTab);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     data-testid={`coach-subtab-${item.id.toLowerCase()}`}
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => onSelectCoachSubTab(item.id)}
+                    onClick={() => {
+                      if (activeTab !== 'coach') setActiveTab('coach');
+                      onSelectCoachSubTab(item.id);
+                    }}
                     className={`min-h-[40px] inline-flex items-center px-2 lg:px-3 py-1 text-xs lg:text-sm font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ap-track-tab ${
                       isActive ? 'ap-nav-volt-active' : 'ap-track-tab-idle'
                     }`}
@@ -903,7 +914,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                         <span className="flex items-center gap-2.5 font-medium">
                           <Sliders className="w-4 h-4 ap-text-brand" />
                           <span>
-                            {isSchoolAthleteView ? 'My Profile & Parents' : 'Settings & Profile'}
+                            {isSchoolAthleteView ? 'Settings, Profile & Parents' : 'Settings & Profile'}
                           </span>
                         </span>
                       </button>

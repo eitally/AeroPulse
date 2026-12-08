@@ -105,6 +105,8 @@ export type ProfileSettingsSectionId =
 export interface ProfileSettingsPageProps {
   initialSection?: ProfileSettingsSectionId;
   onBack?: () => void;
+  backLabel?: string;
+  onOpenCoachDesk?: () => void;
 }
 
 const SECTION_ITEMS: Array<{
@@ -122,6 +124,8 @@ const SECTION_ITEMS: Array<{
 export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   initialSection = 'profile',
   onBack,
+  backLabel = 'Back to Today',
+  onOpenCoachDesk,
 }) => {
   const {
     currentUser,
@@ -131,6 +135,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
     isSyncingProfile,
     distanceUnit,
     setDistanceUnit,
+    isSchoolAthleteMode = false,
+    onToggleAthleteViewMode,
     plainLanguageMode,
     onTogglePlainLanguage,
     isDark,
@@ -414,7 +420,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Today</span>
+          <span>{backLabel}</span>
         </button>
       </div>
 
@@ -938,7 +944,17 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   <div className="text-[11px] font-mono font-bold uppercase tracking-[0.08em] text-ap-muted dark:text-ap-muted-dark">
                     Team &amp; Club Memberships ({myTeams.length})
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onOpenCoachDesk && (
+                      <button
+                        type="button"
+                        data-testid="settings-open-coach-desk-btn"
+                        onClick={onOpenCoachDesk}
+                        className="min-h-[34px] px-3 py-1 rounded-lg bg-[var(--ap-school-accent)] text-white text-xs font-semibold hover:opacity-95 cursor-pointer"
+                      >
+                        Open Coach Desk &amp; Team Admin
+                      </button>
+                    )}
                     {myTeams.length > 0 && (
                       <select
                         value={activeTeamId || ''}
@@ -1544,6 +1560,55 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                           {u === 'mi' ? 'Miles (mi)' : 'Metric (km)'}
                         </button>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {onToggleAthleteViewMode && (
+                  <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                        Team Athlete Workspace
+                      </div>
+                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Switch between focused Simple Team View and full Performance Analytics
+                      </div>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Team athlete workspace mode"
+                      className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]"
+                    >
+                      <button
+                        type="button"
+                        data-testid={isSchoolAthleteMode ? undefined : 'toggle-athlete-view-mode-btn'}
+                        aria-pressed={isSchoolAthleteMode}
+                        onClick={() => {
+                          if (!isSchoolAthleteMode) onToggleAthleteViewMode();
+                        }}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                          isSchoolAthleteMode
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Simple Team View
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={isSchoolAthleteMode ? 'toggle-athlete-view-mode-btn' : undefined}
+                        aria-pressed={!isSchoolAthleteMode}
+                        onClick={() => {
+                          if (isSchoolAthleteMode) onToggleAthleteViewMode();
+                        }}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                          !isSchoolAthleteMode
+                            ? 'bg-[var(--ap-school-accent)] text-white shadow-xs'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        Performance Analytics
+                      </button>
                     </div>
                   </div>
                 )}

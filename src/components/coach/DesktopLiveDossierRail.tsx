@@ -142,10 +142,10 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           onTogglePin(targetAthlete.id);
         }
       }}
-      className="hidden lg:flex flex-col rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/90 dark:bg-ap-carbon/85 p-4 sm:p-5 shadow-sm space-y-3.5"
+      className="hidden lg:flex flex-col mr-open-surface p-5 space-y-4"
     >
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-ap-frame/15 dark:border-ap-edge-dark">
-        <span className="text-xs font-bold tracking-tight ap-text-brand">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.07]">
+        <span className="text-xs font-semibold tracking-tight ap-text-brand">
           {cleanTitle}
         </span>
         {targetAthlete && (
@@ -154,10 +154,10 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             data-testid="dossier-pin-btn"
             aria-pressed={isPinned}
             onClick={() => onTogglePin(targetAthlete.id)}
-            className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               isPinned
                 ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
-                : 'border border-ap-frame/20 dark:border-ap-edge-dark bg-[#F6F3EC] dark:bg-ap-turf text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]/50'
+                : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
             }`}
           >
             {isPinned ? 'Pinned ✓' : 'Pin (P)'}
@@ -206,7 +206,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           </div>
 
           {/* 7-Day Real Check-In Strip */}
-          <div className="rounded-lg bg-[#F6F3EC]/80 dark:bg-ap-turf/60 px-3 py-2.5 space-y-1.5">
+          <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-mono">
               <span className="text-ap-muted dark:text-ap-muted-dark uppercase">7d Check-Ins</span>
               <strong className="tabular-nums text-ap-ink dark:text-ap-chalk">

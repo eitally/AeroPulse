@@ -906,10 +906,10 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
         </div>
       </div>
 
-      {/* Editorial Full-Bleed Lane Tap Strips (Zero Box-Inside-Box Clutter) */}
-      <div className="rounded-2xl liquid-glass overflow-hidden">
-        <div className="px-4 py-2.5 border-b-2 border-ap-ink dark:border-ap-chalk/40 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+      {/* Editorial Full-Bleed Lane Tap Strips (Open-Canvas Surface) */}
+      <div className="mr-open-surface overflow-hidden">
+        <div className="px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
             Tap Athlete Lane to Split ({totalRecordedRunners}/{item.athletes.length})
           </span>
           {onSaveAndNext && (
@@ -932,7 +932,7 @@ export const MeetDayTrackInstrument: React.FC<MeetDayTrackInstrumentProps> = ({
           )}
         </div>
 
-        <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge-dark">
+        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
           {item.athletes.map((ath, idx) => {
             const splits = splitsByRunner[ath.entryId] || [];
             const lastSplit = splits[splits.length - 1];

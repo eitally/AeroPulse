@@ -214,7 +214,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
   return (
     <section
       data-testid="family-meet-hub-card"
-      className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-4 border border-ap-cobalt/20 dark:border-ap-volt/25"
+      className="mr-open-surface p-5 space-y-4"
     >
       {!hideHeader ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -454,7 +454,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         return (
           <div
             data-testid="family-personal-meet-itinerary"
-            className="rounded-xl ap-card-inset p-3.5 space-y-2 border border-ap-frame/15 dark:border-ap-edge-dark"
+            className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -564,7 +564,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                 <div
                   key={ev.eventId}
                   data-testid={`family-event-row-${ev.eventId}`}
-                  className="rounded-xl ap-card-inset p-3 space-y-2 text-xs"
+                  className="rounded-2xl bg-[var(--mr-wb-inset)]/50 p-4 space-y-3 text-xs"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">

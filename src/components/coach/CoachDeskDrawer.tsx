@@ -21,6 +21,11 @@ import {
   applyTeamSchoolTheme,
   SCHOOL_ACCENT_PRESETS,
 } from '../../utils/teamThemeEngine';
+import { DESIGN_THEME_LIST } from '../../utils/designThemeEngine';
+import {
+  useSessionAuth,
+  type SessionAuthContextValue,
+} from '../../contexts/SessionAuthContext';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
 import { ActionTooltip } from '../ui/ActionTooltip';
 import type {
@@ -109,6 +114,19 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 }) => {
   const headingId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  let sessionAuth: Partial<SessionAuthContextValue> = {};
+  try {
+    sessionAuth = useSessionAuth();
+  } catch {
+    sessionAuth = {};
+  }
+  const {
+    designTheme = 'sunlit',
+    onSelectDesignTheme,
+    sundownPolicy,
+    onSelectSundownPolicy,
+    sunsetLabel12h = '6:30 PM',
+  } = sessionAuth;
   const [textScale, setTextScale] = useState<MeetReadyTextScale>(() => getSavedTextScale());
   const [schoolAccentHex, setSchoolAccentHex] = useState<string>(
     () =>
@@ -208,21 +226,43 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 
   const deskContent = (
     <>
-        <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-ap-edge-dark flex items-center justify-between gap-2">
+        <div
+          className={
+            inline
+              ? 'px-1 pt-1 flex flex-wrap items-center justify-between gap-3'
+              : 'px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2'
+          }
+        >
           <div className="min-w-0">
-            <h2 id={headingId} className="text-sm sm:text-base font-extrabold tracking-tight truncate">
+            <h2
+              id={headingId}
+              className={
+                inline
+                  ? 'font-sans font-bold tracking-[-0.02em] text-xl sm:text-2xl leading-tight text-ap-ink dark:text-ap-chalk truncate'
+                  : 'text-sm sm:text-base font-bold tracking-tight truncate'
+              }
+            >
               Coach Desk &amp; Team Admin
             </h2>
-            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
-              Setup, imports, school colors, season blocks, and governance
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
+              Setup, imports, design themes, school colors, season blocks, and governance
             </p>
           </div>
+          {inline && onOpenProfileModal && (
+            <button
+              type="button"
+              onClick={onOpenProfileModal}
+              className="min-h-[38px] px-4 py-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+            >
+              Open Full Personal Settings →
+            </button>
+          )}
           {!inline && (
             <button
               type="button"
               aria-label="Close Coach Desk"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-[var(--mr-wb-inset)] inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -232,374 +272,481 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
         <div
           className={
             inline
-              ? 'p-4 sm:p-5 space-y-4 text-xs max-w-3xl mx-auto w-full pb-24 md:pb-6'
-              : 'flex-1 overflow-y-auto p-4 space-y-4 text-xs'
+              ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5 items-start text-xs pb-24 md:pb-6'
+              : 'flex-1 overflow-y-auto p-4 space-y-5 text-xs'
           }
         >
-          {myTeams.length > 0 && (
-            <div className="rounded-xl ap-card-inset p-3 space-y-1.5">
-              <label className="block text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold">
-                Active Team / Workspace
-              </label>
-              <select
-                value={activeTeamId || ''}
-                onChange={(e) => {
-                  onSelectActiveTeam(e.target.value || null);
-                  onClose();
-                }}
-                aria-label="Select Team in Coach Workspace"
-                className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-              >
-                {myTeams.map((t) => (
-                  <option key={t.brand.teamId} value={t.brand.teamId}>
-                    {t.brand.name} ({t.brand.joinCode})
-                  </option>
-                ))}
-                <option value="">Personal Mode</option>
-              </select>
-            </div>
-          )}
-
-          {activeTeam &&
-            (isDemoTeam ||
-              (activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
-                (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN'))) && (
-              <div
-                data-testid="desk-program-discipline-card"
-                className="rounded-xl ap-card-inset p-3 space-y-2.5 border border-ap-frame/15 dark:border-ap-edge-dark"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold block">
-                      Season &amp; Program Scope
-                    </span>
-                    <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
-                      {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY'
-                        ? 'Cross Country Program'
-                        : activeTeam.brand.programDiscipline === 'TRACK_FIELD'
-                          ? 'Track & Field Program'
-                          : 'Cross Country + Track & Field Program'}
-                    </span>
-                  </div>
-                  {isDemoTeam &&
-                    onSetDemoProgramDiscipline &&
-                    activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
-                      <button
-                        type="button"
-                        data-testid="demo-program-mode-xc"
-                        onClick={() => onSetDemoProgramDiscipline('CROSS_COUNTRY')}
-                        className="min-h-9 px-3 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer shrink-0"
-                      >
-                        Preview XC-Only Workspace
-                      </button>
-                    )}
-                </div>
-
-                {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
-                  onOpenExpandToTrack &&
-                  (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN') && (
-                    <div className="pt-2 border-t border-ap-frame/15 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-44">
-                        Ready for winter or spring Track? Roll XC runners into Distance, batch-mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          data-testid="desk-expand-to-track-btn"
-                          onClick={onOpenExpandToTrack}
-                          className="min-h-10 px-3.5 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer"
-                        >
-                          Expand to Track &amp; Field →
-                        </button>
-                        {isDemoTeam && onSetDemoProgramDiscipline && (
-                          <button
-                            type="button"
-                            data-testid="demo-program-mode-combined"
-                            onClick={() => onSetDemoProgramDiscipline('XC_AND_TRACK')}
-                            className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
-                          >
-                            Reset Demo
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
+          {/* LEFT SURFACE: Workspace, Themes, School Colors & Readability */}
+          <div className={inline ? 'mr-open-surface p-6 space-y-5 min-w-0' : 'space-y-4'}>
+            {myTeams.length > 0 && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                  Active Team / Workspace
+                </label>
+                <select
+                  value={activeTeamId || ''}
+                  onChange={(e) => {
+                    onSelectActiveTeam(e.target.value || null);
+                    onClose();
+                  }}
+                  aria-label="Select Team in Coach Workspace"
+                  className="w-full min-h-[42px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                >
+                  {myTeams.map((t) => (
+                    <option key={t.brand.teamId} value={t.brand.teamId}>
+                      {t.brand.name} ({t.brand.joinCode})
+                    </option>
+                  ))}
+                  <option value="">Personal Mode</option>
+                </select>
               </div>
             )}
 
-          <div className="rounded-xl ap-card-inset p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold">
-              <Activity className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Physiology &amp; Pro Metrics</span>
-            </div>
-            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-              Show CTL / HRV / TSB telemetry badges &amp; Track Physics drawers or keep trackside views minimal.
-            </p>
-            <div
-              role="group"
-              aria-label="Coach Workspace Complexity"
-              className="grid grid-cols-2 gap-1 p-1 rounded-xl liquid-capsule-track text-xs font-semibold"
-            >
-              <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
-                <button
-                  type="button"
-                  data-testid="coach-complexity-essentials"
-                  aria-pressed={complexityTier === 'ESSENTIALS'}
-                  onClick={() => onSetComplexityTier('ESSENTIALS')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                    complexityTier === 'ESSENTIALS'
-                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                      : 'text-ap-ink dark:text-ap-chalk'
-                  }`}
+            {activeTeam &&
+              (isDemoTeam ||
+                (activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
+                  (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN'))) && (
+                <div
+                  data-testid="desk-program-discipline-card"
+                  className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-2.5"
                 >
-                  Simple
-                </button>
-              </ActionTooltip>
-              <ActionTooltip tip="Full sports-science telemetry — displays CTL/TSB load badges, D' balance, CV pace zones, and TSS estimates.">
-                <button
-                  type="button"
-                  data-testid="coach-complexity-pro"
-                  aria-pressed={complexityTier === 'PRO'}
-                  onClick={() => onSetComplexityTier('PRO')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                    complexityTier === 'PRO'
-                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                      : 'text-ap-ink dark:text-ap-chalk'
-                  }`}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark block">
+                        Season &amp; Program Scope
+                      </span>
+                      <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                        {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY'
+                          ? 'Cross Country Program'
+                          : activeTeam.brand.programDiscipline === 'TRACK_FIELD'
+                            ? 'Track & Field Program'
+                            : 'Cross Country + Track & Field Program'}
+                      </span>
+                    </div>
+                    {isDemoTeam &&
+                      onSetDemoProgramDiscipline &&
+                      activeTeam.brand.programDiscipline !== 'CROSS_COUNTRY' && (
+                        <button
+                          type="button"
+                          data-testid="demo-program-mode-xc"
+                          onClick={() => onSetDemoProgramDiscipline('CROSS_COUNTRY')}
+                          className="min-h-9 px-3 rounded-xl bg-white dark:bg-[#232725] shadow-xs text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer shrink-0"
+                        >
+                          Preview XC-Only Workspace
+                        </button>
+                      )}
+                  </div>
+
+                  {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
+                    onOpenExpandToTrack &&
+                    (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN') && (
+                      <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-44">
+                          Ready for winter or spring Track? Roll XC runners into Distance, batch-mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            data-testid="desk-expand-to-track-btn"
+                            onClick={onOpenExpandToTrack}
+                            className="min-h-10 px-3.5 rounded-xl bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer"
+                          >
+                            Expand to Track &amp; Field →
+                          </button>
+                          {isDemoTeam && onSetDemoProgramDiscipline && (
+                            <button
+                              type="button"
+                              data-testid="demo-program-mode-combined"
+                              onClick={() => onSetDemoProgramDiscipline('XC_AND_TRACK')}
+                              className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
+                            >
+                              Reset Demo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                </div>
+              )}
+
+            {/* 5 Curated Modern Design Themes Gallery (Full Parity with Athlete Settings) */}
+            {onSelectDesignTheme && (
+              <div className="space-y-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                <div>
+                  <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                    Design Theme
+                  </div>
+                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Fresh open-canvas atmosphere across Coach, Team, and Athlete views
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {DESIGN_THEME_LIST.map((theme) => {
+                    const active = designTheme === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        data-testid={`desk-design-theme-${theme.id}`}
+                        aria-pressed={active}
+                        onClick={() => onSelectDesignTheme(theme.id)}
+                        className={`text-left p-3 rounded-2xl transition-all cursor-pointer ${
+                          active
+                            ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--mr-wb-inset)]/70'
+                            : 'bg-[var(--mr-wb-inset)]/40 hover:bg-[var(--mr-wb-inset)]/80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <div className="flex items-center gap-1">
+                            {theme.previewSwatches.map((hex, i) => (
+                              <span
+                                key={i}
+                                className="w-3.5 h-3.5 rounded-full border border-black/10 dark:border-white/15"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </div>
+                          {active && (
+                            <span className="text-[10px] font-semibold ap-text-brand">Active</span>
+                          )}
+                        </div>
+                        <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                          {theme.name}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              {/* Light / Dark / Auto Appearance */}
+              {onSelectSundownPolicy && (
+                <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
+                    <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                    {(
+                      [
+                        { id: 'DAYTIME_ONLY', label: 'Light' },
+                        { id: 'ALWAYS_MIDNIGHT_SLATE', label: 'Dark' },
+                        { id: 'AUTO_MIDNIGHT_SLATE', label: 'Auto' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={sundownPolicy === opt.id}
+                        onClick={() => onSelectSundownPolicy(opt.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          sundownPolicy === opt.id
+                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* School Color Theme */}
+              <div className="py-3.5 space-y-2">
+                <span className="text-xs font-semibold text-ap-ink dark:text-ap-chalk block">
+                  School Accent Color
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SCHOOL_ACCENT_PRESETS.map((preset) => {
+                    const active = schoolAccentHex.toLowerCase() === preset.lightHex.toLowerCase();
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`school-accent-preset-${preset.id}`}
+                        aria-pressed={active}
+                        onClick={() => handleSelectSchoolAccent(preset.lightHex)}
+                        className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                          active
+                            ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink shadow-xs'
+                            : 'bg-[var(--mr-wb-inset)]/60 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
+                        }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: preset.lightHex }}
+                        />
+                        <span>{preset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Physiology & Pro Metrics */}
+              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk">
+                    <Activity className="w-3.5 h-3.5 ap-text-brand" />
+                    <span>Physiology &amp; Pro Metrics</span>
+                  </div>
+                  <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Show CTL / HRV / TSB telemetry badges or keep trackside views minimal.
+                  </p>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Coach Workspace Complexity"
+                  className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)] text-xs font-semibold shrink-0"
                 >
-                  Pro Metrics
-                </button>
-              </ActionTooltip>
+                  <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
+                    <button
+                      type="button"
+                      data-testid="coach-complexity-essentials"
+                      aria-pressed={complexityTier === 'ESSENTIALS'}
+                      onClick={() => onSetComplexityTier('ESSENTIALS')}
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
+                        complexityTier === 'ESSENTIALS'
+                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Simple
+                    </button>
+                  </ActionTooltip>
+                  <ActionTooltip tip="Full sports-science telemetry — displays CTL/TSB load badges, D' balance, CV pace zones, and TSS estimates.">
+                    <button
+                      type="button"
+                      data-testid="coach-complexity-pro"
+                      aria-pressed={complexityTier === 'PRO'}
+                      onClick={() => onSetComplexityTier('PRO')}
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
+                        complexityTier === 'PRO'
+                          ? 'bg-[var(--ap-school-accent)] text-white shadow-xs'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Pro Metrics
+                    </button>
+                  </ActionTooltip>
+                </div>
+              </div>
+
+              {/* Text Size */}
+              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                    Text Size (Trackside Readability)
+                  </div>
+                  <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    Scale buttons, roster rows, and splits for outdoor sunlight.
+                  </p>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Text Size Preference"
+                  className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)] text-xs font-semibold shrink-0"
+                >
+                  <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
+                    <button
+                      type="button"
+                      data-testid="text-scale-standard-btn"
+                      aria-pressed={textScale === 'standard'}
+                      onClick={() => handleSelectTextScale('standard')}
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
+                        textScale === 'standard'
+                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Standard
+                    </button>
+                  </ActionTooltip>
+                  <ActionTooltip tip="Enlarges text across the entire workspace by 12.5% for easy arm's-length reading at the track.">
+                    <button
+                      type="button"
+                      data-testid="text-scale-large-btn"
+                      aria-pressed={textScale === 'large'}
+                      onClick={() => handleSelectTextScale('large')}
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
+                        textScale === 'large'
+                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                          : 'text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      Large (Trackside)
+                    </button>
+                  </ActionTooltip>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="rounded-xl ap-card-inset p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold">
-              <span>Text Size (Trackside Readability)</span>
-            </div>
-            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
-              Scale all buttons, roster rows, and splits larger for quick reading in outdoor sunlight.
-            </p>
-            <div
-              role="group"
-              aria-label="Text Size Preference"
-              className="grid grid-cols-2 gap-1 p-1 rounded-xl liquid-capsule-track text-xs font-semibold"
-            >
-              <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
-                <button
-                  type="button"
-                  data-testid="text-scale-standard-btn"
-                  aria-pressed={textScale === 'standard'}
-                  onClick={() => handleSelectTextScale('standard')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                    textScale === 'standard'
-                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                      : 'text-ap-ink dark:text-ap-chalk'
-                  }`}
-                >
-                  Standard
-                </button>
-              </ActionTooltip>
-              <ActionTooltip tip="Enlarges text across the entire workspace by 12.5% for easy arm's-length reading at the track.">
-                <button
-                  type="button"
-                  data-testid="text-scale-large-btn"
-                  aria-pressed={textScale === 'large'}
-                  onClick={() => handleSelectTextScale('large')}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg cursor-pointer transition-colors ${
-                    textScale === 'large'
-                      ? 'liquid-capsule-active text-ap-ink dark:text-white font-bold'
-                      : 'text-ap-ink dark:text-ap-chalk'
-                  }`}
-                >
-                  Large (Trackside)
-                </button>
-              </ActionTooltip>
-            </div>
-          </div>
+          {/* RIGHT SURFACE: Season Planning, Imports & Program Governance */}
+          <div className={inline ? 'mr-open-surface p-6 space-y-5 min-w-0' : 'space-y-4'}>
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk px-1">
+                Season Planning &amp; External Sync
+              </div>
 
-          <div className="rounded-xl ap-card-inset p-3 space-y-2">
-            <span className="text-xs font-bold block">School Color Theme</span>
-            <div className="flex flex-wrap gap-1.5">
-              {SCHOOL_ACCENT_PRESETS.map((preset) => {
-                const active = schoolAccentHex.toLowerCase() === preset.lightHex.toLowerCase();
-                return (
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                <button
+                  type="button"
+                  data-testid="coach-open-cohort-plan-builder"
+                  onClick={() => {
+                    onClose();
+                    onOpenCohortPlanBuilder();
+                  }}
+                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Target className="w-4 h-4 ap-text-brand" />
+                    <span>Build Cohort Season Plan</span>
+                  </span>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    12-Week Arc →
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="coach-open-external-sync-btn"
+                  onClick={() => {
+                    onClose();
+                    onOpenExternalSync();
+                  }}
+                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Globe className="w-4 h-4 ap-text-brand" weight="duotone" />
+                    <span>Athletic.net / TFRRS Sync</span>
+                  </span>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    Roster &amp; PRs →
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk px-1">
+                Program Setup, Billing &amp; Governance
+              </div>
+
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                <button
+                  type="button"
+                  data-testid="coach-desk-open-team-admin-btn"
+                  onClick={() => {
+                    onClose();
+                    onOpenTeamStaffTab();
+                  }}
+                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Users className="w-4 h-4 ap-text-brand" />
+                    <span>Branding, QR Poster, PO &amp; Staff</span>
+                  </span>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    Team →
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="coach-open-wizard-btn"
+                  onClick={() => {
+                    onClose();
+                    onOpenWizard();
+                  }}
+                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Calendar className="w-4 h-4 ap-text-brand" />
+                    <span>60s Squad Setup Wizard</span>
+                  </span>
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    {activeTeam ? activeTeam.brand.joinCode : 'New Team'}
+                  </span>
+                </button>
+
+                {canSeeDistrictOverview && (
                   <button
-                    key={preset.id}
                     type="button"
-                    data-testid={`school-accent-preset-${preset.id}`}
-                    aria-pressed={active}
-                    onClick={() => handleSelectSchoolAccent(preset.lightHex)}
-                    className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
-                      active
-                        ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
-                        : 'bg-white dark:bg-ap-carbon border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
-                    }`}
+                    data-testid="coach-open-district-ad-btn"
+                    onClick={() => {
+                      onClose();
+                      onOpenDistrictOverview?.();
+                    }}
+                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: preset.lightHex }}
-                    />
-                    <span>{preset.label}</span>
+                    <span className="inline-flex items-center gap-2.5">
+                      <Layers className="w-4 h-4 ap-text-brand" />
+                      <span>District Overview</span>
+                    </span>
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      AD Rollup →
+                    </span>
                   </button>
-                );
-              })}
+                )}
+
+                {onOpenCoachGuide && (
+                  <button
+                    type="button"
+                    data-testid="coach-open-guide-btn"
+                    onClick={() => {
+                      onClose();
+                      onOpenCoachGuide();
+                    }}
+                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <HelpCircle className="w-4 h-4 ap-text-brand" />
+                      <span>Illustrated Coach Guide</span>
+                    </span>
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      Help →
+                    </span>
+                  </button>
+                )}
+
+                {onOpenProfileModal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenProfileModal();
+                    }}
+                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Shield className="w-4 h-4 ap-text-brand" />
+                      <span>Personal Settings, Zones, Gear &amp; Watches</span>
+                    </span>
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      Settings →
+                    </span>
+                  </button>
+                )}
+
+                <a
+                  href="mailto:support@meetready.app?subject=MeetReady%20Coach%20Support"
+                  data-testid="coach-desk-support-link"
+                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <HelpCircle className="w-4 h-4 ap-text-brand" />
+                    <span>Support (support@meetready.app)</span>
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                </a>
+              </div>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold px-1">
-              Season Planning &amp; External Sync
-            </div>
-
-            <button
-              type="button"
-              data-testid="coach-open-cohort-plan-builder"
-              onClick={() => {
-                onClose();
-                onOpenCohortPlanBuilder();
-              }}
-              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Target className="w-4 h-4 ap-text-brand" />
-                <span>Build Cohort Season Plan</span>
-              </span>
-              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                12-Week Arc →
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="coach-open-external-sync-btn"
-              onClick={() => {
-                onClose();
-                onOpenExternalSync();
-              }}
-              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Globe className="w-4 h-4 ap-text-brand" weight="duotone" />
-                <span>Athletic.net / TFRRS Sync</span>
-              </span>
-              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                Roster &amp; PRs →
-              </span>
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold px-1">
-              Program Setup, Billing &amp; Governance
-            </div>
-
-            <button
-              type="button"
-              data-testid="coach-desk-open-team-admin-btn"
-              onClick={() => {
-                onClose();
-                onOpenTeamStaffTab();
-              }}
-              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Users className="w-4 h-4 ap-text-brand" />
-                <span>Branding, QR Poster, PO &amp; Staff</span>
-              </span>
-              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                Team →
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="coach-open-wizard-btn"
-              onClick={() => {
-                onClose();
-                onOpenWizard();
-              }}
-              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Calendar className="w-4 h-4 ap-text-brand" />
-                <span>60s Squad Setup Wizard</span>
-              </span>
-              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                {activeTeam ? activeTeam.brand.joinCode : 'New Team'}
-              </span>
-            </button>
-
-            {canSeeDistrictOverview && (
-              <button
-                type="button"
-                data-testid="coach-open-district-ad-btn"
-                onClick={() => {
-                  onClose();
-                  onOpenDistrictOverview?.();
-                }}
-                className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Layers className="w-4 h-4 ap-text-brand" />
-                  <span>District Overview</span>
-                </span>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  AD Rollup →
-                </span>
-              </button>
-            )}
-
-            {onOpenCoachGuide && (
-              <button
-                type="button"
-                data-testid="coach-open-guide-btn"
-                onClick={() => {
-                  onClose();
-                  onOpenCoachGuide();
-                }}
-                className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-btn-secondary flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 ap-text-brand" />
-                  <span>Illustrated Coach Guide</span>
-                </span>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  Help →
-                </span>
-              </button>
-            )}
-
-            {onOpenProfileModal && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenProfileModal();
-                }}
-                className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-card-inset flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Shield className="w-4 h-4 ap-text-brand" />
-                  <span>Coach / Athlete Zones &amp; Profile</span>
-                </span>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  Profile →
-                </span>
-              </button>
-            )}
-
-            <a
-              href="mailto:support@meetready.app?subject=MeetReady%20Coach%20Support"
-              data-testid="coach-desk-support-link"
-              className="w-full min-h-[46px] px-3.5 py-2 rounded-xl ap-card-inset flex items-center justify-between gap-2 text-xs font-semibold hover:underline"
-            >
-              <span className="inline-flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 ap-text-brand" />
-                <span>Support (support@meetready.app)</span>
-              </span>
-              <ExternalLink className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-            </a>
           </div>
         </div>
     </>
@@ -610,7 +757,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
       <section
         data-testid="coach-desk-drawer"
         aria-labelledby={headingId}
-        className="rounded-2xl liquid-glass text-ap-ink dark:text-ap-chalk overflow-hidden"
+        className="space-y-4 text-ap-ink dark:text-ap-chalk"
       >
         {deskContent}
       </section>

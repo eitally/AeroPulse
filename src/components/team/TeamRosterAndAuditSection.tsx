@@ -627,8 +627,8 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
   };
 
   return (
-    <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
-      <div className="px-4 sm:px-5 py-3 border-b border-ap-frame/12 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-2.5">
+    <div className="mr-open-surface overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             {activeTeam.brand.name} — Roster{' '}

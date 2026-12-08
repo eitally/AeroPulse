@@ -311,7 +311,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               setShowAddChildForm((prev) => !prev);
               setAddChildFeedback(null);
             }}
-            className="min-h-[44px] sm:min-h-8 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white/80 dark:bg-ap-turf text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-frame/40 inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] sm:min-h-8 px-3 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-2xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Plus className="w-3 h-3 ap-text-brand shrink-0" />
             <span>Link Another Child</span>
@@ -416,7 +416,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {linkedChildren.length === 0 && !isSampleDemoMode && (
             <section
               data-testid="parent-unlinked-athlete-notice"
-              className="rounded-xl liquid-glass px-4 py-3 flex items-start gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
+              className="mr-open-surface px-5 py-4 flex items-start gap-2.5 text-xs"
             >
               <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
               <div className="space-y-0.5">
@@ -435,7 +435,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {linkedChildren.length > 0 && pendingChildList.length > 0 && (
             <section
               data-testid="parent-pending-siblings-notice"
-              className="rounded-xl liquid-glass px-4 py-2.5 flex items-center gap-2.5 text-xs border border-ap-frame/15 dark:border-white/10"
+              className="mr-open-surface px-5 py-3 flex items-center gap-2.5 text-xs"
             >
               <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
               <span className="text-ap-ink dark:text-ap-chalk">
@@ -469,11 +469,11 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {activeChild && (
             <section
               data-testid="parent-sb-pb-card"
-              className="rounded-xl liquid-glass p-4 space-y-2.5"
+              className="mr-open-surface p-5 space-y-3"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
-                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
+                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
                   {linkedChildren.length > 1 ? `${activeChild.invitedName} · ` : ''}Season &amp; Personal Bests
                 </h2>
               </div>
@@ -483,8 +483,8 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                   Season Bests and Personal Bests (PRs) will appear here after the first timed race.
                 </p>
               ) : (
-                <div className="space-y-1.5">
-                  <div className="grid grid-cols-12 px-2.5 text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
+                <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                  <div className="grid grid-cols-12 pb-1.5 text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
                     <span className="col-span-6">Event</span>
                     <span className="col-span-3 text-right">Season Best</span>
                     <span className="col-span-3 text-right">Personal Best</span>
@@ -492,10 +492,10 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                   {sbPbRows.map((row) => (
                     <div
                       key={row.eventLabel}
-                      className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2 grid grid-cols-12 items-center gap-2 text-xs"
+                      className="py-2.5 grid grid-cols-12 items-center gap-2 text-xs"
                     >
                       <div className="col-span-6 min-w-0">
-                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                           {row.eventLabel}
                         </div>
                         {row.meetDate && (
@@ -504,10 +504,10 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="col-span-3 text-right font-mono tabular-nums font-bold text-ap-ink dark:text-ap-chalk">
+                      <span className="col-span-3 text-right font-mono tabular-nums font-semibold text-ap-ink dark:text-ap-chalk">
                         {row.sbDisplay}
                       </span>
-                      <span className="col-span-3 text-right font-mono tabular-nums font-extrabold ap-text-brand">
+                      <span className="col-span-3 text-right font-mono tabular-nums font-bold ap-text-brand">
                         {row.pbDisplay}
                       </span>
                     </div>
@@ -521,19 +521,19 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
           {recentAnnouncements.length > 0 && (
             <section
               data-testid="parent-family-announcements"
-              className="rounded-xl liquid-glass p-4 space-y-2.5"
+              className="mr-open-surface p-5 space-y-3"
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 ap-text-brand shrink-0" />
-                <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   Team Alerts &amp; Logistics
                 </h2>
               </div>
-              <div className="space-y-1.5">
+              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 {recentAnnouncements.map((ann) => (
                   <div
                     key={ann.id}
-                    className="rounded-lg border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex items-start justify-between gap-3"
+                    className="py-2.5 flex items-start justify-between gap-3"
                   >
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       <span
@@ -541,10 +541,10 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                         aria-hidden="true"
                       />
                       <div className="min-w-0 space-y-0.5">
-                        <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+                        <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                           {ann.title}
                         </div>
-                        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
+                        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                           {ann.body}
                         </p>
                       </div>

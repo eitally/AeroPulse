@@ -401,16 +401,16 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
   return (
     <section
       data-testid="athlete-session-checkin-card"
-      className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-2.5"
+      className="mr-open-surface p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-          <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+          <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             Daily Check-In
           </h2>
           {streakDays > 0 && (
-            <span className="px-2 py-0.5 rounded-lg font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-full font-mono font-semibold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
               <Flame className="w-3 h-3" />
               <span>{streakDays}d streak</span>
             </span>
@@ -419,13 +419,13 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
       </div>
 
       {/* Garmin-Style 1-Line Vector Sleep Smiley Faces + Hours */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-        <div className="space-y-1">
-          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark block">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark block">
             Sleep Quality
           </span>
           <div
-            className="grid grid-cols-5 gap-1"
+            className="grid grid-cols-5 gap-1.5"
             role="group"
             aria-label="Select last night sleep quality"
           >
@@ -440,10 +440,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                   aria-pressed={active}
                   title={`${opt.value}/5 · ${opt.label}`}
                   onClick={() => setSleepQuality(opt.value)}
-                  className={`min-h-[44px] sm:min-h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors border ${
+                  className={`min-h-[44px] sm:min-h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all ${
                     active
-                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
-                      : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                      ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] shadow-xs'
+                      : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
                   <SleepFaceSvg level={opt.value} />
@@ -453,11 +453,11 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
           </div>
         </div>
 
-        <div className="space-y-1">
-          <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark block">
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark block">
             Hours Slept
           </span>
-          <div className="grid grid-cols-5 gap-1" role="group" aria-label="Select sleep hours">
+          <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Select sleep hours">
             {SLEEP_HOURS_CHOICES.map((opt) => (
               <button
                 key={opt.value}
@@ -465,10 +465,10 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
                 data-testid={opt.testId}
                 aria-pressed={sleepHours === opt.value}
                 onClick={() => setSleepHours(opt.value)}
-                className={`min-h-[44px] sm:min-h-9 rounded-lg font-mono text-2xs font-bold cursor-pointer border transition-colors ${
+                className={`min-h-[44px] sm:min-h-9 rounded-xl font-mono text-2xs font-bold cursor-pointer transition-all ${
                   sleepHours === opt.value
-                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-[#121413] dark:border-[#D8FF2A]'
-                    : 'bg-white dark:bg-[#141715] border-ap-frame/15 dark:border-white/10 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] shadow-xs'
+                    : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk'
                 }`}
               >
                 {opt.label}
@@ -479,7 +479,7 @@ export const AthleteSessionCheckInCard: React.FC<AthleteSessionCheckInCardProps>
       </div>
 
       {/* Step 2: Confirm Today's Workout -> Reveals Today's Workout Effort (RPE) */}
-      <div className="space-y-2.5 pt-1 border-t border-ap-frame/10 dark:border-white/10">
+      <div className="space-y-2.5 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06]">
         {!didTodayWorkout && !hasSyncedToday ? (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <button

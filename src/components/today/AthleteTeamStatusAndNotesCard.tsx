@@ -803,22 +803,22 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
       {visibleComments.length > 0 && (
         <section
           data-testid="athlete-coach-notes-card"
-          className="rounded-xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
+          className="mr-open-surface p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
+            <div className="flex items-center gap-1.5 text-sm font-bold text-ap-ink dark:text-ap-chalk">
               <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
               <span>Coach Notes</span>
             </div>
             {activeTeam.brand.enableParentGuardianCc && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>SafeSport Guardian-CC Active</span>
               </span>
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
             {visibleComments.map((comment) => {
               const rawDate = comment.workoutDate || String(comment.createdAt).slice(0, 10);
               const dateMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -831,10 +831,10 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                 <div
                   key={comment.id}
                   data-testid={`athlete-coach-note-${comment.id}`}
-                  className="rounded-lg bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 px-3 py-2 space-y-1 text-xs"
+                  className="py-2.5 space-y-1 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       {comment.authorName}
                       {comment.targetAthleteName && activeTeam.myRole !== 'ATHLETE'
                         ? ` → ${comment.targetAthleteName}`
@@ -842,7 +842,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                     </span>
                     <span>{prettyDate}</span>
                   </div>
-                  <p className="text-xs leading-snug text-ap-ink dark:text-ap-chalk">
+                  <p className="text-xs leading-relaxed text-ap-ink dark:text-ap-chalk">
                     {comment.body}
                   </p>
                 </div>
@@ -850,7 +850,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
             })}
           </div>
 
-          <form onSubmit={(e) => void handleSubmitReply(e)} className="flex flex-col sm:flex-row gap-2">
+          <form onSubmit={(e) => void handleSubmitReply(e)} className="flex flex-col sm:flex-row gap-2 pt-1">
             <input
               type="text"
               maxLength={400}
@@ -859,13 +859,13 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               placeholder="Reply to coach..."
               aria-label="Reply to coach note"
               data-testid="athlete-coach-note-reply-input"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
             />
             <button
               type="submit"
               disabled={isSending || !replyText.trim()}
               data-testid="athlete-coach-note-reply-submit"
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>{isSending ? 'Sending…' : 'Send Reply'}</span>

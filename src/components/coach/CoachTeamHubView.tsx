@@ -469,12 +469,13 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 px-3 py-2 shadow-sm flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-4">
+      {/* Borderless Open-Canvas Sub-Tab Pill Rail (Zero Extra Wrapper Box) */}
+      <div className="px-0.5 flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="Team Hub Sections"
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] text-xs font-semibold"
         >
           <button
             type="button"
@@ -482,16 +483,16 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-roster"
             aria-selected={activeTab === 'ROSTER'}
             onClick={() => selectTab('ROSTER')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
               activeTab === 'ROSTER'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
             <span>Roster</span>
             {activeAthleteCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-bold tabular-nums bg-black/10 dark:bg-white/15">
+              <span className="px-1.5 py-0.5 rounded-full text-2xs font-mono font-semibold tabular-nums bg-black/[0.06] dark:bg-white/[0.12]">
                 {activeAthleteCount}
               </span>
             )}
@@ -503,10 +504,10 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-readiness"
             aria-selected={activeTab === 'READINESS'}
             onClick={() => selectTab('READINESS')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
               activeTab === 'READINESS'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -524,10 +525,10 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-health"
             aria-selected={activeTab === 'HEALTH'}
             onClick={() => selectTab('HEALTH')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
               activeTab === 'HEALTH'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <HeartPulse className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#D8FF2A]" />
@@ -545,10 +546,10 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-settings"
             aria-selected={activeTab === 'SETTINGS'}
             onClick={() => selectTab('SETTINGS')}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all ${
               activeTab === 'SETTINGS'
-                ? 'ap-nav-volt-active'
-                : 'text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
+                : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
@@ -794,12 +795,12 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             return (
               <section
                 data-testid="team-compliance-snapshot"
-                className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm p-4 space-y-3"
+                className="mr-open-surface p-5 space-y-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
-                    <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+                    <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Program Safeguarding &amp; Compliance Snapshot
                     </h2>
                   </div>
@@ -807,7 +808,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     type="button"
                     data-testid="compliance-snapshot-print-ice-btn"
                     onClick={() => openEmergencyIceBinderPrintWindow(activeTeam)}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Print ICE Binder</span>
@@ -815,37 +816,37 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
-                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                    <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       ICE Coverage
                     </div>
-                    <div className="mt-0.5 font-mono font-extrabold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
+                    <div className="mt-0.5 font-mono font-bold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
                       {icePct}%
-                      <span className="ml-1.5 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                      <span className="ml-1.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                         ({iceCovered}/{totalAthletes})
                       </span>
                     </div>
                   </div>
-                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
-                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                    <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       U18 Parent Consent
                     </div>
-                    <div className="mt-0.5 font-mono font-extrabold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
+                    <div className="mt-0.5 font-mono font-bold tabular-nums text-sm text-ap-ink dark:text-ap-chalk">
                       {minorAthletes.length > 0 ? `${consentPct}%` : 'N/A'}
                       {minorAthletes.length > 0 && (
-                        <span className="ml-1.5 text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                        <span className="ml-1.5 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                           ({consentedMinors}/{minorAthletes.length})
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
-                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                    <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       FERPA Photo Attestation
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`px-1.5 py-0.5 rounded-md font-mono text-2xs font-bold ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
                           ferpaAttestOn ? 'ap-status-prime' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'
                         }`}
                       >
@@ -858,15 +859,15 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-[#F6F3EC]/70 dark:bg-ap-turf/60 px-3 py-2">
-                    <div className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                    <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       SafeSport &amp; Guardian CC
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs font-bold">
-                      <span className={`px-1.5 py-0.5 rounded-md ${safeSportOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${safeSportOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
                         Shield {safeSportOn ? 'ON' : 'OFF'}
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded-md ${guardianCcOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${guardianCcOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
                         CC {guardianCcOn ? 'ON' : 'OFF'}
                       </span>
                     </div>

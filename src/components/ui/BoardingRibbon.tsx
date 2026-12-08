@@ -152,18 +152,18 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
         ];
 
   const gridClass =
-    variant === 'athlete-home'
-      ? stations.length === 3
-        ? 'grid grid-cols-1 sm:grid-cols-3'
-        : 'grid grid-cols-2'
-      : 'grid grid-cols-2 sm:grid-cols-4';
+    stations.length === 3
+      ? 'grid grid-cols-1 sm:grid-cols-3'
+      : variant === 'athlete-home'
+        ? 'grid grid-cols-2'
+        : 'grid grid-cols-2 sm:grid-cols-4';
 
   return (
     <div
       data-testid="boarding-ribbon"
       role="group"
       aria-label="Meet attendance and transport boarding ribbon"
-      className={`${gridClass} items-stretch gap-1.5 p-1 bg-ap-inset/70 dark:bg-[#121413] border border-ap-frame/15 dark:border-white/10 rounded-xl`}
+      className={`${gridClass} items-stretch gap-1.5 p-1.5 bg-[var(--mr-wb-inset)]/70 rounded-2xl`}
     >
       {stations.map((st, idx) => (
         <button
@@ -173,18 +173,18 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
           data-testid={st.testId}
           aria-pressed={st.active}
           onClick={() => onSelect(st.status, st.travelMode)}
-          className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-lg text-center text-2xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
+          className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-xl text-center text-2xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all ${
             variant === 'family-hub' && idx === stations.length - 1 && stations.length % 2 === 1
               ? 'col-span-2 sm:col-span-1'
               : ''
           } ${
             st.active
               ? st.tone === 'out'
-                ? 'bg-[#B83A24] text-white'
+                ? 'bg-[#B83A24] text-white shadow-xs'
                 : st.tone === 'late'
-                  ? 'bg-amber-500 text-ap-obsidian'
-                  : 'bg-[#1E4D36] text-white'
-              : 'bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 text-ap-ink dark:text-ap-chalk hover:border-ap-frame/30'
+                  ? 'bg-amber-500 text-ap-obsidian shadow-xs'
+                  : 'bg-[#1E4D36] text-white shadow-xs'
+              : 'bg-white/90 dark:bg-[#232725] text-ap-ink dark:text-ap-chalk hover:bg-white dark:hover:bg-[#2c312e] shadow-xs'
           }`}
         >
           <span className="block whitespace-normal leading-tight sm:truncate">{st.label}</span>
