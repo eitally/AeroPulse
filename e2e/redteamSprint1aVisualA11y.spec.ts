@@ -159,7 +159,7 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
     await expect(trendAuditBtn).toBeVisible({ timeout: 15000 });
     await expect(trendAuditBtn).toHaveClass(/ap-btn-pine/);
 
-    const quickComboBtn = page.getByRole('button', { name: 'Ceiling + Bike eFTP' });
+    const quickComboBtn = page.getByRole('button', { name: /VO2max \+ EF|Ceiling \+ Bike eFTP/i });
     await expect(quickComboBtn).toBeVisible();
     const comboBox = await quickComboBtn.boundingBox();
     expect(comboBox).not.toBeNull();

@@ -686,7 +686,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
               className="ap-btn-pine !rounded-full text-xs font-semibold cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Audit</span>
+              <span>AI Trend Audit</span>
             </button>
           </div>
         </div>
@@ -699,7 +699,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
               <span>Metrics ({effectiveSelectedMetrics.length} active)</span>
             </div>
 
-            {/* Sport-Aware Quick Presets (Unified Pill Group) */}
+            {/* Sport-Aware Quick Presets (Unified Pill Group with >=44px mobile touch targets) */}
             <div className="mr-pill-group flex-wrap">
               <button
                 type="button"
@@ -709,7 +709,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   effectiveSelectedMetrics.length === 2
                 }
                 onClick={() => setSelectedMetrics(['vo2Max', 'efficiencyFactor'])}
-                className="mr-pill-btn min-h-[30px]"
+                className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
               >
                 VO2max + EF
               </button>
@@ -721,7 +721,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   effectiveSelectedMetrics.length === 2
                 }
                 onClick={() => setSelectedMetrics(['hrvRMSSD', 'restingHR'])}
-                className="mr-pill-btn min-h-[30px]"
+                className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
               >
                 HRV + RHR
               </button>
@@ -733,7 +733,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   effectiveSelectedMetrics.length === 2
                 }
                 onClick={() => setSelectedMetrics(['efficiencyFactor', 'hrvRMSSD'])}
-                className="mr-pill-btn min-h-[30px]"
+                className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
               >
                 EF + HRV
               </button>
@@ -746,7 +746,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     effectiveSelectedMetrics.length === 2
                   }
                   onClick={() => setSelectedMetrics(['vo2Max', 'rideEftp'])}
-                  className="mr-pill-btn min-h-[30px]"
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
                 >
                   VO2max + Bike eFTP
                 </button>
