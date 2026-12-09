@@ -87,7 +87,8 @@ function csrfOriginCheckMiddleware(req: Request, res: Response, next: NextFuncti
     rawPath.startsWith('/api/strava/') ||
     rawPath.startsWith('/api/webhooks/') ||
     rawPath === '/api/billing/webhook' ||
-    rawPath === '/api/billing/stripe/webhook'
+    rawPath === '/api/billing/stripe/webhook' ||
+    rawPath === '/api/merch/stripe/webhook'
   ) {
     next();
     return;

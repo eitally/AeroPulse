@@ -1,5 +1,13 @@
 export type MerchFulfillmentChannel = 'PRINTFUL' | 'APLIIQ' | 'LOCAL_PRINT_OPS';
 
+export const MERCH_FREE_SHIPPING_THRESHOLD_USD = 125;
+export const MERCH_FLAT_SHIPPING_USD = 8;
+
+export function computeMerchShippingUsd(subtotalUsd: number): number {
+  if (!Number.isFinite(subtotalUsd) || subtotalUsd <= 0) return 0;
+  return subtotalUsd >= MERCH_FREE_SHIPPING_THRESHOLD_USD ? 0 : MERCH_FLAT_SHIPPING_USD;
+}
+
 export interface MerchCatalogProduct {
   id: string;
   sku: string;
@@ -8,6 +16,13 @@ export interface MerchCatalogProduct {
   priceUsd: number;
   subtitle: string;
   details: string;
+  fabricSpec: string;
+  shippingEstimate: string;
+  imageSrc: string;
+  secondaryImageSrc?: string;
+  imageLabel?: string;
+  secondaryImageLabel?: string;
+  imageAlt: string;
   colors: Array<{ name: string; hex: string; inkHex: string }>;
   sizes: string[];
   garmentType: 'TEE' | 'QZIP' | 'CAP' | 'VISOR' | 'BANNER' | 'CLIPBOARD';
@@ -44,9 +59,16 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     name: 'Trackside Technical Tee',
     category: 'APPAREL',
     priceUsd: 34,
-    subtitle: 'Left-chest M · MeetReady crest · Back: "EVERY SPLIT. ZERO WATCHES." + QR link',
+    subtitle: 'Left-chest M · MeetReady crest · Back: T1 Timing Slip + meetready.app QR',
     details:
-      'Lightweight moisture-wicking athletic knit. Private-labeled neck print with zero external manufacturer branding. Meets NFHS < 2.25 sq in chest mark rules.',
+      'Lightweight moisture-wicking athletic knit with T1 Timing Slip upper-scapula print ("EVERY SPLIT. ZERO WATCHES.") and high shoulder-blade meetready.app QR. Private-label neck tag; NFHS < 2.25 sq in chest mark compliant.',
+    fabricSpec: '190gsm brushed cotton-poly jersey · Woven private neck label',
+    shippingEstimate: 'Ships in 3–5 business days',
+    imageSrc: '/media/merch/tee-track-asphalt-front.webp',
+    secondaryImageSrc: '/media/merch/tee-track-asphalt-back.webp',
+    imageLabel: 'Front',
+    secondaryImageLabel: 'Back · Timing Slip',
+    imageAlt: 'Studio photograph of the Track Asphalt MeetReady Trackside Technical Tee',
     colors: [
       { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
       { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
@@ -66,7 +88,11 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     priceUsd: 68,
     subtitle: 'Embroidered two-tone M · MeetReady crest · Brushed French terry stretch',
     details:
-      'Built for 6:00 AM course walks and foggy invitational warmups. Custom embroidered crest on left chest plus subtle MeetReady yoke wordmark with woven neck label.',
+      'Built for 6:00 AM course walks and foggy invitational warmups. High-density Chalk satin-stitch embroidery on left chest plus matte gunmetal half-zipper and custom woven MeetReady neck label.',
+    fabricSpec: '340gsm double-knit French terry · Gunmetal quarter-zip',
+    shippingEstimate: 'Ships in 4–6 business days',
+    imageSrc: '/media/merch/qzip-infield-pine.webp',
+    imageAlt: 'Studio photograph of the Infield Pine MeetReady Coach Quarter-Zip pullover',
     colors: [
       { name: 'Infield Pine', hex: '#1E4D36', inkHex: '#F6F3EC' },
       { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
@@ -83,9 +109,13 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     name: 'MeetReady Performance Cap',
     category: 'HEADWEAR',
     priceUsd: 32,
-    subtitle: 'Laser-perforated crown · Full M · MeetReady lockup embroidery',
+    subtitle: 'Laser-perforated crown · Full M · MeetReady 3D embroidery',
     details:
-      'Sweat-wicking unstructured performance crown paired cleanly with the full MeetReady emblem & wordmark lockup embroidery (Class 25 distinctiveness compliant).',
+      'Sweat-wicking 5-panel technical ripstop crown paired cleanly with full composite M · MeetReady 3D raised embroidery (Class 25 distinctiveness compliant).',
+    fabricSpec: '5-panel micro-ripstop · Laser-perforated ventilation',
+    shippingEstimate: 'Ships in 3–5 business days',
+    imageSrc: '/media/merch/cap-performance.webp',
+    imageAlt: 'Studio photograph of the Track Asphalt MeetReady Performance Cap with full composite M · MeetReady embroidery',
     colors: [
       { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
       { name: 'Mondo Clay', hex: '#B83A24', inkHex: '#FFFFFF' },
@@ -104,7 +134,11 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     priceUsd: 28,
     subtitle: 'Glare-reducing underbrim · Full M · MeetReady front lockup',
     details:
-      'Low-glare matte dark undervisor engineered for bright afternoon sprint finals and XC finish chutes, embroidered with full MeetReady wordmark lockup.',
+      'Low-glare matte charcoal undervisor engineered for bright afternoon sprint finals and XC finish chutes, embroidered with full composite M · MeetReady lockup.',
+    fabricSpec: 'Woven Stadium Chalk twill · Matte charcoal anti-glare underbill',
+    shippingEstimate: 'Ships in 3–5 business days',
+    imageSrc: '/media/merch/visor-coach.webp',
+    imageAlt: 'Studio photograph of the Stadium Chalk Finish Chute Sun Visor with full M · MeetReady embroidery',
     colors: [
       { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
       { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
@@ -123,7 +157,11 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     priceUsd: 95,
     subtitle: '13oz matte 70/30 mesh vinyl · Brass grommets every 24"',
     details:
-      'Glare-free fence mesh featuring a high-contrast stadium-sun QR block linking visiting coaches & parents straight to your live Meet Companion.',
+      'Glare-free fence mesh featuring brushed brass grommets and a high-contrast stadium-sun QR block linking visiting coaches and parents straight to your live Meet Companion.',
+    fabricSpec: '13oz 70/30 perforated matte vinyl · Solid brass grommets',
+    shippingEstimate: 'Ships in 4–6 business days',
+    imageSrc: '/media/merch/banner-mesh-10x3.webp',
+    imageAlt: 'Photograph of the 10ft by 3ft MeetReady wind-slit mesh track fence banner mounted beside running lanes',
     colors: [{ name: 'Track Asphalt / Mondo Clay', hex: '#121413', inkHex: '#F6F3EC' }],
     sizes: ['10ft × 3ft'],
     garmentType: 'BANNER',
@@ -138,7 +176,11 @@ export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
     priceUsd: 22,
     subtitle: '10mil glare-free split pouches + UV weatherproof vinyls',
     details:
-      'Pack of 10 matte laminated 4-up clipboard sleeves and 50 weatherproof die-cut crests with peel-off backing links.',
+      'Matte-laminated 4-up clipboard kit with brushed stainless low-profile spring clip, crisp lane/split sheets, and 50 weatherproof die-cut UV vinyl stickers.',
+    fabricSpec: 'Matte Track Asphalt & Mondo Clay board · 50× UV die-cut vinyls',
+    shippingEstimate: 'Ships in 2–4 business days',
+    imageSrc: '/media/merch/kit-clipboard-stickers.webp',
+    imageAlt: 'Overhead studio flat-lay of the MeetReady Coach Split Clipboard and UV weatherproof vinyl stickers',
     colors: [{ name: 'Mondo Clay & Pine', hex: '#B83A24', inkHex: '#FFFFFF' }],
     sizes: ['Standard Pack'],
     garmentType: 'CLIPBOARD',

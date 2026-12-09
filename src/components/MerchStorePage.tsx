@@ -1,11 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  computeMerchShippingUsd,
   MERCH_CATALOG_PRODUCTS,
+  MERCH_FLAT_SHIPPING_USD,
+  MERCH_FREE_SHIPPING_THRESHOLD_USD,
   type MerchCatalogProduct,
   type MerchFulfillmentChannel,
 } from '../data/merchCatalog';
 import { AeroPulseLogo } from './AeroPulseLogo';
-import { CaretLeft, Check, Download, Moon, Send, Sun, Trash } from './icons/PhosphorIcons';
+import {
+  CaretLeft,
+  Check,
+  CornersOut,
+  Download,
+  Lock,
+  Moon,
+  Send,
+  ShieldCheck,
+  Sun,
+  Trash,
+  X,
+} from './icons/PhosphorIcons';
 
 export interface MerchStorePageProps {
   isDark: boolean;
@@ -15,145 +30,6 @@ export interface MerchStorePageProps {
 }
 
 export { MERCH_CATALOG_PRODUCTS, type MerchCatalogProduct };
-
-const MerchProductIllustration: React.FC<{
-  product: MerchCatalogProduct;
-  colorHex: string;
-  inkHex: string;
-}> = ({ product, colorHex, inkHex }) => {
-  const isLightGarment = colorHex.toUpperCase() === '#F6F3EC';
-  const strokeCol = isLightGarment ? 'rgba(18,20,19,0.22)' : 'rgba(255,255,255,0.18)';
-
-  return (
-    <div className="relative h-52 rounded-2xl bg-[var(--mr-wb-inset)] flex items-center justify-center p-5 overflow-hidden">
-      <svg viewBox="0 0 240 160" className="w-full h-full max-w-[230px]" aria-hidden="true">
-        {product.garmentType === 'TEE' && (
-          <g>
-            <path
-              d="M72 28 L96 22 Q120 34 144 22 L168 28 L194 56 L176 74 L162 62 L162 142 L78 142 L78 62 L64 74 L46 56 Z"
-              fill={colorHex}
-              stroke={strokeCol}
-              strokeWidth="1.5"
-            />
-            <path d="M113 42 L117 30 L120 30 L121.5 34.5 L120 39 L118 35 L115 42 Z" fill={inkHex} />
-            <path d="M119.5 42 L123.5 30 L126.5 30 L130.5 42 L127.5 42 L125 34.5 L122.5 42 Z" fill="#B83A24" />
-            <text
-              x="120"
-              y="56"
-              textAnchor="middle"
-              fill={inkHex}
-              fontSize="6.5"
-              fontWeight="800"
-              letterSpacing="0.5"
-              fontFamily="system-ui, -apple-system, sans-serif"
-            >
-              EVERY SPLIT.
-            </text>
-            <text
-              x="120"
-              y="65"
-              textAnchor="middle"
-              fill={inkHex}
-              fontSize="6.5"
-              fontWeight="800"
-              letterSpacing="0.5"
-              fontFamily="system-ui, -apple-system, sans-serif"
-            >
-              ZERO WATCHES.
-            </text>
-            <rect x="108" y="72" width="24" height="24" rx="3" fill="#FFFFFF" />
-            <rect x="112" y="76" width="6" height="6" fill="#121413" />
-            <rect x="122" y="76" width="6" height="6" fill="#121413" />
-            <rect x="112" y="86" width="6" height="6" fill="#121413" />
-            <rect x="121" y="85" width="7" height="7" fill="#B83A24" />
-          </g>
-        )}
-        {product.garmentType === 'QZIP' && (
-          <g>
-            <path
-              d="M70 28 L96 18 L144 18 L170 28 L198 62 L180 78 L164 62 L164 144 L76 144 L76 62 L60 78 L42 62 Z"
-              fill={colorHex}
-              stroke={strokeCol}
-              strokeWidth="1.5"
-            />
-            <rect x="102" y="14" width="36" height="14" rx="3" fill={colorHex} stroke={strokeCol} />
-            <line x1="120" y1="22" x2="120" y2="62" stroke="#D6D1C7" strokeWidth="2" />
-            <circle cx="143" cy="58" r="8" fill="#121413" stroke="#F6F3EC" strokeWidth="1" />
-            <path d="M138 61 L141 53 L143 53 L145 61 Z" fill="#B83A24" />
-          </g>
-        )}
-        {(product.garmentType === 'CAP' || product.garmentType === 'VISOR') && (
-          <g>
-            {product.garmentType === 'CAP' ? (
-              <path
-                d="M65 88 C65 44 175 44 175 88 L196 102 C164 114 96 112 65 98 Z"
-                fill={colorHex}
-                stroke={strokeCol}
-                strokeWidth="1.5"
-              />
-            ) : (
-              <path
-                d="M62 84 C70 68 170 68 178 84 L198 104 C160 116 94 114 60 98 Z"
-                fill={colorHex}
-                stroke={strokeCol}
-                strokeWidth="1.5"
-              />
-            )}
-            <text
-              x="120"
-              y="76"
-              textAnchor="middle"
-              fill={inkHex}
-              fontSize="9"
-              fontWeight="800"
-              fontFamily="Archivo, sans-serif"
-            >
-              MeetReady
-            </text>
-          </g>
-        )}
-        {product.garmentType === 'BANNER' && (
-          <g>
-            <rect x="20" y="42" width="200" height="72" rx="4" fill="#121413" stroke="#B83A24" strokeWidth="2" />
-            <text x="36" y="72" fill="#F6F3EC" fontSize="13" fontWeight="800" fontFamily="Archivo, sans-serif">
-              MeetReady
-            </text>
-            <text x="36" y="92" fill="#D8FF2A" fontSize="8" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-              0.01s SPLITS · ZERO WATCHES
-            </text>
-            <rect x="172" y="54" width="36" height="44" rx="4" fill="#FFFFFF" />
-            <rect x="178" y="60" width="10" height="10" fill="#121413" />
-            <rect x="192" y="60" width="10" height="10" fill="#121413" />
-            <rect x="178" y="76" width="10" height="10" fill="#121413" />
-          </g>
-        )}
-        {product.garmentType === 'CLIPBOARD' && (
-          <g>
-            <rect x="52" y="26" width="96" height="114" rx="8" fill="#FAF8F4" stroke="rgba(18,20,19,0.22)" strokeWidth="1.5" />
-            <rect x="82" y="18" width="36" height="14" rx="3" fill="#57544D" />
-            <line x1="66" y1="54" x2="134" y2="54" stroke="#B83A24" strokeWidth="2" />
-            <line x1="66" y1="72" x2="134" y2="72" stroke="rgba(18,20,19,0.18)" />
-            <line x1="66" y1="88" x2="134" y2="88" stroke="rgba(18,20,19,0.18)" />
-            <circle cx="166" cy="96" r="28" fill="#1E4D36" stroke="#F6F3EC" strokeWidth="2" />
-            <text x="166" y="100" textAnchor="middle" fill="#F6F3EC" fontSize="8" fontWeight="800">
-              MeetReady
-            </text>
-          </g>
-        )}
-      </svg>
-      {product.nfhsCompliant && (
-        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1E4D36]/12 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]">
-          NFHS Meet Compliant
-        </span>
-      )}
-      {product.requiresWordmarkLockup && (
-        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B83A24]/12 text-[#9E2E1A] dark:bg-[#F07A65]/15 dark:text-[#FCA5A5]">
-          Full M · MeetReady Lockup
-        </span>
-      )}
-    </div>
-  );
-};
 
 interface MerchBagLine {
   key: string;
@@ -179,7 +55,31 @@ interface MerchOrderReceipt {
   printfulDraftId?: string;
   apliiqOrderId?: string;
   emailDispatched?: boolean;
+  paymentStatus?: string;
+  shippingName?: string;
 }
+
+interface MerchStoreStatus {
+  storeMode: 'STRIPE_CHECKOUT' | 'SHOPIFY_STOREFRONT' | 'ORDER_REQUEST';
+  stripeCheckoutConfigured: boolean;
+  shopifyStorefrontUrl: string | null;
+  printfulConfigured: boolean;
+  apliiqConfigured: boolean;
+  freeShippingThresholdUsd: number;
+  flatShippingUsd: number;
+  whiteLabelGuarantee: boolean;
+}
+
+const DEFAULT_STORE_STATUS: MerchStoreStatus = {
+  storeMode: 'ORDER_REQUEST',
+  stripeCheckoutConfigured: false,
+  shopifyStorefrontUrl: null,
+  printfulConfigured: false,
+  apliiqConfigured: false,
+  freeShippingThresholdUsd: MERCH_FREE_SHIPPING_THRESHOLD_USD,
+  flatShippingUsd: MERCH_FLAT_SHIPPING_USD,
+  whiteLabelGuarantee: true,
+};
 
 const CHANNEL_DISPLAY_LABEL: Record<MerchFulfillmentChannel, string> = {
   PRINTFUL: 'Printful White-Label',
@@ -196,6 +96,9 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MerchCatalogProduct['category']>('ALL');
   const [selectedColorById, setSelectedColorById] = useState<Record<string, number>>({});
   const [selectedSizeById, setSelectedSizeById] = useState<Record<string, string>>({});
+  const [viewSideById, setViewSideById] = useState<Record<string, 'primary' | 'secondary'>>({});
+  const [lightboxProduct, setLightboxProduct] = useState<MerchCatalogProduct | null>(null);
+  const [storeStatus, setStoreStatus] = useState<MerchStoreStatus>(DEFAULT_STORE_STATUS);
   const [bagItems, setBagItems] = useState<MerchBagLine[]>([]);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
   const [recipientName, setRecipientName] = useState('');
@@ -206,8 +109,100 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
   const [stateCode, setStateCode] = useState('CA');
   const [zip, setZip] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isStartingStripe, setIsStartingStripe] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [orderReceipt, setOrderReceipt] = useState<MerchOrderReceipt | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/merch/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.ok) {
+          setStoreStatus({
+            storeMode: data.storeMode || 'ORDER_REQUEST',
+            stripeCheckoutConfigured: Boolean(data.stripeCheckoutConfigured),
+            shopifyStorefrontUrl:
+              typeof data.shopifyStorefrontUrl === 'string' ? data.shopifyStorefrontUrl : null,
+            printfulConfigured: Boolean(data.printfulConfigured),
+            apliiqConfigured: Boolean(data.apliiqConfigured),
+            freeShippingThresholdUsd:
+              typeof data.freeShippingThresholdUsd === 'number'
+                ? data.freeShippingThresholdUsd
+                : MERCH_FREE_SHIPPING_THRESHOLD_USD,
+            flatShippingUsd:
+              typeof data.flatShippingUsd === 'number'
+                ? data.flatShippingUsd
+                : MERCH_FLAT_SHIPPING_USD,
+            whiteLabelGuarantee: data.whiteLabelGuarantee !== false,
+          });
+        }
+      })
+      .catch(() => {
+        // Offline / local preview gracefully keeps defaults
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const checkoutState = params.get('checkout');
+    const sessionId = params.get('session_id');
+
+    if (checkoutState === 'cancelled') {
+      setOrderNotice('Stripe checkout was cancelled — your kit items are still waiting below.');
+      return;
+    }
+    if (checkoutState === 'success' && sessionId) {
+      let cancelled = false;
+      fetch(`/api/merch/checkout/session?session_id=${encodeURIComponent(sessionId)}`)
+        .then(async (resp) => {
+          const data = (await resp.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+          } & Partial<MerchOrderReceipt>;
+          if (cancelled) return;
+          if (!resp.ok || !data.ok || !data.orderRef) {
+            setSubmitError(data.error || 'Could not confirm completed Stripe merch session.');
+            return;
+          }
+          setOrderReceipt({
+            orderRef: data.orderRef,
+            estimatedTotalUsd: data.estimatedTotalUsd ?? 0,
+            routing: data.routing || [],
+            apliiqBatchCsv: data.apliiqBatchCsv || '',
+            printfulDraftId: data.printfulDraftId,
+            apliiqOrderId: data.apliiqOrderId,
+            emailDispatched: data.emailDispatched,
+            paymentStatus: data.paymentStatus || 'paid',
+            shippingName: data.shippingName,
+          });
+          setOrderNotice(`Paid via Stripe Checkout · Confirmed ${data.orderRef} for dispatch.`);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSubmitError('Network error verifying completed Stripe merch session.');
+          }
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!lightboxProduct) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setLightboxProduct(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxProduct]);
 
   const visibleProducts = useMemo(
     () =>
@@ -222,9 +217,20 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
     [bagItems]
   );
 
-  const bagTotal = useMemo(
+  const bagSubtotal = useMemo(
     () => bagItems.reduce((sum, item) => sum + item.priceUsd * item.quantity, 0),
     [bagItems]
+  );
+
+  const bagShippingUsd = useMemo(
+    () => computeMerchShippingUsd(bagSubtotal),
+    [bagSubtotal]
+  );
+
+  const bagGrandTotal = bagSubtotal + bagShippingUsd;
+  const remainingForFreeShipping = Math.max(
+    0,
+    storeStatus.freeShippingThresholdUsd - bagSubtotal
   );
 
   const handleAddToKit = (product: MerchCatalogProduct) => {
@@ -258,9 +264,48 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
     setOrderNotice(`Added ${product.name} (${chosenColor.name} · ${chosenSize}) to kit.`);
   };
 
+  const handleStripeCheckout = async (preferShopify = false) => {
+    if (bagItems.length === 0 || isStartingStripe || isSubmitting) return;
+    setIsStartingStripe(true);
+    setSubmitError(null);
+    try {
+      const resp = await fetch('/api/merch/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: bagItems.map((l) => ({
+            sku: l.sku,
+            color: l.color,
+            size: l.size,
+            quantity: l.quantity,
+          })),
+          customerEmail: recipientEmail.trim() || undefined,
+          teamName: teamName.trim() || undefined,
+          preferShopify,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        checkoutUrl?: string;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok || !data.checkoutUrl) {
+        setSubmitError(
+          data.error || 'Could not launch hosted Stripe Checkout. Try the Direct PO form below.'
+        );
+        return;
+      }
+      window.location.assign(data.checkoutUrl);
+    } catch {
+      setSubmitError('Network error starting hosted checkout.');
+    } finally {
+      setIsStartingStripe(false);
+    }
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (bagItems.length === 0 || isSubmitting) return;
+    if (bagItems.length === 0 || isSubmitting || isStartingStripe) return;
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -296,7 +341,7 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
       }
       setOrderReceipt({
         orderRef: data.orderRef,
-        estimatedTotalUsd: data.estimatedTotalUsd ?? bagTotal,
+        estimatedTotalUsd: data.estimatedTotalUsd ?? bagSubtotal,
         routing: data.routing || [],
         apliiqBatchCsv: data.apliiqBatchCsv || '',
         printfulDraftId: data.printfulDraftId,
@@ -332,10 +377,18 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
       .join('\n');
     const subject = encodeURIComponent(`MeetReady Trackside Merch Order (${bagItemCount} items)`);
     const body = encodeURIComponent(
-      `Hi MeetReady Merch Desk,\n\nPlease fulfill my white-label trackside apparel & kit order:\n\n${summary}\n\nEstimated Total: $${bagTotal}\n\nShipping Address & Team Name (if applicable):\n`
+      `Hi MeetReady Merch Desk,\n\nPlease fulfill my white-label trackside apparel & kit order:\n\n${summary}\n\nSubtotal: $${bagSubtotal}\nShipping: $${bagShippingUsd}\nTotal: $${bagGrandTotal}\n\nShipping Address & Team Name (if applicable):\n`
     );
     return `mailto:merch@meetready.app?subject=${subject}&body=${body}`;
-  }, [bagItems, bagItemCount, bagTotal]);
+  }, [bagItems, bagItemCount, bagSubtotal, bagShippingUsd, bagGrandTotal]);
+
+  const activeLightboxSide = lightboxProduct
+    ? viewSideById[lightboxProduct.id] || 'primary'
+    : 'primary';
+  const activeLightboxSrc =
+    lightboxProduct && activeLightboxSide === 'secondary' && lightboxProduct.secondaryImageSrc
+      ? lightboxProduct.secondaryImageSrc
+      : lightboxProduct?.imageSrc || '';
 
   return (
     <div
@@ -344,11 +397,11 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
     >
       <header className="sticky top-0 z-30 border-b border-[var(--mr-wb-hairline)] bg-[var(--ap-header-bg)]/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onExitMerch}
-              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <CaretLeft className="w-3.5 h-3.5" />
               <span>{hasActiveWorkspace ? 'Back to App' : 'Back'}</span>
@@ -356,33 +409,43 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
             <AeroPulseLogo size="sm" surface="auto" />
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="mr-pill-group hidden sm:inline-flex" role="group" aria-label="Filter merch catalog">
-              {(['ALL', 'APPAREL', 'HEADWEAR', 'TRACKSIDE'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={categoryFilter === cat}
-                  onClick={() => setCategoryFilter(cat)}
-                  className="mr-pill-btn min-h-[32px]"
-                >
-                  {cat === 'ALL'
-                    ? 'All Gear'
-                    : cat === 'APPAREL'
-                      ? 'Apparel'
-                      : cat === 'HEADWEAR'
-                        ? 'Headwear'
-                        : 'Trackside'}
-                </button>
-              ))}
-            </div>
+          <nav aria-label="Merch editorial navigation" className="hidden md:flex items-center gap-6 text-xs font-semibold">
+            <a
+              href="/for-athletic-directors"
+              className="text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors"
+            >
+              Schools &amp; ADs
+            </a>
+            <a
+              href="/#for-individual-athletes"
+              className="text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors"
+            >
+              Individual Athletes
+            </a>
+            <a
+              href="/docs/"
+              className="text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors"
+            >
+              Docs
+            </a>
+          </nav>
 
+          <div className="flex items-center gap-2 shrink-0">
+            {bagItemCount > 0 && (
+              <a
+                href="#merch-checkout-panel"
+                className="min-h-[36px] px-3.5 rounded-full ap-nav-volt-active font-mono text-2xs font-bold inline-flex items-center gap-1.5"
+              >
+                <span>Kit ({bagItemCount})</span>
+                <span className="tabular-nums">${bagGrandTotal}</span>
+              </a>
+            )}
             <button
               type="button"
               data-testid="merch-theme-toggle"
               onClick={onToggleDark}
               aria-label="Toggle color theme"
-              className="w-10 h-10 rounded-full bg-[var(--mr-wb-inset)] inline-flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-[var(--mr-wb-inset)] inline-flex items-center justify-center cursor-pointer"
             >
               {isDark ? (
                 <Sun className="w-4 h-4 text-[#FBBF24]" weight="fill" />
@@ -398,28 +461,46 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[var(--mr-wb-hairline)]">
           <div className="space-y-2 max-w-2xl">
             <div className="font-mono text-2xs font-bold uppercase tracking-widest ap-text-brand">
-              MeetReady Official Kit · 100% White-Label
+              MeetReady Official Storefront · Zero Third-Party Branding
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               Meet-Day Apparel &amp; Trackside Gear
             </h1>
             <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-              Private-label coaching apparel and stadium gear produced to order with zero third-party supplier branding on tags, garments, or unboxing.
+              Studio-crafted private-label apparel and field equipment fulfilled to order via Printful white-label packing slips and Apliiq woven neck labels. Free US shipping at ${storeStatus.freeShippingThresholdUsd}+.
             </p>
           </div>
 
-          <div className="mr-pill-group sm:hidden" role="group" aria-label="Filter merch catalog mobile">
-            {(['ALL', 'APPAREL', 'HEADWEAR', 'TRACKSIDE'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                aria-pressed={categoryFilter === cat}
-                onClick={() => setCategoryFilter(cat)}
-                className="mr-pill-btn min-h-[44px]"
-              >
-                {cat === 'ALL' ? 'All' : cat === 'APPAREL' ? 'Apparel' : cat === 'HEADWEAR' ? 'Hats' : 'Field'}
-              </button>
-            ))}
+          <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
+            <div className="inline-flex items-center gap-1.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+              <ShieldCheck className="w-3.5 h-3.5 ap-ink-emerald" />
+              <span>
+                {storeStatus.stripeCheckoutConfigured
+                  ? 'Live Stripe Checkout · Apple Pay & Cards'
+                  : storeStatus.shopifyStorefrontUrl
+                    ? 'Shopify Storefront Checkout Connected'
+                    : 'Direct White-Label & School PO Dispatch'}
+              </span>
+            </div>
+            <div className="mr-pill-group" role="group" aria-label="Filter merch catalog">
+              {(['ALL', 'APPAREL', 'HEADWEAR', 'TRACKSIDE'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={categoryFilter === cat}
+                  onClick={() => setCategoryFilter(cat)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                >
+                  {cat === 'ALL'
+                    ? 'All Gear'
+                    : cat === 'APPAREL'
+                      ? 'Apparel'
+                      : cat === 'HEADWEAR'
+                        ? 'Headwear'
+                        : 'Trackside'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -428,6 +509,12 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
             const colorIdx = selectedColorById[product.id] ?? 0;
             const activeColor = product.colors[colorIdx] || product.colors[0];
             const activeSize = selectedSizeById[product.id] || product.sizes[0];
+            const activeSide = viewSideById[product.id] || 'primary';
+            const shownSrc =
+              activeSide === 'secondary' && product.secondaryImageSrc
+                ? product.secondaryImageSrc
+                : product.imageSrc;
+
             return (
               <article
                 key={product.id}
@@ -435,12 +522,72 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                 className="mr-open-surface p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-4">
-                  <MerchProductIllustration
-                    product={product}
-                    colorHex={activeColor.hex}
-                    inkHex={activeColor.inkHex}
-                  />
-                  <div className="space-y-1">
+                  <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#F6F3EC] group">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxProduct(product)}
+                      aria-label={`Zoom ${product.name} studio photograph`}
+                      className="w-full h-full block cursor-zoom-in focus:outline-none"
+                    >
+                      <img
+                        src={shownSrc}
+                        alt={product.imageAlt}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setLightboxProduct(product)}
+                      aria-label={`Inspect ${product.name}`}
+                      className="absolute top-3 right-3 w-9 h-9 rounded-full bg-[#121413]/75 text-[#F6F3EC] backdrop-blur-sm inline-flex items-center justify-center opacity-85 hover:opacity-100 cursor-pointer"
+                    >
+                      <CornersOut className="w-4 h-4" />
+                    </button>
+
+                    {product.secondaryImageSrc && (
+                      <div
+                        className="absolute bottom-3 left-3 inline-flex rounded-full bg-[#121413]/82 p-0.5 backdrop-blur-sm"
+                        role="group"
+                        aria-label={`${product.name} angle selector`}
+                      >
+                        <button
+                          type="button"
+                          data-testid={`merch-view-front-${product.id}`}
+                          aria-pressed={activeSide === 'primary'}
+                          onClick={() =>
+                            setViewSideById((prev) => ({ ...prev, [product.id]: 'primary' }))
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                            activeSide === 'primary'
+                              ? 'bg-[#F6F3EC] text-[#121413]'
+                              : 'text-[#F6F3EC]/85 hover:text-[#F6F3EC]'
+                          }`}
+                        >
+                          {product.imageLabel || 'Front'}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`merch-view-back-${product.id}`}
+                          aria-pressed={activeSide === 'secondary'}
+                          onClick={() =>
+                            setViewSideById((prev) => ({ ...prev, [product.id]: 'secondary' }))
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                            activeSide === 'secondary'
+                              ? 'bg-[#D8FF2A] text-[#121413]'
+                              : 'text-[#F6F3EC]/85 hover:text-[#F6F3EC]'
+                          }`}
+                        >
+                          {product.secondaryImageLabel || 'Back'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
                     <div className="flex items-baseline justify-between gap-2">
                       <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                         {product.name}
@@ -450,9 +597,12 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                       </span>
                     </div>
                     <p className="text-xs font-semibold ap-text-brand">{product.subtitle}</p>
-                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed pt-1">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                       {product.details}
                     </p>
+                    <div className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark pt-0.5">
+                      {product.fabricSpec} · {product.shippingEstimate}
+                    </div>
                   </div>
                 </div>
 
@@ -515,8 +665,9 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
           })}
         </div>
 
-        {(bagItems.length > 0 || orderNotice || orderReceipt) && (
+        {(bagItems.length > 0 || orderNotice || orderReceipt || submitError) && (
           <section
+            id="merch-checkout-panel"
             data-testid="merch-checkout-panel"
             className="mr-open-surface p-5 sm:p-6 space-y-5"
           >
@@ -527,11 +678,20 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                   <span>
                     {orderReceipt
                       ? `White-Label Order Confirmed · ${orderReceipt.orderRef}`
-                      : `Kit Request (${bagItemCount} ${bagItemCount === 1 ? 'item' : 'items'} · $${bagTotal})`}
+                      : bagItems.length > 0
+                        ? `Kit Summary (${bagItemCount} ${bagItemCount === 1 ? 'item' : 'items'} · Subtotal $${bagSubtotal} + $${bagShippingUsd} shipping)`
+                        : 'MeetReady Storefront Status'}
                   </span>
                 </div>
                 {orderNotice && (
                   <p className="text-xs text-ap-muted dark:text-ap-muted-dark">{orderNotice}</p>
+                )}
+                {bagItems.length > 0 && (
+                  <p className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
+                    {remainingForFreeShipping > 0
+                      ? `Add $${remainingForFreeShipping} more to unlock free US shipping ($${storeStatus.freeShippingThresholdUsd}+).`
+                      : `Free US shipping unlocked ($${storeStatus.freeShippingThresholdUsd}+ threshold met).`}
+                  </p>
                 )}
               </div>
 
@@ -557,6 +717,7 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                     Ref {orderReceipt.orderRef} · Total ${orderReceipt.estimatedTotalUsd}
+                    {orderReceipt.paymentStatus === 'paid' ? ' · Paid via Stripe' : ''}
                   </span>
                   <button
                     type="button"
@@ -661,75 +822,123 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs pt-2 border-t border-[var(--mr-wb-hairline)]">
-                  <input
-                    required
-                    type="text"
-                    data-testid="merch-ship-name"
-                    aria-label="Full Name"
-                    placeholder="Full Name *"
-                    value={recipientName}
-                    onChange={(e) => setRecipientName(e.target.value)}
-                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    required
-                    type="email"
-                    data-testid="merch-ship-email"
-                    aria-label="Email"
-                    placeholder="Email *"
-                    value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
-                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    type="text"
-                    aria-label="School or Club Name"
-                    placeholder="School / Team Name (optional)"
-                    value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)}
-                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    required
-                    type="text"
-                    data-testid="merch-ship-address"
-                    aria-label="Street Address"
-                    placeholder="Street Address *"
-                    value={address1}
-                    onChange={(e) => setAddress1(e.target.value)}
-                    className="sm:col-span-6 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    required
-                    type="text"
-                    data-testid="merch-ship-city"
-                    aria-label="City"
-                    placeholder="City *"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="sm:col-span-3 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    required
-                    type="text"
-                    data-testid="merch-ship-state"
-                    aria-label="State"
-                    placeholder="State *"
-                    value={stateCode}
-                    onChange={(e) => setStateCode(e.target.value)}
-                    className="sm:col-span-1 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-ap-ink dark:text-ap-chalk"
-                  />
-                  <input
-                    required
-                    type="text"
-                    data-testid="merch-ship-zip"
-                    aria-label="ZIP Code"
-                    placeholder="ZIP *"
-                    value={zip}
-                    onChange={(e) => setZip(e.target.value)}
-                    className="sm:col-span-2 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
-                  />
+                {(storeStatus.stripeCheckoutConfigured || storeStatus.shopifyStorefrontUrl) && (
+                  <div className="rounded-2xl ap-card-inset p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 ap-ink-emerald" />
+                        <span>Express Hosted Store Checkout</span>
+                      </div>
+                      <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                        Card &amp; Apple Pay capture with automatic Printful &amp; Apliiq white-label dispatch (${bagGrandTotal} total incl. ${bagShippingUsd} US shipping).
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {storeStatus.stripeCheckoutConfigured && (
+                        <button
+                          type="button"
+                          data-testid="merch-stripe-checkout-btn"
+                          disabled={isStartingStripe}
+                          onClick={() => void handleStripeCheckout(false)}
+                          className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>
+                            {isStartingStripe
+                              ? 'Opening Stripe Checkout…'
+                              : `Pay with Stripe · $${bagGrandTotal}`}
+                          </span>
+                        </button>
+                      )}
+                      {storeStatus.shopifyStorefrontUrl && (
+                        <button
+                          type="button"
+                          data-testid="merch-shopify-checkout-btn"
+                          disabled={isStartingStripe}
+                          onClick={() => void handleStripeCheckout(true)}
+                          className="ap-btn-secondary !min-h-[44px] px-4 text-xs font-semibold cursor-pointer"
+                        >
+                          Open Storefront
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                    Direct School PO / White-Label Fulfillment Dispatch
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+                    <input
+                      required
+                      type="text"
+                      data-testid="merch-ship-name"
+                      aria-label="Full Name"
+                      placeholder="Full Name *"
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      required
+                      type="email"
+                      data-testid="merch-ship-email"
+                      aria-label="Email"
+                      placeholder="Email *"
+                      value={recipientEmail}
+                      onChange={(e) => setRecipientEmail(e.target.value)}
+                      className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      type="text"
+                      aria-label="School or Club Name"
+                      placeholder="School / Team Name (optional)"
+                      value={teamName}
+                      onChange={(e) => setTeamName(e.target.value)}
+                      className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      required
+                      type="text"
+                      data-testid="merch-ship-address"
+                      aria-label="Street Address"
+                      placeholder="Street Address *"
+                      value={address1}
+                      onChange={(e) => setAddress1(e.target.value)}
+                      className="sm:col-span-6 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      required
+                      type="text"
+                      data-testid="merch-ship-city"
+                      aria-label="City"
+                      placeholder="City *"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="sm:col-span-3 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      required
+                      type="text"
+                      data-testid="merch-ship-state"
+                      aria-label="State"
+                      placeholder="State *"
+                      value={stateCode}
+                      onChange={(e) => setStateCode(e.target.value)}
+                      className="sm:col-span-1 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-ap-ink dark:text-ap-chalk"
+                    />
+                    <input
+                      required
+                      type="text"
+                      data-testid="merch-ship-zip"
+                      aria-label="ZIP Code"
+                      placeholder="ZIP *"
+                      value={zip}
+                      onChange={(e) => setZip(e.target.value)}
+                      className="sm:col-span-2 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                    />
+                  </div>
                 </div>
 
                 {submitError && (
@@ -749,21 +958,141 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
                     type="submit"
                     data-testid="merch-submit-order-btn"
                     disabled={isSubmitting}
-                    className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] px-5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>
                       {isSubmitting
                         ? 'Submitting to White-Label Queue…'
-                        : `Place White-Label Order (${bagItemCount} · $${bagTotal})`}
+                        : `Submit PO / Kit Request (${bagItemCount} · $${bagSubtotal})`}
                     </span>
                   </button>
                 </div>
               </form>
             )}
+
+            {bagItems.length === 0 && submitError && (
+              <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {submitError}
+              </p>
+            )}
           </section>
         )}
       </main>
+
+      <footer className="border-t border-[var(--mr-wb-hairline)] py-6 px-4 sm:px-8 text-xs text-ap-muted dark:text-ap-muted-dark">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <span>
+            <strong className="text-ap-ink dark:text-ap-chalk">
+              Golden Gate Strategies, LLC (d/b/a MeetReady)
+            </strong>{' '}
+            · Zero Ads · 100% White-Label Storefront
+          </span>
+          <div className="flex flex-wrap items-center gap-4 font-semibold">
+            <a href="/brand" className="hover:underline">
+              Brand
+            </a>
+            <a href="/merch" className="hover:underline">
+              Merch
+            </a>
+            <a href="/procurement" className="hover:underline">
+              Trust &amp; Safety
+            </a>
+            <a href="/privacy" className="hover:underline">
+              Privacy
+            </a>
+            <a href="/terms" className="hover:underline">
+              Terms
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {lightboxProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightboxProduct.name} studio detail`}
+          data-testid="merch-lightbox-modal"
+          onClick={() => setLightboxProduct(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-2xl w-full rounded-3xl bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk overflow-hidden shadow-2xl border border-[var(--mr-wb-hairline)]"
+          >
+            <div className="relative bg-[#F6F3EC] flex items-center justify-center max-h-[68vh]">
+              <img
+                src={activeLightboxSrc}
+                alt={lightboxProduct.imageAlt}
+                className="w-full max-h-[68vh] object-contain"
+              />
+              <button
+                type="button"
+                aria-label="Close studio lightbox"
+                onClick={() => setLightboxProduct(null)}
+                className="absolute top-3 right-3 w-11 h-11 rounded-full bg-[#121413]/85 text-[#F6F3EC] inline-flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              {lightboxProduct.secondaryImageSrc && (
+                <div className="absolute bottom-3 left-3 inline-flex rounded-full bg-[#121413]/85 p-1 backdrop-blur-sm">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewSideById((prev) => ({ ...prev, [lightboxProduct.id]: 'primary' }))
+                    }
+                    className={`px-3 py-1 rounded-full text-xs font-mono font-semibold cursor-pointer ${
+                      activeLightboxSide === 'primary'
+                        ? 'bg-[#F6F3EC] text-[#121413]'
+                        : 'text-[#F6F3EC]'
+                    }`}
+                  >
+                    {lightboxProduct.imageLabel || 'Front'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewSideById((prev) => ({ ...prev, [lightboxProduct.id]: 'secondary' }))
+                    }
+                    className={`px-3 py-1 rounded-full text-xs font-mono font-semibold cursor-pointer ${
+                      activeLightboxSide === 'secondary'
+                        ? 'bg-[#D8FF2A] text-[#121413]'
+                        : 'text-[#F6F3EC]'
+                    }`}
+                  >
+                    {lightboxProduct.secondaryImageLabel || 'Back'}
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  {lightboxProduct.sku} · {CHANNEL_DISPLAY_LABEL[lightboxProduct.fulfillmentChannel]} ·{' '}
+                  {lightboxProduct.privateLabelSpec}
+                </div>
+                <div className="text-base font-bold">
+                  {lightboxProduct.name} — ${lightboxProduct.priceUsd}
+                </div>
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                  {lightboxProduct.fabricSpec}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  handleAddToKit(lightboxProduct);
+                  setLightboxProduct(null);
+                }}
+                className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold cursor-pointer"
+              >
+                Add to Kit · ${lightboxProduct.priceUsd}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -43370,6 +43370,12 @@ import crypto31 from "crypto";
 import express26 from "express";
 
 // src/data/merchCatalog.ts
+var MERCH_FREE_SHIPPING_THRESHOLD_USD = 125;
+var MERCH_FLAT_SHIPPING_USD = 8;
+function computeMerchShippingUsd(subtotalUsd) {
+  if (!Number.isFinite(subtotalUsd) || subtotalUsd <= 0) return 0;
+  return subtotalUsd >= MERCH_FREE_SHIPPING_THRESHOLD_USD ? 0 : MERCH_FLAT_SHIPPING_USD;
+}
 var MERCH_CATALOG_PRODUCTS = [
   {
     id: "tee-track-asphalt",
@@ -43377,8 +43383,15 @@ var MERCH_CATALOG_PRODUCTS = [
     name: "Trackside Technical Tee",
     category: "APPAREL",
     priceUsd: 34,
-    subtitle: 'Left-chest M \xB7 MeetReady crest \xB7 Back: "EVERY SPLIT. ZERO WATCHES." + QR link',
-    details: "Lightweight moisture-wicking athletic knit. Private-labeled neck print with zero external manufacturer branding. Meets NFHS < 2.25 sq in chest mark rules.",
+    subtitle: "Left-chest M \xB7 MeetReady crest \xB7 Back: T1 Timing Slip + meetready.app QR",
+    details: 'Lightweight moisture-wicking athletic knit with T1 Timing Slip upper-scapula print ("EVERY SPLIT. ZERO WATCHES.") and high shoulder-blade meetready.app QR. Private-label neck tag; NFHS < 2.25 sq in chest mark compliant.',
+    fabricSpec: "190gsm brushed cotton-poly jersey \xB7 Woven private neck label",
+    shippingEstimate: "Ships in 3\u20135 business days",
+    imageSrc: "/media/merch/tee-track-asphalt-front.webp",
+    secondaryImageSrc: "/media/merch/tee-track-asphalt-back.webp",
+    imageLabel: "Front",
+    secondaryImageLabel: "Back \xB7 Timing Slip",
+    imageAlt: "Studio photograph of the Track Asphalt MeetReady Trackside Technical Tee",
     colors: [
       { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
       { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" },
@@ -43397,7 +43410,11 @@ var MERCH_CATALOG_PRODUCTS = [
     category: "APPAREL",
     priceUsd: 68,
     subtitle: "Embroidered two-tone M \xB7 MeetReady crest \xB7 Brushed French terry stretch",
-    details: "Built for 6:00 AM course walks and foggy invitational warmups. Custom embroidered crest on left chest plus subtle MeetReady yoke wordmark with woven neck label.",
+    details: "Built for 6:00 AM course walks and foggy invitational warmups. High-density Chalk satin-stitch embroidery on left chest plus matte gunmetal half-zipper and custom woven MeetReady neck label.",
+    fabricSpec: "340gsm double-knit French terry \xB7 Gunmetal quarter-zip",
+    shippingEstimate: "Ships in 4\u20136 business days",
+    imageSrc: "/media/merch/qzip-infield-pine.webp",
+    imageAlt: "Studio photograph of the Infield Pine MeetReady Coach Quarter-Zip pullover",
     colors: [
       { name: "Infield Pine", hex: "#1E4D36", inkHex: "#F6F3EC" },
       { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" }
@@ -43414,8 +43431,12 @@ var MERCH_CATALOG_PRODUCTS = [
     name: "MeetReady Performance Cap",
     category: "HEADWEAR",
     priceUsd: 32,
-    subtitle: "Laser-perforated crown \xB7 Full M \xB7 MeetReady lockup embroidery",
-    details: "Sweat-wicking unstructured performance crown paired cleanly with the full MeetReady emblem & wordmark lockup embroidery (Class 25 distinctiveness compliant).",
+    subtitle: "Laser-perforated crown \xB7 Full M \xB7 MeetReady 3D embroidery",
+    details: "Sweat-wicking 5-panel technical ripstop crown paired cleanly with full composite M \xB7 MeetReady 3D raised embroidery (Class 25 distinctiveness compliant).",
+    fabricSpec: "5-panel micro-ripstop \xB7 Laser-perforated ventilation",
+    shippingEstimate: "Ships in 3\u20135 business days",
+    imageSrc: "/media/merch/cap-performance.webp",
+    imageAlt: "Studio photograph of the Track Asphalt MeetReady Performance Cap with full composite M \xB7 MeetReady embroidery",
     colors: [
       { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
       { name: "Mondo Clay", hex: "#B83A24", inkHex: "#FFFFFF" }
@@ -43433,7 +43454,11 @@ var MERCH_CATALOG_PRODUCTS = [
     category: "HEADWEAR",
     priceUsd: 28,
     subtitle: "Glare-reducing underbrim \xB7 Full M \xB7 MeetReady front lockup",
-    details: "Low-glare matte dark undervisor engineered for bright afternoon sprint finals and XC finish chutes, embroidered with full MeetReady wordmark lockup.",
+    details: "Low-glare matte charcoal undervisor engineered for bright afternoon sprint finals and XC finish chutes, embroidered with full composite M \xB7 MeetReady lockup.",
+    fabricSpec: "Woven Stadium Chalk twill \xB7 Matte charcoal anti-glare underbill",
+    shippingEstimate: "Ships in 3\u20135 business days",
+    imageSrc: "/media/merch/visor-coach.webp",
+    imageAlt: "Studio photograph of the Stadium Chalk Finish Chute Sun Visor with full M \xB7 MeetReady embroidery",
     colors: [
       { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" },
       { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" }
@@ -43451,7 +43476,11 @@ var MERCH_CATALOG_PRODUCTS = [
     category: "TRACKSIDE",
     priceUsd: 95,
     subtitle: '13oz matte 70/30 mesh vinyl \xB7 Brass grommets every 24"',
-    details: "Glare-free fence mesh featuring a high-contrast stadium-sun QR block linking visiting coaches & parents straight to your live Meet Companion.",
+    details: "Glare-free fence mesh featuring brushed brass grommets and a high-contrast stadium-sun QR block linking visiting coaches and parents straight to your live Meet Companion.",
+    fabricSpec: "13oz 70/30 perforated matte vinyl \xB7 Solid brass grommets",
+    shippingEstimate: "Ships in 4\u20136 business days",
+    imageSrc: "/media/merch/banner-mesh-10x3.webp",
+    imageAlt: "Photograph of the 10ft by 3ft MeetReady wind-slit mesh track fence banner mounted beside running lanes",
     colors: [{ name: "Track Asphalt / Mondo Clay", hex: "#121413", inkHex: "#F6F3EC" }],
     sizes: ["10ft \xD7 3ft"],
     garmentType: "BANNER",
@@ -43465,7 +43494,11 @@ var MERCH_CATALOG_PRODUCTS = [
     category: "TRACKSIDE",
     priceUsd: 22,
     subtitle: "10mil glare-free split pouches + UV weatherproof vinyls",
-    details: "Pack of 10 matte laminated 4-up clipboard sleeves and 50 weatherproof die-cut crests with peel-off backing links.",
+    details: "Matte-laminated 4-up clipboard kit with brushed stainless low-profile spring clip, crisp lane/split sheets, and 50 weatherproof die-cut UV vinyl stickers.",
+    fabricSpec: "Matte Track Asphalt & Mondo Clay board \xB7 50\xD7 UV die-cut vinyls",
+    shippingEstimate: "Ships in 2\u20134 business days",
+    imageSrc: "/media/merch/kit-clipboard-stickers.webp",
+    imageAlt: "Overhead studio flat-lay of the MeetReady Coach Split Clipboard and UV weatherproof vinyl stickers",
     colors: [{ name: "Mondo Clay & Pine", hex: "#B83A24", inkHex: "#FFFFFF" }],
     sizes: ["Standard Pack"],
     garmentType: "CLIPBOARD",
@@ -43531,8 +43564,31 @@ function buildWhiteLabelFulfillmentCsv(params) {
 
 // server/routers/merchRouter.ts
 var merchRouter = express26.Router();
+var processedStripeMerchSessions = /* @__PURE__ */ new Map();
 function sanitizeShortText(raw, maxLen) {
   return String(raw ?? "").trim().replace(/\s+/g, " ").slice(0, maxLen);
+}
+function resolveShopifyStorefrontUrl() {
+  const raw = sanitizeShortText(
+    process.env.SHOPIFY_STOREFRONT_URL || process.env.SHOPIFY_STOREFRONT_DOMAIN || "",
+    200
+  );
+  if (!raw) return null;
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.origin + (parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "");
+  } catch {
+    return null;
+  }
+}
+function resolveOriginFromRequest(req) {
+  const configured = sanitizeShortText(process.env.PUBLIC_APP_URL || "", 200).replace(/\/+$/, "");
+  if (configured && /^https?:\/\//i.test(configured)) return configured;
+  const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "meetready.app").split(",")[0].trim();
+  return `${proto === "http" ? "http" : "https"}://${host}`;
 }
 function parsePrintfulVariantMap() {
   const raw = (process.env.PRINTFUL_VARIANT_MAP_JSON || "").trim();
@@ -43556,7 +43612,248 @@ function resolvePrintfulVariantId(variantMap, item) {
   const sizeKey = `${item.sku}|${item.size}`.toUpperCase();
   return variantMap[specificKey] || variantMap[sizeKey] || variantMap[item.sku.toUpperCase()];
 }
+function validateMerchLineItems(rawItems) {
+  const list = Array.isArray(rawItems) ? rawItems : [];
+  if (list.length === 0 || list.length > 25) {
+    return {
+      ok: false,
+      error: "Select between 1 and 25 catalog items before submitting an order."
+    };
+  }
+  const validatedItems = [];
+  for (const raw of list) {
+    const row = raw || {};
+    const sku = sanitizeShortText(row.sku, 32).toUpperCase();
+    const product = findMerchProductBySku(sku);
+    if (!product) {
+      return { ok: false, error: `Unknown merch SKU: ${sku}` };
+    }
+    const quantity = Math.floor(Number(row.quantity || 1));
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > 50) {
+      return {
+        ok: false,
+        error: `Quantity for ${product.name} must be between 1 and 50.`
+      };
+    }
+    const color = sanitizeShortText(row.color, 60) || product.colors[0]?.name || "Default";
+    const size = sanitizeShortText(row.size, 24) || product.sizes[0] || "Standard";
+    validatedItems.push({
+      sku: product.sku,
+      color,
+      size,
+      quantity,
+      product,
+      lineTotalUsd: product.priceUsd * quantity
+    });
+  }
+  return { ok: true, items: validatedItems };
+}
+async function dispatchWhiteLabelMerchFulfillment(params) {
+  const { orderRef, recipient, validatedItems, autoConfirmPaid, paymentLabel } = params;
+  const estimatedTotalUsd = validatedItems.reduce((sum, line) => sum + line.lineTotalUsd, 0);
+  const apliiqBatchCsv = buildWhiteLabelFulfillmentCsv({
+    orderRef,
+    recipient,
+    items: validatedItems
+  });
+  const routing = [];
+  const printfulItems = validatedItems.filter((i) => i.product.fulfillmentChannel === "PRINTFUL");
+  let printfulDraftId;
+  if (printfulItems.length > 0) {
+    const printfulApiKey = (process.env.PRINTFUL_API_KEY || "").trim();
+    const variantMap = parsePrintfulVariantMap();
+    const mappedPrintfulItems = printfulItems.map((line) => ({
+      variant_id: resolvePrintfulVariantId(variantMap, line),
+      quantity: line.quantity,
+      retail_price: line.product.priceUsd.toFixed(2),
+      name: `${line.product.name} (${line.color} \xB7 ${line.size})`
+    })).filter((i) => typeof i.variant_id === "number" && i.variant_id > 0);
+    let submittedPrintful = false;
+    if (printfulApiKey && mappedPrintfulItems.length === printfulItems.length) {
+      const autoConfirm = autoConfirmPaid || process.env.PRINTFUL_AUTO_CONFIRM === "true";
+      const endpoint = `https://api.printful.com/orders${autoConfirm ? "?confirm=true" : ""}`;
+      const storeId = (process.env.PRINTFUL_STORE_ID || "").trim();
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${printfulApiKey}`,
+        ...storeId ? { "X-PF-Store-Id": storeId } : {}
+      };
+      const pfResp = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          external_id: orderRef,
+          shipping: "STANDARD",
+          recipient: {
+            name: recipient.name,
+            address1: recipient.address1,
+            city: recipient.city,
+            state_code: recipient.stateCode,
+            country_code: recipient.countryCode,
+            zip: recipient.zip,
+            email: recipient.email,
+            ...recipient.phone ? { phone: recipient.phone } : {}
+          },
+          items: mappedPrintfulItems,
+          packing_slip: {
+            email: "merch@meetready.app",
+            message: "MeetReady \u2014 Every split. Zero watches. White-label direct dispatch.",
+            logo_url: "https://meetready.app/brand/meetready-lockup-light-2x.png",
+            store_name: "MeetReady",
+            custom_order_id: orderRef
+          }
+        })
+      });
+      const pfJson = await pfResp.json().catch(() => ({}));
+      if (pfResp.ok && pfJson.result?.id) {
+        submittedPrintful = true;
+        printfulDraftId = String(pfJson.result.id);
+      }
+    }
+    routing.push({
+      channel: "PRINTFUL",
+      status: submittedPrintful ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
+      ...printfulDraftId ? { externalOrderId: printfulDraftId } : {},
+      itemCount: printfulItems.reduce((n, l) => n + l.quantity, 0)
+    });
+  }
+  const apliiqItems = validatedItems.filter((i) => i.product.fulfillmentChannel === "APLIIQ");
+  let apliiqOrderId;
+  if (apliiqItems.length > 0) {
+    const apliiqKey = (process.env.APLIIQ_API_KEY || "").trim();
+    const apliiqUrl = (process.env.APLIIQ_API_URL || "").trim();
+    let submittedApliiq = false;
+    if (apliiqKey && /^https:\/\//i.test(apliiqUrl)) {
+      const aqResp = await fetch(apliiqUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apliiqKey}`
+        },
+        body: JSON.stringify({
+          externalOrderId: orderRef,
+          paidConfirmed: autoConfirmPaid,
+          whiteLabel: true,
+          brandLabel: "MeetReady Private-Label Woven Neck Tag",
+          recipient,
+          items: apliiqItems.map((l) => ({
+            sku: l.sku,
+            name: l.product.name,
+            color: l.color,
+            size: l.size,
+            quantity: l.quantity
+          }))
+        })
+      });
+      const aqJson = await aqResp.json().catch(() => ({}));
+      if (aqResp.ok && aqJson.id) {
+        submittedApliiq = true;
+        apliiqOrderId = String(aqJson.id);
+      }
+    }
+    routing.push({
+      channel: "APLIIQ",
+      status: submittedApliiq ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
+      ...apliiqOrderId ? { externalOrderId: apliiqOrderId } : {},
+      itemCount: apliiqItems.reduce((n, l) => n + l.quantity, 0)
+    });
+  }
+  const localItems = validatedItems.filter(
+    (i) => i.product.fulfillmentChannel === "LOCAL_PRINT_OPS"
+  );
+  if (localItems.length > 0) {
+    routing.push({
+      channel: "LOCAL_PRINT_OPS",
+      status: "QUEUED_CSV_BATCH",
+      itemCount: localItems.reduce((n, l) => n + l.quantity, 0)
+    });
+  }
+  let emailDispatched = false;
+  if (isResendConfigured()) {
+    const opsEmail = sanitizeShortText(process.env.MERCH_OPS_EMAIL, 120) || "merch@meetready.app";
+    const prefix = paymentLabel ? `[${paymentLabel}] ` : "";
+    const lineHtml = validatedItems.map(
+      (i) => `<li><code>${escapeHtml(i.sku)}</code> (${escapeHtml(i.product.fulfillmentChannel)}): <strong>${escapeHtml(i.product.name)}</strong> \u2014 ${escapeHtml(i.color)}, ${escapeHtml(i.size)} \xD7 ${i.quantity} ($${i.lineTotalUsd})</li>`
+    ).join("");
+    const emailRes = await sendEmailViaResend({
+      to: opsEmail,
+      subject: `[MeetReady Merch] ${prefix}${orderRef} \xB7 $${estimatedTotalUsd} \xB7 ${recipient.teamName || recipient.name}`,
+      html: `<p><strong>White-Label Kit Order ${escapeHtml(prefix + orderRef)}</strong></p><ul>${lineHtml}</ul><p>Subtotal: <strong>$${estimatedTotalUsd}</strong></p><pre>${escapeHtml(apliiqBatchCsv)}</pre>`,
+      text: `MeetReady White-Label Kit Order ${prefix}${orderRef}
+Subtotal: $${estimatedTotalUsd}
+
+${apliiqBatchCsv}`
+    });
+    emailDispatched = emailRes.delivered;
+  }
+  return {
+    orderRef,
+    routing,
+    apliiqBatchCsv,
+    printfulDraftId,
+    apliiqOrderId,
+    emailDispatched
+  };
+}
+function buildRecipientFromStripeSession(session) {
+  const shipAddr = session.shipping_details?.address || session.customer_details?.address || {};
+  return {
+    name: sanitizeShortText(
+      session.shipping_details?.name || session.customer_details?.name || "MeetReady Customer",
+      80
+    ) || "MeetReady Customer",
+    email: sanitizeShortText(
+      session.customer_details?.email || session.customer_email || "merch@meetready.app",
+      120
+    ).toLowerCase() || "merch@meetready.app",
+    phone: sanitizeShortText(session.customer_details?.phone, 32) || void 0,
+    teamName: sanitizeShortText(session.metadata?.team_name, 80) || void 0,
+    address1: sanitizeShortText(shipAddr.line1 || "Stripe Shipping Verified", 120),
+    city: sanitizeShortText(shipAddr.city || "US", 64),
+    stateCode: sanitizeShortText(shipAddr.state || "CA", 16).toUpperCase(),
+    zip: sanitizeShortText(shipAddr.postal_code || "00000", 20),
+    countryCode: sanitizeShortText(shipAddr.country || "US", 4).toUpperCase() || "US",
+    notes: sanitizeShortText(session.metadata?.notes, 300) || void 0
+  };
+}
+async function fulfillStripeMerchSessionOnce(session) {
+  const sessionId = sanitizeShortText(session.id, 120);
+  if (!sessionId) return null;
+  if (session.payment_status !== "paid") return null;
+  if (session.metadata?.kind !== "MERCH_ORDER") return null;
+  const existing = processedStripeMerchSessions.get(sessionId);
+  if (existing) return existing;
+  let rawItems = [];
+  try {
+    rawItems = JSON.parse(session.metadata?.items_json || "[]");
+  } catch {
+    return null;
+  }
+  const check = validateMerchLineItems(rawItems);
+  if (!check.ok || !check.items) return null;
+  const orderRef = sanitizeShortText(session.metadata?.order_ref || session.client_reference_id, 48) || `MR-ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
+  const recipient = buildRecipientFromStripeSession(session);
+  const fulfilled = await dispatchWhiteLabelMerchFulfillment({
+    orderRef,
+    recipient,
+    validatedItems: check.items,
+    autoConfirmPaid: true,
+    paymentLabel: "PAID \xB7 Stripe"
+  });
+  if (processedStripeMerchSessions.size >= 500) {
+    const oldestKey = processedStripeMerchSessions.keys().next().value;
+    if (oldestKey) processedStripeMerchSessions.delete(oldestKey);
+  }
+  processedStripeMerchSessions.set(sessionId, fulfilled);
+  return fulfilled;
+}
 merchRouter.get("/api/merch/status", (_req, res) => {
+  const stripeCheckoutConfigured = Boolean((process.env.STRIPE_SECRET_KEY || "").trim());
+  const stripeWebhookConfigured = Boolean(
+    (process.env.STRIPE_MERCH_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || "").trim()
+  );
+  const shopifyStorefrontUrl = resolveShopifyStorefrontUrl();
+  const storeMode = stripeCheckoutConfigured ? "STRIPE_CHECKOUT" : shopifyStorefrontUrl ? "SHOPIFY_STOREFRONT" : "ORDER_REQUEST";
   res.json({
     ok: true,
     printfulConfigured: Boolean((process.env.PRINTFUL_API_KEY || "").trim()),
@@ -43564,8 +43861,252 @@ merchRouter.get("/api/merch/status", (_req, res) => {
       (process.env.APLIIQ_API_KEY || "").trim() && (process.env.APLIIQ_API_URL || "").trim()
     ),
     resendConfigured: isResendConfigured(),
+    stripeCheckoutConfigured,
+    stripeWebhookConfigured,
+    shopifyStorefrontUrl,
+    storeMode,
+    freeShippingThresholdUsd: MERCH_FREE_SHIPPING_THRESHOLD_USD,
+    flatShippingUsd: MERCH_FLAT_SHIPPING_USD,
     whiteLabelGuarantee: true
   });
+});
+merchRouter.post("/api/merch/checkout", async (req, res) => {
+  try {
+    const rl = await checkDistributedRateLimitAsync(
+      `merch_checkout:${getClientRateLimitIp(req)}`,
+      20,
+      15 * 6e4
+    );
+    if (!rl.allowed) {
+      res.status(429).json({
+        ok: false,
+        error: "Too many checkout attempts. Please wait a few minutes before retrying."
+      });
+      return;
+    }
+    const body = req.body || {};
+    const validated = validateMerchLineItems(body.items);
+    if (!validated.ok || !validated.items) {
+      res.status(400).json({ ok: false, error: validated.error });
+      return;
+    }
+    const subtotalUsd = validated.items.reduce((sum, l) => sum + l.lineTotalUsd, 0);
+    const shippingUsd = computeMerchShippingUsd(subtotalUsd);
+    const totalUsd = subtotalUsd + shippingUsd;
+    const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
+    const orderRef = `MR-ORD-${dateSlug}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
+    const stripeKey = (process.env.STRIPE_SECRET_KEY || "").trim();
+    const shopifyUrl = resolveShopifyStorefrontUrl();
+    if (shopifyUrl && (body.preferShopify === true || !stripeKey)) {
+      res.json({
+        ok: true,
+        mode: "SHOPIFY_STOREFRONT",
+        orderRef,
+        checkoutUrl: shopifyUrl,
+        subtotalUsd,
+        shippingUsd,
+        totalUsd
+      });
+      return;
+    }
+    if (!stripeKey) {
+      res.status(503).json({
+        ok: false,
+        stripeConfigured: false,
+        error: "Stripe Checkout is not configured yet. Use the Direct White-Label Order form below."
+      });
+      return;
+    }
+    const origin = resolveOriginFromRequest(req);
+    const cleanEmail = sanitizeShortText(body.customerEmail, 120).toLowerCase();
+    const cleanTeam = sanitizeShortText(body.teamName, 80);
+    const cleanNotes = sanitizeShortText(body.notes, 240);
+    const form = new URLSearchParams();
+    form.set("mode", "payment");
+    form.set("allow_promotion_codes", "true");
+    form.set("shipping_address_collection[allowed_countries][0]", "US");
+    form.set("phone_number_collection[enabled]", "true");
+    if (process.env.STRIPE_AUTOMATIC_TAX === "true") {
+      form.set("automatic_tax[enabled]", "true");
+    }
+    form.set("client_reference_id", orderRef);
+    form.set("success_url", `${origin}/merch?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+    form.set("cancel_url", `${origin}/merch?checkout=cancelled`);
+    if (cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      form.set("customer_email", cleanEmail);
+    }
+    validated.items.forEach((line, idx) => {
+      const prefix = `line_items[${idx}]`;
+      form.set(`${prefix}[quantity]`, String(line.quantity));
+      form.set(`${prefix}[price_data][currency]`, "usd");
+      form.set(`${prefix}[price_data][unit_amount]`, String(line.product.priceUsd * 100));
+      form.set(`${prefix}[price_data][product_data][name]`, `${line.product.name}`);
+      form.set(
+        `${prefix}[price_data][product_data][description]`,
+        `${line.sku} \xB7 ${line.color} \xB7 ${line.size} \xB7 White-Label`
+      );
+      if (origin.startsWith("https://")) {
+        form.set(`${prefix}[price_data][product_data][images][0]`, `${origin}${line.product.imageSrc}`);
+      }
+    });
+    form.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
+    form.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", String(shippingUsd * 100));
+    form.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
+    form.set(
+      "shipping_options[0][shipping_rate_data][display_name]",
+      shippingUsd === 0 ? `Free US White-Label Shipping ($${MERCH_FREE_SHIPPING_THRESHOLD_USD}+)` : "Standard US White-Label Shipping"
+    );
+    const compactItems = validated.items.map((l) => ({
+      sku: l.sku,
+      color: l.color,
+      size: l.size,
+      quantity: l.quantity
+    }));
+    form.set("metadata[kind]", "MERCH_ORDER");
+    form.set("metadata[order_ref]", orderRef);
+    form.set("metadata[items_json]", JSON.stringify(compactItems).slice(0, 490));
+    if (cleanTeam) form.set("metadata[team_name]", cleanTeam);
+    if (cleanNotes) form.set("metadata[notes]", cleanNotes);
+    const stripeResp = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${stripeKey}`,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: form.toString(),
+      signal: AbortSignal.timeout(1e4)
+    });
+    const stripeData = await stripeResp.json().catch(() => ({}));
+    if (!stripeResp.ok || !stripeData.id || !stripeData.url) {
+      res.status(502).json({
+        ok: false,
+        error: stripeData.error?.message || `Stripe Checkout returned HTTP ${stripeResp.status}.`
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      mode: "STRIPE_CHECKOUT",
+      sessionId: stripeData.id,
+      checkoutUrl: stripeData.url,
+      orderRef,
+      subtotalUsd,
+      shippingUsd,
+      totalUsd
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Unable to start Stripe Checkout session."
+    });
+  }
+});
+merchRouter.get("/api/merch/checkout/session", async (req, res) => {
+  try {
+    const sessionId = sanitizeShortText(req.query.session_id, 120);
+    if (!/^cs_(test|live)_[a-zA-Z0-9_]+$/.test(sessionId)) {
+      res.status(400).json({ ok: false, error: "Invalid Stripe Checkout session_id." });
+      return;
+    }
+    const stripeKey = (process.env.STRIPE_SECRET_KEY || "").trim();
+    if (!stripeKey) {
+      res.status(503).json({ ok: false, error: "Stripe Checkout is not configured." });
+      return;
+    }
+    const resp = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${stripeKey}` },
+      signal: AbortSignal.timeout(1e4)
+    });
+    const session = await resp.json().catch(() => ({}));
+    if (!resp.ok || !session.id) {
+      res.status(502).json({
+        ok: false,
+        error: session.error?.message || `Stripe session lookup failed (${resp.status}).`
+      });
+      return;
+    }
+    if (session.payment_status !== "paid") {
+      res.status(402).json({
+        ok: false,
+        paymentStatus: session.payment_status || "unpaid",
+        error: "Payment has not completed yet for this Stripe session."
+      });
+      return;
+    }
+    const fulfilled = await fulfillStripeMerchSessionOnce(session);
+    if (!fulfilled) {
+      res.status(400).json({
+        ok: false,
+        error: "Stripe session does not match a valid MeetReady merch order."
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      orderRef: fulfilled.orderRef,
+      paymentStatus: session.payment_status,
+      estimatedTotalUsd: typeof session.amount_total === "number" ? Math.round(session.amount_total / 100) : 0,
+      customerEmail: session.customer_details?.email || session.customer_email || void 0,
+      shippingName: session.shipping_details?.name || session.customer_details?.name || void 0,
+      routing: fulfilled.routing,
+      apliiqBatchCsv: fulfilled.apliiqBatchCsv,
+      ...fulfilled.printfulDraftId ? { printfulDraftId: fulfilled.printfulDraftId } : {},
+      ...fulfilled.apliiqOrderId ? { apliiqOrderId: fulfilled.apliiqOrderId } : {},
+      emailDispatched: fulfilled.emailDispatched
+    });
+  } catch (err) {
+    res.status(502).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Unable to verify Stripe Checkout session."
+    });
+  }
+});
+merchRouter.post("/api/merch/stripe/webhook", async (req, res) => {
+  const webhookSecret = (process.env.STRIPE_MERCH_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || "").trim();
+  if (!webhookSecret) {
+    res.status(503).json({
+      ok: false,
+      error: "STRIPE_MERCH_WEBHOOK_SECRET is not configured."
+    });
+    return;
+  }
+  const reqWithRaw = req;
+  const rawBody = reqWithRaw.rawBody ? reqWithRaw.rawBody : Buffer.isBuffer(req.body) ? req.body : req.body && typeof req.body === "object" && Object.keys(req.body).length > 0 ? Buffer.from(JSON.stringify(req.body), "utf8") : void 0;
+  if (!rawBody || rawBody.length === 0) {
+    res.status(400).json({ ok: false, error: "Missing raw Stripe webhook payload." });
+    return;
+  }
+  const sigHeader = String(req.headers["stripe-signature"] || "");
+  const sigCheck = verifyStripeWebhookSignature({
+    rawBody,
+    signatureHeader: sigHeader,
+    webhookSecret,
+    toleranceSecs: 300
+  });
+  if (!sigCheck.valid) {
+    res.status(400).json({ ok: false, error: sigCheck.reason || "Invalid Stripe signature." });
+    return;
+  }
+  let event;
+  try {
+    event = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    res.status(400).json({ ok: false, error: "Invalid JSON payload in Stripe webhook." });
+    return;
+  }
+  if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && event.data?.object) {
+    const fulfilled = await fulfillStripeMerchSessionOnce(event.data.object);
+    res.json({
+      ok: true,
+      received: true,
+      eventType: event.type,
+      fulfilled: Boolean(fulfilled),
+      ...fulfilled ? { orderRef: fulfilled.orderRef, routing: fulfilled.routing } : {}
+    });
+    return;
+  }
+  res.json({ ok: true, received: true, ignored: true, eventType: event.type });
 });
 merchRouter.post("/api/merch/orders", async (req, res) => {
   try {
@@ -43582,41 +44123,10 @@ merchRouter.post("/api/merch/orders", async (req, res) => {
       return;
     }
     const body = req.body || {};
-    const rawItems = Array.isArray(body.items) ? body.items : [];
-    if (rawItems.length === 0 || rawItems.length > 25) {
-      res.status(400).json({
-        ok: false,
-        error: "Select between 1 and 25 catalog items before submitting an order kit."
-      });
+    const validated = validateMerchLineItems(body.items);
+    if (!validated.ok || !validated.items) {
+      res.status(400).json({ ok: false, error: validated.error });
       return;
-    }
-    const validatedItems = [];
-    for (const raw of rawItems) {
-      const row = raw || {};
-      const sku = sanitizeShortText(row.sku, 32).toUpperCase();
-      const product = findMerchProductBySku(sku);
-      if (!product) {
-        res.status(400).json({ ok: false, error: `Unknown merch SKU: ${sku}` });
-        return;
-      }
-      const quantity = Math.floor(Number(row.quantity || 1));
-      if (!Number.isFinite(quantity) || quantity < 1 || quantity > 50) {
-        res.status(400).json({
-          ok: false,
-          error: `Quantity for ${product.name} must be between 1 and 50.`
-        });
-        return;
-      }
-      const color = sanitizeShortText(row.color, 60) || product.colors[0]?.name || "Default";
-      const size = sanitizeShortText(row.size, 24) || product.sizes[0] || "Standard";
-      validatedItems.push({
-        sku: product.sku,
-        color,
-        size,
-        quantity,
-        product,
-        lineTotalUsd: product.priceUsd * quantity
-      });
     }
     const rawRecipient = body.recipient || {};
     const recipient = {
@@ -43638,158 +44148,24 @@ merchRouter.post("/api/merch/orders", async (req, res) => {
       });
       return;
     }
-    const estimatedTotalUsd = validatedItems.reduce(
-      (sum, line) => sum + line.lineTotalUsd,
-      0
-    );
+    const estimatedTotalUsd = validated.items.reduce((sum, line) => sum + line.lineTotalUsd, 0);
     const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
     const orderRef = `MR-ORD-${dateSlug}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
-    const apliiqBatchCsv = buildWhiteLabelFulfillmentCsv({
+    const fulfilled = await dispatchWhiteLabelMerchFulfillment({
       orderRef,
       recipient,
-      items: validatedItems
+      validatedItems: validated.items,
+      autoConfirmPaid: false
     });
-    const routing = [];
-    const printfulItems = validatedItems.filter(
-      (i) => i.product.fulfillmentChannel === "PRINTFUL"
-    );
-    let printfulDraftId;
-    if (printfulItems.length > 0) {
-      const printfulApiKey = (process.env.PRINTFUL_API_KEY || "").trim();
-      const variantMap = parsePrintfulVariantMap();
-      const mappedPrintfulItems = printfulItems.map((line) => ({
-        variant_id: resolvePrintfulVariantId(variantMap, line),
-        quantity: line.quantity,
-        retail_price: line.product.priceUsd.toFixed(2),
-        name: `${line.product.name} (${line.color} \xB7 ${line.size})`
-      })).filter((i) => typeof i.variant_id === "number" && i.variant_id > 0);
-      let submittedPrintful = false;
-      if (printfulApiKey && mappedPrintfulItems.length === printfulItems.length) {
-        const autoConfirm = process.env.PRINTFUL_AUTO_CONFIRM === "true";
-        const endpoint = `https://api.printful.com/orders${autoConfirm ? "?confirm=true" : ""}`;
-        const storeId = (process.env.PRINTFUL_STORE_ID || "").trim();
-        const headers = {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${printfulApiKey}`,
-          ...storeId ? { "X-PF-Store-Id": storeId } : {}
-        };
-        const pfResp = await fetch(endpoint, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            external_id: orderRef,
-            shipping: "STANDARD",
-            recipient: {
-              name: recipient.name,
-              address1: recipient.address1,
-              city: recipient.city,
-              state_code: recipient.stateCode,
-              country_code: recipient.countryCode,
-              zip: recipient.zip,
-              email: recipient.email,
-              ...recipient.phone ? { phone: recipient.phone } : {}
-            },
-            items: mappedPrintfulItems,
-            packing_slip: {
-              email: "merch@meetready.app",
-              message: "MeetReady \u2014 Every split. Zero watches. White-label direct dispatch.",
-              logo_url: "https://meetready.app/brand/meetready-lockup-light-2x.png",
-              store_name: "MeetReady",
-              custom_order_id: orderRef
-            }
-          })
-        });
-        const pfJson = await pfResp.json().catch(() => ({}));
-        if (pfResp.ok && pfJson.result?.id) {
-          submittedPrintful = true;
-          printfulDraftId = String(pfJson.result.id);
-        }
-      }
-      routing.push({
-        channel: "PRINTFUL",
-        status: submittedPrintful ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
-        ...printfulDraftId ? { externalOrderId: printfulDraftId } : {},
-        itemCount: printfulItems.reduce((n, l) => n + l.quantity, 0)
-      });
-    }
-    const apliiqItems = validatedItems.filter(
-      (i) => i.product.fulfillmentChannel === "APLIIQ"
-    );
-    let apliiqOrderId;
-    if (apliiqItems.length > 0) {
-      const apliiqKey = (process.env.APLIIQ_API_KEY || "").trim();
-      const apliiqUrl = (process.env.APLIIQ_API_URL || "").trim();
-      let submittedApliiq = false;
-      if (apliiqKey && /^https:\/\//i.test(apliiqUrl)) {
-        const aqResp = await fetch(apliiqUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apliiqKey}`
-          },
-          body: JSON.stringify({
-            externalOrderId: orderRef,
-            whiteLabel: true,
-            brandLabel: "MeetReady Private-Label Woven Neck Tag",
-            recipient,
-            items: apliiqItems.map((l) => ({
-              sku: l.sku,
-              name: l.product.name,
-              color: l.color,
-              size: l.size,
-              quantity: l.quantity
-            }))
-          })
-        });
-        const aqJson = await aqResp.json().catch(() => ({}));
-        if (aqResp.ok && aqJson.id) {
-          submittedApliiq = true;
-          apliiqOrderId = String(aqJson.id);
-        }
-      }
-      routing.push({
-        channel: "APLIIQ",
-        status: submittedApliiq ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
-        ...apliiqOrderId ? { externalOrderId: apliiqOrderId } : {},
-        itemCount: apliiqItems.reduce((n, l) => n + l.quantity, 0)
-      });
-    }
-    const localItems = validatedItems.filter(
-      (i) => i.product.fulfillmentChannel === "LOCAL_PRINT_OPS"
-    );
-    if (localItems.length > 0) {
-      routing.push({
-        channel: "LOCAL_PRINT_OPS",
-        status: "QUEUED_CSV_BATCH",
-        itemCount: localItems.reduce((n, l) => n + l.quantity, 0)
-      });
-    }
-    let emailDispatched = false;
-    if (isResendConfigured()) {
-      const opsEmail = sanitizeShortText(process.env.MERCH_OPS_EMAIL, 120) || "merch@meetready.app";
-      const lineHtml = validatedItems.map(
-        (i) => `<li><code>${escapeHtml(i.sku)}</code> (${escapeHtml(i.product.fulfillmentChannel)}): <strong>${escapeHtml(i.product.name)}</strong> \u2014 ${escapeHtml(i.color)}, ${escapeHtml(i.size)} \xD7 ${i.quantity} ($${i.lineTotalUsd})</li>`
-      ).join("");
-      const emailRes = await sendEmailViaResend({
-        to: opsEmail,
-        subject: `[MeetReady Merch] ${orderRef} \xB7 $${estimatedTotalUsd} \xB7 ${recipient.teamName || recipient.name}`,
-        html: `<p><strong>White-Label Kit Request ${escapeHtml(orderRef)}</strong></p><ul>${lineHtml}</ul><p>Estimated Total: <strong>$${estimatedTotalUsd}</strong></p><pre>${escapeHtml(apliiqBatchCsv)}</pre>`,
-        text: `MeetReady White-Label Kit Request ${orderRef}
-Total: $${estimatedTotalUsd}
-
-${apliiqBatchCsv}`
-      });
-      emailDispatched = emailRes.delivered;
-    }
     res.status(201).json({
       ok: true,
-      orderRef,
+      orderRef: fulfilled.orderRef,
       estimatedTotalUsd,
-      routing,
-      apliiqBatchCsv,
-      ...printfulDraftId ? { printfulDraftId } : {},
-      ...apliiqOrderId ? { apliiqOrderId } : {},
-      emailDispatched
+      routing: fulfilled.routing,
+      apliiqBatchCsv: fulfilled.apliiqBatchCsv,
+      ...fulfilled.printfulDraftId ? { printfulDraftId: fulfilled.printfulDraftId } : {},
+      ...fulfilled.apliiqOrderId ? { apliiqOrderId: fulfilled.apliiqOrderId } : {},
+      emailDispatched: fulfilled.emailDispatched
     });
   } catch (err) {
     res.status(400).json({
@@ -43826,7 +44202,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
     next();
     return;
   }
-  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/auth/apple/callback" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook") {
+  if (rawPath === "/api/auth/magic-link/verify" || rawPath === "/api/auth/apple/callback" || rawPath === "/api/teams/parent-consent" || rawPath.startsWith("/api/strava/") || rawPath.startsWith("/api/webhooks/") || rawPath === "/api/billing/webhook" || rawPath === "/api/billing/stripe/webhook" || rawPath === "/api/merch/stripe/webhook") {
     next();
     return;
   }
@@ -43878,7 +44254,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-09T15:39:18Z" ? "2026-12-09T15:39:18Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-09T22:18:27Z" ? "2026-12-09T22:18:27Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

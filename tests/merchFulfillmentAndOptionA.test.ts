@@ -1,11 +1,12 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { merchRouter } from '../server/routers/merchRouter.ts';
+import { merchRouter, resetMerchCheckoutStateForTesting } from '../server/routers/merchRouter.ts';
 import { resetRateLimitsForTesting } from '../server/rateLimiter.ts';
-import { MERCH_CATALOG_PRODUCTS } from '../src/data/merchCatalog.ts';
+import { computeMerchShippingUsd, MERCH_CATALOG_PRODUCTS } from '../src/data/merchCatalog.ts';
 
 const ROOT = process.cwd();
 
@@ -39,6 +40,7 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
 
   beforeEach(() => {
     resetRateLimitsForTesting();
+    resetMerchCheckoutStateForTesting();
     delete process.env.PRINTFUL_API_KEY;
     delete process.env.PRINTFUL_STORE_ID;
     delete process.env.PRINTFUL_VARIANT_MAP_JSON;
@@ -47,6 +49,12 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     delete process.env.APLIIQ_API_URL;
     delete process.env.RESEND_API_KEY;
     delete process.env.MERCH_OPS_EMAIL;
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    delete process.env.STRIPE_MERCH_WEBHOOK_SECRET;
+    delete process.env.STRIPE_AUTOMATIC_TAX;
+    delete process.env.SHOPIFY_STOREFRONT_DOMAIN;
+    delete process.env.SHOPIFY_STOREFRONT_URL;
   });
 
   afterEach(() => {
@@ -73,6 +81,30 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
     expect(clearanceDoc).toContain('27.03.05');
   });
 
+  it('ships photorealistic studio WebP photography on disk for every SKU with zero SVG garment illustrations', () => {
+    const storeSource = fs.readFileSync(
+      path.join(ROOT, 'src/components/MerchStorePage.tsx'),
+      'utf8'
+    );
+    expect(storeSource).not.toContain('MerchProductIllustration');
+    expect(storeSource).toContain('merch-stripe-checkout-btn');
+    expect(storeSource).toContain('merch-lightbox-modal');
+
+    for (const product of MERCH_CATALOG_PRODUCTS) {
+      expect(product.imageSrc.startsWith('/media/merch/')).toBe(true);
+      const absPrimary = path.join(ROOT, 'public', product.imageSrc.replace(/^\//, ''));
+      expect(fs.existsSync(absPrimary)).toBe(true);
+      expect(fs.statSync(absPrimary).size).toBeGreaterThan(10_000);
+      if (product.secondaryImageSrc) {
+        const absSecondary = path.join(ROOT, 'public', product.secondaryImageSrc.replace(/^\//, ''));
+        expect(fs.existsSync(absSecondary)).toBe(true);
+        expect(fs.statSync(absSecondary).size).toBeGreaterThan(10_000);
+      }
+    }
+    expect(computeMerchShippingUsd(34)).toBe(8);
+    expect(computeMerchShippingUsd(125)).toBe(0);
+  });
+
   it('reports configured provider status on GET /api/merch/status', async () => {
     await withMerchServer(async (baseUrl) => {
       const resp1 = await realFetch(`${baseUrl}/api/merch/status`);
@@ -83,18 +115,211 @@ describe('White-Label Merch Fulfillment & USPTO Class 25 Lockup', () => {
         printfulConfigured: false,
         apliiqConfigured: false,
         resendConfigured: false,
+        stripeCheckoutConfigured: false,
+        stripeWebhookConfigured: false,
+        shopifyStorefrontUrl: null,
+        storeMode: 'ORDER_REQUEST',
+        freeShippingThresholdUsd: 125,
+        flatShippingUsd: 8,
         whiteLabelGuarantee: true,
       });
 
       process.env.PRINTFUL_API_KEY = 'pf-test-key';
       process.env.APLIIQ_API_KEY = 'aq-test-key';
       process.env.APLIIQ_API_URL = 'https://partners.apliiq.example/v1/orders';
+      process.env.STRIPE_SECRET_KEY = 'sk_test_merch_123';
+      process.env.STRIPE_MERCH_WEBHOOK_SECRET = 'whsec_test_merch_123';
 
       const resp2 = await realFetch(`${baseUrl}/api/merch/status`);
       const body2 = (await resp2.json()) as Record<string, unknown>;
       expect(body2.printfulConfigured).toBe(true);
       expect(body2.apliiqConfigured).toBe(true);
+      expect(body2.stripeCheckoutConfigured).toBe(true);
+      expect(body2.stripeWebhookConfigured).toBe(true);
+      expect(body2.storeMode).toBe('STRIPE_CHECKOUT');
       expect(body2.whiteLabelGuarantee).toBe(true);
+    });
+  });
+
+  it('creates native Stripe Checkout sessions with server-authoritative totals and free shipping >= $125', async () => {
+    await withMerchServer(async (baseUrl) => {
+      // Unconfigured returns 503 cleanly
+      const resp503 = await realFetch(`${baseUrl}/api/merch/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{ sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 1 }],
+        }),
+      });
+      expect(resp503.status).toBe(503);
+
+      // Shopify Storefront fallback when Shopify configured without Stripe
+      process.env.SHOPIFY_STOREFRONT_DOMAIN = 'shop.meetready.app';
+      const respShopify = await realFetch(`${baseUrl}/api/merch/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{ sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 1 }],
+        }),
+      });
+      expect(respShopify.status).toBe(200);
+      const shopifyBody = (await respShopify.json()) as { mode?: string; checkoutUrl?: string; totalUsd?: number };
+      expect(shopifyBody.mode).toBe('SHOPIFY_STOREFRONT');
+      expect(shopifyBody.checkoutUrl).toBe('https://shop.meetready.app');
+      expect(shopifyBody.totalUsd).toBe(42); // $34 + $8 flat shipping
+
+      // Native Stripe Checkout with >= $125 free shipping
+      process.env.STRIPE_SECRET_KEY = 'sk_test_merch_live';
+      const stripeForms: URLSearchParams[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === 'https://api.stripe.com/v1/checkout/sessions') {
+          stripeForms.push(new URLSearchParams(String(init?.body || '')));
+          return new Response(
+            JSON.stringify({ id: 'cs_test_merch_999', url: 'https://checkout.stripe.com/pay/cs_test_merch_999' }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }) as typeof fetch;
+
+      const respStripe = await realFetch(`${baseUrl}/api/merch/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [
+            { sku: 'MR-QZ-02', color: 'Infield Pine', size: 'L', quantity: 2 }, // $136 >= $125 -> free shipping
+          ],
+          customerEmail: 'coach@trackclub.org',
+          teamName: 'Oakridge High Track',
+        }),
+      });
+      expect(respStripe.status).toBe(200);
+      const stripeJson = (await respStripe.json()) as {
+        mode?: string;
+        sessionId?: string;
+        checkoutUrl?: string;
+        subtotalUsd?: number;
+        shippingUsd?: number;
+        totalUsd?: number;
+      };
+      expect(stripeJson.mode).toBe('STRIPE_CHECKOUT');
+      expect(stripeJson.sessionId).toBe('cs_test_merch_999');
+      expect(stripeJson.subtotalUsd).toBe(136);
+      expect(stripeJson.shippingUsd).toBe(0);
+      expect(stripeJson.totalUsd).toBe(136);
+
+      const sentForm = stripeForms[0];
+      expect(sentForm.get('mode')).toBe('payment');
+      expect(sentForm.get('line_items[0][price_data][unit_amount]')).toBe('6800');
+      expect(sentForm.get('line_items[0][quantity]')).toBe('2');
+      expect(sentForm.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]')).toBe('0');
+      expect(sentForm.get('metadata[kind]')).toBe('MERCH_ORDER');
+      expect(sentForm.get('metadata[team_name]')).toBe('Oakridge High Track');
+    });
+  });
+
+  it('verifies Stripe merch webhooks and auto-confirms Printful white-label orders idempotently', async () => {
+    const whSecret = 'whsec_test_merch_secret_42';
+    process.env.STRIPE_MERCH_WEBHOOK_SECRET = whSecret;
+    process.env.PRINTFUL_API_KEY = 'pf-paid-token';
+    process.env.PRINTFUL_VARIANT_MAP_JSON = JSON.stringify({ 'MR-TEE-01|L': 51109 });
+    process.env.APLIIQ_API_KEY = 'aq-paid-token';
+    process.env.APLIIQ_API_URL = 'https://partners.apliiq.example/orders';
+
+    const dispatchUrls: string[] = [];
+
+    await withMerchServer(async (baseUrl) => {
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        dispatchUrls.push(url);
+        if (url.startsWith('https://api.printful.com/orders')) {
+          return new Response(JSON.stringify({ result: { id: 909100 } }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ id: 'AQ-PAID-7' }), { status: 200 });
+      }) as typeof fetch;
+
+      const badResp = await realFetch(`${baseUrl}/api/merch/stripe/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Stripe-Signature': 't=1700000000,v1=' + '0'.repeat(64),
+        },
+        body: JSON.stringify({ id: 'evt_bad', type: 'checkout.session.completed' }),
+      });
+      expect(badResp.status).toBe(400);
+
+      const eventPayload = JSON.stringify({
+        id: 'evt_merch_paid_1',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_live_merch_paid_1',
+            payment_status: 'paid',
+            amount_total: 10200,
+            client_reference_id: 'MR-ORD-20261209-AABBCC',
+            customer_details: { name: 'Coach Lin', email: 'lin@school.edu' },
+            shipping_details: {
+              name: 'Coach Lin',
+              address: {
+                line1: '500 Stadium Way',
+                city: 'Berkeley',
+                state: 'CA',
+                postal_code: '94720',
+                country: 'US',
+              },
+            },
+            metadata: {
+              kind: 'MERCH_ORDER',
+              order_ref: 'MR-ORD-20261209-AABBCC',
+              items_json: JSON.stringify([
+                { sku: 'MR-TEE-01', color: 'Track Asphalt', size: 'L', quantity: 1 },
+                { sku: 'MR-QZ-02', color: 'Infield Pine', size: 'L', quantity: 1 },
+              ]),
+            },
+          },
+        },
+      });
+      const ts = Math.floor(Date.now() / 1000);
+      const sig = crypto
+        .createHmac('sha256', whSecret)
+        .update(`${ts}.${eventPayload}`)
+        .digest('hex');
+
+      const okResp1 = await realFetch(`${baseUrl}/api/merch/stripe/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Stripe-Signature': `t=${ts},v1=${sig}`,
+        },
+        body: eventPayload,
+      });
+      expect(okResp1.status).toBe(200);
+      const body1 = (await okResp1.json()) as {
+        ok: boolean;
+        fulfilled: boolean;
+        orderRef: string;
+        routing: Array<{ channel: string; externalOrderId?: string }>;
+      };
+      expect(body1.ok).toBe(true);
+      expect(body1.fulfilled).toBe(true);
+      expect(body1.orderRef).toBe('MR-ORD-20261209-AABBCC');
+      expect(dispatchUrls).toEqual([
+        'https://api.printful.com/orders?confirm=true',
+        'https://partners.apliiq.example/orders',
+      ]);
+
+      // Replay must be idempotent (no duplicate Printful/Apliiq API charges)
+      const okResp2 = await realFetch(`${baseUrl}/api/merch/stripe/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Stripe-Signature': `t=${ts},v1=${sig}`,
+        },
+        body: eventPayload,
+      });
+      expect(okResp2.status).toBe(200);
+      expect(dispatchUrls.length).toBe(2);
     });
   });
 
