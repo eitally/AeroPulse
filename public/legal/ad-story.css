@@ -343,15 +343,25 @@ html.dark .story-cover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 52%;
+  object-position: right center;
   z-index: 1;
-  opacity: 0.14;
-  filter: saturate(0.7) contrast(0.92);
 }
 
-html.dark .layer-scene {
-  opacity: 1;
-  filter: none;
+.layer-scene-light {
+  display: block;
+}
+
+.layer-scene-dark {
+  display: none;
+}
+
+html.dark .layer-scene-light {
+  display: none;
+}
+
+html.dark .layer-scene-dark {
+  display: block;
+  object-position: center 52%;
 }
 
 .cover-tone-pocket {
@@ -359,8 +369,14 @@ html.dark .layer-scene {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(246, 243, 236, 0.90) 0%, rgba(246, 243, 236, 0.72) 55%, rgba(246, 243, 236, 0.94) 100%);
+  background: linear-gradient(
+    95deg,
+    rgba(246, 243, 236, 0.96) 0%,
+    rgba(246, 243, 236, 0.90) 36%,
+    rgba(246, 243, 236, 0.45) 56%,
+    rgba(246, 243, 236, 0.04) 78%,
+    transparent 100%
+  );
 }
 
 html.dark .cover-tone-pocket {
@@ -436,6 +452,11 @@ html.dark .cover-sub {
   padding: 0 24px;
   border-radius: 9999px;
   border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-ink);
   font-family: var(--sans);
@@ -799,6 +820,22 @@ html.dark .compliance-grid p {
   }
   .cover-copy {
     padding-top: 28px;
+  }
+  .cover-tone-pocket {
+    background: linear-gradient(
+      180deg,
+      rgba(246, 243, 236, 0.92) 0%,
+      rgba(246, 243, 236, 0.82) 55%,
+      rgba(246, 243, 236, 0.92) 100%
+    );
+  }
+  html.dark .cover-tone-pocket {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 13, 18, 0.80) 0%,
+      rgba(10, 13, 18, 0.68) 55%,
+      rgba(10, 13, 18, 0.86) 100%
+    );
   }
   .layer-stanchion {
     opacity: 0.25;

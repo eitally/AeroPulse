@@ -174,11 +174,24 @@ describe('Sprint 3C Architecture Decomposition: Team, Auth & App Hook Modularity
         onEnterSampleDemo: () => {},
       })
     );
-    expect(authGateHtml).toContain('data-testid="homepage-auth-card"');
-    expect(authGateHtml).toContain('data-testid="continue-with-email-btn"');
+    expect(authGateHtml).toContain('data-testid="open-signin-modal-btn"');
+    expect(authGateHtml).toContain('data-testid="hero-get-started-btn"');
+    expect(authGateHtml).toContain('data-testid="homepage-season-switcher"');
     expect(authGateHtml).toContain('data-testid="splash-sample-card"');
     expect(authGateHtml).toContain('data-testid="splash-benefits-matrix"');
-    expect(authGateHtml).toContain('data-testid="coppa-explainer-trigger"');
+
+    const authModalHtml = renderToStaticMarkup(
+      React.createElement(StravaAuthGate, {
+        status: BASE_STATUS,
+        onLaunchStravaOAuth: async () => {},
+        isSyncing: false,
+        errorMessage: 'Session check required',
+        onEnterSampleDemo: () => {},
+      })
+    );
+    expect(authModalHtml).toContain('data-testid="homepage-auth-card"');
+    expect(authModalHtml).toContain('data-testid="continue-with-email-btn"');
+    expect(authModalHtml).toContain('data-testid="coppa-explainer-trigger"');
 
     const byoHtml = renderToStaticMarkup(
       React.createElement(AuthByoStravaKeysSection, {

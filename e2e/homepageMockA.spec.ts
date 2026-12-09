@@ -35,9 +35,6 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(
       page.getByRole('heading', { name: /Every event\. Every mark\.\s*One team platform\./i })
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: /Sign In or Get Started/i })
-    ).toBeVisible();
     await expect(page.getByTestId('hero-trust-strip')).toContainText(
       'Always free for individual athletes & parents'
     );
@@ -71,18 +68,22 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     const bodyText = await page.evaluate(() => document.body.innerText);
     expect(bodyText).not.toContain('—');
 
-    // Prominent No Advertising. Ever. + single SafeSport/FERPA/COPPA line & consistent arrow-free Sample CTAs
-    await expect(page.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
-    await expect(page.getByTestId('splash-sample-card')).toBeVisible();
+    // Hero copy & above-the-fold Option B Horizon Chapter Bar
     await expect(page.getByTestId('explore-coach-sample-btn')).toHaveText('Explore Coach Sample');
     await expect(page.getByTestId('try-athlete-sample-btn')).toHaveText('Explore Analytics');
+    await expect(page.getByTestId('hero-get-started-btn')).toContainText('Get Started Free');
     await expect(
       page.locator('section[aria-label="MeetReady Track, Field and Cross Country Overview"] button')
-    ).toHaveCount(2);
+    ).toHaveCount(3);
     await expect(
       page.locator('#for-school-athletes').getByTestId('try-school-athlete-sample-btn')
     ).toHaveText('School Athlete Sample');
     await expect(page.getByTestId('open-fan-stopwatch-btn')).toHaveText('Fan Stopwatch');
+
+    // Option B Horizon Chapter Bar uses updated labels: Cross Country, Winter Indoor, Track & Field, Playoffs
+    await expect(page.getByTestId('season-edition-indoor')).toContainText('Winter Indoor');
+    await expect(page.getByTestId('season-edition-track')).toContainText('Track & Field');
+    await expect(page.getByTestId('season-edition-championship')).toContainText('Playoffs');
 
     // Four equal vertical-rail showcases (Coaches, Individual Athletes, School Athletes, Parents & Fans)
     const matrix = page.getByTestId('splash-benefits-matrix');
@@ -100,8 +101,15 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(matrix).not.toContainText('Team OS');
     await expect(matrix).not.toContainText('60s');
 
-    // Unified auth card: neutral Email address placeholder (zero .edu bias)
+    // Sign-in card starts hidden behind top-bar Sign in button & Get Started Free CTA
+    await expect(page.getByTestId('homepage-auth-card')).toHaveCount(0);
+    await expect(page.getByTestId('open-signin-modal-btn')).toBeVisible();
+    await page.getByTestId('open-signin-modal-btn').click();
+
+    // Unified auth modal card: neutral Email address placeholder (zero .edu bias)
     const authCard = page.getByTestId('homepage-auth-card');
+    await expect(authCard).toBeVisible();
+    await expect(authCard.getByTestId('no-ads-guarantee-card')).toContainText('No Advertising. Ever.');
     const emailInput = authCard.getByLabel('Email address');
     await expect(emailInput).toBeVisible();
     await expect(emailInput).toHaveAttribute('placeholder', 'Email address');
@@ -111,18 +119,12 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(authCard.getByRole('button', { name: /Connect with Strava/i })).toBeVisible();
 
     // Responsive geometry & >=44px mobile touch targets
-    const heroBox = await page
-      .getByRole('heading', { name: /Every event\. Every mark\.\s*One team platform\./i })
-      .boundingBox();
     const authBox = await authCard.boundingBox();
-    expect(heroBox).not.toBeNull();
     expect(authBox).not.toBeNull();
 
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 900);
     if (isMobile) {
-      expect(authBox!.y).toBeGreaterThan(heroBox!.y);
       const touchTargets = [
-        page.getByTestId('explore-coach-sample-btn'),
         page.getByTestId('onboarding-role-coach'),
         page.getByTestId('onboarding-role-athlete'),
         page.getByTestId('continue-with-email-btn'),
@@ -136,17 +138,11 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
         expect(box!.height).toBeGreaterThanOrEqual(44);
       }
     } else {
-      expect(authBox!.x).toBeGreaterThan(heroBox!.x);
       expect(authBox!.width).toBeGreaterThanOrEqual(360);
       expect(authBox!.width).toBeLessThanOrEqual(460);
     }
 
-    const overflowLight = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    expect(overflowLight).toBe(false);
-
-    // Toggle Coach <-> Athlete <-> Parent role helper (Parent hides Strava cleanly; zero team code clutter on homepage)
+    // Toggle Coach <-> Athlete <-> Parent role helper inside Sign-In modal
     await expect(page.getByTestId('homepage-role-helper')).toContainText('Team Setup');
     await page.getByTestId('onboarding-role-athlete').click();
     await expect(page.getByRole('heading', { name: /Sign In or Get Started/i })).toBeVisible();
@@ -171,6 +167,15 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     await expect(coppaModal).toContainText('No Advertising. Ever.');
     await page.getByTestId('coppa-explainer-close').click();
     await expect(coppaModal).toHaveCount(0);
+
+    // Close Sign-In modal cleanly
+    await page.getByTestId('close-signin-modal-btn').click();
+    await expect(page.getByTestId('homepage-auth-card')).toHaveCount(0);
+
+    const overflowLight = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflowLight).toBe(false);
 
     // Dark mode toggle + zero horizontal overflow
     await page.getByRole('button', { name: /Toggle color theme/i }).click();

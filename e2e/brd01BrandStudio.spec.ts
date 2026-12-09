@@ -43,7 +43,7 @@ test.describe('BRD-01 Public /brand Studio & Universal Footer Reach', () => {
       });
       await page.goto('/brand');
 
-      const heading = page.getByRole('heading', { name: /MeetReady Brand Studio & Style Guide/i });
+      const heading = page.getByRole('heading', { name: /MeetReady Brand Studio/i });
       await expect(heading).toBeVisible({ timeout: 15000 });
       await expect(page.locator('html')).not.toHaveClass(/dark/);
 
@@ -75,18 +75,18 @@ test.describe('BRD-01 Public /brand Studio & Universal Footer Reach', () => {
       await page.evaluate(() => localStorage.clear());
       await page.reload();
 
-      const authFooterLink = page.locator('footer').getByRole('link', { name: /Brand & Style Guide/i });
+      const authFooterLink = page.locator('footer a[href="/brand"]');
       await expect(authFooterLink).toBeVisible({ timeout: 15000 });
       await authFooterLink.click();
 
       await expect(page).toHaveURL(/\/brand\/?$/);
       await expect(
-        page.getByRole('heading', { name: /MeetReady Brand Studio & Style Guide/i })
+        page.getByRole('heading', { name: /MeetReady Brand Studio/i })
       ).toBeVisible();
 
       await page.getByRole('button', { name: /Enter MeetReady/i }).first().click();
       await expect(page).toHaveURL(/\/$/);
-      await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
+      await expect(page.getByTestId('open-signin-modal-btn')).toBeVisible();
 
       // 2. Demo Workspace -> /brand -> Back to Cockpit
       await page.goto('/?demo=1');
@@ -110,11 +110,11 @@ test.describe('BRD-01 Public /brand Studio & Universal Footer Reach', () => {
     }) => {
       await page.goto('/brand');
       await expect(
-        page.getByRole('heading', { name: /MeetReady Brand Studio & Style Guide/i })
+        page.getByRole('heading', { name: /MeetReady Brand Studio/i })
       ).toBeVisible({ timeout: 15000 });
 
-      // 1. Stress tester: click B&W Copier backdrop
-      await page.getByRole('button', { name: /B&W Copier/i }).click();
+      // 1. Stress tester: select B&W Copier backdrop via dropdown
+      await page.getByTestId('brand-surface-select').selectOption('bw-copier');
       await expect(page.getByText('Copier Gold Standard').first()).toBeVisible();
       await expect(page.getByText('Avoid on Copier').first()).toBeVisible();
 
@@ -173,7 +173,7 @@ test.describe('BRD-01 Public /brand Studio & Universal Footer Reach', () => {
       await page.goto('/brand');
 
       await expect(
-        page.getByRole('heading', { name: /MeetReady Brand Studio & Style Guide/i })
+        page.getByRole('heading', { name: /MeetReady Brand Studio/i })
       ).toBeVisible({ timeout: 15000 });
 
       const overflow = await page.evaluate(

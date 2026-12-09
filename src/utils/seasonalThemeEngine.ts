@@ -42,7 +42,7 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
   },
   indoor: {
     id: 'indoor',
-    label: 'Indoor 200m',
+    label: 'Winter Indoor',
     shortLabel: 'Indoor',
     seasonWindow: 'Dec – Feb',
     swatchHex: '#1D3557',
@@ -63,7 +63,7 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
   },
   track: {
     id: 'track',
-    label: 'Spring Track',
+    label: 'Track & Field',
     shortLabel: 'Track',
     seasonWindow: 'Mar – May',
     swatchHex: '#B83A24',
@@ -84,8 +84,8 @@ export const SEASONAL_PALETTES: Readonly<Record<SeasonEditionId, SeasonalPalette
   },
   championship: {
     id: 'championship',
-    label: 'State Finals',
-    shortLabel: 'Finals',
+    label: 'Playoffs',
+    shortLabel: 'Playoffs',
     seasonWindow: 'May – Jun',
     swatchHex: '#D4AF37',
     swatchDarkHex: '#D8FF2A',

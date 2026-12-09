@@ -562,6 +562,114 @@
       font-weight: 700;
     }
     .hidden { display: none !important; }
+    .docs-subbar {
+      position: relative;
+      z-index: 25;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0.7rem clamp(1rem, 2.5vw, 2rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+    }
+    html.dark .docs-subbar {
+      background-color: #161917;
+    }
+    .docs-tab-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border-radius: 9999px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-hairline);
+    }
+    .docs-tab {
+      min-height: 36px;
+      padding: 0.35rem 1rem;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .docs-tab:hover {
+      color: var(--text-primary);
+    }
+    .docs-tab.active {
+      background: #121413;
+      color: #F6F3EC;
+    }
+    html.dark .docs-tab.active {
+      background: #F6F3EC;
+      color: #121413;
+    }
+    .btn-signin {
+      background: #121413;
+      color: #F6F3EC;
+      border-color: #121413;
+      font-weight: 700;
+    }
+    html.dark .btn-signin {
+      background: #F6F3EC;
+      color: #121413;
+      border-color: #F6F3EC;
+    }
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+      gap: 0.85rem;
+      margin: 1rem 0 1.25rem;
+    }
+    .step-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 1rem;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+    .step-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--text-primary);
+    }
+    .step-card p {
+      font-size: 0.875rem;
+      margin-bottom: 0;
+    }
+    .doc-figure {
+      margin: 1.1rem 0 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(10, 20, 14, 0.08);
+    }
+    .doc-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .doc-figure figcaption {
+      padding: 0.7rem 1rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
     @media (max-width: 900px) {
       .layout {
         grid-template-columns: minmax(0, 1fr);
@@ -582,6 +690,15 @@
         width: 100%;
       }
       .brand-meta { width: 100%; }
+      .docs-tab-group {
+        width: 100%;
+        justify-content: space-between;
+        border-radius: 16px;
+      }
+      .docs-tab {
+        padding: 0.35rem 0.68rem;
+        font-size: 0.8125rem;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto !important; }
@@ -602,76 +719,194 @@
       <img src="/brand/meetready-lockup-light.svg" alt="MeetReady" class="doc-logo-light" />
       <img src="/brand/meetready-lockup-dark.svg" alt="MeetReady" class="doc-logo-dark" />
       <div class="brand-meta">
-        <span class="brand-subtitle">Track, Field &amp; Cross Country Physiology, Adaptive Load &amp; Meet Operations</span>
+        <span class="brand-subtitle">Documentation Hub</span>
       </div>
     </a>
-    <div class="header-controls">
-      <input
-        id="docSearch"
-        type="search"
-        class="search-input"
-        placeholder="Search metrics, VDOT pods, NCAA, API (/)..."
-        aria-label="Search documentation"
-      />
+    <nav class="header-controls" aria-label="Option A primary navigation">
       <a href="/for-athletic-directors" class="btn">Schools &amp; ADs</a>
       <a href="/#for-individual-athletes" class="btn">Individual Athletes</a>
-      <a href="/docs/coach.html" class="btn">Coach Guide</a>
-      <a href="/procurement" class="btn">Trust &amp; PO Pack</a>
+      <a href="/docs/" class="btn" aria-current="page" style="background:var(--bg-recessed);font-weight:800;">Docs</a>
       <button type="button" id="themeBtn" aria-label="Toggle color theme" title="Toggle Light / Dark Mode">
         <svg class="icon-moon" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23Z"/></svg>
         <svg class="icon-sun" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
       </button>
-      <a href="/" class="btn btn-primary">← Back to MeetReady</a>
-    </div>
+      <a href="/?signin=1" class="btn btn-signin">Sign in</a>
+    </nav>
   </header>
+
+  <div class="docs-subbar" role="region" aria-label="Documentation section switcher and search">
+    <div class="docs-tab-group" role="tablist" aria-label="Documentation sections">
+      <button type="button" class="docs-tab active" data-docs-tab="coach" role="tab" aria-selected="true">Coach Guide</button>
+      <button type="button" class="docs-tab" data-docs-tab="physiology" role="tab" aria-selected="false">Physiology &amp; API</button>
+      <button type="button" class="docs-tab" data-docs-tab="schools" role="tab" aria-selected="false">Schools &amp; ADs</button>
+    </div>
+    <input
+      id="docSearch"
+      type="search"
+      class="search-input"
+      style="max-width:340px;"
+      placeholder="Search onboarding, VDOT pods, NDPA, API (/)..."
+      aria-label="Search documentation"
+    />
+  </div>
 
   <div class="layout">
     <aside id="sidebarNav" aria-label="Documentation chapters">
-      <div class="nav-group-title">Platform Overview</div>
-      <a href="#sec-overview" class="nav-link active">1. Architecture &amp; Why MeetReady</a>
-      <a href="#sec-onboarding" class="nav-link">2. Track Onboarding &amp; Sync Consent</a>
-      <a href="#sec-today" class="nav-link">3. Circadian Readiness &amp; Plan Ledger</a>
-      <a href="#sec-inspector" class="nav-link">4. 1Hz Inspector &amp; No-Lap Detector</a>
+      <div class="sidebar-group" data-sidebar-for="coach">
+        <div class="nav-group-title">Coach Playbook</div>
+        <a href="#ch1-onboard" class="nav-link active">1. Onboard Your Team</a>
+        <a href="#ch2-safety" class="nav-link">2. Morning Health &amp; Safety</a>
+        <a href="#ch3-workouts" class="nav-link">3. Pace Pods &amp; Season Builder</a>
+        <a href="#ch4-review" class="nav-link">4. Offline 0.01s Timing &amp; Pits</a>
+        <a href="#ch5-integrations" class="nav-link">5. Athletic.net &amp; TFRRS Sync</a>
+      </div>
 
-      <div class="nav-group-title">Physiology &amp; Race Lab</div>
-      <a href="#sec-durability" class="nav-link">5. Critical Speed, Spikes &amp; Durability</a>
-      <a href="#sec-racesim" class="nav-link">6. Course &amp; Fueling Simulator</a>
-      <a href="#sec-passports" class="nav-link">7. FAT Rubber-Banding &amp; Passports</a>
+      <div class="sidebar-group hidden" data-sidebar-for="physiology">
+        <div class="nav-group-title">Platform Overview</div>
+        <a href="#sec-overview" class="nav-link">1. Architecture &amp; Why MeetReady</a>
+        <a href="#sec-onboarding" class="nav-link">2. Track Onboarding &amp; Sync Consent</a>
+        <a href="#sec-today" class="nav-link">3. Circadian Readiness &amp; Plan Ledger</a>
+        <a href="#sec-inspector" class="nav-link">4. 1Hz Inspector &amp; No-Lap Detector</a>
 
-      <div class="nav-group-title">High School &amp; Collegiate Pack</div>
-      <a href="/docs/coach.html" class="nav-link">Visual Coach Guide (Screenshots) →</a>
-      <a href="#sec-pods" class="nav-link">8. VDOT Pods &amp; Watchless Split Pad</a>
-      <a href="#sec-ncaa" class="nav-link">9. NCAA Track Indexing &amp; Standards</a>
-      <a href="#sec-safesport" class="nav-link">10. Safe-Sport, BSI &amp; 20h CARA Audit</a>
+        <div class="nav-group-title">Physiology &amp; Race Lab</div>
+        <a href="#sec-durability" class="nav-link">5. Critical Speed, Spikes &amp; Durability</a>
+        <a href="#sec-racesim" class="nav-link">6. Course &amp; Fueling Simulator</a>
+        <a href="#sec-passports" class="nav-link">7. FAT Rubber-Banding &amp; Passports</a>
 
-      <div class="nav-group-title">Engineering &amp; Reference</div>
-      <a href="#sec-formulas" class="nav-link">11. Track &amp; Endurance Equations</a>
-      <a href="#sec-api" class="nav-link">12. REST API, Webhooks &amp; Vault Security</a>
-      <a href="/brand" class="nav-link">Brand Studio, Logos &amp; Colors →</a>
+        <div class="nav-group-title">Scholastic &amp; API</div>
+        <a href="#sec-pods" class="nav-link">8. VDOT Pods &amp; Watchless Split Pad</a>
+        <a href="#sec-ncaa" class="nav-link">9. NCAA Track Indexing &amp; Standards</a>
+        <a href="#sec-safesport" class="nav-link">10. Safe-Sport, BSI &amp; 20h CARA Audit</a>
+        <a href="#sec-formulas" class="nav-link">11. Track &amp; Endurance Equations</a>
+        <a href="#sec-api" class="nav-link">12. REST API, Webhooks &amp; Vault Security</a>
+      </div>
+
+      <div class="sidebar-group hidden" data-sidebar-for="schools">
+        <div class="nav-group-title">District Governance &amp; PO</div>
+        <a href="#schools-governance" class="nav-link">1. FERPA, COPPA &amp; SafeSport Architecture</a>
+        <a href="#schools-procurement" class="nav-link">2. CA NDPA, HECVAT &amp; School PO Pack</a>
+      </div>
     </aside>
 
     <main id="docMain">
       <details class="mobile-toc" id="mobileToc">
         <summary>
-          <span>Jump to Chapter (1–12)</span>
+          <span>Jump to Chapter</span>
           <span class="mono" aria-hidden="true">▾</span>
         </summary>
         <nav class="mobile-toc-links" aria-label="Mobile chapter jump menu">
-          <a href="#sec-overview" class="nav-link">1. Architecture &amp; Why MeetReady</a>
-          <a href="#sec-onboarding" class="nav-link">2. Track Onboarding &amp; Sync Consent</a>
-          <a href="#sec-today" class="nav-link">3. Circadian Readiness &amp; Plan Ledger</a>
-          <a href="#sec-inspector" class="nav-link">4. 1Hz Inspector &amp; No-Lap Detector</a>
-          <a href="#sec-durability" class="nav-link">5. Critical Speed, Spikes &amp; Durability</a>
-          <a href="#sec-racesim" class="nav-link">6. Course &amp; Fueling Simulator</a>
-          <a href="#sec-passports" class="nav-link">7. FAT Rubber-Banding &amp; Passports</a>
-          <a href="#sec-pods" class="nav-link">8. VDOT Pods &amp; Watchless Split Pad</a>
-          <a href="#sec-ncaa" class="nav-link">9. NCAA Track Indexing &amp; Standards</a>
-          <a href="#sec-safesport" class="nav-link">10. Safe-Sport, BSI &amp; 20h CARA Audit</a>
-          <a href="#sec-formulas" class="nav-link">11. Track &amp; Endurance Equations</a>
-          <a href="#sec-api" class="nav-link">12. REST API, Webhooks &amp; Vault Security</a>
-          <a href="/brand" class="nav-link">Brand Studio, Logos &amp; Colors →</a>
+          <a href="#ch1-onboard" class="nav-link">Coach 1. Onboard Your Team</a>
+          <a href="#ch2-safety" class="nav-link">Coach 2. Health &amp; Safety</a>
+          <a href="#ch3-workouts" class="nav-link">Coach 3. Pace Pods &amp; Plans</a>
+          <a href="#ch4-review" class="nav-link">Coach 4. Offline Stopwatch &amp; PMC</a>
+          <a href="#ch5-integrations" class="nav-link">Coach 5. Athletic.net &amp; TFRRS</a>
+          <a href="#sec-overview" class="nav-link">Physiology 1. Architecture</a>
+          <a href="#sec-durability" class="nav-link">Physiology 5. Critical Speed</a>
+          <a href="#sec-api" class="nav-link">Physiology 12. REST API</a>
+          <a href="#schools-governance" class="nav-link">Schools 1. FERPA &amp; COPPA</a>
+          <a href="#schools-procurement" class="nav-link">Schools 2. NDPA &amp; PO Pack</a>
         </nav>
       </details>
+
+      <!-- TAB 1: COACH GUIDE -->
+      <div id="docPanelCoach" class="doc-panel" data-doc-panel="coach">
+        <section class="doc-section">
+          <h1>MeetReady Coach User Guide</h1>
+          <p>
+            Everything a high school, collegiate, or club coach needs to set up a roster in two minutes, protect student-athlete health every morning, prescribe workouts at any venue, time track splits without GPS watches, and sync directly with Athletic.net or TFRRS.
+          </p>
+        </section>
+
+        <section id="ch1-onboard" class="doc-section">
+          <h2>1. How to Onboard Your Team</h2>
+          <p>
+            Open Coach Mode from the top bar (click <strong>Coach</strong> next to the logo) and switch to the <strong>Roster</strong> tab. Creating your workspace takes three inputs.
+          </p>
+          <div class="step-grid">
+            <div class="step-card">
+              <h3>Step 1 · Pick Type &amp; Name</h3>
+              <p>Click <strong>Create Team</strong>, select <em>High School XC / Track</em>, <em>Collegiate</em>, or <em>Running Club</em>, and enter your School or Club Name. High School programs automatically enable the <strong>U18 Safe-Sport Weight Shield</strong> and <strong>Parent CC</strong>.</p>
+            </div>
+            <div class="step-card">
+              <h3>Step 2 · Share QR or Code</h3>
+              <p>MeetReady immediately creates your 6-character Team Code (e.g. <code>WGHS-26</code>) and printable <strong>Locker-Room QR Poster</strong> for instant roster claims.</p>
+            </div>
+            <div class="step-card">
+              <h3>Step 3 · Invite or Import CSV</h3>
+              <p>Paste names or upload a <code>.CSV</code> in <strong>Invite or Import Athletes</strong> (optional <code>SeedMark</code> auto-places everyone into VDOT pace pods before day one).</p>
+            </div>
+          </div>
+          <figure class="doc-figure">
+            <img src="/docs/figures/coach-fig-01-team-onboarding.webp" alt="MeetReady Coach Roster tab displaying team onboarding and QR actions" loading="lazy" />
+            <figcaption>Figure 1 — Coach <strong>Roster</strong> view showing team card, Join Code, QR Poster, CSV importer, and event-group roster table.</figcaption>
+          </figure>
+        </section>
+
+        <section id="ch2-safety" class="doc-section">
+          <h2>2. How to Assess Athlete Performance &amp; Safety</h2>
+          <ol>
+            <li><strong>2-Tap Athlete Check-In &amp; Automatic Recovery Swaps:</strong> Athletes tap RPE (<code>1–10</code>) and flag any sore area (<em>Shin</em>, <em>Achilles</em>, <em>Knee</em>). MeetReady automatically swaps their next run into a low-impact flush and alerts the coach.</li>
+            <li><strong>Morning Squad Triage Banner:</strong> Whenever any athlete logs pain or high strain, click the alert bar in Coach <strong>Clipboard</strong> to jump into <strong>Squad Triage (7d)</strong>.</li>
+            <li><strong>Inspect Safely &amp; Return in 1 Click:</strong> High school rosters mask body weight and BMI automatically; collegiate rosters show <strong>Weekly Practice Hours (20h Cap)</strong>.</li>
+          </ol>
+          <figure class="doc-figure">
+            <img src="/docs/figures/coach-fig-02-safety-squad-triage.webp" alt="Squad Triage panel highlighting shin pain flag and automatic recovery swap" loading="lazy" />
+            <figcaption>Figure 2 — <strong>Squad Triage (7d)</strong> surfaces flagged athletes first with 7-day completion dots and 1-click <strong>Inspect</strong>.</figcaption>
+          </figure>
+        </section>
+
+        <section id="ch3-workouts" class="doc-section">
+          <h2>3. How to Create Workouts &amp; Season Plans</h2>
+          <div class="step-grid">
+            <div class="step-card">
+              <h3>Clipboard Quick Shorthand</h3>
+              <p>Select <em>Run</em>, <em>Throws</em>, <em>Jumps</em>, or <em>Vault</em>, pick an event cohort, and parse shorthand like <code>2x200m R + 4x800m CV + 2x200m R</code> into auto-scaled Pace Pods.</p>
+            </div>
+            <div class="step-card">
+              <h3>Venues &amp; Doubles (AM / PM)</h3>
+              <p>Assign editable practice venues (<em>School Track</em>, <em>Foothills XC Park</em>, <em>Weight Room</em>) and confirm every active athlete on the roster has a daily assignment.</p>
+            </div>
+          </div>
+          <figure class="doc-figure">
+            <img src="/docs/figures/coach-fig-03-clipboard-workout-pods.webp" alt="Coach Clipboard multi-set shorthand parser with scaled Pace Pods" loading="lazy" />
+            <figcaption>Figure 3 — <strong>Coach Clipboard</strong> turns shorthand into exact <code>Pods A–C</code> split targets and calendar pushes.</figcaption>
+          </figure>
+          <figure class="doc-figure" style="margin-top:1.25rem;">
+            <img src="/docs/figures/coach-fig-04-cohort-plan-builder.webp" alt="Plan Builder set to Rolling 2W cadence targeting 800m / Mile cohort" loading="lazy" />
+            <figcaption>Figure 4 — <strong>Plan Builder</strong> in Coach cohort mode publishing a <code>Rolling 2W</code> block to an event group calendar.</figcaption>
+          </figure>
+        </section>
+
+        <section id="ch4-review" class="doc-section">
+          <h2>4. Review Performance, Fitness &amp; Strain After Workouts</h2>
+          <ul>
+            <li><strong>Watchless 0.01s Trackside Stopwatch:</strong> Tap runner cards as athletes cross the line offline, monitor VDOT pod splits, and tap <strong>Save Workout Splits to MeetReady</strong> to post training load directly to logs.</li>
+            <li><strong>Inspect Fitness, Fatigue &amp; Streams:</strong> Review overnight readiness, Running/Cycling Decoupling, <strong>42d Fitness (CTL)</strong>, <strong>7d Fatigue (ATL)</strong>, and <strong>Form (TSB)</strong>.</li>
+          </ul>
+          <figure class="doc-figure">
+            <img src="/docs/figures/coach-fig-05-trackside-stopwatch.webp" alt="Trackside 0.01s split stopwatch capturing live multi-athlete splits" loading="lazy" />
+            <figcaption>Figure 5 — <strong>Trackside Stopwatch</strong> captures <code>0.01s</code> multi-athlete splits offline.</figcaption>
+          </figure>
+          <figure class="doc-figure" style="margin-top:1.25rem;">
+            <img src="/docs/figures/coach-fig-06-post-workout-pmc.webp" alt="Athlete Today view opened via Coach Inspect showing PMC and readiness" loading="lazy" />
+            <figcaption>Figure 6 — Athlete inspection view showing readiness and Performance Management Chart with 1-click <strong>Back to Coach Roster</strong>.</figcaption>
+          </figure>
+        </section>
+
+        <section id="ch5-integrations" class="doc-section">
+          <h2>5. Integrate With Athletic.net, TFRRS &amp; Parent Hub</h2>
+          <p>
+            Click <strong>Athletic.net / TFRRS</strong> in Coach Workspace to reconcile CSV rosters, connect live <code>.ics</code> schedules, pull verified FAT results, and share the Clean-Room Parent Hub (<code>/team/&lt;slug&gt;</code>) — displaying meet dates and official marks without private telemetry.
+          </p>
+          <figure class="doc-figure">
+            <img src="/docs/figures/coach-fig-07-athleticnet-parent-hub.webp" alt="Safe-Sport Clean-Room Public Parent and Supporter Team Hub" loading="lazy" />
+            <figcaption>Figure 7 — <strong>Clean-Room Parent Hub</strong> displays meet schedules and official marks with zero minor PII or GPS exposure.</figcaption>
+          </figure>
+        </section>
+      </div>
+
+      <!-- TAB 2: PHYSIOLOGY & API -->
+      <div id="docPanelPhysiology" class="doc-panel hidden" data-doc-panel="physiology">
 
       <!-- SECTION 1 -->
       <section id="sec-overview" class="doc-section">
@@ -1117,16 +1352,51 @@
           </table>
         </div>
       </section>
+      </div>
+
+      <!-- TAB 3: SCHOOLS & ADS DOCUMENTATION -->
+      <div id="docPanelSchools" class="doc-panel hidden" data-doc-panel="schools">
+        <section id="schools-governance" class="doc-section">
+          <h1>Schools, Athletic Directors &amp; District Compliance Docs</h1>
+          <p>
+            MeetReady is engineered specifically for scholastic athletic departments requiring strict FERPA, COPPA 13+, California SDPC NDPA (AB-1584 / SOPIPA), and SafeSport MAAPP guardrails without burdening coaches or students with GPS hardware requirements.
+          </p>
+          <div class="step-grid">
+            <div class="step-card">
+              <h3>FERPA School Official Posture</h3>
+              <p>Districts retain sole ownership of institutional rosters. Student records are prohibited from behavioral advertising or third-party sale, encrypted at rest with per-tenant <code>AES-256-GCM</code> envelopes, and erasable upon request.</p>
+            </div>
+            <div class="step-card">
+              <h3>COPPA &amp; Minor Safeguarding</h3>
+              <p>Under-13 registrations are hard-blocked at onboarding. High-school rosters enable immutable DOB checks, U18 weight/BMI masking, default-off minor AI Chat, and mandatory Guardian CC on coach feedback (<code>403</code> enforced if omitted).</p>
+            </div>
+            <div class="step-card">
+              <h3>Zero Mandatory Watches</h3>
+              <p>Coaches run <code>0.01s</code> split timing, field event flights, and practice attendance offline on phones or tablets so no family is required to buy a GPS watch or create a public social Strava profile.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="schools-procurement" class="doc-section">
+          <h2>2. CA SDPC NDPA, HECVAT Lite &amp; School PO Pack</h2>
+          <p>
+            Review our live executive overview or open the printable District Procurement Packet for countersignature, W-9 requests, HECVAT Lite security controls, and flat institutional PO pricing (<code>$0</code> Founding Season Pilot, <code>$250/yr</code> High School PO, <code>$2,000/yr</code> District Wide).
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
+            <a href="/for-athletic-directors" class="btn btn-primary">Open Schools &amp; ADs Overview →</a>
+            <a href="/procurement" class="btn">Open Trust &amp; PO Pack (PDF)</a>
+          </div>
+        </section>
+      </div>
 
       <footer style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;font-size:0.8125rem;color:var(--text-muted);">
         <span><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> · Zero Ads · Not medical advice</span>
         <div style="display:flex;flex-wrap:wrap;gap:0.9rem;">
-          <a href="/brand" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Brand Guide</a>
+          <a href="/brand" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Brand</a>
           <a href="/merch" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Merch</a>
+          <a href="/procurement" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Trust &amp; Safety</a>
           <a href="/privacy" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Privacy</a>
           <a href="/terms" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Terms</a>
-          <a href="/subprocessors" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Subprocessors</a>
-          <a href="/support" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Support</a>
         </div>
       </footer>
     </main>
@@ -1138,6 +1408,55 @@
     const navLinks = Array.from(document.querySelectorAll('.nav-link'));
     const themeBtn = document.getElementById('themeBtn');
     const mobileToc = document.getElementById('mobileToc');
+    const docTabs = Array.from(document.querySelectorAll('[data-docs-tab]'));
+    const docPanels = Array.from(document.querySelectorAll('[data-doc-panel]'));
+    const sidebarGroups = Array.from(document.querySelectorAll('[data-sidebar-for]'));
+
+    function setActiveDocsTab(tabId, updateHash) {
+      const normalized = tabId === 'physiology' || tabId === 'schools' ? tabId : 'coach';
+      docTabs.forEach((btn) => {
+        const isOn = btn.getAttribute('data-docs-tab') === normalized;
+        btn.classList.toggle('active', isOn);
+        btn.setAttribute('aria-selected', String(isOn));
+      });
+      docPanels.forEach((panel) => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-doc-panel') !== normalized);
+      });
+      sidebarGroups.forEach((grp) => {
+        grp.classList.toggle('hidden', grp.getAttribute('data-sidebar-for') !== normalized);
+      });
+      if (updateHash) {
+        try {
+          history.replaceState(null, '', '#' + normalized);
+        } catch (e) {}
+      }
+    }
+
+    function resolveInitialTabFromHash() {
+      const h = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+      if (h === 'physiology' || h.startsWith('sec-')) return 'physiology';
+      if (h === 'schools' || h.startsWith('schools-')) return 'schools';
+      return 'coach';
+    }
+
+    const initialTab = resolveInitialTabFromHash();
+    setActiveDocsTab(initialTab, false);
+    if (window.location.hash) {
+      const targetEl = document.querySelector(window.location.hash);
+      if (targetEl) {
+        setTimeout(() => targetEl.scrollIntoView({ behavior: 'auto', block: 'start' }), 40);
+      }
+    }
+
+    docTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setActiveDocsTab(btn.getAttribute('data-docs-tab'), true);
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      setActiveDocsTab(resolveInitialTabFromHash(), false);
+    });
 
     function syncThemeBtn() {
       const isDark = document.documentElement.classList.contains('dark');
@@ -1164,15 +1483,30 @@
 
     searchInput.addEventListener('input', () => {
       const q = searchInput.value.trim().toLowerCase();
-      sections.forEach((sec) => {
-        const match = !q || sec.textContent.toLowerCase().includes(q);
-        sec.classList.toggle('hidden', !match);
+      if (!q) {
+        sections.forEach((sec) => sec.classList.remove('hidden'));
+        const currTab = docTabs.find((b) => b.classList.contains('active'))?.getAttribute('data-docs-tab') || 'coach';
+        setActiveDocsTab(currTab, false);
+        return;
+      }
+      docPanels.forEach((panel) => {
+        const panelSecs = Array.from(panel.querySelectorAll('.doc-section'));
+        let anyMatch = false;
+        panelSecs.forEach((sec) => {
+          const match = sec.textContent.toLowerCase().includes(q);
+          sec.classList.toggle('hidden', !match);
+          if (match) anyMatch = true;
+        });
+        panel.classList.toggle('hidden', !anyMatch);
       });
     });
 
     navLinks.forEach((link) => {
       link.addEventListener('click', () => {
-        const href = link.getAttribute('href');
+        const href = link.getAttribute('href') || '';
+        if (href.startsWith('#sec-')) setActiveDocsTab('physiology', false);
+        else if (href.startsWith('#ch')) setActiveDocsTab('coach', false);
+        else if (href.startsWith('#schools-')) setActiveDocsTab('schools', false);
         navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === href));
         if (mobileToc && mobileToc.open) {
           mobileToc.open = false;

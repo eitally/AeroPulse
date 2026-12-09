@@ -21,6 +21,7 @@ export interface HomepageSeasonEdition {
   shortLabel: string;
   seasonWindow: string;
   seasonTag: string;
+  chapterCue: string;
   heroSubhead: string;
   heroBackground: string;
   heroBorderColor: string;
@@ -44,6 +45,7 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
     shortLabel: 'XC',
     seasonWindow: 'Aug - Nov',
     seasonTag: '5K TRAIL CONTOUR',
+    chapterCue: 'Offline finish-chute queue, park loops & bone-impact guard.',
     heroSubhead:
       'Built for muddy 5K finish chutes, off-track park loops, and varsity pack spreads. Queue rapid chute finishes completely offline, scale mileage pods across your roster, and catch early-season shin overload spikes before conference.',
     heroBackground: 'linear-gradient(135deg, #1E4D36 0%, #19422E 52%, #112E20 100%)',
@@ -78,10 +80,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
   },
   {
     id: 'indoor',
-    label: 'Indoor 200m',
+    label: 'Winter Indoor',
     shortLabel: 'Indoor',
     seasonWindow: 'Dec - Feb',
     seasonTag: 'BANKED 200M OVAL',
+    chapterCue: 'Banked 200m conversions, DMR leg staging & spin swaps.',
     heroSubhead:
       'Engineered for tight 200m banked turns, rapid infield 60m heats, and winter championship relays. Convert flat-to-banked NCAA marks automatically, build DMR lineups in seconds, and morph workouts indoors when weather hits.',
     heroBackground: 'linear-gradient(135deg, #182636 0%, #131F2D 52%, #0C1520 100%)',
@@ -116,10 +119,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
   },
   {
     id: 'track',
-    label: 'Spring Track',
+    label: 'Track & Field',
     shortLabel: 'Track',
     seasonWindow: 'Mar - May',
     seasonTag: '400M MONDO CLAY',
+    chapterCue: '0.01s stopwatch timing, live field pits & Hy-Tek interop.',
     heroSubhead:
       'Every hundredth of a second, every personal best, and every athlete on your roster deserves better than soggy clipboards and scattered group chats. Time practices offline, score field pits live, and run meet day from one home.',
     heroBackground: 'linear-gradient(135deg, #B83A24 0%, #A9311C 52%, #8D2513 100%)',
@@ -154,10 +158,11 @@ export const HOMEPAGE_SEASON_EDITIONS: ReadonlyArray<HomepageSeasonEdition> = [
   },
   {
     id: 'championship',
-    label: 'State Finals',
-    shortLabel: 'Finals',
+    label: 'Playoffs',
+    shortLabel: 'Playoffs',
     seasonWindow: 'May - Jun',
     seasonTag: 'NIGHT FINALS · FAT',
+    chapterCue: 'FAT finals review, NFHS 4-event caps & championship taper.',
     heroSubhead:
       'Built for conference championships, state qualifying windows, and night-session finals. Track HS State and NCAA benchmarks, reconcile FinishLynx photo-finish marks, and spot event turnaround conflicts before clerk check-in.',
     heroBackground: 'linear-gradient(135deg, #1A1B19 0%, #131413 55%, #090A09 100%)',

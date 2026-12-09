@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
+async function ensureSignInModalOpen(page: import('@playwright/test').Page): Promise<void> {
+  const trigger = page.getByTestId('open-signin-modal-btn');
+  const card = page.getByTestId('homepage-auth-card');
+  await expect(card.or(trigger)).toBeVisible({ timeout: 15000 });
+  if (!(await card.isVisible())) {
+    await trigger.click();
+    await expect(card).toBeVisible({ timeout: 10000 });
+  }
+}
+
 async function installStravaWorkspaceMocks(
   page: Page,
   opts: {
@@ -104,6 +114,7 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
       await page.goto('/');
       await page.evaluate(() => localStorage.clear());
       await page.reload();
+      await ensureSignInModalOpen(page);
 
       const stravaBtn = page.getByRole('button', { name: /Connect with Strava/i });
       const googleBtn = page.getByRole('button', { name: /Continue with Google/i });
@@ -182,6 +193,7 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
         page.waitForResponse((resp) => resp.url().includes('/api/config/status')),
         page.reload(),
       ]);
+      await ensureSignInModalOpen(page);
 
       await expect(page.getByRole('button', { name: /Connect with Strava/i })).toBeVisible({
         timeout: 15000,
@@ -235,6 +247,7 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
       await page.goto('/');
       await page.evaluate(() => localStorage.clear());
       await page.reload();
+      await ensureSignInModalOpen(page);
 
       let oauthDone = false;
       await page.route('**/api/config/status*', async (route) => {
@@ -368,6 +381,7 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
       await page.goto('/');
       await page.evaluate(() => localStorage.clear());
       await page.reload();
+      await ensureSignInModalOpen(page);
 
       let abortedAuthUrl = false;
       let interceptedFallbackUrl = '';
@@ -447,6 +461,10 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
       await page.getByRole('menuitem', { name: /Back to Welcome \/ Sign Out/i }).click();
 
       // Back on homepage; shared-device Sign Out (RT-10) must sweep user sync policy from localStorage
+      await expect(page.getByTestId('open-signin-modal-btn')).toBeVisible({
+        timeout: 15000,
+      });
+      await ensureSignInModalOpen(page);
       await expect(page.getByRole('button', { name: /Connect with Strava/i })).toBeVisible({
         timeout: 15000,
       });

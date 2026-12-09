@@ -268,7 +268,7 @@ describe('Option A Unified Editorial Shell, Light Mode Polarity & Universal Sun/
     'public/docs/coach.html',
   ];
 
-  it.each(staticPages)('%s uses unified Option A header/footer and circular Sun/Moon toggle', (relPath) => {
+  it.each(staticPages)('%s uses unified 3-link top bar, 5-link footer, and circular Sun/Moon toggle', (relPath) => {
     const html = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
     expect(html).not.toContain('data-theme-choice');
     const expectedBtnId = relPath.startsWith('public/docs/') ? 'id="themeBtn"' : 'id="legalThemeBtn"';
@@ -277,10 +277,27 @@ describe('Option A Unified Editorial Shell, Light Mode Polarity & Universal Sun/
     expect(html).toContain('class="icon-moon"');
     expect(html).toContain('Schools &amp; ADs');
     expect(html).toContain('Individual Athletes');
-    expect(html).toContain('Trust &amp; PO Pack');
-    expect(html).toContain('Brand Guide');
+    expect(html).toContain('href="/docs/"');
+    expect(html).toContain('href="/brand"');
     expect(html).toContain('href="/merch"');
-    expect(html).toContain('Subprocessors');
+    expect(html).toContain('Trust &amp; Safety');
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/terms"');
+  });
+
+  it('includes sunlit morning hero on /for-athletic-directors Light Mode and persistent 3 tabs in /docs/', () => {
+    const adHtml = fs.readFileSync(path.join(ROOT, 'public/for-athletic-directors.html'), 'utf8');
+    expect(adHtml).toContain('/media/p2/ad-daylight-scene-1920.webp');
+    expect(adHtml).toContain('layer-scene-light');
+    expect(adHtml).toContain('layer-scene-dark');
+    expect(adHtml).toContain('Trust &amp; PO Pack (NDPA · HECVAT · PDF)');
+
+    for (const docFile of ['public/docs/index.html', 'public/docs/coach.html']) {
+      const docHtml = fs.readFileSync(path.join(ROOT, docFile), 'utf8');
+      expect(docHtml).toContain('Coach Guide');
+      expect(docHtml).toContain('Physiology &amp; API');
+      expect(docHtml).toContain('Schools &amp; ADs');
+    }
   });
 
   it('enforces true Stadium Chalk Light cover and soft Pine band in public/legal/ad-story.css', () => {

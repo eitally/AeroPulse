@@ -32,7 +32,9 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
+    await page.getByTestId('open-signin-modal-btn').click();
     await page.getByTestId('onboarding-role-coach').click();
+    await page.getByTestId('close-signin-modal-btn').click();
     await page.getByTestId('explore-coach-sample-btn').click();
 
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });

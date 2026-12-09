@@ -194,7 +194,7 @@ test.describe('Athlete Team Lifecycle, Age Compliance & Account Deletion (Deskto
     await expect(submitDeleteBtn).toBeEnabled();
     await submitDeleteBtn.click();
 
-    await expect(page.getByRole('button', { name: /Connect with Strava/i })).toBeVisible({
+    await expect(page.getByTestId('open-signin-modal-btn')).toBeVisible({
       timeout: 15000,
     });
     expect(pageErrors).toEqual([]);

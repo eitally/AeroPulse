@@ -4,6 +4,7 @@ import {
   Moon,
   RefreshCw,
   Sun,
+  X,
 } from '../icons/PhosphorIcons';
 import {
   BREAK_LANE_M_ARROW_PATH,
@@ -174,6 +175,41 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
     peekPendingSharedWorkout()
   );
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const [isSignInModalOpen, setIsSignInModalOpen] = useState<boolean>(() => {
+    const hasInviteOrAuthState = Boolean(
+      activeBrand || invitePreview || errorMessage || joinError || stepNotice || initialEmail
+    );
+    if (hasInviteOrAuthState) return true;
+    if (typeof window === 'undefined') return false;
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      return (
+        qs.has('signin') ||
+        qs.has('role') ||
+        qs.has('join') ||
+        window.location.pathname.startsWith('/join/')
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (activeBrand || invitePreview || errorMessage || joinError || stepNotice) {
+      setIsSignInModalOpen(true);
+    }
+  }, [activeBrand, invitePreview, errorMessage, joinError, stepNotice]);
+
+  useEffect(() => {
+    if (!isSignInModalOpen || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSignInModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSignInModalOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -185,11 +221,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const handleJumpToSignIn = () => {
-    const emailEl = document.getElementById(`${formId}-splash-email`);
-    const dockEl = document.getElementById('homepage-auth-dock');
-    dockEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.setTimeout(() => emailEl?.focus(), 180);
+  const handleOpenSignInModal = () => {
+    setIsSignInModalOpen(true);
+    window.setTimeout(() => {
+      document.getElementById(`${formId}-splash-email`)?.focus();
+    }, 60);
   };
 
   const activeEdition = useMemo(
@@ -397,11 +433,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </span>
           </a>
 
-          <nav className="flex items-center gap-1.5 sm:gap-3 shrink-0" aria-label="Primary actions">
-            <div className="flex items-center gap-1 text-xs font-semibold tracking-tight">
+          <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0" aria-label="Primary actions">
+            <div className="flex items-center gap-1 text-xs sm:text-sm font-semibold tracking-tight">
               <a
                 href="/for-athletic-directors"
-                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3 py-1.5 lg:py-2 rounded-full whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
                     ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                     : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
@@ -411,47 +447,25 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               </a>
               <a
                 href="#for-individual-athletes"
-                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
+                className={`hidden md:inline-flex min-h-[36px] items-center px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
                     ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
-                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC]/92 hover:bg-white/[0.10] hover:text-[#D8FF2A]'
                 }`}
               >
                 Individual Athletes
               </a>
               <a
-                href="/docs/coach.html"
-                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
+                href="/docs/"
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 sm:px-3.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
                     ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
-                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
+                    : 'text-[#F6F3EC]/92 hover:bg-white/[0.10] hover:text-[#D8FF2A]'
                 }`}
               >
-                Guides
-              </a>
-              <a
-                href="/procurement"
-                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
-                  isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
-                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
-                }`}
-              >
-                Trust &amp; PO Pack
+                Docs
               </a>
             </div>
-
-            <button
-              type="button"
-              onClick={handleJumpToSignIn}
-              className={`min-h-[44px] sm:min-h-[36px] px-4 rounded-full border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                isHeaderScrolled
-                  ? 'border-ap-ink dark:border-[#F6F3EC] bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                  : 'border-[#F6F3EC]/45 bg-[#121413]/55 text-[#F6F3EC] hover:bg-[#121413]/80'
-              }`}
-            >
-              Sign in
-            </button>
 
             {onToggleDark && (
               <button
@@ -481,93 +495,108 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              data-testid="open-signin-modal-btn"
+              onClick={handleOpenSignInModal}
+              className={`min-h-[44px] sm:min-h-[38px] px-4 rounded-full border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                isHeaderScrolled
+                  ? 'border-ap-ink dark:border-[#F6F3EC] bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                  : 'border-[#F6F3EC] bg-[#F6F3EC] text-[#121413] hover:bg-white'
+              }`}
+            >
+              Sign in
+            </button>
           </nav>
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 flex flex-col focus:outline-none">
-        {/* STAGE 1: FULL-BLEED STATIC PHOTO HERO + ELEVATED STADIUM CHALK SIGN-IN CARD */}
+        {/* STAGE 1: FULL-BLEED OPTION B HERO + ABOVE-THE-FOLD 4-SEASON HORIZON CHAPTER BAR */}
         <div
           id="top"
-          className="relative w-full min-h-[min(92svh,840px)] flex flex-col justify-center bg-[#121413] text-[#F6F3EC] overflow-hidden"
+          className="relative w-full min-h-[min(92svh,840px)] flex flex-col justify-between bg-[#121413] text-[#F6F3EC] overflow-hidden"
         >
           <HeroSeasonArtwork edition={activeEdition.id} formId={formId} />
 
           {/* Status / Alert Stack above fold (below fixed header) */}
-          {(errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView) && (
-            <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-20 sm:pt-24 space-y-2.5">
-              {(errorMessage || joinError) && (
-                <div
-                  role="alert"
-                  className="ap-status-strained rounded-md p-3.5 text-xs leading-relaxed break-words"
-                >
-                  {joinError || errorMessage}
-                </div>
-              )}
-
-              {stepNotice && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="ap-status-prime rounded-md p-3 text-xs font-medium flex items-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{stepNotice}</span>
-                </div>
-              )}
-
-              {pendingSharedWorkout && (
-                <div
-                  data-testid="pending-shared-workout-banner"
-                  className="rounded-md ap-status-prime px-4 py-3 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-ap-ink dark:text-white truncate">
-                      Saved for your calendar: {pendingSharedWorkout.title}
-                    </div>
-                    <div className="text-xs text-ap-ink/85 dark:text-ap-chalk/85">
-                      Sign in (or explore the interactive sample) to add this{' '}
-                      {pendingSharedWorkout.sport} workout straight to your MeetReady Calendar.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearPendingSharedWorkout();
-                      setPendingSharedWorkout(null);
-                    }}
-                    className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+          <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-20 sm:pt-24 space-y-2.5">
+            {(errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView) && (
+              <>
+                {(errorMessage || joinError) && (
+                  <div
+                    role="alert"
+                    className="ap-status-strained rounded-md p-3.5 text-xs leading-relaxed break-words"
                   >
-                    Dismiss
-                  </button>
-                </div>
-              )}
+                    {joinError || errorMessage}
+                  </div>
+                )}
 
-              {isEmbeddedWebView && (
-                <div className="ap-status-caution rounded-md p-3 text-xs leading-relaxed">
-                  <strong>Tip for iMessage / Band / Instagram links:</strong> External Google &amp;
-                  Strava sign-in is often blocked inside in-app browsers. Tap{' '}
-                  <strong>⋯</strong> or <strong>Share → Open in Safari / Chrome</strong>, or sign in
-                  with an instant Email Link below.
-                </div>
-              )}
-            </div>
-          )}
+                {stepNotice && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="ap-status-prime rounded-md p-3 text-xs font-medium flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{stepNotice}</span>
+                  </div>
+                )}
 
-          {/* Option A Asymmetric Hero Grid: Left Editorial Copy + Right Elevated Stadium Chalk Sign-In Card */}
-          <div
-            className={`relative z-[5] max-w-[1400px] w-full mx-auto px-5 sm:px-8 xl:px-10 ${
-              errorMessage || joinError || stepNotice || pendingSharedWorkout || isEmbeddedWebView
-                ? 'pt-6 sm:pt-8'
-                : 'pt-24 sm:pt-24 lg:pt-28'
-            } pb-10 sm:pb-12 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_416px] items-center gap-8 lg:gap-12`}
-          >
+                {pendingSharedWorkout && (
+                  <div
+                    data-testid="pending-shared-workout-banner"
+                    className="rounded-md ap-status-prime px-4 py-3 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-ap-ink dark:text-white truncate">
+                        Saved for your calendar: {pendingSharedWorkout.title}
+                      </div>
+                      <div className="text-xs text-ap-ink/85 dark:text-ap-chalk/85">
+                        Sign in (or explore the interactive sample) to add this{' '}
+                        {pendingSharedWorkout.sport} workout straight to your MeetReady Calendar.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearPendingSharedWorkout();
+                        setPendingSharedWorkout(null);
+                      }}
+                      className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md ap-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+
+                {isEmbeddedWebView && (
+                  <div className="ap-status-caution rounded-md p-3 text-xs leading-relaxed">
+                    <strong>Tip for iMessage / Band / Instagram links:</strong> External Google &amp;
+                    Strava sign-in is often blocked inside in-app browsers. Tap{' '}
+                    <strong>⋯</strong> or <strong>Share → Open in Safari / Chrome</strong>, or sign in
+                    with an instant Email Link.
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Option B Hero Editorial Stack */}
+          <div className="relative z-[5] max-w-[1400px] w-full mx-auto px-5 sm:px-8 xl:px-10 py-6 sm:py-10">
             <section
               aria-label="MeetReady Track, Field and Cross Country Overview"
               data-season-edition={activeEdition.id}
-              className="max-w-[660px] space-y-4 sm:space-y-5"
+              className="max-w-[760px] space-y-4 sm:space-y-5"
             >
-              <h1 className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.89] text-[44px] sm:text-[66px] xl:text-[82px] text-[#F6F3EC] max-w-[12.5ch]">
+              {!activeBrand && (
+                <p className="font-sans text-sm font-bold tracking-tight text-[#D8FF2A]">
+                  Active season preview: {activeEdition.label}
+                </p>
+              )}
+
+              <h1 className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.89] text-[46px] sm:text-[68px] xl:text-[86px] text-[#F6F3EC] max-w-[13ch]">
                 {activeBrand ? (
                   `Join ${activeBrand.name} on MeetReady`
                 ) : (
@@ -587,7 +616,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 </div>
               )}
 
-              <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[44ch]">
+              <p className="font-sans text-sm sm:text-base leading-relaxed text-[#F6F3EC]/94 max-w-[48ch]">
                 {activeBrand
                   ? `Sign in to confirm your spot on Coach ${activeBrand.coachDisplayName}'s roster. You'll finish setup on the next screen.`
                   : activeEdition.heroSubhead}
@@ -596,64 +625,176 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               {!activeBrand && (
                 <div
                   data-testid="hero-trust-strip"
-                  className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm sm:text-lg font-extrabold tracking-tight"
+                  className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm sm:text-base font-extrabold tracking-tight"
                 >
                   <span className="text-[#D8FF2A]">
                     Always free for individual athletes &amp; parents.
                   </span>
                   <span className="text-[#F6F3EC]">
-                    Free founding season for coaches.
+                    Free founding season for coaches. Zero ads, ever.
                   </span>
                 </div>
               )}
 
-              {onEnterSampleDemo && (
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  <button
-                    type="button"
-                    data-testid="explore-coach-sample-btn"
-                    onClick={() => onEnterSampleDemo('COACH')}
-                    className="min-h-[48px] px-6 py-2.5 rounded-md bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
-                  >
-                    Explore Coach Sample
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="try-athlete-sample-btn"
-                    onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
-                    className="min-h-[48px] px-5 py-2.5 rounded-md border border-[#F6F3EC]/65 bg-[#121413]/55 hover:bg-[#121413]/80 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
-                    title="Preview full endurance training load and physiology analytics"
-                  >
-                    Explore Analytics
-                  </button>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  data-testid="hero-get-started-btn"
+                  onClick={handleOpenSignInModal}
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#D8FF2A] hover:bg-[#C8EF1E] text-[#121413] font-extrabold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  Get Started Free →
+                </button>
+                {onEnterSampleDemo && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="explore-coach-sample-btn"
+                      onClick={() => onEnterSampleDemo('COACH')}
+                      className="min-h-[48px] px-5 py-2.5 rounded-full border border-[#F6F3EC]/45 bg-[#121413]/56 hover:bg-[#121413]/82 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
+                    >
+                      Explore Coach Sample
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="try-athlete-sample-btn"
+                      onClick={() => onEnterSampleDemo('INDEPENDENT_ATHLETE')}
+                      className="min-h-[48px] px-5 py-2.5 rounded-full border border-[#F6F3EC]/45 bg-[#121413]/56 hover:bg-[#121413]/82 text-[#F6F3EC] font-bold text-sm tracking-tight inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
+                      title="Preview full endurance training load and physiology analytics"
+                    >
+                      Explore Analytics
+                    </button>
+                  </>
+                )}
+              </div>
             </section>
+          </div>
 
-            {/* Elevated Stadium Chalk Sign-In Panel (Stands cleanly apart from hero photo & scrolling homepage) */}
+          {/* Option B Horizon Chapter Bar: Interactive Above-the-Fold 4-Season Selector */}
+          {!activeBrand && (
+            <div className="relative z-10 max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 pb-6 sm:pb-8">
+              <div
+                data-testid="homepage-season-switcher"
+                role="group"
+                aria-label="Seasonal workflow previews"
+                className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl bg-[#121413]/78 backdrop-blur-md border border-[#F6F3EC]/18 overflow-hidden divide-x divide-y lg:divide-y-0 divide-[#F6F3EC]/12"
+              >
+                {HOMEPAGE_SEASON_EDITIONS.map((ed) => {
+                  const active = activeEdition.id === ed.id;
+                  return (
+                    <button
+                      key={ed.id}
+                      type="button"
+                      data-testid={`season-edition-${ed.id}`}
+                      aria-pressed={active}
+                      onClick={() => handleSelectSeasonEdition(ed.id)}
+                      className={`min-h-[68px] text-left px-4 sm:px-5 py-3.5 sm:py-4 border-t-[3px] flex flex-col justify-start gap-1 cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#F6F3EC]/12 border-t-[#D8FF2A]'
+                          : 'bg-transparent border-t-transparent hover:bg-[#F6F3EC]/[0.06]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-extrabold text-[#F6F3EC] leading-tight">
+                        <span
+                          aria-hidden="true"
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
+                          style={{ backgroundColor: ed.accentSwatchHex }}
+                        />
+                        <span>{ed.label}</span>
+                      </span>
+                      <span className="text-xs sm:text-[13px] leading-snug text-[#F6F3EC]/78">
+                        {ed.chapterCue}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* FULL-BLEED SEASON FEATURE SPOTLIGHT STRIP */}
+        {!activeBrand && (
+          <div
+            data-testid="homepage-season-spotlight"
+            data-season-edition={activeEdition.id}
+            className="w-full border-b border-ap-frame/20 dark:border-white/15 bg-[#EDE9DF] dark:bg-[#151816]"
+          >
+            <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-ap-frame/15 dark:divide-white/10">
+              {activeEdition.features.map((feat, idx) => (
+                <div
+                  key={feat.tag}
+                  className={`py-4 ${
+                    idx === 0 ? 'md:pr-6' : idx === 1 ? 'md:px-6' : 'md:pl-6'
+                  } space-y-1`}
+                >
+                  <div
+                    style={{
+                      color: isDark ? activeEdition.accentTextDark : activeEdition.accentTextLight,
+                    }}
+                    className="font-mono text-2xs font-bold uppercase tracking-wider"
+                  >
+                    {feat.tag}
+                  </div>
+                  <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
+                    {feat.title}
+                  </div>
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
+                    {feat.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MODAL SIGN-IN / GET STARTED DRAWER (Triggered from Top-Bar Sign in, Get Started Free, or Invite Link) */}
+        {isSignInModalOpen && (
+          <div
+            data-testid="signin-modal-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsSignInModalOpen(false);
+              }
+            }}
+            className="fixed inset-0 z-50 bg-[#0A0C0B]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          >
             <aside
               id="homepage-auth-dock"
+              role="dialog"
+              aria-modal="true"
               aria-label="Sign in or get started"
               data-testid="homepage-auth-card"
               style={{ borderTopColor: activeEdition.ctaBg }}
-              className="w-full rounded-[10px] bg-[#FAF8F4] text-[#121413] border border-[#121413]/15 border-t-[4px] shadow-[0_28px_64px_rgba(10,12,11,0.48),0_4px_16px_rgba(10,12,11,0.18)] p-5 sm:p-6 space-y-4"
+              className="relative w-full max-w-[440px] rounded-[12px] bg-[#FAF8F4] text-[#121413] border border-[#121413]/15 border-t-[4px] shadow-[0_28px_64px_rgba(10,12,11,0.55),0_4px_16px_rgba(10,12,11,0.22)] p-5 sm:p-6 space-y-4 my-auto"
             >
-              <div>
-                <h2 className="font-sans text-xl font-extrabold tracking-tight text-[#121413]">
-                  {activeBrand ? `Join ${activeBrand.name}` : 'Sign In or Get Started'}
-                </h2>
-                {!activeBrand && (
-                  <p
-                    data-testid="homepage-role-helper"
-                    className="mt-1 text-xs sm:text-sm leading-snug text-[#524F48]"
-                  >
-                    {effectiveAuthTab === 'COACH'
-                      ? 'Sign in below to create your account and start Team Setup.'
-                      : effectiveAuthTab === 'PARENT'
-                        ? 'Sign in with the email on your team roster for Family Hub, bus RSVPs, and alerts.'
-                        : 'Invited by your coach? Sign in with your school email to auto-join, or train solo.'}
-                  </p>
-                )}
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-sans text-xl font-extrabold tracking-tight text-[#121413]">
+                    {activeBrand ? `Join ${activeBrand.name}` : 'Sign In or Get Started'}
+                  </h2>
+                  {!activeBrand && (
+                    <p
+                      data-testid="homepage-role-helper"
+                      className="mt-1 text-xs sm:text-sm leading-snug text-[#524F48]"
+                    >
+                      {effectiveAuthTab === 'COACH'
+                        ? 'Sign in below to create your account and start Team Setup.'
+                        : effectiveAuthTab === 'PARENT'
+                          ? 'Sign in with the email on your team roster for Family Hub, bus RSVPs, and alerts.'
+                          : 'Invited by your coach? Sign in with your school email to auto-join, or train solo.'}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  data-testid="close-signin-modal-btn"
+                  aria-label="Close sign in dialog"
+                  onClick={() => setIsSignInModalOpen(false)}
+                  className="min-h-[44px] min-w-[44px] -mt-1.5 -mr-1.5 rounded-full inline-flex items-center justify-center text-[#524F48] hover:text-[#121413] hover:bg-[#121413]/[0.06] cursor-pointer shrink-0 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
               {!activeBrand && (
@@ -918,99 +1059,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               </div>
             </aside>
           </div>
-        </div>
-
-        {/* FULL-BLEED SEASON EDITION SWITCHER & SEASON-SPECIFIC FEATURE SPOTLIGHT */}
-        <div className="w-full border-y border-ap-frame/20 dark:border-white/15 bg-[#EDE9DF] dark:bg-[#151816]">
-          <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 py-3 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
-              <span className="text-ap-ink dark:text-ap-chalk whitespace-nowrap">
-                {activeBrand
-                  ? '0.01s OFFLINE TIMING'
-                  : activeEdition.id === autoSeasonId
-                    ? `IN SEASON · ${activeEdition.label.toUpperCase()}`
-                    : activeEdition.label.toUpperCase()}
-              </span>
-              <span aria-hidden="true" className="opacity-40">/</span>
-              <span className="whitespace-nowrap">HY-TEK · ATHLETIC.NET · FINISHLYNX</span>
-            </div>
-
-            {!activeBrand && (
-              <div
-                data-testid="homepage-season-switcher"
-                role="group"
-                aria-label="Seasonal theme editions"
-                className="inline-grid grid-cols-4 border border-ap-frame/25 dark:border-white/20 rounded-md bg-white dark:bg-[#1E2220] overflow-hidden max-w-full shrink-0"
-              >
-                {HOMEPAGE_SEASON_EDITIONS.map((ed, idx) => {
-                  const active = activeEdition.id === ed.id;
-                  return (
-                    <button
-                      key={ed.id}
-                      type="button"
-                      data-testid={`season-edition-${ed.id}`}
-                      aria-pressed={active}
-                      onClick={() => handleSelectSeasonEdition(ed.id)}
-                      className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3.5 py-1 text-2xs font-mono font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                        idx > 0 ? 'border-l border-ap-frame/15 dark:border-white/15' : ''
-                      } ${
-                        active
-                          ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                          : 'bg-transparent text-ap-ink/85 dark:text-ap-chalk/85 hover:bg-ap-chalk dark:hover:bg-[#262B28]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="w-2 h-2 rounded-full shrink-0 border border-white/40"
-                        style={{ backgroundColor: ed.accentSwatchHex }}
-                      />
-                      <span className="hidden sm:inline">{ed.label}</span>
-                      <span className="sm:hidden">{ed.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {!activeBrand && (
-            <div
-              data-testid="homepage-season-spotlight"
-              data-season-edition={activeEdition.id}
-              className="border-t border-ap-frame/15 dark:border-white/10 bg-[#F6F3EC]/70 dark:bg-[#121413]/75"
-            >
-              <div className="max-w-[1400px] w-full mx-auto px-4 sm:px-8 xl:px-10 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-ap-frame/15 dark:divide-white/10">
-                {activeEdition.features.map((feat, idx) => (
-                  <div
-                    key={feat.tag}
-                    className={`py-4 ${
-                      idx === 0
-                        ? 'md:pr-6'
-                        : idx === 1
-                          ? 'md:px-6'
-                          : 'md:pl-6'
-                    } space-y-1`}
-                  >
-                    <div
-                      style={{
-                        color: isDark ? activeEdition.accentTextDark : activeEdition.accentTextLight,
-                      }}
-                      className="font-mono text-2xs font-bold uppercase tracking-wider"
-                    >
-                      {feat.tag}
-                    </div>
-                    <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk leading-snug">
-                      {feat.title}
-                    </div>
-                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
-                      {feat.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
 
         {/* FULL-BLEED VARIED-CADENCE SHOWCASE BANDS */}
         <HomepagePillarShowcase
@@ -1031,19 +1080,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </span>
             <span>· Track, Field &amp; Cross Country Platform</span>
           </div>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-0 font-semibold -my-1.5 sm:my-0">
-            <a
-              href="/docs/"
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
-            >
-              Guide &amp; Docs
-            </a>
-            <a
-              href="/docs/coach.html"
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
-            >
-              Coach Guide
-            </a>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-0 font-semibold -my-1.5 sm:my-0">
             <a
               href="/brand"
               onClick={(e) => {
@@ -1054,13 +1091,19 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               }}
               className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline cursor-pointer"
             >
-              Brand &amp; Style Guide
+              Brand
             </a>
             <a
               href="/merch"
               className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
             >
               Merch
+            </a>
+            <a
+              href="/procurement"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
+            >
+              Trust &amp; Safety
             </a>
             <a
               href="/privacy"
@@ -1073,18 +1116,6 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
             >
               Terms
-            </a>
-            <a
-              href="/procurement"
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
-            >
-              Compliance
-            </a>
-            <a
-              href="/docs/#sec-safesport"
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
-            >
-              Safe-Sport Shield
             </a>
           </div>
         </div>

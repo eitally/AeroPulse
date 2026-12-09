@@ -5,6 +5,7 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('open-signin-modal-btn').click();
     const appleBtn = page.getByTestId('continue-with-apple-btn');
     await expect(appleBtn).toBeVisible({ timeout: 15000 });
     await expect(appleBtn).toContainText(/Continue with Apple/i);

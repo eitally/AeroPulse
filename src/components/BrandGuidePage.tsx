@@ -24,8 +24,6 @@ import {
   Copy,
   Crosshair,
   DownloadSimple,
-  Eye,
-  FileText,
   Gauge,
   Moon,
   SquaresFour,
@@ -208,31 +206,42 @@ export default function BrandGuidePage({
         Skip to brand studio content
       </a>
 
-      {/* Header Bar Matching Authenticated Cockpit */}
+      {/* Unified Editorial Top Bar */}
       <header className="sticky top-0 z-30 w-full liquid-glass-header">
-        <div className="ap-container py-2">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
+        <div className="ap-container py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={onExitBrand}
-                className="min-h-[44px] sm:min-h-[40px] inline-flex items-center text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt rounded-lg"
+                className="min-h-[44px] sm:min-h-[38px] inline-flex items-center text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt rounded-full"
                 aria-label={hasActiveWorkspace ? 'Back to MeetReady cockpit' : 'Return to MeetReady'}
               >
                 <AeroPulseLogo size="sm" />
               </button>
-              <span className="ap-lane-badge hidden sm:inline-flex shrink-0">
-                <span className="ap-lane-badge-inner">BRAND &amp; STYLE GUIDE</span>
+              <span className="hidden sm:inline-block pl-3 border-l border-ap-frame/20 dark:border-white/15 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Brand &amp; Style Guide
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Option A primary navigation">
+              <a
+                href="/for-athletic-directors"
+                className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 rounded-full items-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+              >
+                Schools &amp; ADs
+              </a>
+              <a
+                href="/#for-individual-athletes"
+                className="hidden md:inline-flex min-h-[38px] px-3 py-1.5 rounded-full items-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+              >
+                Individual Athletes
+              </a>
               <a
                 href="/docs/"
-                className="ap-btn-secondary px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+                className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-full inline-flex items-center text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
               >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Docs</span>
+                Docs
               </a>
 
               <button
@@ -240,20 +249,20 @@ export default function BrandGuidePage({
                 onClick={onToggleDark}
                 aria-label={isDark ? 'Switch to Light Stadium Mode' : 'Switch to Dark Stadium Mode'}
                 aria-pressed={isDark}
-                className="ap-btn-secondary px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] sm:w-[38px] sm:h-[38px] sm:min-w-[38px] sm:min-h-[38px] p-0 rounded-full border border-ap-frame/20 dark:border-white/20 bg-white/80 dark:bg-white/10 inline-flex items-center justify-center cursor-pointer transition-colors"
+                title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
                 {isDark ? (
-                  <Sun className="w-4 h-4 text-[#D8FF2A]" weight="fill" />
+                  <Sun className="w-4 h-4 text-[#FBBF24]" weight="fill" />
                 ) : (
                   <Moon className="w-4 h-4 text-[#121413]" weight="fill" />
                 )}
-                <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onExitBrand}
-                className="ap-btn-primary px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="ap-btn-primary px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 {hasActiveWorkspace ? (
                   <>
@@ -267,7 +276,7 @@ export default function BrandGuidePage({
                   </>
                 )}
               </button>
-            </div>
+            </nav>
           </div>
         </div>
       </header>
@@ -275,37 +284,32 @@ export default function BrandGuidePage({
       {/* Main Framed Stadium Stage */}
       <div className="flex-1 flex flex-col min-w-0 pb-10">
         <div className="flex-1 ap-container pt-2 sm:pt-3 min-w-0 flex flex-col gap-5">
-          <main id="brand-main" className="ap-content-stage relative overflow-hidden p-4 sm:p-7 space-y-8 min-w-0" tabIndex={-1}>
+          <main id="brand-main" className="ap-content-stage relative overflow-hidden p-4 sm:p-7 space-y-6 min-w-0" tabIndex={-1}>
             <ThreshBrandWatermark className="w-60 h-52 absolute -right-4 -top-3" />
-            {/* Hero First-Viewport Construction Specimen & Brand Kit CTA */}
+            {/* Hero Specimen & Brand Kit CTA */}
             <section aria-labelledby="brand-hero-heading" className="space-y-5">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                 <div className="lg:col-span-6 flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h1
-                        id="brand-hero-heading"
-                        className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white"
-                      >
-                        MeetReady Brand Studio &amp; Style Guide
-                      </h1>
-                      <span className="ap-status-prime px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold">
-                        PUBLIC · NO LOGIN REQUIRED
-                      </span>
-                    </div>
+                  <div className="space-y-2.5">
+                    <h1
+                      id="brand-hero-heading"
+                      className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white"
+                    >
+                      MeetReady Brand Studio
+                    </h1>
 
-                    <p className="font-sans text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-[65ch]">
-                      Official SVG vectors, transparent 1x / 2x / 4x PNG exports, true compound-path 1-ink print stencils, our Mondo Clay &amp; Stadium Chalk design tokens, and NCAA/NFHS team co-branding tools — built for coaches, meet directors, print shops, press, and API partners.
+                    <p className="font-sans text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-[52ch]">
+                      Download official SVG vectors, transparent PNG lockups, 1-ink jersey stencils, and team co-branding tokens.
                     </p>
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         disabled={isZipBuilding}
                         onClick={() => void handleDownloadBrandKitZip()}
-                        className="ap-btn-primary px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                        className="ap-btn-primary px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
                       >
                         <DownloadSimple className="w-4 h-4" />
                         <span>
@@ -319,7 +323,7 @@ export default function BrandGuidePage({
                         type="button"
                         onClick={() => setShowBlueprint((b) => !b)}
                         aria-pressed={showBlueprint}
-                        className="ap-btn-secondary px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="ap-btn-secondary px-4 py-2.5 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Crosshair className="w-4 h-4 ap-text-brand" />
                         <span>{showBlueprint ? 'Hide Blueprint Grid' : 'Show Blueprint Grid'}</span>
@@ -332,7 +336,7 @@ export default function BrandGuidePage({
                       </p>
                     ) : (
                       <p className="font-mono text-2xs text-slate-600 dark:text-slate-400">
-                        Includes 23 vector SVGs, crisp PNG lockups, CSS/JSON tokens &amp; print specs
+                        Includes 23 SVGs, transparent PNGs &amp; design tokens
                       </p>
                     )}
                   </div>
@@ -441,103 +445,76 @@ export default function BrandGuidePage({
                 </div>
               </div>
 
-              {/* Flat Orthogonal Section Navigation Strip */}
-              <nav
-                aria-label="Brand guide sections"
-                className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1 pb-1 border-b border-ap-frame/15 dark:border-ap-edge-dark"
-              >
-                {NAV_SECTIONS.map((sec) => {
-                  const active = activeNav === sec.id;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      onClick={() => handleJumpSection(sec.id)}
-                      className={`ap-track-tab px-3 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-bold flex items-center justify-center cursor-pointer transition-colors ${
-                        active ? 'ap-pill-active' : 'ap-track-tab-idle'
-                      }`}
+              {/* Streamlined Dropdown Control Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 pb-3 border-y border-ap-frame/15 dark:border-ap-edge-dark">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#1E2220] text-xs">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Section</span>
+                    <select
+                      data-testid="brand-section-select"
+                      aria-label="Brand guide section"
+                      value={activeNav}
+                      onChange={(e) => handleJumpSection(e.target.value as ActiveNavSection)}
+                      className="bg-transparent font-bold text-slate-950 dark:text-white focus:outline-none cursor-pointer pr-1"
                     >
-                      <span className="ap-track-tab-inner truncate">{sec.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+                      {NAV_SECTIONS.map((sec) => (
+                        <option key={sec.id} value={sec.id} className="bg-white dark:bg-[#1A1D1B]">
+                          {sec.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#1E2220] text-xs">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Category</span>
+                    <select
+                      data-testid="brand-category-select"
+                      aria-label="Asset category"
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
+                      className="bg-transparent font-bold text-slate-950 dark:text-white focus:outline-none cursor-pointer pr-1"
+                    >
+                      {CATEGORY_TABS.map((cat) => (
+                        <option key={cat.id} value={cat.id} className="bg-white dark:bg-[#1A1D1B]">
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#1E2220] text-xs">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Backdrop</span>
+                    <select
+                      data-testid="brand-surface-select"
+                      aria-label="Backdrop surface"
+                      value={activeSurface}
+                      onChange={(e) => setActiveSurface(e.target.value as BrandSurfaceId)}
+                      className="bg-transparent font-bold text-slate-950 dark:text-white focus:outline-none cursor-pointer pr-1"
+                    >
+                      {BRAND_SURFACES.map((surface) => (
+                        <option key={surface.id} value={surface.id} className="bg-white dark:bg-[#1A1D1B]">
+                          {surface.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {visibleAssets.length} exports · {BRAND_SURFACES.find((s) => s.id === activeSurface)?.description}
+                </span>
+              </div>
             </section>
 
-            {/* Section A: Universal Logo & Icon Asset Studio with 7-Surface Stress-Tester */}
+            {/* Section A: Universal Logo & Icon Asset Studio */}
             <section id="brand-assets" aria-labelledby="brand-assets-heading" className="space-y-4">
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2
-                    id="brand-assets-heading"
-                    className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk"
-                  >
-                    Universal Logo &amp; Icon Asset Studio
-                  </h2>
-                  <span className="ap-lane-badge">
-                    <span className="ap-lane-badge-inner">23 VECTORS · 1X / 2X / 4X PNG</span>
-                  </span>
-                </div>
-
-                {/* Category Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Asset category filter">
-                  {CATEGORY_TABS.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategoryFilter(cat.id)}
-                      aria-pressed={categoryFilter === cat.id}
-                      className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
-                        categoryFilter === cat.id
-                          ? 'ap-pill-active'
-                          : 'ap-card-inset text-slate-700 dark:text-slate-200 hover:border-ap-clay/45 dark:hover:border-ap-volt/45'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 7-Surface Real-World Stress Tester Switcher */}
-              <div className="ap-card rounded-2xl p-3.5 sm:p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 ap-text-brand shrink-0" />
-                    <span className="font-sans text-sm font-bold text-slate-950 dark:text-white">
-                      Surface Stress-Tester · Preview Marks Under Real Conditions
-                    </span>
-                  </div>
-                  <span className="font-mono text-2xs text-slate-600 dark:text-slate-400">
-                    {BRAND_SURFACES.find((s) => s.id === activeSurface)?.description}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Surface backdrop simulator">
-                  {BRAND_SURFACES.map((surface) => {
-                    const selected = activeSurface === surface.id;
-                    return (
-                      <button
-                        key={surface.id}
-                        type="button"
-                        onClick={() => setActiveSurface(surface.id)}
-                        aria-pressed={selected}
-                        className={`px-3 py-1.5 min-h-[44px] sm:min-h-[38px] rounded-xl inline-flex items-center gap-2 text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
-                          selected
-                            ? 'ap-pill-active'
-                            : 'ap-card-inset text-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        <span
-                          className="w-4 h-4 rounded border border-black/20 dark:border-white/25 shrink-0"
-                          style={{ backgroundColor: surface.swatchHex }}
-                          aria-hidden="true"
-                        />
-                        <span>{surface.shortLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2
+                  id="brand-assets-heading"
+                  className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk"
+                >
+                  Logo &amp; Icon Exports
+                </h2>
               </div>
 
               {/* Asset Cards Grid */}
@@ -891,34 +868,20 @@ export default function BrandGuidePage({
               </div>
             </section>
 
-            {/* Brand Studio Footer */}
+            {/* Consolidated 5-Link Colophon Footer */}
             <footer className="pt-5 border-t border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex items-center gap-2.5">
                 <AeroPulseLogo size="sm" />
                 <span className="hidden sm:inline font-mono text-2xs">
-                  MeetReady — Every mark. Every mile. Meet ready.
+                  MeetReady · Official Brand System
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-3 font-medium">
-                <a
-                  href="/docs/"
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white transition-colors"
-                >
-                  Documentation &amp; Physiology
-                </a>
-                <a
-                  href="/docs/#sec-safesport"
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white transition-colors"
-                >
-                  Safe-Sport &amp; Privacy
-                </a>
-                <button
-                  type="button"
-                  onClick={onExitBrand}
-                  className="min-h-[44px] sm:min-h-0 inline-flex items-center font-bold ap-text-brand hover:underline cursor-pointer"
-                >
-                  {hasActiveWorkspace ? '← Return to MeetReady Cockpit' : 'Enter MeetReady →'}
-                </button>
+              <div className="flex flex-wrap items-center gap-4 font-semibold">
+                <a href="/brand" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white">Brand</a>
+                <a href="/merch" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white">Merch</a>
+                <a href="/procurement" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white">Trust &amp; Safety</a>
+                <a href="/privacy" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white">Privacy</a>
+                <a href="/terms" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-slate-950 dark:hover:text-white">Terms</a>
               </div>
             </footer>
           </main>

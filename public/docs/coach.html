@@ -438,6 +438,70 @@
       margin: 0.5rem 0 1rem;
     }
     .hidden { display: none !important; }
+    .docs-subbar {
+      position: relative;
+      z-index: 25;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0.7rem clamp(1rem, 2.5vw, 2rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+    }
+    html.dark .docs-subbar {
+      background-color: #161917;
+    }
+    .docs-tab-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border-radius: 9999px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-hairline);
+    }
+    .docs-tab {
+      min-height: 36px;
+      padding: 0.35rem 1rem;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .docs-tab:hover {
+      color: var(--text-primary);
+    }
+    .docs-tab.active {
+      background: #121413;
+      color: #F6F3EC;
+    }
+    html.dark .docs-tab.active {
+      background: #F6F3EC;
+      color: #121413;
+    }
+    .btn-signin {
+      background: #121413;
+      color: #F6F3EC;
+      border: 1px solid #121413;
+      font-weight: 700;
+    }
+    html.dark .btn-signin {
+      background: #F6F3EC;
+      color: #121413;
+      border-color: #F6F3EC;
+    }
     @media (max-width: 900px) {
       .layout { grid-template-columns: minmax(0, 1fr); width: calc(100% - 1.25rem); }
       aside { display: none; }
@@ -445,6 +509,17 @@
       main { padding: 1.25rem 1rem 3rem; }
       .header-controls { max-width: none; width: 100%; }
       .search-input { min-width: 100%; order: 4; }
+    }
+    @media (max-width: 640px) {
+      .docs-tab-group {
+        width: 100%;
+        justify-content: space-between;
+        border-radius: 16px;
+      }
+      .docs-tab {
+        padding: 0.35rem 0.68rem;
+        font-size: 0.8125rem;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -462,27 +537,35 @@
     <a href="/" class="brand">
       <img src="/brand/meetready-lockup-light.svg" alt="MeetReady" class="doc-logo-light" />
       <img src="/brand/meetready-lockup-dark.svg" alt="MeetReady" class="doc-logo-dark" />
-      <span class="brand-subtitle">Coach User Guide</span>
+      <span class="brand-subtitle">Documentation Hub</span>
     </a>
-    <div class="header-controls">
-      <input
-        id="coachDocSearch"
-        type="search"
-        class="search-input"
-        placeholder="Search onboarding, safety, workouts, TFRRS..."
-        aria-label="Search Coach User Guide"
-      />
+    <nav class="header-controls" aria-label="Option A primary navigation">
       <a href="/for-athletic-directors" class="btn">Schools &amp; ADs</a>
       <a href="/#for-individual-athletes" class="btn">Individual Athletes</a>
-      <a href="/docs/index.html" class="btn">Physiology Docs</a>
-      <a href="/procurement" class="btn">Trust &amp; PO Pack</a>
+      <a href="/docs/" class="btn" aria-current="page" style="background:var(--bg-recessed);font-weight:800;">Docs</a>
       <button type="button" id="themeBtn" aria-label="Toggle color theme" title="Toggle Light / Dark Mode">
         <svg class="icon-moon" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23Z"/></svg>
         <svg class="icon-sun" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
       </button>
-      <a href="/?demo=1#coach" class="btn btn-primary">Try Coach Demo →</a>
-    </div>
+      <a href="/?signin=1" class="btn btn-signin">Sign in</a>
+    </nav>
   </header>
+
+  <div class="docs-subbar" role="region" aria-label="Documentation section switcher and search">
+    <div class="docs-tab-group" role="tablist" aria-label="Documentation sections">
+      <a href="/docs/#coach" class="docs-tab active" aria-current="page">Coach Guide</a>
+      <a href="/docs/#physiology" class="docs-tab">Physiology &amp; API</a>
+      <a href="/docs/#schools" class="docs-tab">Schools &amp; ADs</a>
+    </div>
+    <input
+      id="coachDocSearch"
+      type="search"
+      class="search-input"
+      style="max-width:340px;"
+      placeholder="Search onboarding, safety, workouts, TFRRS..."
+      aria-label="Search Coach User Guide"
+    />
+  </div>
 
   <div class="layout">
     <aside aria-label="Coach Guide chapters">
@@ -720,12 +803,11 @@
       <footer style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;font-size:0.8125rem;color:var(--text-muted);">
         <span><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> · Zero Ads · Not medical advice</span>
         <div style="display:flex;flex-wrap:wrap;gap:0.9rem;">
-          <a href="/brand" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Brand Guide</a>
+          <a href="/brand" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Brand</a>
           <a href="/merch" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Merch</a>
+          <a href="/procurement" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Trust &amp; Safety</a>
           <a href="/privacy" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Privacy</a>
           <a href="/terms" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Terms</a>
-          <a href="/subprocessors" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Subprocessors</a>
-          <a href="/support" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Support</a>
         </div>
       </footer>
     </main>
