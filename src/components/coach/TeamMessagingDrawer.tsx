@@ -648,9 +648,13 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-stretch justify-end bg-black/60"
+      className="fixed inset-0 z-50 flex items-end sm:items-stretch justify-end bg-black/55"
     >
-      <div className="w-full max-w-xl h-full max-h-[92dvh] sm:max-h-none overflow-y-auto rounded-t-2xl sm:rounded-none bg-white dark:bg-ap-obsidian text-ap-ink dark:text-ap-chalk border-l border-ap-edge flex flex-col shadow-2xl">
+      <div className="w-full max-w-xl h-[92dvh] max-h-[92dvh] sm:h-full sm:max-h-none overflow-hidden rounded-t-2xl sm:rounded-none bg-[#F6F3EC] dark:bg-[#121413] text-[#121413] dark:text-[#F6F3EC] border-t sm:border-t-0 sm:border-l border-[var(--mr-wb-hairline)] flex flex-col shadow-2xl min-w-0">
+        <div
+          aria-hidden="true"
+          className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto mt-2 mb-0.5 shrink-0 sm:hidden"
+        />
         <TeamMessagingHeaderAndTabs
           headingId={headingId}
           activeTeam={activeTeam}
@@ -681,33 +685,37 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
         />
 
         {commsTab === 'ANNOUNCEMENTS' && (
-          <CommsAnnouncementsTab
-            activeTeam={activeTeam}
-            isStaff={isStaff}
-            isSampleDemo={isSampleDemo}
-            onApplyTeam={applyUpdatedTeam}
-            onTeamsUpdated={onTeamsUpdated}
-            onNotify={(msg) => {
-              setStatusError(null);
-              setStatusInfo(msg);
-            }}
-            onError={(msg) => setStatusError(msg)}
-          />
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <CommsAnnouncementsTab
+              activeTeam={activeTeam}
+              isStaff={isStaff}
+              isSampleDemo={isSampleDemo}
+              onApplyTeam={applyUpdatedTeam}
+              onTeamsUpdated={onTeamsUpdated}
+              onNotify={(msg) => {
+                setStatusError(null);
+                setStatusInfo(msg);
+              }}
+              onError={(msg) => setStatusError(msg)}
+            />
+          </div>
         )}
 
         {commsTab === 'WORKOUT_NOTES' && (
-          <CommsWorkoutNotesTab
-            activeTeam={activeTeam}
-            isStaff={isStaff}
-            isSampleDemo={isSampleDemo}
-            onApplyTeam={applyUpdatedTeam}
-            onTeamsUpdated={onTeamsUpdated}
-            onNotify={(msg) => {
-              setStatusError(null);
-              setStatusInfo(msg);
-            }}
-            onError={(msg) => setStatusError(msg)}
-          />
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <CommsWorkoutNotesTab
+              activeTeam={activeTeam}
+              isStaff={isStaff}
+              isSampleDemo={isSampleDemo}
+              onApplyTeam={applyUpdatedTeam}
+              onTeamsUpdated={onTeamsUpdated}
+              onNotify={(msg) => {
+                setStatusError(null);
+                setStatusInfo(msg);
+              }}
+              onError={(msg) => setStatusError(msg)}
+            />
+          </div>
         )}
 
         {commsTab === 'CHAT' && (
@@ -740,43 +748,45 @@ export const TeamMessagingDrawer: React.FC<TeamMessagingDrawerProps> = ({
               setEmergencyOverride={setEmergencyOverride}
             />
 
-            <TeamMessagingFeedAndComposer
-              activeTeam={activeTeam}
-              isStaff={isStaff}
-              activeScope={activeScope}
-              queuedOfflineMessages={queuedOfflineMessages}
-              visibleMessages={visibleMessages}
-              visibleQueuedMessages={visibleQueuedMessages}
-              flushingOutbox={flushingOutbox}
-              onFlushAllOutbox={() => void handleFlushAllOutbox()}
-              openReceiptMsgId={openReceiptMsgId}
-              setOpenReceiptMsgId={setOpenReceiptMsgId}
-              copiedMsgId={copiedMsgId}
-              onAck={(id) => void handleAck(id)}
-              onCopyRemindMessage={(msg) => void handleCopyRemindMessage(msg)}
-              onFlag={(id) => void handleFlag(id)}
-              retryingId={retryingId}
-              onRetryQueuedMessage={(item) => void handleRetryQueuedMessage(item)}
-              queuedOfflineBadgeLabel={QUEUED_OFFLINE_BADGE_LABEL}
-              draftBody={draftBody}
-              setDraftBody={setDraftBody}
-              sending={sending}
-              statusError={statusError}
-              statusInfo={statusInfo}
-              onSend={(e) => void handleSend(e)}
-            />
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <TeamMessagingFeedAndComposer
+                activeTeam={activeTeam}
+                isStaff={isStaff}
+                activeScope={activeScope}
+                queuedOfflineMessages={queuedOfflineMessages}
+                visibleMessages={visibleMessages}
+                visibleQueuedMessages={visibleQueuedMessages}
+                flushingOutbox={flushingOutbox}
+                onFlushAllOutbox={() => void handleFlushAllOutbox()}
+                openReceiptMsgId={openReceiptMsgId}
+                setOpenReceiptMsgId={setOpenReceiptMsgId}
+                copiedMsgId={copiedMsgId}
+                onAck={(id) => void handleAck(id)}
+                onCopyRemindMessage={(msg) => void handleCopyRemindMessage(msg)}
+                onFlag={(id) => void handleFlag(id)}
+                retryingId={retryingId}
+                onRetryQueuedMessage={(item) => void handleRetryQueuedMessage(item)}
+                queuedOfflineBadgeLabel={QUEUED_OFFLINE_BADGE_LABEL}
+                draftBody={draftBody}
+                setDraftBody={setDraftBody}
+                sending={sending}
+                statusError={statusError}
+                statusInfo={statusInfo}
+                onSend={(e) => void handleSend(e)}
+              />
+            </div>
           </>
         )}
 
         {commsTab !== 'CHAT' && (statusError || statusInfo) && (
-          <div className="px-4 py-2 border-t border-ap-frame/15 dark:border-ap-edge-dark">
+          <div className="shrink-0 px-4 py-2 border-t border-[var(--mr-wb-hairline)] bg-[#FAF8F4] dark:bg-[#161917]">
             {statusError && (
-              <div role="alert" className="text-2xs font-mono text-rose-600 dark:text-rose-400">
+              <div role="alert" className="text-2xs font-mono text-[#B83A24] dark:text-[#F07A65]">
                 {statusError}
               </div>
             )}
             {statusInfo && (
-              <div className="text-2xs font-mono text-emerald-600 dark:text-emerald-400">
+              <div className="text-2xs font-mono text-[#1E4D36] dark:text-[#86EFAC]">
                 {statusInfo}
               </div>
             )}

@@ -48,6 +48,7 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await expect(drawer).toContainText('Copied');
 
     // 3. Parents Only channel
+    await page.getByTestId('comms-audience-picker-btn').click();
     await page.getByTestId('messaging-scope-parents_only').click();
     await expect(page.getByTestId('msg-parents-only-banner')).toBeVisible();
     await page.getByTestId('team-msg-input').fill('Parent carpool staging at North Gate at 2:45 PM.');
@@ -55,6 +56,7 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
     await expect(drawer).toContainText('Parent carpool staging at North Gate at 2:45 PM.');
 
     // 4. Custom Sub-Group creation & post
+    await page.getByTestId('comms-audience-picker-btn').click();
     await page.getByTestId('messaging-scope-custom_subgroup').click();
     await page.getByTestId('comms-subgroup-create-btn').click();
     await page.getByTestId('comms-subgroup-name-input').fill('Varsity Travel Bus');
@@ -121,6 +123,7 @@ test.describe('Phase 3: Unified Comms Hub, Sub-Groups, Read Receipts & Curated A
 
     const drawer = page.getByTestId('team-messaging-drawer');
     await expect(drawer).toBeVisible();
+    await page.getByTestId('comms-audience-picker-btn').click();
     await page.getByTestId('messaging-scope-parents_only').click();
     await expect(page.getByTestId('msg-parents-only-banner')).toBeVisible();
     await page.getByTestId('comms-tab-announcements').click();

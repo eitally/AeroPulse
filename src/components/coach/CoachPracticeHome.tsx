@@ -15,6 +15,7 @@ import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
 import {
   AlertTriangle,
   ArrowLeft,
+  ChevronRight,
   ClipboardText,
   MessageSquare,
   Search,
@@ -849,24 +850,31 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
         data-testid="coach-home-messaging"
         className="mr-open-surface p-5 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
-            <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
-              Team Messaging
-            </h2>
-          </div>
-          {onOpenTeamMessages && (
+        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk tracking-tight">
+          {onOpenTeamMessages ? (
             <button
               type="button"
               data-testid="coach-home-open-messaging-btn"
+              aria-label="Open Team Messaging"
               onClick={() => onOpenTeamMessages('ALL_TEAM')}
-              className="min-h-[44px] sm:!min-h-[32px] px-1 text-xs font-semibold ap-text-brand hover:underline cursor-pointer"
+              className="group w-full min-h-[44px] sm:min-h-[36px] -mx-1.5 px-1.5 py-1 rounded-lg flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
             >
-              Open Chat →
+              <span className="flex items-center gap-2 min-w-0">
+                <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">Team Messaging</span>
+              </span>
+              <ChevronRight
+                className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark opacity-65 sm:opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 group-focus-visible:opacity-100 transition-all shrink-0"
+                weight="bold"
+              />
             </button>
+          ) : (
+            <span className="flex items-center gap-2 min-h-[36px]">
+              <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
+              <span>Team Messaging</span>
+            </span>
           )}
-        </div>
+        </h2>
 
         {recentMessages.length === 0 ? (
           <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-2">

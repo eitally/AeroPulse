@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Check,
   Copy,
   Lock,
   Plus,
@@ -20,6 +19,10 @@ import {
   copyTextToClipboardSafe,
   formatMessageForRemindOrParentSquare,
 } from '../../utils/remindFormatter';
+import {
+  formatAnnouncementCategoryLabel,
+  formatTeamRoleLabel,
+} from './messaging/teamMessagingHelpers';
 import type {
   TeamAnnouncementCategory,
   TeamAnnouncementRecord,
@@ -98,30 +101,30 @@ export const CommsReadReceiptPopover: React.FC<{
   return (
     <div
       data-testid="msg-read-receipts-popover"
-      className="mt-2 rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-2.5 space-y-2 text-2xs shadow-md"
+      className="mt-2 rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-stone-50/90 dark:bg-ap-deep-asphalt p-3 space-y-2.5 text-xs"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk uppercase">
+        <span className="font-mono font-semibold tabular-nums text-2xs text-ap-ink dark:text-ap-chalk uppercase tracking-wide">
           Read Receipts · {acked.length}/{acked.length + unread.length}
         </span>
         <button
           type="button"
           aria-label="Close read receipts"
           onClick={onClose}
-          className="min-h-[28px] min-w-[28px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+          className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] -my-1.5 -mr-1 rounded-lg text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-200/70 dark:hover:bg-white/10 inline-flex items-center justify-center cursor-pointer"
         >
-          <X className="w-3 h-3" />
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="rounded-lg ap-card-inset p-2 space-y-1">
-          <div className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/12 dark:border-ap-edge-dark p-2.5 space-y-1.5">
+          <div className="font-mono text-2xs font-semibold ap-ink-emerald">
             Acknowledged ({acked.length})
           </div>
           {acked.length === 0 ? (
-            <p className="text-ap-muted dark:text-ap-muted-dark">None yet</p>
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">None yet</p>
           ) : (
-            <ul className="space-y-0.5 text-ap-ink dark:text-ap-chalk max-h-24 overflow-y-auto">
+            <ul className="space-y-1 text-xs text-ap-ink dark:text-ap-chalk max-h-24 overflow-y-auto">
               {acked.map((m) => (
                 <li key={m.membershipId} className="truncate">
                   ✓ {m.invitedName}
@@ -130,14 +133,14 @@ export const CommsReadReceiptPopover: React.FC<{
             </ul>
           )}
         </div>
-        <div className="rounded-lg ap-card-inset p-2 space-y-1">
-          <div className="font-mono font-bold text-amber-700 dark:text-amber-300">
+        <div className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/12 dark:border-ap-edge-dark p-2.5 space-y-1.5">
+          <div className="font-mono text-2xs font-semibold ap-ink-amber">
             Not Yet Read ({unread.length})
           </div>
           {unread.length === 0 ? (
-            <p className="text-ap-muted dark:text-ap-muted-dark">Everyone read this ✓</p>
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">Everyone read this ✓</p>
           ) : (
-            <ul className="space-y-0.5 text-ap-ink dark:text-ap-chalk max-h-24 overflow-y-auto">
+            <ul className="space-y-1 text-xs text-ap-ink dark:text-ap-chalk max-h-24 overflow-y-auto">
               {unread.map((m) => (
                 <li key={m.membershipId} className="truncate">
                   · {m.invitedName}
@@ -259,18 +262,18 @@ export const CommsSubgroupManager: React.FC<{
     <form
       onSubmit={(e) => void handleSave(e)}
       data-testid="comms-subgroup-manager"
-      className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5 text-xs"
+      className="rounded-xl border border-ap-frame/16 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-3.5 space-y-3 text-xs"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
-          <Users className="w-3.5 h-3.5 ap-text-brand" />
-          New Custom Sub-Group
+        <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
+          <Users className="w-4 h-4 ap-text-brand" />
+          New Sub-Group
         </span>
         <button
           type="button"
           onClick={onCancel}
           aria-label="Cancel sub-group creation"
-          className="min-h-[30px] px-2 rounded-lg ap-card-inset text-2xs cursor-pointer"
+          className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5 cursor-pointer"
         >
           Cancel
         </button>
@@ -282,47 +285,51 @@ export const CommsSubgroupManager: React.FC<{
           data-testid="comms-subgroup-name-input"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Name (e.g. Varsity Boys Travel Bus)"
-          className="min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 text-xs"
+          placeholder="Sub-group name (e.g. Travel Bus)"
+          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-xs text-ap-ink dark:text-ap-chalk"
         />
         <input
           type="text"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional note (Meet bus #1 / Relay pool)"
-          className="min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 text-xs"
+          placeholder="Optional note"
+          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-xs text-ap-ink dark:text-ap-chalk"
         />
       </div>
-      <div className="max-h-28 overflow-y-auto rounded-lg ap-card-inset p-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+      <div className="max-h-32 overflow-y-auto rounded-lg ap-card-inset border border-ap-frame/12 dark:border-ap-edge-dark p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
         {eligibleMembers.map((m) => (
           <label
             key={m.membershipId}
-            className="flex items-center gap-1.5 text-2xs cursor-pointer truncate"
+            className="min-h-[36px] flex items-center gap-2 px-2 py-1 rounded-md text-xs cursor-pointer truncate hover:bg-white/60 dark:hover:bg-white/5"
           >
             <input
               type="checkbox"
               checked={selectedIds.includes(m.membershipId)}
               onChange={() => toggleMember(m.membershipId)}
             />
-            <span className="truncate font-medium">{m.invitedName}</span>
-            <span className="font-mono opacity-60">({m.role === 'ATHLETE' ? m.squadGroup : m.role})</span>
+            <span className="truncate font-medium text-ap-ink dark:text-ap-chalk">
+              {m.invitedName}
+            </span>
+            <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark shrink-0">
+              {m.role === 'ATHLETE' ? m.squadGroup : formatTeamRoleLabel(m.role)}
+            </span>
           </label>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-1.5 text-2xs cursor-pointer">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <label className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark cursor-pointer">
           <input
             type="checkbox"
             checked={includeLinkedParents}
             onChange={(e) => setIncludeLinkedParents(e.target.checked)}
           />
-          <span>SafeSport: Include Linked Parents/Guardians</span>
+          <span>Include linked parents (SafeSport)</span>
         </label>
         <button
           type="submit"
           disabled={saving || name.trim().length < 2}
           data-testid="comms-subgroup-save-btn"
-          className="ap-btn-primary !min-h-[36px] px-3 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer disabled:opacity-45"
         >
           {saving ? 'Saving…' : 'Create Sub-Group'}
         </button>
@@ -433,34 +440,37 @@ export const CommsAnnouncementsTab: React.FC<{
       teamSlug: activeTeam.brand.slug,
       title: ann.title,
       body: ann.body,
-      categoryLabel: ann.category,
+      categoryLabel: formatAnnouncementCategoryLabel(ann.category),
     });
     const copied = await copyTextToClipboardSafe(formatted);
     onNotify(copied ? 'Copied for Remind / ParentSquare ✓' : formatted);
   };
 
   return (
-    <div data-testid="comms-announcements-panel" className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+    <div
+      data-testid="comms-announcements-panel"
+      className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3.5 bg-stone-50/40 dark:bg-ap-deep-asphalt/30"
+    >
       {isStaff && (
         <form
           onSubmit={(e) => void handlePost(e)}
-          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark ap-card-inset p-3 space-y-2 text-xs"
+          className="rounded-xl border border-ap-frame/16 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-3.5 space-y-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1">
-              <Plus className="w-3.5 h-3.5 ap-text-brand" />
-              Post Weather / Schedule Notice
+            <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
+              <Plus className="w-4 h-4 ap-text-brand" />
+              New Announcement
             </span>
             <select
               aria-label="Announcement category"
               value={category}
               onChange={(e) => setCategory(e.target.value as TeamAnnouncementCategory)}
-              className="min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+              className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk"
             >
-              <option value="WEATHER">WEATHER</option>
-              <option value="SCHEDULE_CHANGE">SCHEDULE_CHANGE</option>
-              <option value="MEET_LOGISTICS">MEET_LOGISTICS</option>
-              <option value="GENERAL">GENERAL</option>
+              <option value="WEATHER">Weather</option>
+              <option value="SCHEDULE_CHANGE">Schedule Change</option>
+              <option value="MEET_LOGISTICS">Meet Logistics</option>
+              <option value="GENERAL">General</option>
             </select>
           </div>
           <input
@@ -469,8 +479,8 @@ export const CommsAnnouncementsTab: React.FC<{
             data-testid="comms-announcement-title-input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Notice title (e.g. Meet Bus Departs 2:15 PM)"
-            className="w-full min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs"
+            placeholder="Title (e.g. Bus departs 2:15 PM)"
+            className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-[13px] text-ap-ink dark:text-ap-chalk"
           />
           <textarea
             rows={2}
@@ -479,22 +489,22 @@ export const CommsAnnouncementsTab: React.FC<{
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Details for athletes, families & staff..."
-            className="w-full rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs"
+            className="w-full min-h-[68px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 py-2.5 text-[13px] text-ap-ink dark:text-ap-chalk resize-none"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-1.5 text-2xs cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <label className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark cursor-pointer">
               <input
                 type="checkbox"
                 checked={publishToParentHub}
                 onChange={(e) => setPublishToParentHub(e.target.checked)}
               />
-              <span>Publish to Parent Hub &amp; Email Fallback</span>
+              <span>Publish to Parent Hub &amp; Email</span>
             </label>
             <button
               type="submit"
               disabled={posting || !title.trim() || !body.trim()}
               data-testid="comms-announcement-post-btn"
-              className="ap-btn-primary !min-h-[36px] px-3 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer disabled:opacity-45"
             >
               {posting ? 'Posting…' : 'Post Announcement'}
             </button>
@@ -503,56 +513,58 @@ export const CommsAnnouncementsTab: React.FC<{
       )}
 
       {announcements.length === 0 ? (
-        <div className="rounded-xl ap-card-inset p-4 text-xs text-ap-muted dark:text-ap-muted-dark">
+        <div className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
           No team announcements posted yet.
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {announcements.map((ann) => (
-            <div
+            <article
               key={ann.id}
               data-testid={`comms-announcement-item-${ann.id}`}
-              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark ap-card-inset px-3 py-2.5 space-y-1.5 text-xs"
+              className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3.5 py-3 space-y-2"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-mono text-2xs font-bold uppercase ${
-                      ann.category === 'WEATHER' ? 'ap-status-caution' : 'ap-status-info'
-                    }`}
-                  >
-                    {ann.category}
-                  </span>
-                  <span className="font-bold text-ap-ink dark:text-ap-chalk">{ann.title}</span>
-                </div>
-                <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                  {ann.createdAt.slice(0, 10)}
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`px-2 py-0.5 rounded-md font-mono text-2xs font-semibold ${
+                    ann.category === 'WEATHER' ? 'ap-status-caution' : 'ap-status-info'
+                  }`}
+                >
+                  {formatAnnouncementCategoryLabel(ann.category)}
                 </span>
+                <time className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                  {ann.createdAt.slice(0, 10)}
+                </time>
               </div>
-              <p className="text-ap-ink dark:text-ap-chalk leading-snug">{ann.body}</p>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <h4 className="text-[14px] font-semibold text-ap-ink dark:text-ap-chalk leading-snug">
+                {ann.title}
+              </h4>
+              <p className="text-[13.5px] text-ap-ink/90 dark:text-ap-chalk/90 leading-relaxed break-words">
+                {ann.body}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-ap-frame/10 dark:border-ap-edge-dark/60">
                 <button
                   type="button"
                   data-testid={`announcement-copy-remind-btn-${ann.id}`}
                   onClick={() => void handleCopyRemind(ann)}
-                  className="min-h-[34px] px-2.5 py-0.5 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Copy className="w-3 h-3" />
-                  <span>Copy for Remind / ParentSquare</span>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy for Remind</span>
                 </button>
                 {isStaff && (
                   <button
                     type="button"
                     data-testid={`announcement-delete-btn-${ann.id}`}
                     onClick={() => void handleDelete(ann.id)}
-                    className="min-h-[34px] px-2 py-0.5 rounded-lg text-2xs font-mono text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
                   </button>
                 )}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
@@ -659,34 +671,37 @@ export const CommsWorkoutNotesTab: React.FC<{
   };
 
   return (
-    <div data-testid="comms-workout-notes-panel" className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+    <div data-testid="comms-workout-notes-panel" className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-2.5 bg-stone-50/40 dark:bg-ap-deep-asphalt/30">
         {comments.length === 0 ? (
-          <div className="rounded-xl ap-card-inset p-4 text-xs text-ap-muted dark:text-ap-muted-dark">
-            No workout feedback notes yet. Post a SafeSport-logged session note below.
+          <div className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
+            No workout notes yet. Post a SafeSport-logged session note below.
           </div>
         ) : (
           comments.map((cmt) => (
-            <div
+            <article
               key={cmt.id}
               data-testid={`comms-workout-note-${cmt.id}`}
-              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark ap-card-inset px-3 py-2 space-y-1 text-xs"
+              className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3.5 py-3 space-y-1.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono">
-                <span className="font-bold text-ap-ink dark:text-ap-chalk">
+              <header className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk truncate">
                   {cmt.authorName} → {cmt.targetAthleteName || 'Athlete'}
                 </span>
-                <div className="flex items-center gap-1.5">
-                  {cmt.guardianCcApplied && (
-                    <span className="px-1.5 py-0.5 rounded ap-status-info inline-flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5" /> Guardian CC
-                    </span>
-                  )}
-                  <span className="text-ap-muted dark:text-ap-muted-dark">{cmt.workoutDate}</span>
+                <time className="shrink-0 font-mono tabular-nums text-2xs text-ap-muted dark:text-ap-muted-dark">
+                  {cmt.workoutDate}
+                </time>
+              </header>
+              <p className="text-[13.5px] text-ap-ink/90 dark:text-ap-chalk/90 leading-relaxed break-words">
+                {cmt.body}
+              </p>
+              {cmt.guardianCcApplied && (
+                <div className="text-2xs font-mono ap-ink-emerald font-medium inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  <span>Guardian CC</span>
                 </div>
-              </div>
-              <p className="text-ap-ink dark:text-ap-chalk leading-snug">{cmt.body}</p>
-            </div>
+              )}
+            </article>
           ))
         )}
       </div>
@@ -694,14 +709,14 @@ export const CommsWorkoutNotesTab: React.FC<{
       {activeTeam.myRole !== 'PARENT_FOLLOWER' && (
         <form
           onSubmit={(e) => void handlePostNote(e)}
-          className="px-4 py-3 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2"
+          className="shrink-0 px-4 py-3 border-t border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian space-y-2"
         >
           {isStaff && athletes.length > 0 && (
             <select
               aria-label="Select athlete for workout note"
               value={resolvedTargetId}
               onChange={(e) => setTargetMembershipId(e.target.value)}
-              className="w-full min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-carbon px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
             >
               {athletes.map((a) => (
                 <option key={a.membershipId} value={a.membershipId}>
@@ -716,14 +731,14 @@ export const CommsWorkoutNotesTab: React.FC<{
               data-testid="comms-workout-note-input"
               value={noteBody}
               onChange={(e) => setNoteBody(e.target.value)}
-              placeholder="Write a workout feedback note (SafeSport CC logged)..."
-              className="flex-1 min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs"
+              placeholder="Add workout note (SafeSport CC)..."
+              className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-carbon px-3 text-[13px] text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/80 dark:placeholder:text-ap-muted-dark/80"
             />
             <button
               type="submit"
               disabled={sending || !noteBody.trim()}
               data-testid="comms-workout-note-send-btn"
-              className="ap-btn-primary !min-h-[44px] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] px-3.5 sm:px-4 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-45"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Post Note</span>

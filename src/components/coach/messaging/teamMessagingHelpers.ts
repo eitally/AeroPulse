@@ -36,6 +36,32 @@ export function formatMsgTimestamp(iso: string): string {
   }
 }
 
+const TEAM_ROLE_LABELS: Record<string, string> = {
+  HEAD_COACH: 'Head Coach',
+  ASSISTANT_COACH: 'Assistant Coach',
+  ATHLETIC_TRAINER: 'Athletic Trainer',
+  ORG_ADMIN: 'Administrator',
+  PARENT_FOLLOWER: 'Parent',
+  ATHLETE: 'Athlete',
+};
+
+export function formatTeamRoleLabel(role?: string | null): string {
+  if (!role) return 'Member';
+  return TEAM_ROLE_LABELS[role] || role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const ANNOUNCEMENT_CATEGORY_LABELS: Record<string, string> = {
+  WEATHER: 'Weather',
+  SCHEDULE_CHANGE: 'Schedule',
+  MEET_LOGISTICS: 'Meet Logistics',
+  GENERAL: 'General',
+};
+
+export function formatAnnouncementCategoryLabel(category?: string | null): string {
+  if (!category) return 'Notice';
+  return ANNOUNCEMENT_CATEGORY_LABELS[category] || category.replace(/_/g, ' ');
+}
+
 export function sanitizeCsvCell(raw: unknown): string {
   const s = String(raw ?? '').replace(/[\r\n"]/g, ' ').trim();
   const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;

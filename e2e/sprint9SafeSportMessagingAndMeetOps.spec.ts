@@ -27,8 +27,10 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await expect(drawer).toBeVisible();
     await expect(drawer).toContainText('Track practice starts 3:15 PM sharp today');
 
-    // Athlete does NOT see Coaches & Staff channel
+    // Athlete does NOT see Coaches & Staff channel inside the To: audience picker
+    await page.getByTestId('comms-audience-picker-btn').click();
     await expect(page.getByTestId('msg-channel-staff')).toHaveCount(0);
+    await page.getByTestId('comms-audience-picker-btn').click();
 
     // 1-tap Got It acknowledgement + send reply in Whole Team
     const ackBtn = page.getByTestId('msg-ack-btn-demo-msg-all-1');
@@ -40,6 +42,7 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await expect(drawer).toContainText('Ready for curve handoffs at 3:15!');
 
     // Transparent SafeSport Direct Channel
+    await page.getByTestId('comms-audience-picker-btn').click();
     await page.getByTestId('msg-channel-direct').click();
     await expect(page.getByTestId('msg-safesport-cc-banner')).toBeVisible();
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
@@ -48,6 +51,7 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     // Switch to Coach Workspace -> opens Staff channel & policy controls + Meet Packet Modal
     await page.getByTestId('toggle-coach-workspace').click();
     await chatBtn.click();
+    await page.getByTestId('comms-audience-picker-btn').click();
     await expect(page.getByTestId('msg-channel-staff')).toBeVisible();
     await page.getByTestId('msg-channel-staff').click();
     await expect(drawer).toContainText('Maya Chen flagged mild right shin tightness');

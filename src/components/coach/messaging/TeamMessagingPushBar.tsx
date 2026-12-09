@@ -3,7 +3,6 @@ import {
   Bell,
   BellRinging,
   Download,
-  MessageSquare,
   ShieldCheck,
   X,
 } from '../../icons/PhosphorIcons';
@@ -34,54 +33,61 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
   onSelectTab,
 }) => (
   <>
-    <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-ap-edge-dark flex items-center justify-between gap-2">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
-          <h2 id={headingId} className="text-sm sm:text-base font-extrabold truncate">
-            {activeTeam.brand.shortName || activeTeam.brand.name} · Comms Hub
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-2xs font-mono">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime font-bold">
-            <ShieldCheck className="w-3 h-3" /> Parent &amp; Coach CC&apos;d
-          </span>
-          {canManagePolicy && (
-            <>
-              <button
-                type="button"
-                data-testid="messaging-policy-replies-toggle"
-                onClick={onToggleAthleteReplies}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full ap-card-inset font-semibold cursor-pointer"
-              >
-                {policy.athleteRepliesEnabled ? 'Replies: ON' : 'Broadcast Only'}
-              </button>
-              <button
-                type="button"
-                data-testid="messaging-export-csv-btn"
-                onClick={onExportAuditCsv}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full ap-card-inset font-semibold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Audit CSV
-              </button>
-            </>
-          )}
-        </div>
+    <div className="shrink-0 px-4 py-2.5 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
+      <div className="min-w-0 flex items-center gap-2 flex-1">
+        <span
+          title="SafeSport: Parent & Coach CC active"
+          aria-label="SafeSport Parent and Coach CC active"
+          className="inline-flex items-center justify-center text-[#1E4D36] dark:text-[#86EFAC] shrink-0"
+        >
+          <ShieldCheck className="w-4 h-4" weight="fill" />
+        </span>
+        <h2
+          id={headingId}
+          className="text-sm sm:text-base font-bold tracking-tight text-[#121413] dark:text-[#F6F3EC] truncate"
+        >
+          {activeTeam.brand.shortName || activeTeam.brand.name} · Comms Hub
+        </h2>
       </div>
-      <button
-        type="button"
-        aria-label="Close Team Messaging"
-        onClick={onClose}
-        className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
-      >
-        <X className="w-4 h-4" />
-      </button>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {canManagePolicy && (
+          <>
+            <button
+              type="button"
+              data-testid="messaging-policy-replies-toggle"
+              onClick={onToggleAthleteReplies}
+              className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-[11px] font-mono font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap transition-colors cursor-pointer"
+            >
+              {policy.athleteRepliesEnabled ? 'Replies: ON' : 'Broadcast Only'}
+            </button>
+            <button
+              type="button"
+              data-testid="messaging-export-csv-btn"
+              aria-label="Export Messaging Audit CSV"
+              title="Export Audit CSV"
+              onClick={onExportAuditCsv}
+              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-white dark:bg-[#1A1D1B] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          aria-label="Close Team Messaging"
+          onClick={onClose}
+          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] inline-flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" weight="bold" />
+        </button>
+      </div>
     </div>
 
     <div
       role="tablist"
       aria-label="Comms Hub Sections"
-      className="px-4 py-2 border-b border-ap-frame/15 dark:border-ap-edge-dark flex items-center gap-1.5"
+      className="shrink-0 px-4 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] flex items-center gap-5 overflow-x-auto no-scrollbar"
     >
       {(
         [
@@ -114,12 +120,16 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
             data-testid={tab.testId}
             aria-selected={active}
             onClick={() => onSelectTab(tab.id)}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
-              active ? 'ap-nav-volt-active' : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
+            className={`min-h-[44px] sm:min-h-[40px] py-2 border-b-2 -mb-px text-xs whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              active
+                ? 'border-[#B83A24] dark:border-[#E05238] text-[#121413] dark:text-[#F6F3EC] font-bold'
+                : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] font-medium'
             }`}
           >
             <span>{tab.label}</span>
-            <span className="text-2xs font-mono opacity-80">({tab.count})</span>
+            <span className="text-[11px] font-mono tabular-nums opacity-65">
+              {tab.count}
+            </span>
           </button>
         );
       })}
@@ -142,8 +152,6 @@ interface TeamMessagingPushBarProps {
 
 export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
   pushEnabled,
-  pushPanelExpanded,
-  setPushPanelExpanded,
   pushCount,
   pushNotice,
   iosStandaloneNeeded,
@@ -156,93 +164,73 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
   const nativeChannelLabel = getNativePlatform() === 'android' ? 'FCM' : 'APNs';
   const showIosWebHint = !isNative && iosStandaloneNeeded;
 
-  if (!pushEnabled || pushPanelExpanded) {
-    return (
-      <div className="px-4 py-2 border-b border-ap-frame/15 dark:border-ap-edge-dark ap-card-inset flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 space-y-0.5 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
-            {pushEnabled ? (
-              <BellRinging className="w-4 h-4 ap-text-brand shrink-0" weight="fill" />
-            ) : (
-              <Bell className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
-            )}
-            <span>
-              {isNative ? `Native Push Alerts (${nativeChannelLabel})` : 'Device Push Notifications'}
-            </span>
-            {pushEnabled && (
-              <span className="px-2 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
-                ON{pushCount > 1 ? ` (${pushCount})` : ''}
-              </span>
-            )}
-          </div>
-          <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-snug">
-            {pushNotice ||
-              (isNative
-                ? `Lock-screen ${nativeChannelLabel} push alerts deliver coach chat, SafeSport parent CC notes, and urgent Lightning Hold / Heat Abort stops.`
-                : showIosWebHint
-                  ? 'iPhone/iPad: Add to Home Screen for push, or rely on automatic MeetReady Email Fallback when push is off.'
-                  : 'No push on this device? MeetReady automatically sends SafeSport-safe email fallbacks for urgent team updates.')}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {pushEnabled && !isSampleDemo && (
-            <button
-              type="button"
-              disabled={pushLoading}
-              data-testid="send-test-push-btn"
-              onClick={onSendTestPush}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              Test Alert
-            </button>
-          )}
+  const summaryText = pushNotice
+    ? pushNotice
+    : isNative
+      ? `Native Push Alerts (${nativeChannelLabel})`
+      : pushEnabled
+        ? 'Device push active'
+        : showIosWebHint
+          ? 'Email fallback · Add to Home Screen for push'
+          : 'Email fallback active';
+
+  return (
+    <div className="shrink-0 min-h-[48px] px-4 py-1 bg-[#EDE9DF]/65 dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
+      <div className="min-w-0 flex items-center gap-2 flex-1">
+        {pushEnabled ? (
+          <BellRinging
+            className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86EFAC] shrink-0"
+            weight="fill"
+          />
+        ) : (
+          <Bell className="w-3.5 h-3.5 text-[#57544D] dark:text-[#A39E93] shrink-0" />
+        )}
+        <span
+          title={summaryText}
+          className="text-xs font-medium text-[#121413] dark:text-[#F6F3EC] truncate"
+        >
+          {summaryText}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {pushEnabled && !isSampleDemo && (
           <button
             type="button"
             disabled={pushLoading}
-            data-testid="toggle-device-push-btn"
-            aria-pressed={pushEnabled}
-            onClick={onToggleDevicePush}
-            className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-              pushEnabled ? 'ap-nav-volt-active' : 'ap-btn-primary'
-            }`}
+            data-testid="send-test-push-btn"
+            onClick={onSendTestPush}
+            className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] hover:bg-[#F6F3EC] dark:hover:bg-[#242826] text-[11px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
-            {pushEnabled ? (
-              <BellRinging className="w-4 h-4" weight="bold" />
-            ) : (
-              <Bell className="w-4 h-4" weight="bold" />
-            )}
-            <span>{pushLoading ? 'Updating…' : pushEnabled ? 'Push Alerts ON' : 'Enable Device Push'}</span>
+            Test Alert
           </button>
-          {pushEnabled && (
-            <button
-              type="button"
-              onClick={() => setPushPanelExpanded(false)}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer"
-            >
-              Hide
-            </button>
+        )}
+        <button
+          type="button"
+          disabled={pushLoading}
+          data-testid="toggle-device-push-btn"
+          aria-pressed={pushEnabled}
+          onClick={onToggleDevicePush}
+          className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
+            pushEnabled
+              ? 'ap-status-prime'
+              : 'bg-[#B83A24] hover:bg-[#9E2E1A] dark:bg-[#C23F28] dark:hover:bg-[#A8321E] text-white'
+          }`}
+        >
+          {pushEnabled ? (
+            <BellRinging className="w-3.5 h-3.5 shrink-0" weight="bold" />
+          ) : (
+            <Bell className="w-3.5 h-3.5 shrink-0" weight="bold" />
           )}
-        </div>
+          <span>
+            {pushLoading
+              ? 'Updating…'
+              : pushEnabled
+                ? `Push Alerts ON${pushCount > 1 ? ` (${pushCount})` : ''}`
+                : 'Enable Device Push'}
+          </span>
+        </button>
       </div>
-    );
-  }
-
-  return (
-    <div className="px-4 py-1.5 border-b border-ap-frame/15 dark:border-ap-edge-dark flex items-center justify-between gap-2 text-2xs">
-      <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
-        <BellRinging className="w-3.5 h-3.5 ap-text-brand" weight="fill" />
-        <span>Device Push Alerts</span>
-      </span>
-      <button
-        type="button"
-        data-testid="toggle-device-push-btn"
-        aria-pressed={true}
-        onClick={() => setPushPanelExpanded(true)}
-        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg ap-status-prime font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
-      >
-        <span>Push Alerts ON{pushCount > 1 ? ` (${pushCount})` : ''}</span>
-        <span className="opacity-75">· Manage</span>
-      </button>
     </div>
   );
 };
