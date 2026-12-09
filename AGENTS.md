@@ -35,7 +35,7 @@ These always-on rules govern all human contributors and Antigravity agents worki
 7. **Serverless Bundle Hygiene (`api/index.js`):**
    - Only commit rebuilt `api/index.js` when files under `server/` changed. Revert `api/index.js` (`git checkout -- api/index.js`) after docs-only or client-only builds.
 
-## Required Verification Before Pushing
+## Required Verification, Commit & Push
 
 Run all local CI-parity checks on code changes:
 
@@ -46,6 +46,8 @@ npm test
 npm run build && npm run check:bundle
 SERVE_BUILT_DIST=1 CI=true npx playwright test
 ```
+
+**Always commit and push when finished:** Once a task's implementation is complete and all checks above pass, stage only the intended task files (never stage unrelated untracked files, and keep `api/index.js` reverted unless `server/` changed), commit with a clear message, and push to `origin/main` automatically — unless the user explicitly asked to review mocks, a plan, or a diff before pushing.
 
 ## Issue Tracking & Specs
 
