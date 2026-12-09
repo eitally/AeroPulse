@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GoalsView } from '../src/components/GoalsView';
 import { WorkspaceErrorBoundary } from '../src/components/WorkspaceErrorBoundary';
 import {
+  buildCacheBustedReloadUrl,
   CANONICAL_THRESH_ORIGIN,
   canonicalizeThreshUrl,
   consumeRestoredTabAfterChunkReload,
@@ -17,6 +18,7 @@ import {
   resolveLazyModuleWithRetry,
   sanitizePersistedAnnualGoals,
   sanitizePersistedTargetGoals,
+  stripChunkReloadQueryParam,
   triggerChunkSkewReload,
 } from '../src/utils/lazyWithRetry';
 import { INITIAL_ANNUAL_MILEAGE_GOALS } from '../src/data/mockTelemetry';
@@ -325,7 +327,9 @@ describe('Plan Builder resilience, chunk-mismatch recovery & legacy origin elimi
 
     expect(vite8PreloadWrappedImporter).toHaveBeenCalledTimes(2);
     expect(observedEvents).toEqual([false, false]);
-    expect(prodEnv.replaceSpy).toHaveBeenCalledWith('https://thresh-dev.vercel.app/?demo=1');
+    expect(prodEnv.replaceSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/thresh-dev\.vercel\.app\/\?demo=1&_mr_reload=\d+$/)
+    );
     expect(consumeRestoredTabAfterChunkReload()).toBe('totals');
 
     const rejectionAssertion = expect(loadPromise).rejects.toThrow(
@@ -479,5 +483,39 @@ describe('Plan Builder resilience, chunk-mismatch recovery & legacy origin elimi
     expect(resolveIntervalsCallbackUrl(makeMockRequest({}))).toBe(
       'https://meetready.app/auth/intervals/callback'
     );
+  });
+
+  it('cache-busts same-origin chunk-skew reloads with _mr_reload and strips it cleanly on boot', () => {
+    const busted = buildCacheBustedReloadUrl(
+      'https://aeropulse-eta.vercel.app/activities?view=studio#split'
+    );
+    expect(busted).toMatch(
+      /^https:\/\/meetready\.app\/activities\?view=studio&_mr_reload=\d+#split$/
+    );
+
+    const replaceStateSpy = vi.fn();
+    (globalThis as { window: unknown }).window = {
+      location: {
+        href: 'https://meetready.app/activities?view=studio&_mr_reload=1796782600000#split',
+        search: '?view=studio&_mr_reload=1796782600000',
+      },
+      history: {
+        state: { idx: 0 },
+        replaceState: replaceStateSpy,
+      },
+    };
+
+    stripChunkReloadQueryParam();
+    expect(replaceStateSpy).toHaveBeenCalledTimes(1);
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      { idx: 0 },
+      '',
+      '/activities?view=studio#split'
+    );
+
+    const swPushSrc = readSrc('public/sw-push.js');
+    expect(swPushSrc).toContain("addEventListener('activate'");
+    expect(swPushSrc).toContain('meetready-pages-network-first-v1');
+    expect(swPushSrc).toContain('thresh-ui-assets-network-first-v3');
   });
 });

@@ -6,6 +6,7 @@ export const LEGACY_AEROPULSE_HOST = 'aeropulse-eta.vercel.app';
 
 const CHUNK_RELOAD_GUARD_STORAGE_KEY = 'thresh_chunk_reload_guard_v1';
 const RESTORE_TAB_STORAGE_KEY = 'thresh_restore_tab_v1';
+const CHUNK_RELOAD_QUERY_PARAM = '_mr_reload';
 const CHUNK_RELOAD_COOLDOWN_MS = 15_000;
 const STALE_SW_UI_CACHES = [
   'meetready-pages-network-first-v1',
@@ -151,6 +152,50 @@ function getCurrentBrowserTargetUrl(): string {
 }
 
 /**
+ * Builds a canonicalized cache-busted reload URL with `_mr_reload` so navigations bypass
+ * stale browser HTTP caches and Service Worker `meetready-pages-network-first-v1` entries.
+ */
+export function buildCacheBustedReloadUrl(rawUrl: string): string {
+  const canonical = canonicalizeThreshUrl(rawUrl);
+  try {
+    const parsed = new URL(canonical);
+    parsed.searchParams.set(CHUNK_RELOAD_QUERY_PARAM, String(Date.now()));
+    return parsed.toString();
+  } catch {
+    return canonical;
+  }
+}
+
+/**
+ * Strips any `_mr_reload` cache-buster query param left by a chunk-skew recovery reload.
+ */
+export function stripChunkReloadQueryParam(): void {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  try {
+    if (!window.location?.search?.includes(CHUNK_RELOAD_QUERY_PARAM)) return;
+    const parsed = new URL(window.location.href);
+    if (!parsed.searchParams.has(CHUNK_RELOAD_QUERY_PARAM)) return;
+    parsed.searchParams.delete(CHUNK_RELOAD_QUERY_PARAM);
+    const cleanUrl = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    window.history.replaceState(window.history.state, '', cleanUrl || '/');
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
+/**
+ * Clears the sessionStorage chunk-reload cooldown marker prior to a manual recovery reload.
+ */
+export function clearChunkReloadGuard(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.removeItem(CHUNK_RELOAD_GUARD_STORAGE_KEY);
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+/**
  * Performs a single cooldown-guarded reload on chunk mismatch while preserving the target
  * workspace tab (e.g. 'totals' for Plan Builder) and canonicalizing away from aeropulse-eta.
  */
@@ -184,7 +229,7 @@ export function triggerChunkSkewReload(chunkKey: string, restoreTab?: ActiveTab)
 
   const targetUrl = getCurrentBrowserTargetUrl();
   const cacheTimeout = new Promise<void>((resolve) => {
-    window.setTimeout(resolve, 250);
+    window.setTimeout(resolve, 1200);
   });
 
   void Promise.race([
@@ -194,6 +239,8 @@ export function triggerChunkSkewReload(chunkKey: string, restoreTab?: ActiveTab)
     try {
       if (targetUrl === window.location.href && Boolean(window.location.hash)) {
         window.location.reload();
+      } else if (targetUrl === window.location.href) {
+        window.location.replace(buildCacheBustedReloadUrl(targetUrl));
       } else {
         window.location.replace(targetUrl);
       }

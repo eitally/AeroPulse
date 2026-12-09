@@ -2,6 +2,8 @@ import React from 'react';
 import { AlertTriangle, Download, RotateCcw } from './icons/PhosphorIcons';
 import type { ActiveTab } from '../types';
 import {
+  buildCacheBustedReloadUrl,
+  clearChunkReloadGuard,
   isDynamicChunkLoadError,
   purgeStaleRuntimeChunkCaches,
   triggerChunkSkewReload,
@@ -67,9 +69,23 @@ export class WorkspaceErrorBoundary extends React.Component<
   };
 
   private handleReloadLatestBuild = (): void => {
-    void purgeStaleRuntimeChunkCaches({ forceUnregisterSw: true }).finally(() => {
+    clearChunkReloadGuard();
+    const cacheTimeout =
+      typeof window !== 'undefined' && typeof window.setTimeout === 'function'
+        ? new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 1500);
+          })
+        : Promise.resolve();
+    void Promise.race([
+      purgeStaleRuntimeChunkCaches({ forceUnregisterSw: true }),
+      cacheTimeout,
+    ]).finally(() => {
       if (typeof window !== 'undefined') {
-        window.location.reload();
+        try {
+          window.location.replace(buildCacheBustedReloadUrl(window.location.href));
+        } catch {
+          window.location.reload();
+        }
       }
     });
   };

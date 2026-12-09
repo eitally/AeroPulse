@@ -10,6 +10,24 @@ function sanitizeTargetUrl(raw) {
   return trimmed;
 }
 
+// Purge stale runtime HTML/asset caches on SW activation so fresh deployments never serve an old index.html
+self.addEventListener('activate', (event) => {
+  const staleCaches = [
+    'meetready-pages-network-first-v1',
+    'thresh-ui-assets-network-first-v3',
+    'aeropulse-ui-assets-swr',
+  ];
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => staleCaches.includes(key))
+          .map((key) => caches.delete(key).catch(() => false))
+      )
+    )
+  );
+});
+
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'MeetReady Team Update',
