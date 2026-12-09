@@ -116,7 +116,8 @@ test.describe('Athletic.net & TFRRS Team Sync + Safe-Sport Clean-Room Parent Hub
     await backBtn.click();
     const coachView = page.getByTestId('coach-workspace-view');
     await expect(coachView).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('coach-compact-header')).toBeVisible();
+    await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
+    await expect(page.getByTestId('coach-compact-header')).toHaveCount(0);
     await page.getByTestId('quick-ops-roll-call-btn').click();
     await expect(coachView).toContainText('Willow Glen High School XC Daily Ops');
 

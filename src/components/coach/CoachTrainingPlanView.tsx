@@ -154,7 +154,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
   return (
     <div data-testid="coach-training-plan-view" className="space-y-3">
       {/* Clustered Desktop Header — Actions sit tight beside title, never stretched across wide monitors */}
-      <div className="rounded-2xl liquid-glass px-4 py-2.5 flex flex-wrap items-center gap-3">
+      <div className="px-0.5 py-1 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <Calendar className="w-4 h-4 text-ap-clay dark:text-ap-volt shrink-0" />
           <h2 className="text-sm sm:text-base font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -170,7 +170,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
             type="button"
             data-testid="training-plan-new-workout-btn"
             onClick={onOpenWorkoutsTab}
-            className="ap-btn-primary !min-h-[38px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-primary rounded-full !min-h-[38px] px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Workout</span>
@@ -203,7 +203,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
         <div
           role="group"
           aria-label="Filter training plan by event group"
-          className="flex flex-wrap items-center gap-1.5 rounded-xl liquid-glass-subtle px-3 py-2"
+          className="flex flex-wrap items-center gap-1.5 px-0.5"
         >
           <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-bold mr-1">
             Event Group:
@@ -215,10 +215,10 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
               data-testid={`calendar-group-filter-${chip.id.toLowerCase()}`}
               aria-pressed={calendarGroupFilter === chip.id}
               onClick={() => setCalendarGroupFilter(chip.id)}
-              className={`min-h-[36px] px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1 rounded-full text-2xs font-mono font-semibold transition-colors cursor-pointer ${
                 calendarGroupFilter === chip.id
-                  ? 'ap-nav-volt-active'
-                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                  ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
               }`}
             >
               {chip.label}
@@ -230,7 +230,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
       <WorkspaceErrorBoundary fallbackTitle="Team Training Plan" restoreTab="coach">
         <Suspense
           fallback={
-            <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+            <div className="h-80 rounded-2xl mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Loading Training Plan…
             </div>
           }

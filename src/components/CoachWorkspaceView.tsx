@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AthleteProfile,
   CoachComplexityTier,
@@ -43,12 +43,6 @@ import type {
 import { getLocalDateIso } from '../physiology/trainingProductivityEngine';
 import type { MeetsPlanSubView } from './coach/CoachMeetsAndPlanView';
 import type { TeamHubSubView } from './coach/CoachTeamHubView';
-import type { CoachCommandAction } from './coach/CoachStarterCommandPalette';
-import type { ScheduledMeetItem } from '../utils/meetDayScheduleHelpers';
-import {
-  Search,
-  Trophy,
-} from './icons/PhosphorIcons';
 
 const CoachPracticeHome = lazyWithRetry(
   () => import('./coach/CoachPracticeHome').then((m) => ({ default: m.CoachPracticeHome })),
@@ -131,13 +125,6 @@ const CoachDelegateTimingModal = lazyWithRetry(
       default: m.CoachDelegateTimingModal,
     })),
   { chunkKey: 'CoachDelegateTimingModal', restoreTab: 'coach' }
-);
-const CoachStarterCommandPalette = lazyWithRetry(
-  () =>
-    import('./coach/CoachStarterCommandPalette').then((m) => ({
-      default: m.CoachStarterCommandPalette,
-    })),
-  { chunkKey: 'CoachStarterCommandPalette', restoreTab: 'coach' }
 );
 
 export interface CoachWorkspaceViewProps {
@@ -602,23 +589,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
   const [stopwatchLaunchPreset, setStopwatchLaunchPreset] =
     useState<TracksideStopwatchLaunchPreset | null>(null);
   const [drawerAthleteId, setDrawerAthleteId] = useState<string | null>(null);
-  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
-  const [openRollCallSignal, setOpenRollCallSignal] = useState<number>(0);
-  const [requestedMeetId, setRequestedMeetId] = useState<string | null>(null);
-  const [requestedPlanningTab, setRequestedPlanningTab] = useState<
-    'ENTRIES' | 'STADIUM' | 'RELAYS' | 'LOGISTICS' | null
-  >(null);
-
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandPaletteOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
 
   const broadsheetWatermarkClass = useMemo(() => {
     const groups = effectiveAllowedEventGroups;
@@ -630,88 +600,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
     }
     return '';
   }, [effectiveAllowedEventGroups]);
-
-  const commandPaletteMeets = useMemo<ScheduledMeetItem[]>(() => {
-    const packetsById = new Map((activeTeam?.meetDayPackets || []).map((p) => [p.packetId, p]));
-    return teamEventsState.events
-      .filter((ev) => ev.eventType === 'MEET')
-      .map((ev) => {
-        const pkt = ev.packetId ? packetsById.get(ev.packetId) : undefined;
-        return {
-          id: ev.eventId,
-          eventId: ev.eventId,
-          packetId: pkt?.packetId || ev.packetId,
-          title: ev.title,
-          date: ev.date,
-          startTime: ev.startTime,
-          endTime: ev.endTime,
-          locationName: ev.locationName,
-          locationAddress: ev.locationAddress,
-          busMode: ev.busMode,
-          busDepartureTime: ev.busDepartureTime,
-          busReturnTime: ev.busReturnTime,
-          meetHostingMode: ev.meetHostingMode,
-          coachAreaSignOffs: ev.coachAreaSignOffs,
-          headCoachOverride: ev.headCoachOverride,
-          publishedAt: ev.publishedAt,
-          publishedByName: ev.publishedByName,
-          meetDelayMinutes: pkt?.meetDelayMinutes ?? 0,
-          liveResultsUrl: ev.liveResultsUrl,
-          liveResultsLabel: ev.liveResultsLabel,
-          notes: ev.notes,
-          curatedAlbumLinks: ev.curatedAlbumLinks,
-          visibilityScope: ev.visibilityScope,
-          event: ev,
-          packet: pkt,
-        };
-      })
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [teamEventsState.events, activeTeam?.meetDayPackets]);
-
-  const handleCoachCommandAction = useCallback(
-    (action: CoachCommandAction) => {
-      if (action.type === 'SUBTAB') {
-        if (action.subTab === 'ROSTER') setTeamHubSubView('ROSTER');
-        if (action.subTab === 'WORKOUTS') setTrainingSubView('LIVE');
-        if (action.subTab === 'TEAM_PLAN') setMeetsPlanSubView('CALENDAR');
-        if (action.subTab === 'DESK') setShowDeskDrawer(false);
-        setSubTab(action.subTab);
-        return;
-      }
-      if (action.type === 'ROLL_CALL') {
-        setOpenRollCallSignal((n) => n + 1);
-        setSubTab('CLIPBOARD');
-        return;
-      }
-      if (action.type === 'STADIUM_CANVAS') {
-        setMeetsPlanSubView('CALENDAR');
-        setRequestedPlanningTab('STADIUM');
-        setSubTab('TEAM_PLAN');
-        return;
-      }
-      if (action.type === 'MEET_DAY') {
-        setMeetsPlanSubView('LIVE_MEET_DAY');
-        setSubTab('TEAM_PLAN');
-        return;
-      }
-      if (action.type === 'MESSAGING') {
-        if (activeTeam) {
-          onOpenTeamMessages?.('DIRECT_TRANSPARENT');
-        }
-        return;
-      }
-      if (action.type === 'SELECT_MEET') {
-        setRequestedMeetId(action.meetId);
-        setMeetsPlanSubView('CALENDAR');
-        setSubTab('TEAM_PLAN');
-        return;
-      }
-      if (action.type === 'INSPECT_ATHLETE') {
-        setDrawerAthleteId(action.athleteId);
-      }
-    },
-    [activeTeam, onOpenTeamMessages, setSubTab]
-  );
 
   const workspaceScope = useMemo(
     () =>
@@ -813,73 +701,48 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
           (s) => s.reviewStatus === 'PENDING_COACH_APPROVAL'
         ).length;
 
+  const showCoachScopeLens = Boolean(
+    activeTeam &&
+      !workspaceScope.isXcOnlyTeam &&
+      (staffMembers.length > 1 || isScopedSelfCoach)
+  );
+
   return (
     <div
       className={`space-y-4 max-w-[1200px] mx-auto w-full lg:max-w-[1240px] ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
-      {/* Sleek borderless Coach Utility Strip (Scope Lens · Quick Jump ⌘K · Meet Day); omitted on Stopwatch & Desk */}
-      {subTab !== 'STOPWATCH' && subTab !== 'DESK' && (
+      {/* Multi-coach Scope Lens bar — rendered ONLY when a track team has multiple coaches or a scoped coach */}
+      {showCoachScopeLens && subTab !== 'STOPWATCH' && subTab !== 'DESK' && (
         <div
           data-testid="coach-compact-header"
-          className="px-1 pb-2.5 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-end gap-4 max-w-full"
+          className="px-1 pb-2 border-b border-[var(--mr-wb-hairline)] flex items-center justify-end gap-3 max-w-full"
         >
-          {activeTeam && !workspaceScope.isXcOnlyTeam && (staffMembers.length > 1 || isScopedSelfCoach) && (
-            <select
-              data-testid="coach-scope-lens-select"
-              aria-label="Coach Scope Lens"
-              value={coachLensId}
-              onChange={(e) => setCoachLensId(e.target.value)}
-              className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[210px] rounded-md border border-transparent hover:border-[var(--mr-wb-hairline-strong)] bg-transparent px-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
-            >
-              {isScopedSelfCoach && (
-                <option value="MY_SCOPE">
-                  My Group ({activeTeam.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
-                </option>
-              )}
-              <option value="ALL_TEAM">All Coaches (Full Team)</option>
-              {staffMembers
-                .filter(
-                  (s) =>
-                    (s.coachEventGroups && s.coachEventGroups.length > 0) ||
-                    (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
-                )
-                .map((s) => (
-                  <option key={s.membershipId} value={s.membershipId}>
-                    {s.invitedName} ({s.coachSpecialtyTitle || s.coachEventGroups?.join('/')})
-                  </option>
-                ))}
-            </select>
-          )}
-
-          <button
-            type="button"
-            data-testid="open-command-palette-btn"
-            onClick={() => setCommandPaletteOpen(true)}
-            title="Quick Jump (⌘K): search any athlete, jump to a meet, Roll Call, Team Chat, or Roster"
-            className="hidden lg:inline-flex items-center gap-1.5 min-h-[34px] px-1.5 py-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors cursor-pointer"
+          <select
+            data-testid="coach-scope-lens-select"
+            aria-label="Coach Scope Lens"
+            value={coachLensId}
+            onChange={(e) => setCoachLensId(e.target.value)}
+            className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[230px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
           >
-            <Search className="w-3.5 h-3.5 shrink-0" />
-            <span>Quick Jump</span>
-            <kbd className="font-mono text-[10px] font-bold opacity-80 leading-none">
-              ⌘K
-            </kbd>
-          </button>
-
-          {subTab !== 'TEAM_PLAN' && (
-            <button
-              type="button"
-              data-testid="coach-open-meet-packet-btn"
-              onClick={() => {
-                setMeetsPlanSubView('LIVE_MEET_DAY');
-                setSubTab('TEAM_PLAN');
-              }}
-              className="hidden sm:inline-flex min-h-[34px] px-1.5 py-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Trophy className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Meet Day</span>
-            </button>
-          )}
+            {isScopedSelfCoach && (
+              <option value="MY_SCOPE">
+                My Group ({activeTeam?.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
+              </option>
+            )}
+            <option value="ALL_TEAM">All Coaches (Full Team)</option>
+            {staffMembers
+              .filter(
+                (s) =>
+                  (s.coachEventGroups && s.coachEventGroups.length > 0) ||
+                  (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
+              )
+              .map((s) => (
+                <option key={s.membershipId} value={s.membershipId}>
+                  {s.invitedName} ({s.coachSpecialtyTitle || s.coachEventGroups?.join('/')})
+                </option>
+              ))}
+          </select>
         </div>
       )}
 
@@ -946,8 +809,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               }}
               onOpenTeamMessages={onOpenTeamMessages}
               onInspectAthlete={(athId) => setDrawerAthleteId(athId)}
-              openRollCallSignal={openRollCallSignal}
-              onConsumedRollCallSignal={() => setOpenRollCallSignal(0)}
               onOpenExternalSyncWithContext={(ctx) => {
                 setExternalSyncLaunchCtx(ctx || null);
                 setIsExternalSyncOpen(true);
@@ -1185,12 +1046,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               onSubmitAthleteRsvp={teamEventsState.submitRsvp}
               onDeleteScheduleEvent={async (eventId) => {
                 await teamEventsState.deleteEvent(eventId);
-              }}
-              externalSelectMeetId={requestedMeetId}
-              externalPlanningDetailTab={requestedPlanningTab}
-              onConsumedExternalNavigation={() => {
-                setRequestedMeetId(null);
-                setRequestedPlanningTab(null);
               }}
             />
           </Suspense>
@@ -1433,21 +1288,6 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
               isDemoMode={isDemoTeam}
               onClose={() => setShowExpandToTrackModal(false)}
               onTeamsUpdated={onTeamsUpdated}
-            />
-          </Suspense>
-        </WorkspaceErrorBoundary>
-      )}
-
-      {commandPaletteOpen && (
-        <WorkspaceErrorBoundary fallbackTitle="Quick Jump" restoreTab="coach">
-          <Suspense fallback={null}>
-            <CoachStarterCommandPalette
-              isOpen={commandPaletteOpen}
-              onClose={() => setCommandPaletteOpen(false)}
-              meets={commandPaletteMeets}
-              athletes={scopedConnectedAthletes}
-              canOpenMessaging={Boolean(activeTeam && onOpenTeamMessages)}
-              onNavigate={handleCoachCommandAction}
             />
           </Suspense>
         </WorkspaceErrorBoundary>

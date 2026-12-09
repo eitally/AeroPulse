@@ -822,7 +822,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             <span
               data-testid="calendar-at-rtp-badge"
               title={athleteOpenRtpCase.restrictions}
-              className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold inline-flex items-center gap-1 ${
+              className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold inline-flex items-center gap-1 ${
                 athleteOpenRtpCase.rtpStage === 'OUT' ? 'ap-status-strained' : 'ap-status-caution'
               }`}
             >
@@ -835,13 +835,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           data-tour-anchor="calendar-toolbar-actions"
           className="flex flex-wrap items-center gap-2 max-w-full"
         >
-          <PageGuideTrigger pageId="calendar" className="!rounded-lg sm:!min-h-[36px]" />
+          <PageGuideTrigger pageId="calendar" className="!rounded-full sm:!min-h-[36px]" />
           {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
               type="button"
               data-testid="calendar-bar-stopwatch-btn"
               onClick={onOpenTracksideStopwatch}
-              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
+              className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer transition-opacity"
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
               <span>
@@ -858,7 +858,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               onChange={(e) => setCalendarSearchQuery(e.target.value)}
               placeholder="Search sessions..."
               aria-label="Search calendar activities"
-              className="min-h-[44px] sm:min-h-[36px] w-40 sm:w-48 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[#B83A24]"
+              className="min-h-[44px] sm:min-h-[36px] w-40 sm:w-48 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[#B83A24]"
             />
             <select
               value={activeSportFilter}
@@ -868,7 +868,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 setSportFilter(sp);
                 onSelectSport?.(sp);
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-lg liquid-glass-subtle px-3 py-1 text-xs font-semibold text-ap-ink dark:text-[#ECF2EE] cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="ALL">All Sports</option>
               <option value="Cycling">Cycling</option>
@@ -879,12 +879,12 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </select>
 
             {/* Month Switcher */}
-            <div className="flex items-center gap-1 rounded-lg liquid-capsule-track p-0.5">
+            <div className="mr-pill-group">
               <button
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label="Previous Month"
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]"
                 title="Previous Month"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -892,7 +892,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={handleJumpToday}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-white dark:hover:bg-slate-800 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 font-mono hover:bg-[var(--mr-wb-surface)]"
               >
                 Today
               </button>
@@ -900,7 +900,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Next Month"
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]"
                 title="Next Month"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -908,7 +908,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </div>
 
             {/* Group 3: Secondary Tools & Views (Actions & View Popover) */}
-            <div className="flex items-center gap-0.5 rounded-lg liquid-capsule-track p-0.5">
+            <div className="mr-pill-group">
               {/* Actions Dropdown (AI Review & Log Race) */}
               <div ref={actionsRef} className="relative">
                 <button
@@ -919,10 +919,10 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                     setIsActionsOpen((v) => !v);
                     setIsViewOptionsOpen(false);
                   }}
-                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                  className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
                     isActionsOpen
-                      ? 'liquid-capsule-active text-ap-ink dark:text-[#ECF2EE] font-semibold'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                      ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold'
+                      : ''
                   }`}
                   title="Secondary calendar actions (AI Review, Log Race)"
                 >
@@ -938,7 +938,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 {isActionsOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-[min(14rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-1.5 space-y-0.5 text-xs shadow-2xl border border-slate-200/80 dark:border-white/10"
+                    className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-[min(14rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-1.5 space-y-0.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]"
                   >
                     <button
                       type="button"
@@ -949,13 +949,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                           `Review my ${MONTH_NAMES[viewMonth]} ${viewYear} training calendar, weekly load progression, and effort zone distribution. Propose 2 structured workouts for this week.`
                         );
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-200/60 dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2 font-semibold">
                         <Sparkles className="w-3.5 h-3.5 ap-text-brand shrink-0" />
                         <span>AI Calendar Review</span>
                       </span>
-                      <span className="text-2xs font-mono px-1.5 py-0.5 rounded ap-status-prime">
+                      <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-prime">
                         Coach
                       </span>
                     </button>
@@ -969,13 +969,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                           setIsActionsOpen(false);
                           onOpenGoalsArchitect();
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-200/60 dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2 font-semibold">
                           <Flame className="w-3.5 h-3.5 ap-text-brand shrink-0" />
                           <span>Build Training Block</span>
                         </span>
-                        <span className="text-2xs font-mono px-1.5 py-0.5 rounded ap-status-info">
+                        <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-info">
                           Plan
                         </span>
                       </button>
@@ -989,13 +989,13 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                           setIsActionsOpen(false);
                           onOpenOfficialRaceModal();
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-200/60 dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2 font-semibold">
                           <Trophy className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                           <span>Log Official Race</span>
                         </span>
-                        <span className="text-2xs font-mono px-1.5 py-0.5 rounded ap-status-caution">
+                        <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-caution">
                           Results
                         </span>
                       </button>
@@ -1004,7 +1004,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 )}
               </div>
 
-              <div className="w-px h-4 bg-slate-300/80 dark:bg-white/15 my-auto" aria-hidden="true" />
+              <div className="w-px h-4 bg-[var(--mr-wb-hairline-strong)] my-auto" aria-hidden="true" />
 
               {/* View Options Popover (Density, Effort Stripes & Z1–Z6 Legend) */}
               <div ref={viewOptionsRef} className="relative">
@@ -1015,10 +1015,10 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                     setIsViewOptionsOpen((v) => !v);
                     setIsActionsOpen(false);
                   }}
-                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                  className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
                     isViewOptionsOpen
-                      ? 'liquid-capsule-active text-ap-ink dark:text-[#ECF2EE] font-semibold'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                      ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold'
+                      : ''
                   }`}
                   title="Calendar display options"
                 >
@@ -1032,21 +1032,17 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 </button>
 
                 {isViewOptionsOpen && (
-                  <div className="absolute right-0 mt-2 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-4 space-y-3.5 text-xs shadow-2xl border border-slate-200/80 dark:border-white/10">
+                  <div className="absolute right-0 mt-2 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-4 space-y-3.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]">
                   <div className="space-y-1.5">
-                    <div className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                    <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                       Card Density
                     </div>
-                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl liquid-capsule-track">
+                    <div className="mr-pill-group !grid grid-cols-2 w-full">
                       <button
                         type="button"
                         aria-pressed={cardDensity === 'intervals'}
                         onClick={() => setCardDensity('intervals')}
-                        className={`min-h-[40px] sm:min-h-[34px] px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                          cardDensity === 'intervals'
-                            ? 'ap-nav-volt-active'
-                            : 'text-slate-600 dark:text-slate-400'
-                        }`}
+                        className="mr-pill-btn min-h-[40px] sm:min-h-[34px]"
                       >
                         Detailed
                       </button>
@@ -1054,68 +1050,64 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                         type="button"
                         aria-pressed={cardDensity === 'compact'}
                         onClick={() => setCardDensity('compact')}
-                        className={`min-h-[40px] sm:min-h-[34px] px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                          cardDensity === 'compact'
-                            ? 'ap-nav-volt-active'
-                            : 'text-slate-600 dark:text-slate-400'
-                        }`}
+                        className="mr-pill-btn min-h-[40px] sm:min-h-[34px]"
                       >
                         Compact
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/10">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       Daily Effort Stripes
                     </span>
                     <button
                       type="button"
                       aria-pressed={showDayEffortStripe}
                       onClick={() => setShowDayEffortStripe((v) => !v)}
-                      className={`min-h-[38px] sm:min-h-[32px] px-3 py-1 rounded-lg border text-2xs font-mono font-bold transition-all cursor-pointer ${
+                      className={`min-h-[38px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
                         showDayEffortStripe
                           ? 'ap-status-prime'
-                          : 'border-slate-300/70 dark:border-slate-700/70 text-slate-600 dark:text-slate-400'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                       }`}
                     >
                       {showDayEffortStripe ? 'On' : 'Off'}
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/10">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       Daily Wellness (HRV / Sleep)
                     </span>
                     <button
                       type="button"
                       aria-pressed={showCellWellness}
                       onClick={() => setShowCellWellness((v) => !v)}
-                      className={`min-h-[38px] sm:min-h-[32px] px-3 py-1 rounded-lg border text-2xs font-mono font-bold transition-all cursor-pointer ${
+                      className={`min-h-[38px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
                         showCellWellness
                           ? 'ap-status-prime'
-                          : 'border-slate-300/70 dark:border-slate-700/70 text-slate-600 dark:text-slate-400'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                       }`}
                     >
                       {showCellWellness ? 'On' : 'Off'}
                     </button>
                   </div>
 
-                  <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/10">
-                    <div className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                  <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+                    <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                       Effort Zone Key
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {INTERVALS_EFFORT_ZONES.map((z) => (
                         <span
                           key={z.code}
-                          className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-mono text-2xs"
+                          className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark font-mono text-2xs"
                         >
                           <span
                             className="w-2.5 h-2.5 rounded-xs shrink-0"
                             style={{ backgroundColor: z.color }}
                           />
-                          <strong className="text-slate-900 dark:text-white">{z.code}</strong>
+                          <strong className="text-ap-ink dark:text-ap-chalk">{z.code}</strong>
                           <span className="truncate font-sans">{z.name}</span>
                         </span>
                       ))}
@@ -1129,7 +1121,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           {/* Group 4: Active Plan Block Undo & Schedule CTA */}
           {activePlanBlock && onDeletePlanBlock && (
             pendingClearBlockConfirm ? (
-              <div className="inline-flex items-center gap-1">
+              <div className="inline-flex items-center gap-1.5">
                 <button
                   type="button"
                   data-testid="calendar-confirm-clear-block"
@@ -1143,14 +1135,14 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                       setIsClearingBlock(false);
                     }
                   }}
-                  className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
                 >
                   {isClearingBlock ? 'Clearing...' : `Clear (${activePlanBlock.count})`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingClearBlockConfirm(false)}
-                  className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                 >
                   Keep
                 </button>
@@ -1160,7 +1152,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                 type="button"
                 data-testid="calendar-clear-plan-block"
                 onClick={() => setPendingClearBlockConfirm(true)}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full ap-status-strained hover:opacity-90 text-xs font-semibold whitespace-nowrap cursor-pointer"
                 title={`Remove all ${activePlanBlock.count} workouts from ${activePlanBlock.name}`}
               >
                 Clear Block ({activePlanBlock.count})
@@ -1223,7 +1215,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         <div
           role="status"
           data-testid="calendar-watch-push-banner"
-          className={`rounded-xl px-4 py-2 text-xs font-medium flex items-center justify-between gap-2 ${
+          className={`!rounded-2xl px-4 py-2 text-xs font-medium flex items-center justify-between gap-2 ${
             watchPushBanner.tone === 'warn' ? 'ap-status-caution' : 'ap-status-prime'
           }`}
         >
@@ -1231,7 +1223,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           <button
             type="button"
             onClick={() => setWatchPushBanner(null)}
-            className="min-h-[44px] sm:min-h-[34px] px-2 font-mono text-2xs underline cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-full font-mono text-2xs underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -1483,7 +1475,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
                         {/* Per-Sport Time / Dist / Load Table */}
                         {week.bySport.length > 0 && (
-                          <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+                          <div className="pt-2 border-t border-[var(--mr-wb-hairline)]">
                             <div className="grid grid-cols-[14px_1fr_auto_auto] gap-x-1.5 text-[10px] text-ap-muted dark:text-ap-muted-dark pb-1 font-medium">
                               <span />
                               <span className="text-right">Time</span>
@@ -1519,15 +1511,15 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
 
                       {/* Weekly Zone Classification & Mini Effort Distribution Bar */}
                       {week.totalDurationSecs > 0 && (
-                        <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-1.5">
+                        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-2xs">
-                            <span className="text-slate-500 dark:text-slate-400">Zones</span>
-                            <span className="font-bold text-slate-900 dark:text-slate-100 font-mono">
+                            <span className="text-ap-muted dark:text-ap-muted-dark">Zones</span>
+                            <span className="font-bold text-ap-ink dark:text-ap-chalk font-mono">
                               {week.weekZoneLabel} {week.weekZoneRatio}
                             </span>
                           </div>
                           <div
-                            className="h-1.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800"
+                            className="h-1.5 w-full rounded-full overflow-hidden flex bg-[var(--mr-wb-inset)]"
                             title={`Weekly Effort Zone Mix: Z1 ${week.weekZoneSharesPct[0]}% · Z2 ${week.weekZoneSharesPct[1]}% · Z3 ${week.weekZoneSharesPct[2]}% · Z4 ${week.weekZoneSharesPct[3]}% · Z5+ ${week.weekZoneSharesPct[4] + week.weekZoneSharesPct[5]}%`}
                           >
                             {week.weekZoneSharesPct.map((pct, zIdx) =>
@@ -1631,7 +1623,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                               <div className="flex items-center justify-between gap-1">
                                 {plannedStripe && cell.dayActivities.length > 0 ? (
                                   <span
-                                    className={`text-2xs font-mono font-bold px-1 py-0.5 rounded-xs leading-tight bg-white/85 dark:bg-[#0B110E]/80 border border-[var(--ap-card-border)] ${plannedStripe.dominantZone.inkClass}`}
+                                    className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded-full leading-tight bg-[var(--mr-wb-inset)] ${plannedStripe.dominantZone.inkClass}`}
                                     title={`Planned Target Zone: ${plannedStripe.dominantZone.code} ${plannedStripe.dominantZone.name}`}
                                   >
                                     {plannedStripe.dominantZone.code}
@@ -1657,7 +1649,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     )
                                   }
                                   aria-label={`Schedule or edit planned workout on ${cell.dateStr}`}
-                                  className="opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 inline-flex items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-opacity"
+                                  className="opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 inline-flex items-center justify-center rounded-full hover:bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-ap-volt transition-opacity cursor-pointer"
                                   title={`Schedule or edit planned workout on ${cell.dateStr}`}
                                 >
                                   <Plus className="w-3.5 h-3.5 xl:w-3 xl:h-3" />
@@ -1701,16 +1693,16 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       prev?.dateStr === cell.dateStr ? null : prev
                                     )
                                   }
-                                  className="w-full text-left group/stripe rounded-xs overflow-hidden border border-slate-200/80 dark:border-slate-800/80 hover:border-ap-cobalt/60 dark:hover:border-ap-volt/60 transition-colors focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt"
+                                  className="w-full text-left group/stripe rounded-lg overflow-hidden bg-[var(--mr-wb-inset)] transition-colors focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt cursor-pointer"
                                   title={`${plannedStripe.sportCategory} (Scheduled Workout): ${plannedStripe.workoutName} (${plannedStripe.totalDurationMins}m · ~${plannedStripe.plannedLoad} TSS)\n${plannedStripe.description}\nZones: ${plannedZoneBreakdownTooltip}`}
                                 >
                                   {/* Dimensional Mini Effort Skyline with Threshold Reference */}
-                                  <div className="relative h-[18px] w-full flex items-stretch bg-slate-100/90 dark:bg-ap-turf">
+                                  <div className="relative h-[18px] w-full flex items-stretch bg-[var(--mr-wb-surface)]/80">
                                     {/* Proportional Effort Amplitude Bars */}
                                     <div className="relative flex-1 flex items-end px-[1px] pt-[2px]">
                                       {/* 100% FTP / Threshold Reference Dashed Line */}
                                       <div
-                                        className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-slate-400/45 dark:border-slate-500/45"
+                                        className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--mr-wb-hairline-strong)]"
                                         style={{ bottom: '74%' }}
                                       />
                                       {plannedStripe.steps.map((st, sIdx) => (
@@ -1721,14 +1713,14 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                             height: `${st.heightPct}%`,
                                             backgroundColor: st.color,
                                           }}
-                                          className="border-r last:border-r-0 border-white/25 dark:border-slate-950/35 rounded-t-[1px] transition-all"
+                                          className="border-r last:border-r-0 border-[var(--mr-wb-surface)]/40 rounded-t-[1px] transition-all"
                                         />
                                       ))}
                                     </div>
                                   </div>
                                   {/* Compact Micro Label with Cycling / Running Modality Icon */}
-                                  <div className="flex items-center justify-between gap-1 px-1 py-0.5 bg-slate-100/80 dark:bg-ap-carbon/90 group-hover/stripe:bg-[#E9EFE9] dark:group-hover/stripe:bg-ap-turf border-t border-slate-200/60 dark:border-slate-800/60 transition-colors">
-                                    <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-600 dark:text-slate-300 truncate min-w-0">
+                                  <div className="flex items-center justify-between gap-1 px-1.5 py-0.5 bg-[var(--mr-wb-inset)]/80 group-hover/stripe:bg-[var(--mr-wb-inset)] border-t border-[var(--mr-wb-hairline)] transition-colors">
+                                    <span className="inline-flex items-center gap-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate min-w-0">
                                       {plannedStripe.sportCategory === 'Running' ? (
                                         <Footprints className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                       ) : (
@@ -1738,7 +1730,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                         {plannedStripe.workoutName}
                                       </span>
                                     </span>
-                                    <span className="text-2xs font-mono font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                                    <span className="text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark shrink-0">
                                       {plannedStripe.totalDurationMins}m
                                     </span>
                                   </div>
@@ -1753,8 +1745,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                   (!athleteProfile?.safeSportHideWeight && w.weightKg > 0)) && (
                                 <div className="flex flex-wrap items-center justify-center gap-x-1 text-2xs font-mono tabular-nums leading-tight pt-0.5">
                                   {sleepHm && (
-                                    <span className="inline-flex items-center gap-0.5 text-slate-700 dark:text-slate-300 font-semibold">
-                                      <Moon className="w-2.5 h-2.5 text-slate-800 dark:text-slate-200 fill-current" />
+                                    <span className="inline-flex items-center gap-0.5 text-ap-ink dark:text-ap-chalk font-semibold">
+                                      <Moon className="w-2.5 h-2.5 text-ap-ink dark:text-ap-chalk fill-current" />
                                       <span>{sleepHm}</span>
                                     </span>
                                   )}
@@ -1777,7 +1769,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     </span>
                                   )}
                                   {!athleteProfile?.safeSportHideWeight && w.weightKg > 0 && (
-                                    <span className="text-slate-600 dark:text-slate-400">
+                                    <span className="text-ap-muted dark:text-ap-muted-dark">
                                       {distanceUnit === 'mi'
                                         ? `${Math.round(w.weightKg * 2.20462)}lbs`
                                         : `${w.weightKg.toFixed(1)}kg`}
@@ -1806,7 +1798,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     </span>
                                   )}
                                   {dayLoadSum > 0 && (
-                                    <span className="text-ap-muted dark:text-slate-300 font-semibold">
+                                    <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
                                       Load {dayLoadSum}
                                     </span>
                                   )}
@@ -2016,7 +2008,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                 onDeletePlannedEvent(ev.id);
                                                 setPendingDeletePlannedId(null);
                                               }}
-                                              className="min-h-[44px] xl:min-h-0 px-2 xl:px-1.5 py-1 xl:py-0.5 rounded bg-rose-600 text-white text-2xs font-bold"
+                                              className="min-h-[44px] xl:min-h-0 px-2.5 xl:px-2 py-1 xl:py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-2xs font-bold cursor-pointer"
                                             >
                                               Del
                                             </button>
@@ -2024,7 +2016,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                               type="button"
                                               aria-label="Cancel planned workout deletion"
                                               onClick={() => setPendingDeletePlannedId(null)}
-                                              className="min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 px-2 xl:px-1.5 py-1 xl:py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-2xs"
+                                              className="min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 px-2.5 xl:px-2 py-1 xl:py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs cursor-pointer"
                                             >
                                               ×
                                             </button>
@@ -2034,7 +2026,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                             type="button"
                                             onClick={() => setPendingDeletePlannedId(ev.id)}
                                             aria-label={`Delete planned workout ${ev.name}`}
-                                            className="min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 inline-flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-rose-500 transition-colors"
+                                            className="min-h-[44px] min-w-[44px] xl:min-h-0 xl:min-w-0 p-1 rounded-full inline-flex items-center justify-center text-ap-muted dark:text-ap-muted-dark hover:text-rose-500 transition-colors cursor-pointer"
                                             title="Delete planned workout"
                                           >
                                             <Trash2 className="w-3.5 h-3.5 xl:w-3 xl:h-3" />
@@ -2043,7 +2035,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       </div>
 
                                       {evStripe.steps.length > 0 && (
-                                        <div className="relative h-5 w-full flex items-end gap-[1px] pt-0.5 bg-slate-100/60 dark:bg-slate-900/50 px-0.5 rounded-xs overflow-hidden">
+                                        <div className="relative h-5 w-full flex items-end gap-[1px] pt-0.5 bg-[var(--mr-wb-surface)]/75 px-0.5 rounded-xs overflow-hidden">
                                           {evStripe.steps.map((s, i) => (
                                             <div
                                               key={i}
@@ -2060,7 +2052,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                         </div>
                                       )}
 
-                                      <div className="flex items-center justify-between text-2xs font-mono text-slate-600 dark:text-slate-300">
+                                      <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                         <span>{formatCompactDuration(ev.plannedDurationSecs)}</span>
                                         <span>Load ~{ev.plannedLoad}</span>
                                       </div>
@@ -2069,7 +2061,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                         Boolean(inferTrackWorkoutSpecFromPlannedEvent(ev))) ||
                                       Boolean(ev.workoutSyntax) ||
                                       Boolean(onUpdatePlannedEvent) ? (
-                                        <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                                        <div className="space-y-1.5 pt-1 border-t border-[var(--mr-wb-hairline)]">
                                           <div className="flex flex-wrap items-center gap-1">
                                             {ev.sportCategory === 'Running' &&
                                               inferTrackWorkoutSpecFromPlannedEvent(ev) && (
@@ -2077,7 +2069,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   type="button"
                                                   data-testid="calendar-launch-stopwatch"
                                                   onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ap-clay hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
+                                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ap-clay hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
                                                   title="Stage this track session in Trackside Stopwatch"
                                                 >
                                                   <Timer className="w-3 h-3" weight="bold" />
@@ -2088,7 +2080,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                               type="button"
                                               data-testid="calendar-edit-planned-workout"
                                               onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
-                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-700 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer"
+                                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 transition-opacity cursor-pointer"
                                               title="Edit workout in place"
                                             >
                                               <span>Edit</span>
@@ -2104,7 +2096,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   );
                                                   setMoveTargetDate(ev.date.slice(0, 10));
                                                 }}
-                                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-700 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer"
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 transition-opacity cursor-pointer"
                                                 title="Move workout to another date"
                                               >
                                                 <ArrowsLeftRight className="w-3 h-3" />
@@ -2113,11 +2105,11 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                             )}
                                             {ev.workoutSyntax && (
                                               <details className="relative inline-block">
-                                                <summary className="list-none inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-700 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer select-none">
+                                                <summary className="list-none inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 transition-opacity cursor-pointer select-none">
                                                   <Download className="w-3 h-3" weight="bold" />
                                                   <span>Export ▾</span>
                                                 </summary>
-                                                <div className="absolute right-0 bottom-full mb-1 z-30 w-44 rounded-xl liquid-glass p-1 space-y-0.5 shadow-xl border border-emerald-900/15 dark:border-white/15">
+                                                <div className="absolute right-0 bottom-full mb-1 z-30 w-44 rounded-xl liquid-glass p-1 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
                                                   <CalendarWatchPushItems
                                                     options={{
                                                       name: ev.name,
@@ -2140,7 +2132,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                     type="button"
                                                     data-testid="calendar-export-fit"
                                                     onClick={() => handleExportPlannedFit(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
                                                     title="Download Garmin .FIT workout file"
                                                   >
                                                     <Download className="w-3 h-3" weight="bold" />
@@ -2150,7 +2142,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                     type="button"
                                                     data-testid="calendar-export-zwo"
                                                     onClick={() => handleExportPlannedZwo(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
                                                     title="Download Zwift .ZWO workout file"
                                                   >
                                                     <Download className="w-3 h-3" weight="bold" />
@@ -2161,7 +2153,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                       type="button"
                                                       data-testid="calendar-export-erg"
                                                       onClick={() => handleExportPlannedErg(ev)}
-                                                      className="w-full min-h-[34px] flex items-center gap-1.5 px-2 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                                      className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
                                                       title="Download TrainerRoad .ERG workout file"
                                                     >
                                                       <Download className="w-3 h-3" weight="bold" />
@@ -2172,7 +2164,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                     type="button"
                                                     data-testid="calendar-share-workout"
                                                     onClick={() => handleSharePlannedWorkout(ev)}
-                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                                    className="w-full min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-full text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] cursor-pointer"
                                                     title="Share interactive preview or PNG card"
                                                   >
                                                     <ShareNetwork className="w-3 h-3" weight="bold" />
@@ -2190,7 +2182,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                 data-testid={`calendar-move-date-input-${ev.id}`}
                                                 value={moveTargetDate}
                                                 onChange={(e) => setMoveTargetDate(e.target.value)}
-                                                className="min-w-0 flex-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-1.5 py-0.5 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
+                                                className="min-w-0 flex-1 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 py-0.5 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
                                               />
                                               <button
                                                 type="button"
@@ -2210,7 +2202,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                                   }
                                                   setMovingEventId(null);
                                                 }}
-                                                className="px-2 py-0.5 rounded bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-bold cursor-pointer"
+                                                className="px-2.5 py-0.5 rounded-full bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-bold cursor-pointer"
                                               >
                                                 Apply
                                               </button>
@@ -2240,7 +2232,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
       {/* Structured Visual Workout Builder Modal */}
       {isBuilderOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => {
             setIsBuilderOpen(false);
             setEditingPlannedEvent(null);
@@ -2252,20 +2244,20 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             aria-modal="true"
             aria-labelledby="thresh-workout-builder-title"
             tabIndex={-1}
-            className="w-full max-w-2xl rounded-2xl liquid-glass p-5 sm:p-6 space-y-4 shadow-2xl focus:outline-none my-auto"
+            className="w-full max-w-2xl rounded-2xl liquid-glass border border-[var(--mr-wb-hairline-strong)] p-5 sm:p-6 space-y-4 shadow-2xl focus:outline-none my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--mr-wb-hairline)] pb-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="thresh-workout-builder-title"
-                  className="text-lg font-bold text-slate-900 dark:text-slate-100"
+                  className="text-lg font-bold text-ap-ink dark:text-ap-chalk"
                 >
                   {editingPlannedEvent
                     ? `Edit Session · ${editingPlannedEvent.name}`
                     : `Schedule Session for ${builderDate}`}
                 </h2>
-                <span className="px-2 py-0.5 rounded-md ap-status-info text-2xs font-mono uppercase font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full ap-status-info text-2xs font-mono uppercase font-semibold">
                   Visual Builder
                 </span>
               </div>
@@ -2276,7 +2268,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                   setEditingPlannedEvent(null);
                 }}
                 aria-label="Close workout builder"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-ap-muted dark:text-ap-muted-dark hover:bg-[var(--mr-wb-inset)] hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

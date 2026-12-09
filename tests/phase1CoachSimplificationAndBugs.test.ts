@@ -65,7 +65,9 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
     );
 
     expect(coachHtml).toContain('data-testid="coach-compact-header"');
-    expect(coachHtml).toContain('data-testid="coach-open-meet-packet-btn"');
+    expect(coachHtml).toContain('data-testid="coach-scope-lens-select"');
+    expect(coachHtml).not.toContain('data-testid="coach-open-meet-packet-btn"');
+    expect(coachHtml).not.toContain('data-testid="open-command-palette-btn"');
     // Health lives solely on the Team tab and Desk is promoted to the top-level Coach nav
     expect(coachHtml).not.toContain('data-testid="coach-open-injury-hub-btn"');
     expect(coachHtml).not.toContain('data-testid="coach-desk-menu-btn"');

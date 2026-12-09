@@ -78,13 +78,13 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
   return (
     <section
       data-testid="today-last-run-strip"
-      className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 flex flex-col justify-between gap-3.5 h-full"
+      className="mr-open-surface p-4 sm:p-5 flex flex-col justify-between gap-3.5 h-full"
     >
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--ap-card-border)]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h2 className="font-display font-bold uppercase tracking-[-0.015em] text-xl sm:text-2xl text-ap-ink dark:text-ap-chalk truncate">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-lg sm:text-xl text-ap-ink dark:text-ap-chalk truncate">
               {activity.name}
             </h2>
             <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
@@ -96,56 +96,47 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenPostSession}
-            className="min-h-[44px] sm:min-h-[30px] text-xs font-mono font-bold ap-text-brand hover:underline underline-offset-4 cursor-pointer"
-          >
-            Inspect →
-          </button>
-          {(onOpenCompare || onSelectActivity) && (
-            <div className="mr-detent-bank inline-flex text-xs font-mono shrink-0">
-              {onOpenCompare && (
-                <button
-                  type="button"
-                  onClick={onOpenCompare}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
-                >
-                  Compare
-                </button>
-              )}
-              {onSelectActivity && (
-                <button
-                  type="button"
-                  data-testid="today-last-run-inspect-btn"
-                  onClick={() => onSelectActivity(activity)}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
-                >
-                  Inspect
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        {(onOpenCompare || onSelectActivity) && (
+          <div className="mr-detent-bank inline-flex text-xs font-mono shrink-0">
+            {onOpenCompare && (
+              <button
+                type="button"
+                onClick={onOpenCompare}
+                className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+              >
+                Compare
+              </button>
+            )}
+            {onSelectActivity && (
+              <button
+                type="button"
+                data-testid="today-last-run-inspect-btn"
+                onClick={() => onSelectActivity(activity)}
+                className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+              >
+                Inspect
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Hairline Ruled KPI Broadsheet */}
       {hasDistance ? (
-        <div className="mr-hairline-kpi-strip grid grid-cols-3 sm:grid-cols-6 font-mono tabular-nums text-xs">
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--ap-card-border)] sm:divide-x sm:divide-[var(--ap-card-border)] font-mono tabular-nums text-xs">
+          <div className="px-1.5 sm:px-2.5 sm:first:pl-0 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Distance</div>
             <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Time</div>
             <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {formatDuration(activity.movingTimeSecs || 0)}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
               {activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
             </div>
@@ -158,19 +149,19 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
               </div>
             )}
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Elev</div>
             <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {elevDisplay}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">HR / Max</div>
             <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {activity.avgHr || '—'}/{activity.maxHr || '—'}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 sm:last:pr-0 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Load / Drift</div>
             <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {Math.round(activity.trainingLoad || 0)} TSS
@@ -183,26 +174,26 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           </div>
         </div>
       ) : (
-        <div className="mr-hairline-kpi-strip grid grid-cols-2 sm:grid-cols-4 font-mono tabular-nums text-xs">
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--ap-card-border)] sm:divide-x sm:divide-[var(--ap-card-border)] font-mono tabular-nums text-xs">
+          <div className="px-1.5 sm:px-2.5 sm:first:pl-0 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Time</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {formatDuration(activity.movingTimeSecs || 0)}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Load</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {Math.round(activity.trainingLoad || 0)} TSS
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Avg HR</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {activity.avgHr ? `${Math.round(activity.avgHr)} bpm` : '—'}
             </div>
           </div>
-          <div className="mr-hairline-kpi-cell px-2.5 py-2">
+          <div className="px-1.5 sm:px-2.5 sm:last:pr-0 min-w-0">
             <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
               {hasCalories ? 'Calories' : 'Max HR'}
             </div>
@@ -221,7 +212,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start flex-1">
         {hasMapRoute && (
           <div className="lg:col-span-5 flex flex-col gap-3">
-            <div className="aspect-[4/3] w-full overflow-hidden border border-[var(--ap-card-border)]">
+            <div className="aspect-[4/3] w-full rounded-xl overflow-hidden">
               <Suspense
                 fallback={
                   <div className="w-full h-full flex items-center justify-center text-xs font-mono text-ap-muted">
@@ -243,8 +234,8 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
 
             {topSegments.length > 0 && (
               <div className="pt-2 border-t border-[var(--ap-card-border)] space-y-1 text-xs">
-                <div className="flex items-center justify-between font-mono">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                <div className="flex items-center justify-between">
+                  <span className="font-sans text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                     Top Segments
                   </span>
                   {(activity.segmentEfforts?.length || 0) > 3 && (
@@ -299,7 +290,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           {/* Zones Panel */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--ap-card-border)] pb-1">
-              <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
+              <span className="font-sans text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                 {availableZoneTabs.length > 1 ? 'Intensity Zones' : 'HR Zones'}
               </span>
               {availableZoneTabs.length > 1 && (

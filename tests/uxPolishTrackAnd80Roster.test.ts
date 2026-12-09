@@ -203,7 +203,7 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       'utf8'
     );
     expect(workspaceSrc).not.toContain('[ ⌘K Starter ]');
-    expect(workspaceSrc).toContain('Quick Jump');
+    expect(workspaceSrc).not.toContain('Quick Jump');
     expect(workspaceSrc).not.toContain('· Coach');
 
     const meetsSrc = fs.readFileSync(
@@ -262,9 +262,10 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
     expect(landingSrc).toContain('activeEdition.ctaBg');
 
     const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
-    expect(cssSrc).toContain('--radius-card: 0.75rem');
-    expect(cssSrc).toContain('--radius-control: 0.5rem');
-    expect(cssSrc).toContain('--radius-chip: 0.375rem');
+    expect(cssSrc).toContain('--radius-card: 1rem');
+    expect(cssSrc).toContain('--radius-control: 9999px');
+    expect(cssSrc).toContain('--radius-chip: 9999px');
+    expect(cssSrc).toContain('--radius-pill: 9999px');
 
     const schoolHomeSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/athlete/SchoolAthleteWorkspace.tsx'),

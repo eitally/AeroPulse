@@ -154,10 +154,10 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             data-testid="dossier-pin-btn"
             aria-pressed={isPinned}
             onClick={() => onTogglePin(targetAthlete.id)}
-            className={`min-h-[30px] px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               isPinned
-                ? 'bg-[#1E4D36] border-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:border-[#D8FF2A] dark:text-[#121413]'
-                : 'bg-transparent border-[var(--mr-wb-hairline-strong)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'
             }`}
           >
             {isPinned ? 'Pinned ✓' : 'Pin (P)'}
@@ -270,7 +270,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
           </div>
 
           {/* SafeSport Guardian CC & FERPA Flags */}
-          <div className="border-t border-ap-frame/12 dark:border-ap-edge-dark pt-2.5 space-y-1.5 text-2xs">
+          <div className="border-t border-[var(--mr-wb-hairline)] pt-2.5 space-y-1.5 text-2xs">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -301,13 +301,13 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
             </div>
           </div>
 
-          <div className="pt-2.5 border-t border-ap-frame/12 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
             {onInspectAthlete && (
               <button
                 type="button"
                 data-testid="dossier-inspect-athlete-btn"
                 onClick={() => onInspectAthlete(targetAthlete.id)}
-                className="min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-semibold cursor-pointer"
+                className="min-h-[34px] px-3.5 py-1.5 ap-btn-primary text-xs font-semibold cursor-pointer"
               >
                 Inspect Athlete →
               </button>
@@ -317,7 +317,7 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                 type="button"
                 data-testid="dossier-message-btn"
                 onClick={() => onOpenMessaging(targetMembershipId)}
-                className="min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer"
+                className="min-h-[34px] px-3.5 py-1.5 ap-btn-secondary text-xs font-semibold cursor-pointer"
               >
                 Parent-CC Note
               </button>

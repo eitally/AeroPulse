@@ -117,18 +117,7 @@ describe('Option E: MeetReady Signature Desktop', () => {
     expect(getStationCoordForEvent('SP').zone).toBe('FIELD');
   });
 
-  it('enforces native <dialog>, reduced-motion view transitions, print styles, and zero broken lg:mr-* prefixes', () => {
-    const paletteSrc = fs.readFileSync(
-      path.join(ROOT, 'src/components/coach/CoachStarterCommandPalette.tsx'),
-      'utf8'
-    );
-    expect(paletteSrc).toContain('<dialog');
-    const codeOnly = paletteSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-    expect(codeOnly).not.toContain('role="dialog"');
-    expect(codeOnly).not.toContain('aria-modal');
-    expect(paletteSrc).toContain("closedby: 'any'");
-    expect(paletteSrc).toContain("'closedBy' in HTMLDialogElement.prototype");
-
+  it('enforces reduced-motion view transitions, print styles, and zero broken lg:mr-* prefixes', () => {
     const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
     expect(cssSrc).toContain('::view-transition-group(*)');
     expect(cssSrc).toContain('@media print');

@@ -385,7 +385,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-time-practice-btn"
                   onClick={() => onOpenStopwatch('STOPWATCH')}
-                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md ap-btn-primary text-xs font-bold cursor-pointer"
+                  className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold cursor-pointer"
                 >
                   Time Practice
                 </button>
@@ -393,7 +393,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-today-edit-plan-btn"
                   onClick={onOpenBuildWorkoutTab || onOpenWorkoutsTab}
-                  className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md border border-[var(--mr-wb-hairline-strong)] bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-semibold cursor-pointer"
                 >
                   Build / Edit
                 </button>
@@ -478,7 +478,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 value={dossierSearch}
                 onChange={(e) => setDossierSearch(e.target.value)}
                 placeholder="Search roster…"
-                className="w-full h-[36px] pl-8.5 pr-3 rounded-md border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
+                className="w-full h-[36px] pl-8.5 pr-3.5 rounded-full border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
               />
             </div>
           </div>
@@ -804,14 +804,14 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   type="button"
                   data-testid="coach-empty-wizard-btn"
                   onClick={onOpenSetupWizard}
-                  className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] text-xs font-semibold cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold cursor-pointer"
                 >
                   60s Setup Wizard
                 </button>
                 <button
                   type="button"
                   onClick={onOpenCreateTeamStudio}
-                  className="min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] text-xs font-semibold cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold cursor-pointer"
                 >
                   Invite / Create Team
                 </button>
@@ -864,7 +864,7 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                 <span className="truncate">Team Messaging</span>
               </span>
               <ChevronRight
-                className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark opacity-65 sm:opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 group-focus-visible:opacity-100 transition-all shrink-0"
+                className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark opacity-65 sm:opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 group-focus-visible:opacity-100 transition-[opacity,transform] shrink-0"
                 weight="bold"
               />
             </button>

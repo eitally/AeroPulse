@@ -33,18 +33,15 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await assertZeroHorizontalOverflow(page);
     await page.evaluate(() => document.documentElement.classList.remove('dark'));
 
-    // 2. Native <dialog> ⌘K Starter's Box Command Palette -> jump straight to Stadium Staging
-    await page.getByTestId('open-command-palette-btn').click();
-    const dialog = page.getByTestId('coach-command-palette');
-    await expect(dialog).toBeVisible({ timeout: 10000 });
-    const isNativeOpen = await dialog.evaluate((el) => (el as HTMLDialogElement).open === true);
-    expect(isNativeOpen).toBe(true);
-
-    const cmdInput = page.getByTestId('command-palette-input');
-    await cmdInput.fill('Stadium');
-    await cmdInput.press('Enter');
-
+    // 2. Navigate directly via Coach top bar to Meets -> Step 2 (Heats & Lanes) -> Stadium Staging
+    await page.getByTestId('coach-subtab-team_plan').click();
     await expect(page.getByTestId('selected-meet-planning-header')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('meet-step-2-btn').click();
+    const stadiumToggle = page.getByTestId('meets-subview-stadium');
+    await expect(stadiumToggle).toBeVisible({ timeout: 15000 });
+    if ((await stadiumToggle.getAttribute('aria-pressed')) !== 'true') {
+      await stadiumToggle.click();
+    }
     await expect(page.getByTestId('stadium-staging-canvas')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('stadium-staging-svg')).toBeVisible();
 
@@ -122,7 +119,7 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await page.goto('/?demo=1&sample=coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('desktop-live-dossier-rail')).not.toBeVisible();
-    await expect(page.getByTestId('open-command-palette-btn')).not.toBeVisible();
+    await expect(page.getByTestId('open-command-palette-btn')).toHaveCount(0);
 
     const quickBox = await page.getByTestId('quick-ops-workouts-btn').boundingBox();
     expect(quickBox).not.toBeNull();

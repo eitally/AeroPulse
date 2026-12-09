@@ -562,7 +562,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Athletic Trainer Injury Hub" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-64 rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-carbon/80 flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-64 mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Injury &amp; RTP Hub…
               </div>
             }
@@ -610,7 +610,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
               <section
                 data-testid="coach-pending-parent-links-card"
-                className="rounded-xl liquid-glass p-3.5 space-y-2.5 border border-ap-frame/15 dark:border-white/10"
+                className="mr-open-surface p-5 space-y-3"
               >
                 <div className="flex items-center gap-2 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                   <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
@@ -623,7 +623,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     {parentLinkError}
                   </p>
                 )}
-                <div className="space-y-2">
+                <div className="divide-y divide-[var(--mr-wb-hairline)]">
                   {pendingParentLinks.map(({ parent, requestedChildName, requestKey, requestIndex }) => {
                     const targetAthId = resolveSuggestedAthleteId(
                       requestKey,
@@ -637,7 +637,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                       <div
                         key={requestKey}
                         data-testid={`pending-parent-row-${testIdSuffix}`}
-                        className="rounded-xl border border-ap-frame/15 dark:border-white/10 bg-white dark:bg-[#141715] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="py-3 first:pt-1 last:pb-1 flex flex-wrap items-center justify-between gap-2.5 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -662,7 +662,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                                 [requestKey]: e.target.value,
                               }))
                             }
-                            className="min-h-9 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-ap-turf px-2 text-xs font-semibold"
+                            className="min-h-9 rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                           >
                             <option value="">Select student…</option>
                             {rosterAthleteMembers.map((ath) => (
@@ -683,7 +683,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                                 requestKey
                               )
                             }
-                            className="min-h-9 px-3 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer disabled:opacity-50"
+                            className="ap-btn-primary rounded-full !min-h-9 px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
                           >
                             {approvingParentId === requestKey
                               ? 'Linking…'
@@ -700,7 +700,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                                 requestKey
                               )
                             }
-                            className="min-h-9 px-2.5 rounded-lg border border-ap-frame/20 dark:border-white/15 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50"
+                            className="ap-btn-secondary rounded-full !min-h-9 px-3 text-xs font-semibold hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer disabled:opacity-50"
                           >
                             Reject
                           </button>
@@ -715,7 +715,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             <WorkspaceErrorBoundary fallbackTitle="Team Roster" restoreTab="coach">
               <Suspense
                 fallback={
-                  <div className="h-64 rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-carbon/80 flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="h-64 mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     Loading Team Roster…
                   </div>
                 }
@@ -808,15 +808,15 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     type="button"
                     data-testid="compliance-snapshot-print-ice-btn"
                     onClick={() => openEmergencyIceBinderPrintWindow(activeTeam)}
-                    className="rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Print ICE Binder</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                <div className="pt-3 border-t border-[var(--mr-wb-hairline)] grid grid-cols-2 sm:grid-cols-4 gap-y-3 sm:divide-x divide-[var(--mr-wb-hairline)] text-xs">
+                  <div className="pr-3 sm:px-3.5 sm:first:pl-0">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       ICE Coverage
                     </div>
@@ -827,7 +827,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                  <div className="pl-3 sm:px-3.5">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       U18 Parent Consent
                     </div>
@@ -840,7 +840,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                  <div className="pr-3 sm:px-3.5">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       FERPA Photo Attestation
                     </div>
@@ -859,15 +859,15 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 px-3.5 py-2.5">
+                  <div className="pl-3 sm:px-3.5 sm:last:pr-0">
                     <div className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
                       SafeSport &amp; Guardian CC
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs font-bold">
-                      <span className={`px-2 py-0.5 rounded-full ${safeSportOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${safeSportOn ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'}`}>
                         Shield {safeSportOn ? 'ON' : 'OFF'}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full ${guardianCcOn ? 'ap-status-prime' : 'bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${guardianCcOn ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'}`}>
                         CC {guardianCcOn ? 'ON' : 'OFF'}
                       </span>
                     </div>
@@ -880,7 +880,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           <WorkspaceErrorBoundary fallbackTitle="Team Settings & Staff" restoreTab="coach">
             <Suspense
               fallback={
-                <div className="h-64 rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-carbon/80 flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                <div className="h-64 mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                   Loading Team Settings…
                 </div>
               }
@@ -909,47 +909,43 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           {activeTeam?.brand?.orgType === 'COLLEGIATE' && showNcaaCara && (
             <section
               data-testid="coach-cara-audit"
-              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden"
+              className="mr-open-surface overflow-hidden"
             >
               <button
                 type="button"
                 aria-expanded={showCaraPanel}
                 onClick={() => setShowCaraPanel((prev) => !prev)}
-                className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F6F3EC]/60 dark:hover:bg-white/[0.03] transition-colors"
+                className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     NCAA Weekly Practice Hours ({caraSegment === 'OUT_OF_SEASON' ? '8h Out-of-Season' : '20h In-Season'} Cap)
                   </h2>
-                  <span className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold ap-status-info">
+                  <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-info">
                     3.0h Comp Day
                   </span>
                 </div>
                 {showCaraPanel ? (
-                  <ChevronUp className="w-4 h-4 text-ap-muted shrink-0" />
+                  <ChevronUp className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-ap-muted shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
                 )}
               </button>
 
               {showCaraPanel && (
-                <div className="p-4 sm:p-5 border-t border-ap-frame/12 dark:border-ap-edge-dark space-y-3">
+                <div className="p-4 sm:p-5 border-t border-[var(--mr-wb-hairline)] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div
                       role="group"
                       aria-label="NCAA CARA Season Segment"
-                      className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold"
+                      className="mr-pill-group"
                     >
                       <button
                         type="button"
                         data-testid="cara-segment-in-season"
                         aria-pressed={caraSegment === 'IN_SEASON'}
                         onClick={() => setCaraSegment('IN_SEASON')}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md cursor-pointer ${
-                          caraSegment === 'IN_SEASON'
-                            ? 'ap-nav-volt-active'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         In-Season (20h)
                       </button>
@@ -958,11 +954,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                         data-testid="cara-segment-out-of-season"
                         aria-pressed={caraSegment === 'OUT_OF_SEASON'}
                         onClick={() => setCaraSegment('OUT_OF_SEASON')}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md cursor-pointer ${
-                          caraSegment === 'OUT_OF_SEASON'
-                            ? 'ap-nav-volt-active'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         Out-of-Season (8h)
                       </button>
@@ -1005,7 +997,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                           document.body.removeChild(anchor);
                           URL.revokeObjectURL(url);
                         }}
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5 ap-text-brand" />
                         <span>Export ARMS / Teamworks CSV</span>
@@ -1013,9 +1005,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    <label className="rounded-lg border border-stone-200 dark:border-ap-edge bg-white/70 dark:bg-ap-carbon px-3 py-2 flex items-center justify-between gap-2">
-                      <span className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <label className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 flex items-center justify-between gap-2">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Weights / S&amp;C (h)
                       </span>
                       <input
@@ -1030,11 +1022,11 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                             Math.max(0, Math.min(10, Number(e.target.value) || 0))
                           )
                         }
-                        className="w-20 min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 py-1 text-right font-mono tabular-nums text-xs text-slate-900 dark:text-white"
+                        className="w-20 min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-right font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
                       />
                     </label>
-                    <label className="rounded-lg border border-stone-200 dark:border-ap-edge bg-white/70 dark:bg-ap-carbon px-3 py-2 flex items-center justify-between gap-2">
-                      <span className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                    <label className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 flex items-center justify-between gap-2">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Meetings / Film (h)
                       </span>
                       <input
@@ -1049,11 +1041,11 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                             Math.max(0, Math.min(10, Number(e.target.value) || 0))
                           )
                         }
-                        className="w-20 min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 py-1 text-right font-mono tabular-nums text-xs text-slate-900 dark:text-white"
+                        className="w-20 min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-right font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
                       />
                     </label>
-                    <label className="rounded-lg border border-stone-200 dark:border-ap-edge bg-white/70 dark:bg-ap-carbon px-3 py-2 flex items-center justify-between gap-2">
-                      <span className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                    <label className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 flex items-center justify-between gap-2">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         VARA Excluded (h)
                       </span>
                       <input
@@ -1066,13 +1058,13 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                         onChange={(e) =>
                           setCaraVaraHours(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
                         }
-                        className="w-20 min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 py-1 text-right font-mono tabular-nums text-xs text-slate-900 dark:text-white"
+                        className="w-20 min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-right font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
                       />
                     </label>
                   </div>
 
                   {connectedAthletesOnly.length === 0 ? (
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Connect roster athletes to monitor rolling 7-day{' '}
                       {caraSegment === 'OUT_OF_SEASON' ? '8h out-of-season' : '20h in-season'}{' '}
                       practice hour caps, mandatory days off, and 3.0h competition day limits.
@@ -1106,21 +1098,21 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                         return (
                           <div
                             key={`cara-${ath.id}`}
-                            className="rounded-lg border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon p-3 text-xs space-y-1.5"
+                            className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-3.5 text-xs space-y-1.5"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-slate-900 dark:text-white">
+                              <span className="font-bold text-ap-ink dark:text-ap-chalk">
                                 {ath.name}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-md text-2xs font-mono font-bold tabular-nums ${
+                                className={`px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold tabular-nums ${
                                   compliant ? 'ap-status-prime' : 'ap-status-strained'
                                 }`}
                               >
                                 {hours}h / {baseAudit.weeklyCapHours}h
                               </span>
                             </div>
-                            <div className="flex flex-wrap items-center justify-between gap-1 text-2xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                            <div className="flex flex-wrap items-center justify-between gap-1 text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
                               <span>
                                 Days Off: {baseAudit.daysOffCount ?? 7}/
                                 {baseAudit.requiredDaysOff ?? 1}

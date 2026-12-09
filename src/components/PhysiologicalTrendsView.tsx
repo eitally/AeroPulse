@@ -652,7 +652,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     : `I do not have recorded biometric or threshold test readings yet over ${trendSpan}. What minimal wearable or benchmark sessions should I record first to calibrate my baseline cleanly?`;
                 onOpenCoachWithPrompt(summary);
               }}
-              className="ap-btn-pine !rounded-full text-xs font-semibold cursor-pointer"
+              className="ap-btn-pine text-xs font-semibold cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>AI Trend Audit</span>
@@ -749,15 +749,22 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                 <button
                   key={meta.key}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => toggleMetric(meta.key)}
                   title={meta.description}
-                  className={`text-left rounded-xl p-3 transition-all border cursor-pointer ${
+                  className={`relative overflow-hidden text-left rounded-xl pl-3.5 pr-3 py-3 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--mr-wb-inset)] border-[var(--mr-wb-hairline-strong)]'
-                      : 'bg-transparent border-[var(--mr-wb-hairline)] opacity-60 hover:opacity-95'
+                      ? 'bg-[var(--mr-wb-inset)]'
+                      : 'bg-[var(--mr-wb-inset)]/40 opacity-65 hover:opacity-95 hover:bg-[var(--mr-wb-inset)]/70'
                   }`}
-                  style={isSelected ? { borderColor: meta.color } : undefined}
                 >
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-1">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ap-ink dark:text-ap-chalk truncate">
                       <span
@@ -852,7 +859,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
         </div>
 
         {/* Large Unified SVG Multi-Metric Canvas with Pointer/Touch Scrub */}
-        <div className="border border-[var(--ap-card-border)] p-2 sm:p-3">
+        <div className="pt-1">
           {!hasAnyActiveChartData ? (
             <div
               data-testid="trends-empty-state"

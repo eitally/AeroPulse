@@ -304,7 +304,7 @@ describe('Sprint 1B: IA, Post-Join Team Privacy Tiers, Plain Language & Stopwatc
       path.join(process.cwd(), 'src/components/CockpitHeader.tsx'),
       'utf8'
     );
-    expect(headerSrc).toContain('hidden xl:inline-flex items-center gap-1 rounded-xl liquid-capsule-track');
+    expect(headerSrc).toContain('hidden xl:inline-flex items-center gap-1 rounded-full liquid-capsule-track');
     expect(headerSrc).not.toContain('>1:1<');
   });
 });

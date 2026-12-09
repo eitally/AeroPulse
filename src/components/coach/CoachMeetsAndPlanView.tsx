@@ -856,17 +856,17 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                       )}
                     </span>
                   ) : (
-                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--mr-wb-inset)] text-xs font-semibold">
+                    <div
+                      role="group"
+                      aria-label="Meet sport mode"
+                      className="mr-pill-group"
+                    >
                       <button
                         type="button"
                         data-testid="meet-sport-mode-track"
                         aria-pressed={activeSportMode === 'TRACK_FIELD'}
                         onClick={() => void handleToggleSportMode('TRACK_FIELD')}
-                        className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-lg transition-all cursor-pointer ${
-                          activeSportMode === 'TRACK_FIELD'
-                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         Track &amp; Field
                       </button>
@@ -875,11 +875,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         data-testid="meet-sport-mode-xc"
                         aria-pressed={activeSportMode === 'CROSS_COUNTRY'}
                         onClick={() => void handleToggleSportMode('CROSS_COUNTRY')}
-                        className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-lg transition-all cursor-pointer ${
-                          activeSportMode === 'CROSS_COUNTRY'
-                            ? 'bg-[#1E4D36] text-[#F6F3EC] shadow-xs'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         Cross Country
                       </button>
@@ -916,7 +912,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setOpenComposerSignal(0);
                     setCalendarDrawerOpen(true);
                   }}
-                  className="min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>Calendar &amp; Schedule</span>
@@ -929,7 +925,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     setCalendarDrawerOpen(true);
                     setOpenComposerSignal((n) => n + 1);
                   }}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Meet</span>
@@ -979,7 +975,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-meetday"
                   aria-selected={activeStep === 1}
                   onClick={() => setActiveStep(1)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 1
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
@@ -1010,7 +1006,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meet-step-2-btn"
                   aria-selected={activeStep === 2}
                   onClick={() => setActiveStep(2)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 2
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
@@ -1041,7 +1037,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-logistics"
                   aria-selected={activeStep === 3}
                   onClick={() => setActiveStep(3)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 3
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
@@ -1073,7 +1069,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
           {!selectedMeet ? (
             <div
               data-testid="meet-planning-empty-state"
-              className="rounded-xl liquid-glass p-8 text-center space-y-3"
+              className="mr-open-surface p-8 text-center space-y-3"
             >
               <Trophy className="w-8 h-8 ap-text-brand mx-auto" />
               <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -1088,7 +1084,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   setCalendarDrawerOpen(true);
                   setOpenComposerSignal((n) => n + 1);
                 }}
-                className="ap-btn-primary !min-h-[42px] px-5 text-xs font-bold cursor-pointer"
+                className="ap-btn-primary rounded-full !min-h-[42px] px-5 text-xs font-bold cursor-pointer"
               >
                 + Schedule First Meet
               </button>
@@ -1254,8 +1250,8 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 if (e.target === e.currentTarget) setCalendarDrawerOpen(false);
               }}
             >
-              <div className="w-full max-w-md h-full overflow-y-auto bg-ap-chalk dark:bg-[#121413] border-l border-ap-frame/25 dark:border-white/20 p-4 sm:p-5 space-y-4 shadow-2xl">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-ap-frame/15 dark:border-white/15">
+              <div className="w-full max-w-md h-full overflow-y-auto bg-[var(--ap-canvas-bg)] border-l border-[var(--mr-wb-hairline)] p-4 sm:p-5 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
                   <div>
                     <h2 className="text-base font-extrabold text-ap-ink dark:text-ap-chalk">
                       Meet Calendar &amp; Schedule
@@ -1269,7 +1265,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     aria-label="Close calendar drawer"
                     data-testid="meet-calendar-drawer-close"
                     onClick={() => setCalendarDrawerOpen(false)}
-                    className="min-h-[40px] min-w-[40px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] rounded-full bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>

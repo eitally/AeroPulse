@@ -400,7 +400,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               data-testid="meets-subview-stadium"
               aria-pressed={showVisualOval}
               onClick={() => setShowVisualOval((v) => !v)}
-              className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
+              className={`min-h-[38px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-bold cursor-pointer ${
                 showVisualOval
                   ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
                   : 'ap-btn-secondary'

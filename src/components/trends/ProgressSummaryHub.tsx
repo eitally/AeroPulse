@@ -1229,14 +1229,14 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenById(act.id)}
-                          className="min-h-[44px] sm:min-h-[28px] px-1.5 font-bold underline decoration-dotted underline-offset-4 hover:text-[#B83A24] cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[28px] px-1.5 font-bold underline decoration-dotted underline-offset-4 hover:text-[var(--ap-school-accent)] cursor-pointer"
                         >
                           Open
                         </button>
                         <button
                           type="button"
                           onClick={() => handleCompareById(act.id)}
-                          className="min-h-[44px] sm:min-h-[28px] px-2 bg-[#B83A24] text-white font-bold cursor-pointer"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 text-xs font-semibold cursor-pointer"
                         >
                           Compare
                         </button>
@@ -2036,7 +2036,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   type="button"
                   data-testid="progress-open-selected-run-btn"
                   onClick={() => handleOpenById(selectedScatterAct.id)}
-                  className="min-h-[44px] sm:min-h-[30px] px-2.5 border border-[var(--ap-card-border)] font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 !py-0.5 text-xs font-semibold cursor-pointer"
                 >
                   Open Review
                 </button>
@@ -2044,7 +2044,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   type="button"
                   data-testid="progress-compare-selected-run-btn"
                   onClick={() => handleCompareById(selectedScatterAct.id)}
-                  className="min-h-[44px] sm:min-h-[30px] px-2.5 bg-[#B83A24] text-white font-bold cursor-pointer"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[30px] !px-3 !py-0.5 text-xs font-semibold cursor-pointer"
                 >
                   Compare vs Latest
                 </button>
@@ -2110,7 +2110,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                             const pB = 18;
                             const plotH = H - pT - pB;
                             return (
-                              <div className="mr-scroll-track overflow-x-auto border border-[var(--ap-card-border)] p-1">
+                              <div className="mr-scroll-track overflow-x-auto rounded-xl bg-[var(--mr-wb-inset)]/40 p-1.5">
                                 <svg
                                   width={W}
                                   height={H}
@@ -2186,12 +2186,12 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                                 key={eff.effortId}
                                 type="button"
                                 onClick={() => setSelectedSegmentEffortActId(eff.activityId)}
-                                className={`min-h-[44px] sm:min-h-[26px] px-2 border cursor-pointer ${
+                                className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full transition-colors cursor-pointer ${
                                   selectedSegmentEffortActId === eff.activityId
-                                    ? 'bg-[#B83A24] border-[#B83A24] text-white'
+                                    ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] font-semibold'
                                     : eff.elapsedTimeSecs === seg.prElapsedTimeSecs
-                                      ? 'border-[#1E4D36]/50 ap-ink-emerald font-bold'
-                                      : 'border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk'
+                                      ? 'bg-[#1E4D36]/10 dark:bg-[#34D399]/15 ap-ink-emerald font-bold hover:bg-[#1E4D36]/15'
+                                      : 'bg-[var(--mr-wb-inset)]/70 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                                 }`}
                               >
                                 {eff.date.slice(5)} · {formatStopwatch(eff.elapsedTimeSecs)}
@@ -2205,7 +2205,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                                 onClick={() =>
                                   handleOpenById(selectedSegmentEffortActId || latestEff.activityId)
                                 }
-                                className="min-h-[44px] sm:min-h-[28px] px-2 border border-[var(--ap-card-border)] font-bold cursor-pointer"
+                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 text-xs font-semibold cursor-pointer"
                               >
                                 Open Run
                               </button>
@@ -2216,7 +2216,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                                     selectedSegmentEffortActId || latestEff.activityId
                                   )
                                 }
-                                className="min-h-[44px] sm:min-h-[28px] px-2.5 bg-[#B83A24] text-white font-bold cursor-pointer"
+                                className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-0.5 text-xs font-semibold cursor-pointer"
                               >
                                 Compare
                               </button>
