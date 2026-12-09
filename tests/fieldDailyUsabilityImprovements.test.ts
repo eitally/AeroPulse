@@ -339,6 +339,22 @@ describe('Field Daily Usability Improvements', () => {
     expect(
       shouldShowCoachWorkspaceSwitch({
         activeTab: 'fitness',
+        myTeams: [],
+        isSampleDemoMode: false,
+        hasCoachOnboardingRole: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowCoachWorkspaceSwitch({
+        activeTab: 'fitness',
+        myTeams: [],
+        isSampleDemoMode: false,
+        hasCoachOnboardingRole: true,
+      })
+    ).toBe(true);
+    expect(
+      shouldShowCoachWorkspaceSwitch({
+        activeTab: 'fitness',
         myTeams: [athleteTeam],
         isSampleDemoMode: false,
         hasCoachOnboardingRole: false,

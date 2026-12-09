@@ -30,9 +30,9 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   computeAnnualMileageSummary,
   formatDistance,
-  formatDuration,
   formatPace,
 } from '../utils/formatters';
+import { computeAthleteRacePredictions } from '../physiology/athleteRacePredictorEngine';
 import { getLocalDateIso } from '../physiology/stravaLoadCalibration';
 
 const ProgressSummaryHub = lazyWithRetry(
@@ -220,35 +220,17 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     [bikeGoal.targetDistanceMeters, activities, envFilter]
   );
 
-  const racePredictions = useMemo(() => {
-    const latestW = [...wellnessDays].reverse().find((w) => (w.vo2MaxRunning || 0) > 0);
-    const vo2maxRun = athleteProfile.vo2MaxRunning || latestW?.vo2MaxRunning || 0;
-    const thresholdPaceSecsPerKm =
-      athleteProfile.thresholdPaceSecsPerKm &&
-      athleteProfile.thresholdPaceSecsPerKm >= 130 &&
-      athleteProfile.thresholdPaceSecsPerKm <= 600
-        ? athleteProfile.thresholdPaceSecsPerKm
-        : 0;
-
-    const events = [
-      { label: '800m', meters: 800, factor: 0.775 },
-      { label: '1500m', meters: 1500, factor: 0.86 },
-      { label: '1 Mile', meters: 1609.34, factor: 0.875 },
-      { label: '3000m', meters: 3000, factor: 0.915 },
-      { label: '5K', meters: 5000, factor: 0.952 },
-      { label: '10K', meters: 10000, factor: 0.995 },
-      { label: 'Half Marathon', meters: 21097.5, factor: 1.045 },
-      { label: 'Marathon', meters: 42195, factor: 1.105 },
-    ].map((d) => {
-      const paceSecsPerKm =
-        thresholdPaceSecsPerKm > 0 ? Math.round(thresholdPaceSecsPerKm * d.factor) : 0;
-      const totalSecs =
-        paceSecsPerKm > 0 ? Math.round((d.meters / 1000) * paceSecsPerKm) : 0;
-      return { label: d.label, paceSecsPerKm, totalSecs };
-    });
-
-    return { vo2maxRun, thresholdPaceSecsPerKm, events };
-  }, [wellnessDays, athleteProfile]);
+  const racePredictions = useMemo(
+    () =>
+      computeAthleteRacePredictions({
+        activities,
+        athleteProfile,
+        wellnessDays,
+        targetGoals,
+        includeBaselineDefaultShort: true,
+      }),
+    [activities, athleteProfile, wellnessDays, targetGoals]
+  );
 
   const totalsAndPolarization = useMemo(() => {
     const latestDate =
@@ -475,17 +457,31 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
-                      {racePredictions.events.map((ev) => (
-                        <div key={ev.label} className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
-                          <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                            {ev.label}
+                    <div
+                      data-testid="progress-race-predictors-grid"
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums"
+                    >
+                      {racePredictions.predictions.map((ev) => (
+                        <div key={ev.id} className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                              {ev.label}
+                            </span>
+                            {ev.previouslyRun && (
+                              <span className="text-[10px] font-semibold ap-ink-emerald">
+                                Run
+                              </span>
+                            )}
                           </div>
                           <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
-                            {ev.totalSecs > 0 ? formatDuration(ev.totalSecs) : '—'}
+                            {ev.predictedFormatted}
                           </div>
                           <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
-                            {ev.paceSecsPerKm > 0 ? formatPace(ev.paceSecsPerKm, distanceUnit) : '—'}
+                            {ev.previousBestFormatted
+                              ? `Best ${ev.previousBestFormatted}`
+                              : ev.paceSecsPerKm > 0
+                                ? formatPace(ev.paceSecsPerKm, distanceUnit)
+                                : '—'}
                           </div>
                         </div>
                       ))}

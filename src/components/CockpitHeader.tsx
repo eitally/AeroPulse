@@ -235,11 +235,11 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
 
   const hasCoachOnboardingRole = (() => {
     try {
-      return (
-        typeof window !== 'undefined' &&
-        (localStorage.getItem('thresh_onboarding_role') === 'COACH' ||
-          sessionStorage.getItem('thresh_onboarding_role') === 'COACH')
-      );
+      if (typeof window === 'undefined') return false;
+      const savedRole =
+        localStorage.getItem('thresh_onboarding_role') ||
+        sessionStorage.getItem('thresh_onboarding_role');
+      return savedRole === 'COACH';
     } catch {
       return false;
     }

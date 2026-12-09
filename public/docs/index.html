@@ -599,7 +599,10 @@
         placeholder="Search metrics, VDOT pods, NCAA, API (/)..."
         aria-label="Search documentation"
       />
-      <button id="themeBtn" type="button" class="btn mono" aria-pressed="false">Switch Theme</button>
+      <div id="themeBtn" role="group" aria-label="Color theme">
+        <button type="button" class="doc-theme-opt" data-theme-choice="light" aria-pressed="true">Light</button>
+        <button type="button" class="doc-theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
       <a href="/docs/coach.html" class="btn">Coach Guide</a>
       <a href="/brand" class="btn">Brand &amp; Style Guide</a>
       <a href="/" class="btn btn-primary">← Back to MeetReady</a>
@@ -1120,18 +1123,22 @@
 
     function syncThemeBtn() {
       const isDark = document.documentElement.classList.contains('dark');
-      themeBtn.setAttribute('aria-pressed', String(isDark));
-      themeBtn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
+        const isDarkOpt = el.getAttribute('data-theme-choice') === 'dark';
+        el.setAttribute('aria-pressed', String(isDark ? isDarkOpt : !isDarkOpt));
+      });
     }
     syncThemeBtn();
 
-    themeBtn.addEventListener('click', () => {
-      const nextDark = !document.documentElement.classList.contains('dark');
-      document.documentElement.classList.toggle('dark', nextDark);
-      try {
-        localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
-      } catch (e) {}
-      syncThemeBtn();
+    themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const nextDark = el.getAttribute('data-theme-choice') === 'dark';
+        document.documentElement.classList.toggle('dark', nextDark);
+        try {
+          localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
+        } catch (e) {}
+        syncThemeBtn();
+      });
     });
 
     window.addEventListener('keydown', (e) => {

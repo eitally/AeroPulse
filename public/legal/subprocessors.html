@@ -91,7 +91,10 @@
       <a class="legal-nav-link" href="/terms">Terms</a>
       <a class="legal-nav-link" href="/subprocessors" aria-current="page">Subprocessors</a>
       <a class="legal-nav-link" href="/procurement">District &amp; NCAA Pack</a>
-      <button type="button" class="legal-btn" id="legalThemeBtn">Theme</button>
+      <div class="legal-theme-switch" id="legalThemeBtn" role="group" aria-label="Color theme">
+        <button type="button" class="legal-theme-opt" data-theme-choice="light" aria-pressed="true">Light</button>
+        <button type="button" class="legal-theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
       <a class="legal-btn legal-btn-primary" href="/">Open MeetReady</a>
     </nav>
   </header>
@@ -224,19 +227,24 @@
   </footer>
   <script>
     (function () {
-      var btn = document.getElementById('legalThemeBtn');
-      if (!btn) return;
+      var themeWrap = document.getElementById('legalThemeBtn');
+      if (!themeWrap) return;
+      var themeBtns = themeWrap.querySelectorAll('[data-theme-choice]');
       function syncLabel() {
         var dark = document.documentElement.classList.contains('dark');
-        var slate = document.documentElement.classList.contains('theme-slate');
-        btn.textContent = dark ? (slate ? 'Slate Dark' : 'Asphalt Dark') : 'Chalk Light';
+        themeBtns.forEach(function (el) {
+          var isDarkBtn = el.getAttribute('data-theme-choice') === 'dark';
+          el.setAttribute('aria-pressed', String(dark ? isDarkBtn : !isDarkBtn));
+        });
       }
       syncLabel();
-      btn.addEventListener('click', function () {
-        var nextDark = !document.documentElement.classList.contains('dark');
-        document.documentElement.classList.toggle('dark', nextDark);
-        try { localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0'); } catch (e) {}
-        syncLabel();
+      themeBtns.forEach(function (el) {
+        el.addEventListener('click', function () {
+          var nextDark = el.getAttribute('data-theme-choice') === 'dark';
+          document.documentElement.classList.toggle('dark', nextDark);
+          try { localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0'); } catch (e) {}
+          syncLabel();
+        });
       });
     })();
   </script>

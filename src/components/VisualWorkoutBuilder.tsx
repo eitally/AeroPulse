@@ -33,7 +33,11 @@ import { saveWorkoutLibraryTemplateApi } from '../utils/teamLifecycleApi';
 import {
   DEFAULT_PRACTICE_VENUE_PRESETS,
   formatPracticeTime12h,
+  loadSavedTeamLocations,
+  removeSavedTeamLocation,
+  saveTeamLocation,
   sanitizeScheduledTime,
+  type SavedPracticeVenue,
 } from '../utils/workoutScheduleUtils';
 import { formatPace } from '../utils/formatters';
 import {
@@ -460,6 +464,9 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
   );
   const [locationCategory, setLocationCategory] = useState<PracticeVenueCategory>(
     initialEvent?.locationCategory || 'TRACK'
+  );
+  const [savedVenuesList, setSavedVenuesList] = useState<SavedPracticeVenue[]>(() =>
+    loadSavedTeamLocations(effectiveActiveTeam?.brand.teamId)
   );
   const [warmup, setWarmup] = useState<VisualWarmupCooldownBlock>(starterBlocks.warmup);
   const [sets, setSets] = useState<VisualWorkingSetRow[]>(starterBlocks.sets);
@@ -1122,21 +1129,82 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             placeholder="e.g. School Track, Woodward XC Park"
             className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           />
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => (
-              <button
-                key={v.name}
-                type="button"
-                onClick={() => {
-                  setLocationName(v.name);
-                  setLocationCategory(v.category);
-                  if (!scheduledTime && v.defaultTime) setScheduledTime(v.defaultTime);
-                }}
-                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[28px] sm:!min-w-0 !px-2.5 !py-1 text-2xs cursor-pointer"
-              >
-                {v.name}
-              </button>
-            ))}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {(() => {
+              const combined: Array<SavedPracticeVenue & { isCustom: boolean }> = [
+                ...DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => ({ ...v, isCustom: false })),
+                ...savedVenuesList
+                  .filter(
+                    (sv) =>
+                      !DEFAULT_PRACTICE_VENUE_PRESETS.some(
+                        (d) => d.name.toLowerCase() === sv.name.toLowerCase()
+                      )
+                  )
+                  .map((sv) => ({ ...sv, isCustom: true })),
+              ];
+              const trimmedLoc = locationName.trim();
+              const isNewLoc =
+                Boolean(trimmedLoc) &&
+                !combined.some((c) => c.name.toLowerCase() === trimmedLoc.toLowerCase());
+              return (
+                <>
+                  {isNewLoc && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSavedVenuesList(
+                          saveTeamLocation(effectiveActiveTeam?.brand.teamId, {
+                            name: trimmedLoc,
+                            category: locationCategory,
+                            defaultTime: scheduledTime,
+                          })
+                        )
+                      }
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 text-2xs cursor-pointer"
+                    >
+                      + Save "{trimmedLoc}"
+                    </button>
+                  )}
+                  {combined.map((v) => {
+                    const selected = trimmedLoc.toLowerCase() === v.name.toLowerCase();
+                    return (
+                      <div key={v.name} className="inline-flex items-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLocationName(v.name);
+                            setLocationCategory(v.category);
+                            if (!scheduledTime && v.defaultTime) setScheduledTime(v.defaultTime);
+                          }}
+                          className={`rounded-full min-h-[44px] sm:min-h-[28px] px-2.5 py-1 text-2xs font-semibold cursor-pointer ${
+                            selected
+                              ? 'ap-nav-volt-active'
+                              : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                          }`}
+                        >
+                          {v.name}
+                        </button>
+                        {v.isCustom && (
+                          <button
+                            type="button"
+                            aria-label={`Remove ${v.name}`}
+                            onClick={() => {
+                              setSavedVenuesList(
+                                removeSavedTeamLocation(effectiveActiveTeam?.brand.teamId, v.name)
+                              );
+                              setLocationName('');
+                            }}
+                            className="px-1 text-2xs text-ap-muted hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>

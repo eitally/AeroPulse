@@ -809,9 +809,9 @@ describe('Sprint 3B: Funnel Telemetry, Support Diagnostics & Commercialization P
         path.join(ROOT, 'public/for-athletic-directors.html'),
         'utf8'
       );
-      expect(adHtml).toContain('Slate Dark');
-      expect(adHtml).toContain('Asphalt Dark');
-      expect(adHtml).toContain('Chalk Light');
+      expect(adHtml).toContain('id="legalThemeBtn"');
+      expect(adHtml).toContain('data-theme-choice="light"');
+      expect(adHtml).toContain('data-theme-choice="dark"');
       expect(adHtml).not.toContain('Midnight Slate');
       expect(adHtml).not.toContain('Daylight');
       expect(adHtml).toContain('/api/analytics/event');

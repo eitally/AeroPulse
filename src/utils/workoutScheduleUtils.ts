@@ -162,3 +162,21 @@ export function saveTeamLocation(
   }
   return next;
 }
+
+export function removeSavedTeamLocation(
+  teamId: string | null | undefined,
+  venueName: string
+): SavedPracticeVenue[] {
+  const target = venueName.trim().toLowerCase();
+  const next = loadSavedTeamLocations(teamId).filter(
+    (v) => v.name.trim().toLowerCase() !== target
+  );
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(teamVenuesStorageKey(teamId), JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}

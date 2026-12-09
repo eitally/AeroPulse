@@ -615,6 +615,18 @@ export const StravaAuthGate: React.FC<StravaAuthGateProps> = ({
   ) => {
     if (!onCompleteCalibrationEntry) return;
     const effectiveClaimed = overrideClaimed !== undefined ? overrideClaimed : claimedTeamsState;
+    const resolvedFinalRole: 'ATHLETE' | 'COACH' =
+      entryTarget === 'COACH_MODE' || entryTarget === 'CREATE_TEAM'
+        ? 'COACH'
+        : initialJoin.codeOrSlug || invitePreview?.found || onboardingRole === 'ATHLETE'
+          ? 'ATHLETE'
+          : onboardingRole;
+    try {
+      sessionStorage.setItem('thresh_onboarding_role', resolvedFinalRole);
+      localStorage.setItem('thresh_onboarding_role', resolvedFinalRole);
+    } catch {
+      // ignore storage errors
+    }
     const hasCustomSeedMark = Boolean(composedSeedMark.trim());
     await onCompleteCalibrationEntry({
       athleteName:

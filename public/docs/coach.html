@@ -236,9 +236,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0.5rem 0.9rem;
-      border-radius: 10px;
-      border: 1px solid var(--border-hairline);
+      padding: 0.5rem 0.95rem;
+      border-radius: 9999px;
+      border: none;
       background: var(--bg-recessed);
       color: var(--text-primary);
       font-family: inherit;
@@ -251,7 +251,7 @@
     .btn-primary {
       background: #D8FF2A;
       color: #121413;
-      border-color: rgba(18, 20, 19, 0.25);
+      border: none;
       font-weight: 700;
     }
     .layout {
@@ -447,7 +447,10 @@
         placeholder="Search onboarding, safety, workouts, TFRRS..."
         aria-label="Search Coach User Guide"
       />
-      <button id="themeBtn" type="button" class="btn mono" aria-pressed="false">Dark Mode</button>
+      <div id="themeBtn" role="group" aria-label="Color theme">
+        <button type="button" class="doc-theme-opt" data-theme-choice="light" aria-pressed="true">Light</button>
+        <button type="button" class="doc-theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
       <a href="/docs/index.html" class="btn">Physiology Reference</a>
       <a href="/?demo=1#coach" class="btn btn-primary">Try Coach Demo →</a>
     </div>
@@ -707,18 +710,22 @@
 
     function syncThemeBtn() {
       const isDark = document.documentElement.classList.contains('dark');
-      themeBtn.setAttribute('aria-pressed', String(isDark));
-      themeBtn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
+        const isDarkOpt = el.getAttribute('data-theme-choice') === 'dark';
+        el.setAttribute('aria-pressed', String(isDark ? isDarkOpt : !isDarkOpt));
+      });
     }
     syncThemeBtn();
 
-    themeBtn.addEventListener('click', () => {
-      const nextDark = !document.documentElement.classList.contains('dark');
-      document.documentElement.classList.toggle('dark', nextDark);
-      try {
-        localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
-      } catch (e) {}
-      syncThemeBtn();
+    themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const nextDark = el.getAttribute('data-theme-choice') === 'dark';
+        document.documentElement.classList.toggle('dark', nextDark);
+        try {
+          localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
+        } catch (e) {}
+        syncThemeBtn();
+      });
     });
 
     window.addEventListener('keydown', (e) => {

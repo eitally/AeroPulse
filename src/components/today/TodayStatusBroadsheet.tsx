@@ -6,7 +6,8 @@ import {
   GARMIN_LOAD_FOCUS_META,
   type GarminLoadFocus,
 } from '../../physiology/garminLoadFocus';
-import { formatPace, formatStopwatch } from '../../utils/formatters';
+import { formatPace } from '../../utils/formatters';
+import { computeAthleteRacePredictions } from '../../physiology/athleteRacePredictorEngine';
 import type {
   AthleteProfile,
   DistanceUnit,
@@ -28,25 +29,6 @@ export interface TodayStatusBroadsheetProps {
   plainLanguageMode?: boolean;
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
-}
-
-function estimateRaceTimes(thresholdPaceSecsPerKm: number) {
-  const lt = thresholdPaceSecsPerKm >= 150 && thresholdPaceSecsPerKm <= 480 ? thresholdPaceSecsPerKm : 228;
-  // Jack Daniels / Riegel-calibrated projections from LT2 pace
-  const t5k = Math.round(lt * 0.945 * 5);
-  const t10k = Math.round(lt * 0.985 * 10);
-  const tHalf = Math.round(lt * 1.038 * 21.0975);
-  // Approximate VDOT from 5K speed (m/min)
-  const v = 5000 / (t5k / 60);
-  const vo2 = -4.6 + 0.182258 * v + 0.000104 * v * v;
-  const pctMax = 0.8 + 0.1894393 * Math.exp(-0.012778 * (t5k / 60)) + 0.2989558 * Math.exp(-0.1932605 * (t5k / 60));
-  const vdot = Math.max(30, Math.min(85, vo2 / Math.max(0.75, pctMax)));
-  return {
-    t5k: formatStopwatch(t5k),
-    t10k: formatStopwatch(t10k),
-    tHalf: formatStopwatch(tHalf),
-    vdot: vdot.toFixed(1),
-  };
 }
 
 /**
@@ -221,10 +203,27 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
     return { avgEf, avgDrift };
   }, [activities]);
 
-  const racePreds = useMemo(
-    () => estimateRaceTimes(athleteProfile?.thresholdPaceSecsPerKm || 228),
-    [athleteProfile?.thresholdPaceSecsPerKm]
+  const raceReport = useMemo(
+    () =>
+      computeAthleteRacePredictions({
+        activities,
+        athleteProfile,
+        wellnessDays,
+      }),
+    [activities, athleteProfile, wellnessDays]
   );
+
+  const prevRunShorterOrExtra = useMemo(
+    () =>
+      raceReport.predictions.filter(
+        (p) => p.previouslyRun && !['5k', '10k', 'half'].includes(p.id)
+      ),
+    [raceReport.predictions]
+  );
+
+  const baseline5k = raceReport.predictions.find((p) => p.id === '5k')?.predictedFormatted || '—';
+  const baseline10k = raceReport.predictions.find((p) => p.id === '10k')?.predictedFormatted || '—';
+  const baselineHalf = raceReport.predictions.find((p) => p.id === 'half')?.predictedFormatted || '—';
 
   const activePmcPoint =
     hoveredPmcIdx != null && pmcSeries[hoveredPmcIdx]
@@ -722,26 +721,58 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           )}
         </div>
 
-        {/* Open Race Projections Strip (Enlarged Unified Data Figures) */}
-        <div className="grid grid-cols-4 gap-2 pt-3 border-t border-black/[0.05] dark:border-white/[0.06] tabular-nums">
-          <div>
-            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">5K Est.</div>
-            <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{racePreds.t5k}</div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">10K Est.</div>
-            <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{racePreds.t10k}</div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Half</div>
-            <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{racePreds.tHalf}</div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-              {plainLanguageMode ? 'Score' : 'VDOT'}
+        {/* Open Race Projections Strip (Baseline + Dynamically Detected Previously Run Distances) */}
+        <div
+          data-testid="today-race-predictors"
+          className="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] space-y-2.5 tabular-nums"
+        >
+          <div className="grid grid-cols-4 gap-2">
+            <div>
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">5K Est.</div>
+              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{baseline5k}</div>
             </div>
-            <div className="text-lg font-bold tracking-tight text-[#1E4D36] dark:text-[#34D399] mt-1">{racePreds.vdot}</div>
+            <div>
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">10K Est.</div>
+              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{baseline10k}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Half</div>
+              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">{baselineHalf}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Score' : 'VDOT'}
+              </div>
+              <div className="text-lg font-bold tracking-tight text-[#1E4D36] dark:text-[#34D399] mt-1">
+                {raceReport.vdot.toFixed(1)}
+              </div>
+            </div>
           </div>
+
+          {prevRunShorterOrExtra.length > 0 && (
+            <div className="pt-2 border-t border-black/[0.04] dark:border-white/[0.05]">
+              <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark mb-1.5">
+                Previously Run Race Distances
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {prevRunShorterOrExtra.map((pred) => (
+                  <div key={pred.id}>
+                    <div className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark">
+                      {pred.label} Est.
+                    </div>
+                    <div className="text-sm font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
+                      {pred.predictedFormatted}
+                    </div>
+                    {pred.previousBestFormatted && (
+                      <div className="text-[10px] text-ap-muted dark:text-ap-muted-dark">
+                        Best {pred.previousBestFormatted}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

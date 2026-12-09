@@ -21,6 +21,7 @@ import {
   formatPracticeTime12h,
   formatSessionLogisticsLine,
   loadSavedTeamLocations,
+  removeSavedTeamLocation,
   saveTeamLocation,
   sanitizeScheduledTime,
   type SavedPracticeVenue,
@@ -202,6 +203,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [copiedSheet, setCopiedSheet] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showMetaDetailsMobile, setShowMetaDetailsMobile] = useState<boolean>(false);
+  const [showQuickPresetsMenu, setShowQuickPresetsMenu] = useState<boolean>(false);
+  const [activePresetLabel, setActivePresetLabel] = useState<string | null>(null);
   const [showShorthandBox, setShowShorthandBox] = useState<boolean>(false);
   const [showPodPreview, setShowPodPreview] = useState<boolean>(
     () => complexityTier === 'PRO'
@@ -1392,147 +1395,252 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         )}
       </div>
 
-      {/* Quick Presets + Optional Paste Shorthand Disclosure */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">Quick Presets:</span>
-          {[
-            {
-              label: '800/Mile Combo',
-              text: '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown',
-            },
-            {
-              label: '5×1000m + 200s',
-              text: '2mi warm-up, 5x1000m at CV pace (60s jog), 4x200m at 800m pace (200m jog), 2mi cooldown',
-            },
-            {
-              label: '8×400m',
-              text: '1.5mi warm-up, 8x400m at mile pace (90s jog), 1.5mi cooldown',
-            },
-            {
-              label: '6×30m Flys',
-              text: '6x30m flys (4m rest)',
-            },
-            {
-              label: '4×60m Blocks',
-              text: '4x60m blocks (4m rest)',
-            },
-            {
-              label: 'Park Threshold (Off-Track)',
-              text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
-              presetLocation:
-                savedVenues.find((v) => v.category === 'XC_COURSE')?.name || 'Local Park',
-              presetCategory: 'XC_COURSE' as PracticeVenueCategory,
-              presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
-            },
-            {
-              label: 'Road Easy + Strides',
-              text: '4mi easy run, 6x100m strides (60s jog)',
-              presetLocation: 'Campus Loop',
-              presetCategory: 'ROAD_CAMPUS' as PracticeVenueCategory,
-              presetTitle: 'Easy Road Run + 6×100m Strides',
-            },
-          ].map((tpl) => (
-            <button
-              key={tpl.label}
-              type="button"
-              data-testid={
-                tpl.label.includes('Off-Track')
-                  ? 'clipboard-offtrack-preset-btn'
-                  : undefined
-              }
-              onClick={() => {
-                setShorthandInput(tpl.text);
-                applyShorthandText(tpl.text);
-                if ('presetLocation' in tpl && tpl.presetLocation) {
-                  setLocationName(tpl.presetLocation);
-                  setLocationCategory(tpl.presetCategory);
-                  setWorkoutTitle(tpl.presetTitle);
-                  setTitleManuallyEdited(true);
-                }
-              }}
-              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-semibold cursor-pointer"
-            >
-              {tpl.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            data-testid="clipboard-toggle-shorthand"
-            aria-expanded={showShorthandBox}
-            onClick={() => setShowShorthandBox((prev) => !prev)}
-            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs ap-text-brand cursor-pointer ml-auto"
-          >
-            {showShorthandBox ? 'Hide text paste' : 'Paste workout text'}
-          </button>
-        </div>
+      {/* Quick Presets (Compact Mobile-Friendly Picker) + Optional Paste Shorthand */}
+      {(() => {
+        const quickPresets = [
+          {
+            label: '800/Mile Combo',
+            text: '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown',
+          },
+          {
+            label: '5×1000m + 200s',
+            text: '2mi warm-up, 5x1000m at CV pace (60s jog), 4x200m at 800m pace (200m jog), 2mi cooldown',
+          },
+          {
+            label: '8×400m',
+            text: '1.5mi warm-up, 8x400m at mile pace (90s jog), 1.5mi cooldown',
+          },
+          {
+            label: '6×30m Flys',
+            text: '6x30m flys (4m rest)',
+          },
+          {
+            label: '4×60m Blocks',
+            text: '4x60m blocks (4m rest)',
+          },
+          {
+            label: 'Park Threshold (Off-Track)',
+            text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
+            presetLocation:
+              savedVenues.find((v) => v.category === 'XC_COURSE')?.name || 'Local Park',
+            presetCategory: 'XC_COURSE' as PracticeVenueCategory,
+            presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
+          },
+          {
+            label: 'Road Easy + Strides',
+            text: '4mi easy run, 6x100m strides (60s jog)',
+            presetLocation: 'Campus Loop',
+            presetCategory: 'ROAD_CAMPUS' as PracticeVenueCategory,
+            presetTitle: 'Easy Road Run + 6×100m Strides',
+          },
+        ];
+        return (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="mr-pill-group" role="group" aria-label="Quick presets and shorthand tools">
+                <button
+                  type="button"
+                  data-testid="clipboard-presets-toggle"
+                  aria-expanded={showQuickPresetsMenu}
+                  aria-pressed={showQuickPresetsMenu || Boolean(activePresetLabel)}
+                  onClick={() => setShowQuickPresetsMenu((prev) => !prev)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5"
+                >
+                  <span>
+                    Quick Presets{activePresetLabel ? ` · ${activePresetLabel}` : ''}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${showQuickPresetsMenu ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  data-testid="clipboard-toggle-shorthand"
+                  aria-expanded={showShorthandBox}
+                  aria-pressed={showShorthandBox}
+                  onClick={() => setShowShorthandBox((prev) => !prev)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                >
+                  Paste Text
+                </button>
+              </div>
+            </div>
 
-        {showShorthandBox && (
-          <div className="rounded-xl ap-card-inset p-2.5 flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              data-testid="clipboard-shorthand-input"
-              aria-label="Workout shorthand input"
-              value={shorthandInput}
-              onChange={(e) => setShorthandInput(e.target.value)}
-              placeholder="e.g. 2mi WU, 5×800m @ tempo (90s jog), 2mi CD"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
-            />
-            <button
-              type="button"
-              data-testid="clipboard-parse-shorthand-btn"
-              onClick={() => applyShorthandText(shorthandInput)}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
-            >
-              Parse Sets
-            </button>
+            {showQuickPresetsMenu && (
+              <div
+                data-testid="clipboard-presets-menu"
+                className="pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5"
+              >
+                {quickPresets.map((tpl) => {
+                  const selected = activePresetLabel === tpl.label;
+                  return (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      aria-pressed={selected}
+                      data-testid={
+                        tpl.label.includes('Off-Track')
+                          ? 'clipboard-offtrack-preset-btn'
+                          : undefined
+                      }
+                      onClick={() => {
+                        setActivePresetLabel(tpl.label);
+                        setShorthandInput(tpl.text);
+                        applyShorthandText(tpl.text);
+                        if ('presetLocation' in tpl && tpl.presetLocation) {
+                          setLocationName(tpl.presetLocation);
+                          setLocationCategory(tpl.presetCategory);
+                          setWorkoutTitle(tpl.presetTitle);
+                          setTitleManuallyEdited(true);
+                        }
+                        setShowQuickPresetsMenu(false);
+                      }}
+                      className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-left text-xs font-semibold cursor-pointer transition-colors flex items-center justify-between gap-2 ${
+                        selected
+                          ? 'ap-nav-volt-active'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
+                      }`}
+                    >
+                      <span className="truncate">{tpl.label}</span>
+                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {showShorthandBox && (
+              <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  data-testid="clipboard-shorthand-input"
+                  aria-label="Workout shorthand input"
+                  value={shorthandInput}
+                  onChange={(e) => setShorthandInput(e.target.value)}
+                  placeholder="e.g. 2mi WU, 5×800m @ tempo (90s jog), 2mi CD"
+                  className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-4 text-xs text-ap-ink dark:text-ap-chalk"
+                />
+                <button
+                  type="button"
+                  data-testid="clipboard-parse-shorthand-btn"
+                  onClick={() => applyShorthandText(shorthandInput)}
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+                >
+                  Parse Sets
+                </button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        );
+      })()}
 
-      {/* Always-Visible Practice Location Bar (Track, Park, Trail, Road) */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl ap-card-inset px-3 py-2 text-xs">
-        <label className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark shrink-0">
-          <MapPin className="w-3.5 h-3.5 ap-text-brand" />
-          <span>Location</span>
-        </label>
-        <input
-          type="text"
-          data-testid="clipboard-quick-location-input"
-          aria-label="Practice Location Quick Field"
-          value={locationName}
-          onChange={(e) => setLocationName(e.target.value)}
-          placeholder="e.g. Home Track, Local Park, Campus Loop"
-          className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
-        />
-        <div className="flex flex-wrap items-center gap-1">
-          {(savedVenues.length > 0
-            ? savedVenues.slice(0, 4).map((v) => ({ label: v.name, category: v.category }))
-            : [
-                { label: 'Home Track', category: 'TRACK' as PracticeVenueCategory },
-                { label: 'Local Park', category: 'XC_COURSE' as PracticeVenueCategory },
-                { label: 'Campus Loop', category: 'ROAD_CAMPUS' as PracticeVenueCategory },
-                { label: 'XC Trail', category: 'XC_COURSE' as PracticeVenueCategory },
-              ]
-          ).map((place) => (
-            <button
-              key={place.label}
-              type="button"
-              onClick={() => {
-                setLocationName(place.label);
-                setLocationCategory(place.category);
-              }}
-              className={`min-h-[44px] sm:min-h-[30px] px-2.5 rounded-full text-2xs font-semibold cursor-pointer ${
-                locationName.trim().toLowerCase() === place.label.toLowerCase()
-                  ? 'ap-nav-volt-active'
-                  : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
-            >
-              {place.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Always-Visible Editable Practice Location Bar (Track, Parks, Trails, Road) */}
+      {(() => {
+        const defaultPlaces = DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => ({
+          label: v.name,
+          category: v.category,
+          defaultTime: v.defaultTime,
+          isCustom: false,
+        }));
+        const mergedPlaces = [
+          ...defaultPlaces,
+          ...savedVenues
+            .filter(
+              (sv) =>
+                !defaultPlaces.some(
+                  (d) => d.label.trim().toLowerCase() === sv.name.trim().toLowerCase()
+                )
+            )
+            .map((sv) => ({
+              label: sv.name,
+              category: sv.category,
+              defaultTime: sv.defaultTime,
+              isCustom: true,
+            })),
+        ];
+        const trimmedLocation = locationName.trim();
+        const isAlreadySavedVenue =
+          !trimmedLocation ||
+          mergedPlaces.some(
+            (p) => p.label.trim().toLowerCase() === trimmedLocation.toLowerCase()
+          );
+
+        return (
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 font-mono text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark shrink-0">
+                <MapPin className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Location</span>
+              </label>
+              <input
+                type="text"
+                data-testid="clipboard-quick-location-input"
+                aria-label="Practice Location Quick Field"
+                value={locationName}
+                onChange={(e) => setLocationName(e.target.value)}
+                placeholder="Type any park, trail, track, or gym..."
+                className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[36px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              />
+              {!isAlreadySavedVenue && (
+                <button
+                  type="button"
+                  data-testid="clipboard-save-venue-btn"
+                  onClick={() => {
+                    const updated = saveTeamLocation(activeTeam?.brand.teamId, {
+                      name: trimmedLocation,
+                      category: locationCategory,
+                      defaultTime: scheduledTime,
+                    });
+                    setSavedVenues(updated);
+                  }}
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Save Location</span>
+                </button>
+              )}
+            </div>
+            <div className="mr-pill-group flex-wrap" role="group" aria-label="Practice venue presets">
+              {mergedPlaces.map((place) => {
+                const isSelected =
+                  trimmedLocation.toLowerCase() === place.label.toLowerCase();
+                return (
+                  <div key={place.label} className="inline-flex items-center">
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setLocationName(place.label);
+                        setLocationCategory(place.category);
+                        if (!scheduledTime && place.defaultTime) {
+                          setScheduledTime(place.defaultTime);
+                        }
+                      }}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[30px] text-2xs"
+                    >
+                      <span>{place.label}</span>
+                    </button>
+                    {place.isCustom && (
+                      <button
+                        type="button"
+                        aria-label={`Remove saved location ${place.label}`}
+                        onClick={() =>
+                          setSavedVenues(
+                            removeSavedTeamLocation(activeTeam?.brand.teamId, place.label)
+                          )
+                        }
+                        className="min-h-[36px] min-w-[28px] px-1 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Title, Date, Time, Practice Location & Warm-up / Cooldown */}
       <div className="space-y-2">
@@ -2196,31 +2304,28 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </div>
       )}
 
-      {/* Reusable Team Workout Library */}
+      {/* Reusable Team Workout Library (Directly Clickable Header) */}
       <div
         data-testid="coach-workout-library"
         className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <button
+          type="button"
+          data-testid="toggle-workout-library-btn"
+          aria-expanded={showWorkoutLibrary}
+          onClick={() => setShowWorkoutLibrary((v) => !v)}
+          className="w-full min-h-[44px] py-1 flex items-center justify-between gap-2 text-left cursor-pointer group"
+        >
+          <div className="flex items-center gap-2 min-w-0">
             <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
+            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk group-hover:underline underline-offset-4">
               Team Workout Library ({libraryTemplates.length})
             </h3>
           </div>
-          <button
-            type="button"
-            data-testid="toggle-workout-library-btn"
-            aria-expanded={showWorkoutLibrary}
-            onClick={() => setShowWorkoutLibrary((v) => !v)}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span>{showWorkoutLibrary ? 'Hide Library' : 'Show Library'}</span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform ${showWorkoutLibrary ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
+          <ChevronDown
+            className={`w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0 transition-transform ${showWorkoutLibrary ? 'rotate-180' : ''}`}
+          />
+        </button>
 
         {showWorkoutLibrary && (
           <div className="space-y-2">

@@ -2123,8 +2123,6 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-            <span className="group-open:hidden">Open Calculator</span>
-            <span className="hidden group-open:inline">Hide Calculator</span>
             <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
           </span>
         </summary>
@@ -2203,8 +2201,6 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
-            <span className="group-open:hidden">Show Gear</span>
-            <span className="hidden group-open:inline">Hide Gear</span>
             <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
           </span>
         </summary>

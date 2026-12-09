@@ -364,15 +364,15 @@ html.dark.ap-midnight-slate .ap-brand-hairline {
   background-color: var(--mr-pill-active-bg, #ffffff);
   color: #121413;
   border: none;
-  box-shadow: 0 1px 2px rgba(18, 20, 19, 0.08);
+  box-shadow: 0 1px 2px rgba(18, 20, 19, 0.10), 0 0 0 1px rgba(18, 20, 19, 0.08);
   font-weight: 700;
 }
 
 .dark .ap-nav-volt-active {
-  background-color: var(--mr-pill-active-bg, #242826);
-  color: #f6f3ec;
+  background-color: var(--mr-pill-active-bg, #38403c);
+  color: #ffffff;
   border: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.24), 0 2px 6px rgba(0, 0, 0, 0.45);
   font-weight: 700;
 }
 
@@ -648,45 +648,47 @@ html.dark.ap-midnight-slate header nav .ap-track-tab-idle:hover {
 /* Segmented Switcher Track — Harmonized with Universal Pill Group */
 .liquid-capsule-track,
 .ap-pill-track {
-  background: rgba(18, 20, 19, 0.055);
+  background: rgba(18, 20, 19, 0.06);
   border: none;
 }
 
 .dark .liquid-capsule-track,
 .dark .ap-pill-track {
-  background: rgba(255, 255, 255, 0.065);
+  background: rgba(0, 0, 0, 0.44);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   border: none;
 }
 
-/* Raised Active Switcher Pill — Clean Elevated Fill Without Heavy Border Rings */
+/* Raised Active Switcher Pill — Crisp Elevated Fill With Clear Selection Separation */
 .liquid-capsule-active,
 .ap-pill-active {
   background: var(--mr-pill-active-bg, #ffffff);
   color: #121413;
   border: none;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(18, 20, 19, 0.07);
 }
 
 .dark .liquid-capsule-active,
 .dark .ap-pill-active {
-  background: var(--mr-pill-active-bg, #242826);
-  color: #f6f3ec;
+  background: var(--mr-pill-active-bg, #38403c);
+  color: #ffffff;
   border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.48);
 }
 
 html.dark.ap-midnight-slate .liquid-capsule-track,
 html.dark.ap-midnight-slate .ap-pill-track {
-  background: rgba(255, 255, 255, 0.065);
+  background: rgba(0, 0, 0, 0.44);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   border: none;
 }
 
 html.dark.ap-midnight-slate .liquid-capsule-active,
 html.dark.ap-midnight-slate .ap-pill-active {
-  background: var(--mr-pill-active-bg, #242826);
-  color: #eef2f6;
+  background: var(--mr-pill-active-bg, #38403c);
+  color: #ffffff;
   border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.48);
 }
 
 /* WCAG 2.1 AA/AAA Semantic Status Pills (>= 6.8:1 Light Mode Contrast, Borderless Oval) */
@@ -828,11 +830,12 @@ html.dark.ap-midnight-slate .ap-pill-active {
     align-items: center;
     padding: 3px;
     border-radius: 9999px;
-    background: rgba(18, 20, 19, 0.055);
+    background: rgba(18, 20, 19, 0.06);
     gap: 2px;
   }
   .dark .mr-pill-group {
-    background: rgba(255, 255, 255, 0.065);
+    background: rgba(0, 0, 0, 0.44);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   }
   .mr-pill-btn {
     display: inline-flex;
@@ -853,25 +856,27 @@ html.dark.ap-midnight-slate .ap-pill-active {
     transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
   }
   .dark .mr-pill-btn {
-    color: var(--color-ap-muted-dark);
+    color: #a6a197;
   }
   .mr-pill-btn:hover {
     color: var(--color-ap-ink);
   }
   .dark .mr-pill-btn:hover {
-    color: #ffffff;
+    color: #f6f3ec;
   }
   .mr-pill-btn[aria-pressed='true'],
-  .mr-pill-btn[aria-selected='true'] {
+  .mr-pill-btn[aria-selected='true'],
+  .mr-pill-btn.is-active {
     background: var(--mr-pill-active-bg, #ffffff);
     color: var(--color-ap-ink);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(18, 20, 19, 0.07);
   }
   .dark .mr-pill-btn[aria-pressed='true'],
-  .dark .mr-pill-btn[aria-selected='true'] {
-    background: var(--mr-pill-active-bg, #242826);
-    color: var(--color-ap-chalk);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  .dark .mr-pill-btn[aria-selected='true'],
+  .dark .mr-pill-btn.is-active {
+    background: var(--mr-pill-active-bg, #38403c);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.50);
   }
 
   .mr-detent-bank {
@@ -880,12 +885,13 @@ html.dark.ap-midnight-slate .ap-pill-active {
     align-items: center;
     padding: 3px;
     border: none;
-    background: rgba(18, 20, 19, 0.055);
+    background: rgba(18, 20, 19, 0.06);
     border-radius: 9999px;
     gap: 2px;
   }
   .dark .mr-detent-bank {
-    background: rgba(255, 255, 255, 0.065);
+    background: rgba(0, 0, 0, 0.44);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   }
   .mr-detent-btn {
     display: inline-flex;
@@ -906,24 +912,24 @@ html.dark.ap-midnight-slate .ap-pill-active {
     border-radius: 9999px;
   }
   .dark .mr-detent-btn {
-    color: var(--color-ap-muted-dark);
+    color: #a6a197;
   }
   .mr-detent-btn:hover {
     color: var(--color-ap-ink);
   }
   .dark .mr-detent-btn:hover {
-    color: #ffffff;
+    color: #f6f3ec;
   }
   .mr-detent-btn[aria-pressed='true'] {
     background: var(--mr-pill-active-bg, #ffffff) !important;
     color: #121413 !important;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(18, 20, 19, 0.07);
     font-weight: 600;
   }
   .dark .mr-detent-btn[aria-pressed='true'] {
-    background: var(--mr-pill-active-bg, #242826) !important;
-    color: #f6f3ec !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--mr-pill-active-bg, #38403c) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.50);
   }
 
   /* Fresh Modern Open-Canvas Surfaces (Zero Clinical Box Cages) */
@@ -971,13 +977,14 @@ html.dark.ap-midnight-slate .ap-pill-active {
     gap: 2px;
     padding: 3px;
     border-radius: 9999px;
-    background: rgba(18, 20, 19, 0.055);
+    background: rgba(18, 20, 19, 0.06);
     border-bottom: none;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .dark .mr-tab-rail {
-    background: rgba(255, 255, 255, 0.065);
+    background: rgba(0, 0, 0, 0.44);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   }
   .mr-tab-rail::-webkit-scrollbar {
     display: none;
@@ -1002,7 +1009,7 @@ html.dark.ap-midnight-slate .ap-pill-active {
     transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
   }
   .dark .mr-tab-item {
-    color: var(--color-ap-muted-dark);
+    color: #a6a197;
   }
   .mr-tab-item:hover {
     color: #121413;
@@ -1016,14 +1023,14 @@ html.dark.ap-midnight-slate .ap-pill-active {
     background: var(--mr-pill-active-bg, #ffffff) !important;
     color: #121413 !important;
     font-weight: 600;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(18, 20, 19, 0.07);
   }
   .dark .mr-tab-item[aria-selected='true'],
   .dark .mr-tab-item[data-active='true'],
   .dark .mr-tab-item-active {
-    background: var(--mr-pill-active-bg, #242826) !important;
-    color: #f6f3ec !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--mr-pill-active-bg, #38403c) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.50);
   }
 
   .mr-channel-toggle {
@@ -1899,7 +1906,7 @@ html.dark[data-mr-theme='sunlit'] {
   --mr-wb-surface: #171a19;
   --mr-wb-inset: #1f2321;
   --ap-inset-bg: #1c201e;
-  --mr-pill-active-bg: #242826;
+  --mr-pill-active-bg: #38403c;
 }
 
 html[data-mr-theme='nordic'] {
@@ -1938,7 +1945,7 @@ html.dark[data-mr-theme='nordic'] {
   --mr-wb-surface: #131b26;
   --mr-wb-inset: #1a2433;
   --ap-inset-bg: #1a2433;
-  --mr-pill-active-bg: #1d293a;
+  --mr-pill-active-bg: #283c59;
   --ap-school-accent-dark-fill: #3b82f6;
   --ap-school-accent-dark-hover: #2563eb;
   --ap-school-accent-text-dark: #93c5fd;
@@ -1981,7 +1988,7 @@ html.dark[data-mr-theme='botanical'] {
   --mr-wb-surface: #141d18;
   --mr-wb-inset: #1b2821;
   --ap-inset-bg: #1b2821;
-  --mr-pill-active-bg: #1d2b23;
+  --mr-pill-active-bg: #284235;
   --ap-school-accent-dark-fill: #1f6b48;
   --ap-school-accent-dark-hover: #175438;
   --ap-school-accent-text-dark: #6ee7b7;
@@ -2024,7 +2031,7 @@ html.dark[data-mr-theme='sunrise'] {
   --mr-wb-surface: #1e1815;
   --mr-wb-inset: #28201c;
   --ap-inset-bg: #28201c;
-  --mr-pill-active-bg: #2a211d;
+  --mr-pill-active-bg: #423128;
   --ap-school-accent-dark-fill: #d9561f;
   --ap-school-accent-dark-hover: #b84414;
   --ap-school-accent-text-dark: #fdba74;
@@ -2067,7 +2074,7 @@ html.dark[data-mr-theme='studio'] {
   --mr-wb-surface: #14161a;
   --mr-wb-inset: #1d2026;
   --ap-inset-bg: #1d2026;
-  --mr-pill-active-bg: #20232b;
+  --mr-pill-active-bg: #313746;
   --ap-school-accent-dark-fill: #e4e4e7;
   --ap-school-accent-dark-hover: #ffffff;
   --ap-school-accent-dark-ink: #111214;

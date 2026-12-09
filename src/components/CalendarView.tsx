@@ -1853,7 +1853,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     type="button"
                                     onClick={() => onSelectActivity(act)}
                                     style={{ borderLeftColor: sportAccentHex }}
-                                    className="w-full text-left rounded-xl bg-[var(--mr-wb-surface)] border-l-[3px] shadow-2xs transition-all overflow-hidden flex flex-col p-2 space-y-1.5 cursor-pointer"
+                                    className="w-full text-left rounded-xl bg-[var(--mr-wb-inset)]/70 hover:bg-[var(--mr-wb-inset)] border-l-[3px] transition-colors overflow-hidden flex flex-col p-2 space-y-1.5 cursor-pointer"
                                   >
                                     {/* 1. Left-Aligned Editorial Title & Sport Icon */}
                                     <div className="flex items-start justify-between gap-1.5">
