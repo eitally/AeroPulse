@@ -206,10 +206,6 @@ const HERO_PHOTO_MEDIA: Record<
     src: string;
     srcSet?: string;
     fallbackImageSrc?: string;
-    midSrc?: string;
-    midSrcSet?: string;
-    midYShift: string;
-    midScale: number;
     scrim: string;
     objectPosition: string;
   }
@@ -218,36 +214,24 @@ const HERO_PHOTO_MEDIA: Record<
     src: '/media/p2/home-track-scene-1920.webp',
     srcSet: '/media/p2/home-track-scene-1920.webp 1920w, /media/p2/home-track-scene-3840.webp 3840w',
     fallbackImageSrc: '/media/hero-track.webp',
-    midSrc: '/media/p2/home-track-mid-1920.webp',
-    midSrcSet: '/media/p2/home-track-mid-1920.webp 1920w, /media/p2/home-track-mid-3840.webp 3840w',
-    midYShift: '-4%',
-    midScale: 1.03,
     scrim:
-      'linear-gradient(180deg, rgba(12, 16, 22, 0.78) 0%, rgba(12, 16, 22, 0.36) 24%, rgba(12, 16, 22, 0.56) 72%, rgba(12, 16, 22, 0.74) 100%), linear-gradient(95deg, rgba(12, 16, 22, 0.82) 0%, rgba(12, 16, 22, 0.64) 42%, rgba(12, 16, 22, 0.14) 74%, transparent 100%)',
+      'linear-gradient(180deg, rgba(12, 16, 22, 0.72) 0%, rgba(12, 16, 22, 0.25) 30%, rgba(12, 16, 22, 0.45) 100%), linear-gradient(95deg, rgba(12, 16, 22, 0.78) 0%, rgba(12, 16, 22, 0.48) 46%, rgba(12, 16, 22, 0.16) 100%)',
     objectPosition: 'center 56%',
   },
   xc: {
     src: '/media/p2/home-xc-scene-1920.webp',
     srcSet: '/media/p2/home-xc-scene-1920.webp 1920w, /media/p2/home-xc-scene-3840.webp 3840w',
     fallbackImageSrc: '/media/hero-xc.webp',
-    midSrc: '/media/p2/home-xc-mid-1920.webp',
-    midSrcSet: '/media/p2/home-xc-mid-1920.webp 1920w, /media/p2/home-xc-mid-3840.webp 3840w',
-    midYShift: '3%',
-    midScale: 1.04,
     scrim:
-      'linear-gradient(180deg, rgba(10, 22, 15, 0.76) 0%, rgba(10, 22, 15, 0.28) 24%, rgba(10, 22, 15, 0.44) 76%, rgba(10, 22, 15, 0.64) 100%), linear-gradient(95deg, rgba(10, 24, 16, 0.78) 0%, rgba(10, 24, 16, 0.58) 42%, rgba(10, 24, 16, 0.12) 74%, transparent 100%)',
+      'linear-gradient(180deg, rgba(10, 22, 15, 0.70) 0%, rgba(10, 22, 15, 0.20) 30%, rgba(10, 22, 15, 0.42) 100%), linear-gradient(95deg, rgba(10, 24, 16, 0.76) 0%, rgba(10, 24, 16, 0.45) 46%, rgba(10, 24, 16, 0.16) 100%)',
     objectPosition: 'center center',
   },
   indoor: {
     src: '/media/p2/home-indoor-scene-1920.webp',
     srcSet: '/media/p2/home-indoor-scene-1920.webp 1920w, /media/p2/home-indoor-scene-3840.webp 3840w',
     fallbackImageSrc: '/media/hero-indoor.webp',
-    midSrc: '/media/p2/home-indoor-mid-1920.webp',
-    midSrcSet: '/media/p2/home-indoor-mid-1920.webp 1920w, /media/p2/home-indoor-mid-3840.webp 3840w',
-    midYShift: '0%',
-    midScale: 1.04,
     scrim:
-      'linear-gradient(180deg, rgba(10, 16, 24, 0.76) 0%, rgba(10, 16, 24, 0.28) 24%, rgba(10, 16, 24, 0.46) 76%, rgba(10, 16, 24, 0.66) 100%), linear-gradient(95deg, rgba(12, 21, 32, 0.78) 0%, rgba(12, 21, 32, 0.58) 42%, rgba(12, 21, 32, 0.12) 74%, transparent 100%)',
+      'linear-gradient(180deg, rgba(10, 16, 24, 0.70) 0%, rgba(10, 16, 24, 0.22) 30%, rgba(10, 16, 24, 0.42) 100%), linear-gradient(95deg, rgba(12, 21, 32, 0.78) 0%, rgba(12, 21, 32, 0.48) 46%, rgba(12, 21, 32, 0.16) 100%)',
     objectPosition: 'center center',
   },
   championship: {
@@ -255,13 +239,8 @@ const HERO_PHOTO_MEDIA: Record<
     srcSet:
       '/media/p2/home-championship-scene-1920.webp 1920w, /media/p2/home-championship-scene-3840.webp 3840w',
     fallbackImageSrc: '/media/hero-championship.webp',
-    midSrc: '/media/p2/home-championship-mid-1920.webp',
-    midSrcSet:
-      '/media/p2/home-championship-mid-1920.webp 1920w, /media/p2/home-championship-mid-3840.webp 3840w',
-    midYShift: '-1%',
-    midScale: 1.04,
     scrim:
-      'linear-gradient(180deg, rgba(10, 11, 10, 0.76) 0%, rgba(10, 11, 10, 0.28) 24%, rgba(10, 11, 10, 0.46) 76%, rgba(10, 11, 10, 0.66) 100%), linear-gradient(95deg, rgba(12, 13, 12, 0.76) 0%, rgba(12, 13, 12, 0.54) 42%, rgba(12, 13, 12, 0.12) 74%, transparent 100%)',
+      'linear-gradient(180deg, rgba(10, 11, 10, 0.68) 0%, rgba(10, 11, 10, 0.20) 30%, rgba(10, 11, 10, 0.40) 100%), linear-gradient(95deg, rgba(12, 13, 12, 0.76) 0%, rgba(12, 13, 12, 0.44) 46%, rgba(12, 13, 12, 0.12) 100%)',
     objectPosition: 'center center',
   },
 };
@@ -288,7 +267,6 @@ export const HeroSeasonArtwork: React.FC<{
         fetchPriority="high"
         style={{
           objectPosition: media.objectPosition,
-          transform: 'translate3d(calc(var(--px-x, 0px) * -0.45), calc(var(--px-y, 0px) * -0.45), 0) scale(1.04)',
         }}
         className="w-full h-full object-cover opacity-95 transition-opacity duration-300"
       />
@@ -296,19 +274,6 @@ export const HeroSeasonArtwork: React.FC<{
         className="absolute inset-0 z-[2]"
         style={{ background: media.scrim }}
       />
-      {media.midSrc && (
-        <img
-          src={media.midSrc}
-          srcSet={media.midSrcSet}
-          sizes="(min-width: 768px) 100vw, 1px"
-          alt=""
-          fetchPriority="high"
-          style={{
-            transform: `translate3d(calc(var(--px-x, 0px) * 0.9), calc(${media.midYShift} + var(--px-y, 0px) * 0.9), 0) scale(${media.midScale})`,
-          }}
-          className="hidden md:block absolute inset-0 w-full h-full object-cover object-bottom z-[4] drop-shadow-[0_18px_24px_rgba(10,8,6,0.55)]"
-        />
-      )}
     </div>
   );
 };

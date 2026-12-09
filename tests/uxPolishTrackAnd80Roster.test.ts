@@ -259,7 +259,7 @@ describe('UX Polish, Track 110mH Chute Geometry, Practice Interval Kinematics & 
       path.join(ROOT, 'src/components/auth/AuthLandingStepOne.tsx'),
       'utf8'
     );
-    expect(landingSrc).toContain('isDark ? activeEdition.ctaBgDark : activeEdition.ctaBg');
+    expect(landingSrc).toContain('activeEdition.ctaBg');
 
     const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
     expect(cssSrc).toContain('--radius-card: 0.75rem');

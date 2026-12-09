@@ -145,15 +145,6 @@
           </div>
         </div>
       </div>
-
-      <img
-        src="/media/p2/ad-night-near-1920.webp"
-        srcset="/media/p2/ad-night-near-1920.webp 1920w, /media/p2/ad-night-near-3840.webp 3840w"
-        sizes="(min-width: 1024px) 100vw, 1px"
-        alt=""
-        class="layer-stanchion"
-        fetchpriority="high"
-      />
     </section>
 
     <section class="band-gallery" id="pricing">
@@ -302,20 +293,6 @@
       }
       syncScroll();
       window.addEventListener('scroll', syncScroll, { passive: true });
-
-      var cover = document.getElementById('top');
-      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
-      if (cover && !reducedMotion && finePointer) {
-        cover.addEventListener('pointermove', function (ev) {
-          var rect = cover.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          var nx = ((ev.clientX - rect.left) / rect.width - 0.5) * 14;
-          var ny = ((ev.clientY - rect.top) / rect.height - 0.5) * 8;
-          cover.style.setProperty('--px-x', nx.toFixed(1) + 'px');
-          cover.style.setProperty('--px-y', ny.toFixed(1) + 'px');
-        }, { passive: true });
-      }
 
       var printBtn = document.getElementById('adPrintBtn');
       if (printBtn) {
