@@ -513,7 +513,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
             <button
               type="button"
               onClick={onReset}
-              className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark underline cursor-pointer min-h-[44px] sm:min-h-[28px] px-2"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] text-xs font-semibold"
             >
               Reset
             </button>
@@ -531,7 +531,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                 }}
                 onClick={() => addBlock(t.id)}
                 style={{ backgroundColor: t.color }}
-                className="min-h-[44px] sm:min-h-[30px] px-3 sm:px-2.5 py-1 rounded-md text-xs font-mono font-bold text-white cursor-pointer sm:cursor-grab active:cursor-grabbing hover:brightness-110"
+                className="min-h-[44px] sm:min-h-[30px] px-3 py-1 rounded-full text-xs font-mono font-bold text-white cursor-pointer sm:cursor-grab active:cursor-grabbing hover:brightness-110"
               >
                 + {t.label}
               </button>
@@ -539,7 +539,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
           </div>
 
           {selectedBlock && selectedMeta && (
-            <div className="rounded-lg bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] p-3 space-y-2.5">
+            <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
@@ -663,7 +663,7 @@ export const TodayWorkoutBlockEditor: React.FC<TodayWorkoutBlockEditorProps> = (
                     <button
                       type="button"
                       onClick={() => resetSelectedZoneTarget(selectedBlock.type)}
-                      className="text-xs underline ap-text-brand cursor-pointer px-1"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] ap-text-brand text-xs font-semibold"
                     >
                       Reset
                     </button>

@@ -334,9 +334,9 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
   return (
     <div data-testid="stadium-staging-canvas" className="space-y-4">
       {/* Top Mechanical Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-ap-frame/15 dark:border-ap-edge-dark">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--mr-wb-hairline)]">
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Filter stadium zones" className="mr-detent-bank">
+          <div role="group" aria-label="Filter stadium zones" className="mr-pill-group">
             {(['ALL', 'TRACK', 'FIELD'] as const).map((z) => (
               <button
                 key={z}
@@ -344,10 +344,8 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                 data-testid={`stadium-zone-filter-${z.toLowerCase()}`}
                 aria-pressed={zoneFilter === z}
                 onClick={() => setZoneFilter(z)}
-                className={`mr-detent-btn min-h-[44px] sm:min-h-[34px] px-3 font-mono text-2xs font-bold uppercase ${
-                  zoneFilter === z
-                    ? 'bg-ap-obsidian text-ap-chalk dark:bg-ap-chalk dark:text-ap-obsidian'
-                    : ''
+                className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${
+                  zoneFilter === z ? 'is-active' : ''
                 }`}
               >
                 {z === 'ALL' ? 'Full Stadium' : z === 'TRACK' ? '400m Oval' : 'Field Sectors'}
@@ -360,11 +358,9 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
             data-testid="stadium-autoseed-btn"
             aria-pressed={sortBySeed}
             onClick={() => setSortBySeed((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-[2px] font-mono text-2xs font-bold uppercase cursor-pointer border ${
-              sortBySeed
-                ? 'mr-ink-stamp border-transparent'
-                : 'border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
-            }`}
+            className={`${
+              sortBySeed ? 'ap-btn-primary' : 'ap-btn-secondary'
+            } rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 text-2xs font-bold cursor-pointer`}
           >
             {sortBySeed ? 'Sorted by Seed ✓' : 'Sort by Seed'}
           </button>
@@ -386,9 +382,9 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
             <button
               type="button"
               onClick={onJumpToEntries}
-              className="mr-bracket-action min-h-[44px] sm:min-h-[34px]"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px]"
             >
-              [ Edit Entries → ]
+              Edit Entries
             </button>
           )}
         </div>
@@ -397,7 +393,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left 8 cols: 400m Oval + Tangential 110mH Chute + 6 Field Sectors + Magnetic Race-Bib Tokens */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="border border-ap-frame/20 dark:border-ap-edge-dark bg-ap-surface-warm dark:bg-ap-obsidian p-3 rounded-xl">
+          <div className="bg-ap-surface-warm dark:bg-ap-obsidian p-3 rounded-2xl">
             <svg
               data-testid="stadium-staging-svg"
               viewBox="0 0 720 340"
@@ -641,12 +637,12 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter athlete or event…"
-                  className="min-h-[44px] sm:min-h-[34px] pl-8 pr-2.5 rounded-[2px] border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark"
+                  className="min-h-[44px] sm:min-h-[34px] pl-8 pr-2.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark"
                 />
               </label>
             </div>
             {visibleSummaries.length === 0 ? (
-              <div className="border border-dashed border-ap-frame/25 dark:border-ap-edge-dark p-4 text-xs text-ap-muted dark:text-ap-muted-dark">
+              <div className="rounded-xl ap-card-inset p-4 text-xs text-ap-muted dark:text-ap-muted-dark">
                 {searchQuery.trim()
                   ? `No athletes matching “${searchQuery.trim()}” in this staging scope.`
                   : 'No entries in this zone yet. Add entries in Meet Entries & Heats or Roster × Event Matrix.'}
@@ -663,14 +659,14 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                       data-testid={`stadium-bib-token-${ath.athleteId}`}
                       aria-pressed={selected}
                       onClick={() => setSelectedAthleteId(ath.athleteId)}
-                      className={`mr-bib-token min-h-[44px] ${
+                      className={`mr-bib-token rounded-2xl min-h-[44px] ${
                         ath.isInjured ? 'mr-bib-injured' : ''
                       } p-2.5 text-left space-y-1 transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ap-school-accent)] ${
                         selected ? 'ring-2 ring-[var(--ap-school-accent)]' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-bold text-ap-muted dark:text-ap-muted-dark tabular-nums truncate">
+                        <span className="font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark tabular-nums truncate">
                           {sortBySeed
                             ? ath.bestSeedMark
                               ? `SEED · ${ath.bestSeedMark}`
@@ -679,7 +675,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                               ? `BIB ${ath.bibNumber}`
                               : `BIB ${idx + 101}`}
                         </span>
-                        <span className="font-mono text-[10px] font-bold tabular-nums shrink-0">
+                        <span className="font-mono text-2xs font-bold tabular-nums shrink-0">
                           {pips.map((filled, pi) => (
                             <span
                               key={pi}
@@ -708,11 +704,11 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                           />
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                      <div className="flex flex-wrap items-center gap-1 font-mono text-2xs">
                         {ath.entries.map((e) => (
                           <span
                             key={e.id}
-                            className="px-1.5 py-0.5 bg-ap-inset dark:bg-ap-turf text-ap-ink dark:text-ap-chalk rounded-[2px]"
+                            className="px-2 py-0.5 bg-ap-inset dark:bg-ap-turf text-ap-ink dark:text-ap-chalk rounded-full"
                           >
                             {e.eventCode}
                             {e.isAlternate ? ' (Alt)' : ''}
@@ -732,10 +728,10 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
         <aside
           data-testid="stadium-vernier-inspector"
           aria-label="Vernier Athlete Staging Inspector"
-          className="lg:col-span-4 border-t-2 border-ap-ink dark:border-ap-chalk/40 border-b border-ap-frame/15 dark:border-ap-edge-dark bg-ap-surface-warm/70 dark:bg-ap-carbon/65 p-4 space-y-3"
+          className="lg:col-span-4 rounded-2xl bg-[var(--mr-wb-surface)] p-4 space-y-3"
         >
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider ap-text-brand">
-            § Vernier Staging Inspector
+          <div className="font-mono text-2xs font-bold uppercase tracking-wider ap-text-brand">
+            Vernier Staging Inspector
           </div>
           {!activeSummary ? (
             <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -753,7 +749,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                   </div>
                 </div>
                 {activeSummary.overNfhsLimit && (
-                  <span className="px-2 py-0.5 ap-status-strained font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full ap-status-strained font-mono text-2xs font-bold">
                     OVER CAP
                   </span>
                 )}
@@ -763,11 +759,11 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                 <div
                   role="alert"
                   data-testid="stadium-inspector-rtp-warning"
-                  className="rounded-[2px] ap-status-strained px-3 py-2 text-xs font-semibold flex items-start gap-2"
+                  className="rounded-xl ap-status-strained px-3 py-2 text-xs font-semibold flex items-start gap-2"
                 >
                   <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#9E2E1A] dark:text-[#F07A65]" />
                   <div>
-                    <div className="font-bold uppercase font-mono text-[11px]">
+                    <div className="font-bold uppercase font-mono text-2xs">
                       Injured / RTP Restriction Active
                     </div>
                     <p className="text-2xs leading-snug">
@@ -778,7 +774,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
               )}
 
               {activeSummary.arcs.length > 0 && (
-                <div className="space-y-1 border-y border-ap-frame/15 dark:border-ap-edge-dark py-2">
+                <div className="space-y-1 border-y border-[var(--mr-wb-hairline)] py-2">
                   {activeSummary.arcs.map((arc) => (
                     <div
                       key={arc.id}
@@ -795,7 +791,7 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                 </div>
               )}
 
-              <div className="divide-y divide-ap-frame/12 dark:divide-ap-edge-dark">
+              <div className="divide-y divide-[var(--mr-wb-hairline)]">
                 {activeSummary.entries.map((entry) => {
                   const canScratch = Boolean(
                     onScratchEntry && eventMatchesCoachGroups(entry.eventCode, allowedEventGroups)
@@ -828,16 +824,16 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                                 setPendingScratchId(null);
                                 onScratchEntry?.(entry.id);
                               }}
-                              className="mr-bracket-action min-h-[44px] sm:min-h-[34px] text-[#9E2E1A] dark:text-[#F07A65] underline"
+                              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] text-[#9E2E1A] dark:text-[#F07A65] font-semibold"
                             >
-                              [ Confirm Scratch? ]
+                              Confirm Scratch?
                             </button>
                             <button
                               type="button"
                               onClick={() => setPendingScratchId(null)}
-                              className="mr-bracket-action min-h-[44px] sm:min-h-[34px] text-ap-muted dark:text-ap-muted-dark"
+                              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px]"
                             >
-                              [ Cancel ]
+                              Cancel
                             </button>
                           </div>
                         ) : (
@@ -845,9 +841,9 @@ export const StadiumStagingCanvas: React.FC<StadiumStagingCanvasProps> = ({
                             type="button"
                             data-testid={`stadium-scratch-${entry.id}`}
                             onClick={() => setPendingScratchId(entry.id)}
-                            className="mr-bracket-action min-h-[44px] sm:min-h-[34px] text-[#9E2E1A] dark:text-[#F07A65] shrink-0"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] text-[#9E2E1A] dark:text-[#F07A65] shrink-0"
                           >
-                            [ Scratch ]
+                            Scratch
                           </button>
                         ))}
                     </div>

@@ -623,9 +623,9 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
     <div className="space-y-4">
       {/* Multi-Team Switcher Bar (hidden in compact ROSTER_ONLY mode) */}
       {!isRosterOnly && myTeams.length > 0 && (
-        <div className="rounded-2xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-3.5 sm:p-4 space-y-2.5">
+        <div className="mr-open-surface p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
               Your Teams ({myTeams.length})
             </h3>
 
@@ -633,7 +633,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowJoinAnotherBar((prev) => !prev)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-white dark:bg-ap-carbon border border-stone-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5 text-[#0D9488]" />
                 <span>Join Team</span>
@@ -643,7 +643,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 type="button"
                 data-testid="team-create-new-btn"
                 onClick={openCreateNewTeam}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Create New Team</span>
@@ -662,18 +662,18 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     onSelectActiveTeam(t.brand.teamId);
                     setShowCreateOrEditStudio(false);
                   }}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-white dark:bg-ap-turf border-slate-900/30 dark:border-emerald-400/40 shadow-xs text-slate-900 dark:text-white'
-                      : 'bg-white/60 dark:bg-ap-carbon border-stone-200 dark:border-emerald-400/20 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[var(--mr-wb-surface)] ring-2 ring-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk shadow-xs'
+                      : 'ap-btn-secondary text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                   }`}
                 >
                   <span
-                    className="w-3 h-3 rounded-full shrink-0 border border-black/10"
+                    className="w-3 h-3 rounded-full shrink-0"
                     style={{ backgroundColor: t.brand.primaryHex }}
                   />
                   <span>{t.brand.shortName || t.brand.name}</span>
-                  <span className="text-2xs font-mono uppercase px-1.5 py-0.5 rounded bg-stone-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span className="text-2xs font-mono uppercase px-2 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark">
                     {t.myRole === 'ATHLETE'
                       ? 'Athlete'
                       : t.myRole === 'PARENT_FOLLOWER'
@@ -693,7 +693,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 type="button"
                 data-testid="team-personal-mode-btn"
                 onClick={() => onSelectActiveTeam(null)}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl text-2xs font-mono text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-2xs font-mono cursor-pointer"
               >
                 Personal Mode
               </button>
@@ -703,7 +703,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           {showJoinAnotherBar && (
             <form
               onSubmit={handleJoinAdditionalTeam}
-              className="pt-2 border-t border-stone-200 dark:border-slate-800 space-y-2"
+              className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -712,19 +712,19 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   aria-label="Enter 6-character Team Join Code or slug"
                   onChange={(e) => setJoinAnotherCode(e.target.value.toUpperCase())}
                   placeholder="Enter 6-character Team Join Code (e.g. WGHS-26)"
-                  className="flex-1 min-w-[200px] min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono font-bold uppercase text-slate-900 dark:text-slate-100"
+                  className="flex-1 min-w-[200px] min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono font-bold uppercase text-ap-ink dark:text-ap-chalk"
                 />
                 <button
                   type="button"
                   onClick={() => setShowJoinAgeFields((v) => !v)}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl text-2xs font-mono text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] px-3 py-1.5 text-2xs font-mono cursor-pointer"
                 >
                   {showJoinAgeFields ? 'Hide Age / Guardian' : 'Youth / Guardian?'}
                 </button>
                 <button
                   type="submit"
                   disabled={isJoiningTeam || !joinAnotherCode.trim()}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold cursor-pointer"
                 >
                   {isJoiningTeam ? 'Joining...' : 'Join Team'}
                 </button>
@@ -739,7 +739,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     value={joinBirthYear}
                     onChange={(e) => setJoinBirthYear(e.target.value)}
                     placeholder="Birth Year (e.g. 2009)"
-                    className="min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                   <input
                     type="email"
@@ -747,7 +747,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     value={joinParentEmail}
                     onChange={(e) => setJoinParentEmail(e.target.value)}
                     placeholder="Parent/Guardian Email (if 13–17)"
-                    className="min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
               )}
@@ -775,7 +775,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           <button
             type="button"
             onClick={() => setBannerMessage(null)}
-            className="min-h-[44px] sm:min-h-[36px] px-2 underline text-2xs font-mono cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 text-2xs font-mono cursor-pointer"
           >
             Dismiss
           </button>
@@ -788,12 +788,12 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
       {myTeams.length === 0 && !showCreateOrEditStudio && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 min-w-0">
           {/* Card 1: Head Coach Creating New Team */}
-          <div className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-sm min-w-0">
+          <div className="mr-open-surface p-4 sm:p-5 flex flex-col justify-between space-y-4 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                 Create a Team Workspace
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                 Get a 6-character Join Code, printable locker-room QR sheet, and automatic VDOT pace pods in one step.
               </p>
             </div>
@@ -803,7 +803,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 type="button"
                 data-testid="team-empty-create-btn"
                 onClick={openCreateNewTeam}
-                className="flex-1 min-h-[44px] ap-btn-primary justify-center text-xs sm:text-sm font-bold cursor-pointer"
+                className="flex-1 min-h-[44px] ap-btn-primary rounded-full justify-center text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Team</span>
@@ -812,7 +812,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 <button
                   type="button"
                   onClick={onOpenExternalSync}
-                  className="min-h-[44px] px-3.5 ap-btn-secondary justify-center text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-3.5 ap-btn-secondary rounded-full justify-center text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Globe className="w-4 h-4 ap-text-brand" />
                   <span>Import Athletic.net / TFRRS</span>
@@ -824,13 +824,13 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           {/* Card 2: Athlete / Assistant Joining w/ Team Code */}
           <form
             onSubmit={handleJoinAdditionalTeam}
-            className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-sm min-w-0"
+            className="mr-open-surface p-4 sm:p-5 flex flex-col justify-between space-y-4 min-w-0"
           >
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                 Join With a Team Code
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                 Have a 6-character code from your head coach? Enter it below to join the squad.
               </p>
             </div>
@@ -843,12 +843,12 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   aria-label="Enter Team Join Code"
                   onChange={(e) => setJoinAnotherCode(e.target.value.toUpperCase())}
                   placeholder="e.g. WGHS-26"
-                  className="flex-1 min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3.5 py-2 text-sm font-mono font-bold uppercase text-slate-900 dark:text-slate-100"
+                  className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 py-2 text-sm font-mono font-bold uppercase text-ap-ink dark:text-ap-chalk"
                 />
                 <button
                   type="submit"
                   disabled={isJoiningTeam || !joinAnotherCode.trim()}
-                  className="min-h-[44px] px-4 ap-btn-secondary justify-center text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-4 ap-btn-secondary rounded-full justify-center text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>{isJoiningTeam ? 'Joining...' : 'Join Team'}</span>
@@ -864,7 +864,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     value={joinBirthYear}
                     onChange={(e) => setJoinBirthYear(e.target.value)}
                     placeholder="Birth Year (e.g. 2009)"
-                    className="min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                   <input
                     type="email"
@@ -872,7 +872,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     value={joinParentEmail}
                     onChange={(e) => setJoinParentEmail(e.target.value)}
                     placeholder="Parent/Guardian Email (if 13–17)"
-                    className="min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
               )}
@@ -938,7 +938,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
             >
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                 <span
-                  className="w-3 h-3 rounded-full shrink-0 border border-black/10"
+                  className="w-3 h-3 rounded-full shrink-0"
                   style={{ backgroundColor: activeTeam.brand.primaryHex }}
                 />
                 <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -958,7 +958,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                     data-testid="roster-quick-import-toggle"
                     aria-expanded={showQuickImporter}
                     onClick={() => setShowQuickImporter((prev) => !prev)}
-                    className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>{showQuickImporter ? 'Hide Add / Import' : 'Add / Import'}</span>
@@ -968,7 +968,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   <button
                     type="button"
                     onClick={onOpenClipboard}
-                    className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <CalendarPlus className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Clipboard</span>
@@ -984,25 +984,25 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
             <div className="flex items-start sm:items-center gap-4 min-w-0">
               {activeQrSvg && (
                 <div
-                  className="hidden sm:block p-1.5 rounded-xl bg-white border border-stone-200 shrink-0"
+                  className="hidden sm:block p-1.5 rounded-xl bg-white shrink-0"
                   dangerouslySetInnerHTML={{ __html: activeQrSvg }}
                 />
               )}
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <AeroPulseLogo size="sm" teamBrand={activeTeam.brand} />
-                  <span className="px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ap-status-info">
+                  <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ap-status-info">
                     Code: {activeTeam.brand.joinCode}
                   </span>
                   {activeTeam.brand.defaultSafeSportShield && (
-                    <span className="px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ap-status-prime inline-flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ap-status-prime inline-flex items-center gap-1">
                       <ShieldCheck className="w-3 h-3" />
                       <span>Safe-Sport Shield ON</span>
                     </span>
                   )}
                 </div>
 
-                <div className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate">
+                <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
                   Magic Team Link: <strong className="select-all">{activeJoinUrl}</strong>
                 </div>
 
@@ -1010,7 +1010,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => copyTextWithFeedback('team-url', activeJoinUrl)}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300/70 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {copiedId === 'team-url' ? (
                       <>
@@ -1039,7 +1039,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                         });
                       }
                     }}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300/70 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-[#0284C7]" />
                     <span>Print QR Poster</span>
@@ -1050,7 +1050,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                       type="button"
                       data-testid="panel-open-public-hub-btn"
                       onClick={() => onOpenPublicTeamHub(activeTeam.brand.slug)}
-                      className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300/70 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <ShareNetwork className="w-3.5 h-3.5 text-[#0D9488]" />
                       <span>Parent Hub</span>
@@ -1073,7 +1073,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                             onClick={() =>
                               void handleLeaveOrGraduateActiveTeam('GRADUATE_ALUMNI')
                             }
-                            className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-50"
+                            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                           >
                             Graduate to Alumni
                           </button>
@@ -1083,7 +1083,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                         data-testid="team-leave-btn"
                         disabled={isLeavingTeam}
                         onClick={() => void handleLeaveOrGraduateActiveTeam('LEAVE')}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                        className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-300 cursor-pointer disabled:opacity-50"
                       >
                         Leave Team (Keep My Data)
                       </button>
@@ -1095,7 +1095,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                       <button
                         type="button"
                         onClick={openEditForActiveTeam}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300/70 text-xs font-semibold cursor-pointer"
+                        className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                       >
                         Edit Team
                       </button>
@@ -1105,7 +1105,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                           type="button"
                           data-testid="panel-open-billing-btn"
                           onClick={() => setShowBillingModal(true)}
-                          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-stone-200/70 dark:bg-slate-800 hover:bg-stone-300/70 text-xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                         >
                           School PO &amp; Billing
                         </button>
@@ -1115,10 +1115,10 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                         <button
                           type="button"
                           onClick={onOpenClipboard}
-                          className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <CalendarPlus className="w-3.5 h-3.5" />
-                          <span>Open Clipboard →</span>
+                          <span>Open Clipboard</span>
                         </button>
                       )}
                     </>
@@ -1139,10 +1139,10 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                   key={kpi.label}
                   className="rounded-xl liquid-glass-subtle px-3 py-2 text-center min-w-[68px]"
                 >
-                  <div className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-white">
+                  <div className="text-base sm:text-lg font-bold font-mono text-ap-ink dark:text-ap-chalk">
                     {kpi.val}
                   </div>
-                  <div className="text-2xs font-mono uppercase text-slate-500">
+                  <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
                     {kpi.label}
                   </div>
                 </div>
@@ -1170,7 +1170,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
             )}
 
           {isSettingsOnly && isActiveTeamCoach && (
-            <section className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
+            <section className="mr-open-surface overflow-hidden">
               <button
                 type="button"
                 data-testid="settings-importer-toggle"
@@ -1191,7 +1191,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 )}
               </button>
               {showQuickImporter && (
-                <div className="p-4 sm:p-5 border-t border-ap-frame/12 dark:border-ap-edge-dark">
+                <div className="p-4 sm:p-5 border-t border-[var(--mr-wb-hairline)]">
                   <TeamBulkRosterImporter
                     activeTeam={activeTeam}
                     myTeams={myTeams}
@@ -1225,7 +1225,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
           {isSettingsOnly && activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' && canManageGovernance && onOpenExpandToTrack && (
             <section
               data-testid="settings-xc-expand-card"
-              className="rounded-xl border border-[#1E4D36]/30 bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+              className="rounded-2xl bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="space-y-0.5 min-w-0 flex-1">
                 <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -1239,15 +1239,15 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 type="button"
                 data-testid="settings-expand-to-track-btn"
                 onClick={onOpenExpandToTrack}
-                className="min-h-[42px] px-4 rounded-xl bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0"
+                className="min-h-[44px] px-4 rounded-full bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0"
               >
-                Expand to Track &amp; Field →
+                Expand to Track &amp; Field
               </button>
             </section>
           )}
 
           {isSettingsOnly && (
-            <section className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white/95 dark:bg-ap-carbon/90 shadow-sm overflow-hidden">
+            <section className="mr-open-surface overflow-hidden">
               <button
                 type="button"
                 data-testid="settings-staff-toggle"
@@ -1262,7 +1262,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                       ? 'Cross Country Coaching Staff'
                       : 'Coaching Staff & Event-Group Assignments'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold tabular-nums">
                     {activeStaffCount} staff
                   </span>
                 </div>
@@ -1273,7 +1273,7 @@ export const TeamManagementPanel: React.FC<TeamManagementPanelProps> = ({
                 )}
               </button>
               {showSettingsStaff && (
-                <div className="p-4 sm:p-5 border-t border-ap-frame/12 dark:border-ap-edge-dark">
+                <div className="p-4 sm:p-5 border-t border-[var(--mr-wb-hairline)]">
                   <Suspense fallback={null}>
                     <CoachingStaffPanel
                       activeTeam={activeTeam}

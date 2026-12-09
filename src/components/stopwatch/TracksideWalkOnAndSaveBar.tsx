@@ -135,7 +135,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
               onChange={(e) => setWalkOnName(e.target.value)}
               placeholder="Add walk-on runner name..."
               aria-label="Walk-On Runner Name"
-              className="w-48 sm:w-56 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
+              className="w-48 sm:w-56 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
             />
             {setWalkOnVdot && (
               <input
@@ -147,12 +147,12 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
                 placeholder="VDOT"
                 aria-label="Walk-On Runner VDOT"
                 title="Optional VDOT / fitness level for pod pace targets (25-85)"
-                className="w-20 min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
+                className="w-20 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent,#B83A24)]"
               />
             )}
             <button
               type="submit"
-              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-xl ap-card-inset hover:border-[#28573B] text-xs font-semibold text-slate-900 dark:text-white cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 ap-text-brand" weight="bold" />
               <span>Add Runner</span>
@@ -161,7 +161,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             <button
               type="button"
               onClick={onOpenRosterModal}
-              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-xl ap-card-inset text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 ap-text-brand" weight="duotone" />
               <span>Manage Squad</span>
@@ -171,7 +171,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
           {/* Include Self Toggle + Walk-on chips */}
           <div className="flex flex-wrap items-center gap-2">
             {(connectedRoster.length > 0 || extraPodAthletes.length > 0) && (
-              <label className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 rounded-xl ap-card-inset text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeSelfRunner}
@@ -185,14 +185,14 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             {extraPodAthletes.map((w) => (
               <span
                 key={w.id}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono text-slate-700 dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ap-card-inset text-2xs font-mono text-ap-ink dark:text-ap-chalk"
               >
                 <span>{w.name}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveWalkOn(w.id)}
                   aria-label={`Remove ${w.name}`}
-                  className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] inline-flex items-center justify-center rounded-md text-rose-700 dark:text-rose-400 font-bold hover:bg-rose-500/10 cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] !p-0 inline-flex items-center justify-center text-rose-700 dark:text-rose-400 font-bold cursor-pointer"
                 >
                   ×
                 </button>
@@ -202,14 +202,14 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
         </div>
 
         {/* Bottom Export & 1-Click Save Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-emerald-900/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mr-wb-hairline)]">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="stopwatch-copy-csv"
               onClick={handleCopyCsv}
               disabled={totalSplitCount === 0}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl ap-card-inset text-xs font-semibold text-slate-800 dark:text-slate-100 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               {copiedCsv ? (
                 <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" weight="bold" />
@@ -224,7 +224,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
               data-testid="stopwatch-export-csv"
               onClick={handleDownloadCsv}
               disabled={totalSplitCount === 0}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl ap-card-inset text-xs font-semibold text-slate-800 dark:text-slate-100 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               <DownloadSimple className="w-4 h-4 ap-text-brand" weight="bold" />
               <span>Export .CSV</span>
@@ -235,14 +235,14 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
               data-testid="stopwatch-share-card"
               onClick={handleShareStopwatchCard}
               disabled={totalSplitCount === 0}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl ap-card-inset text-xs font-semibold text-slate-800 dark:text-slate-100 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               <ShareNetwork className="w-4 h-4 ap-text-brand" weight="bold" />
               <span>Share PNG Card</span>
             </button>
 
             {sessionType === 'RACE' && (
-              <label className="min-h-[44px] inline-flex items-center gap-2 px-3 rounded-xl ap-card-inset text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeWarmupCooldown}
@@ -259,7 +259,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             data-testid="stopwatch-save-thresh"
             onClick={() => void handleSaveToThresh()}
             disabled={totalSplitCount === 0 || isSavingToThresh}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#121413] hover:bg-[#242826] text-[#F6F3EC] dark:bg-ap-volt dark:hover:bg-ap-clay-dark dark:text-ap-volt-ink border border-[#121413] dark:border-ap-volt text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="ap-btn-primary rounded-full min-h-[44px] inline-flex items-center gap-2 px-5 py-2 text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             {sessionType === 'RACE' ? (
               <Trophy className="w-4 h-4 shrink-0" weight="duotone" />
@@ -295,7 +295,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
                 data-testid="stopwatch-outbox-sync-now"
                 onClick={() => void handleManualFlushOutbox()}
                 disabled={!isOnline || isFlushingOutbox}
-                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0B120E] text-ap-volt font-mono text-2xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0B120E] text-ap-volt font-mono text-2xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ArrowCounterClockwise className="w-3.5 h-3.5" weight="bold" />
                 <span>{isFlushingOutbox ? 'Syncing…' : 'Sync Now'}</span>
@@ -332,7 +332,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             <button
               type="button"
               onClick={onOpenActivitiesTab}
-              className="underline font-bold cursor-pointer"
+              className="mr-action-quiet rounded-full font-bold cursor-pointer"
             >
               {postSaveActionLabel}
             </button>
@@ -349,7 +349,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
       >
         <div
           data-testid="stopwatch-mobile-thumb-clock"
-          className="col-span-3 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#121413] text-[#D8FF2A] border border-[#121413] font-mono text-xs font-extrabold tabular-nums"
+          className="col-span-3 flex items-center justify-between px-3 py-1 rounded-xl bg-[#121413] text-[#D8FF2A] font-mono text-xs font-extrabold tabular-nums"
         >
           <span className="text-2xs uppercase tracking-wider text-[#A39E93]">
             {stopwatchRunning ? 'Running' : stopwatchElapsedMs > 0 ? 'Paused' : 'Ready'}
@@ -417,8 +417,8 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
           }}
           className={
             stopwatchRunning
-              ? 'min-h-[52px] inline-flex items-center justify-center gap-1.5 px-2 rounded-xl ap-status-caution font-bold text-xs cursor-pointer select-none'
-              : 'ap-btn-primary min-h-[52px] px-2 text-xs font-bold cursor-pointer'
+              ? 'min-h-[52px] inline-flex items-center justify-center gap-1.5 px-3 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
+              : 'ap-btn-primary rounded-full min-h-[52px] px-3 text-xs font-bold cursor-pointer'
           }
         >
           {stopwatchRunning ? (
@@ -443,12 +443,12 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
             }
             handleChuteTap();
           }}
-          className="min-h-[52px] inline-flex items-center justify-center gap-1 px-2 rounded-xl bg-[#121413] text-ap-volt border border-[#121413] dark:border-white/25 text-xs font-bold cursor-pointer"
+          className="min-h-[52px] inline-flex items-center justify-center gap-1 px-3 rounded-full bg-[#121413] text-ap-volt text-xs font-bold cursor-pointer"
         >
           <Lightning className="w-4 h-4 shrink-0" weight="fill" />
           <span>Chute</span>
           {chuteQueueSecs.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
+            <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs">
               {chuteQueueSecs.length}
             </span>
           )}
@@ -459,7 +459,7 @@ export const TracksideWalkOnAndSaveBar: React.FC<TracksideWalkOnAndSaveBarProps>
           data-testid="stopwatch-mobile-undo-btn"
           onClick={handleUndo}
           disabled={tapHistoryLength === 0}
-          className="min-h-[52px] inline-flex items-center justify-center gap-1 px-2 rounded-xl ap-card-inset text-xs font-semibold text-ap-ink dark:text-ap-chalk disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+          className="ap-btn-secondary rounded-full min-h-[52px] inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
         >
           <ArrowCounterClockwise className="w-4 h-4 shrink-0" weight="bold" />
           <span>Undo</span>

@@ -748,7 +748,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
       className="rounded-2xl liquid-glass p-3.5 sm:p-4 space-y-3"
     >
       {/* 3:15 PM Trackside Hero Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ap-frame/15 dark:border-ap-edge-dark pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--mr-wb-hairline)] pb-3">
         <div>
           <div className="text-2xs font-mono uppercase tracking-wider text-ap-cobalt dark:text-ap-volt font-bold">
             Today&apos;s Practice Hub · {todayIso} ·{' '}
@@ -798,7 +798,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 </span>
                 <span
                   data-testid="roll-call-counts"
-                  className="px-2 py-0.5 rounded-md bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums"
+                  className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark tabular-nums"
                 >
                   {markedCount} marked · {unmarkedCount} unmarked
                 </span>
@@ -815,7 +815,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                       setAttendanceBanner(null);
                     }
                   }}
-                  className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -823,7 +823,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   type="button"
                   data-testid="attendance-export-csv-btn"
                   onClick={handleExportAttendanceCsv}
-                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -834,7 +834,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                     data-testid="roll-call-apply-rsvps-btn"
                     disabled={savingAttendance}
                     onClick={() => void handleApplyRsvps()}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-status-info text-2xs font-mono font-bold cursor-pointer disabled:opacity-50"
+                    className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 ap-status-info text-2xs font-mono font-bold cursor-pointer disabled:opacity-50"
                   >
                     Apply RSVPs
                   </button>
@@ -843,7 +843,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   type="button"
                   data-testid="roll-call-mark-all-btn"
                   onClick={handleMarkAllPresent}
-                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-ap-turf text-ap-volt text-2xs font-mono font-bold cursor-pointer"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-mono font-bold cursor-pointer"
                 >
                   Mark All Present
                 </button>
@@ -857,13 +857,13 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search athlete..."
-                className="flex-1 min-w-[140px] min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                className="flex-1 min-w-[140px] min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
               />
               <select
                 aria-label="Filter roll call by event group"
                 value={groupFilter}
                 onChange={(e) => setGroupFilter(e.target.value as CoachEventGroup | 'ALL')}
-                className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               >
                 <option value="ALL">All Groups</option>
                 <option value="SPRINTS">Sprints</option>
@@ -904,7 +904,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                     <div
                       key={m.membershipId}
                       data-testid={`roll-call-row-${m.membershipId}`}
-                      className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -918,7 +918,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                         {atRtpStage && (
                           <span
                             data-testid={`roll-call-at-badge-${m.membershipId}`}
-                            className={`px-1.5 py-0.5 rounded font-mono text-2xs font-bold ${
+                            className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
                               atRtpStage === 'OUT' ? 'ap-status-strained' : 'ap-status-caution'
                             }`}
                           >
@@ -928,7 +928,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                         {!atRtpStage && m.status === 'INJURED' && (
                           <span
                             data-testid={`roll-call-at-badge-${m.membershipId}`}
-                            className="px-1.5 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution"
+                            className="px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution"
                           >
                             INJURED
                           </span>
@@ -941,7 +941,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                                 ? `Verified at ${todayRec.venueName} (${todayRec.distanceMeters ?? 0}m)`
                                 : 'Verified on-site GPS check-in'
                             }
-                            className="px-1.5 py-0.5 rounded bg-emerald-600/15 text-emerald-700 dark:bg-ap-volt/15 dark:text-ap-volt font-mono text-2xs font-bold"
+                            className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:bg-ap-volt/15 dark:text-ap-volt font-mono text-2xs font-bold"
                           >
                             GPS ✓ · {todayRec?.distanceMeters ?? 0}m
                           </span>
@@ -963,7 +963,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                                 setAttendanceMap(nextMap);
                                 scheduleAutoSaveAttendance(nextMap);
                               }}
-                              className={`min-h-[44px] sm:min-h-[32px] min-w-[36px] px-2 rounded-lg font-bold cursor-pointer ${
+                              className={`min-h-[44px] sm:min-h-[32px] min-w-[36px] px-2.5 rounded-full font-bold cursor-pointer ${
                                 active
                                   ? code === 'ABSENT'
                                     ? 'bg-rose-600 text-white'
@@ -991,7 +991,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAllMembers((prev) => !prev)}
-                  className="min-h-[44px] sm:min-h-[38px] px-3 py-1 rounded-lg ap-card-inset text-2xs font-mono font-bold cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1 text-2xs font-mono font-bold cursor-pointer"
                 >
                   {showAllMembers
                     ? 'Show First 60 Athletes'
@@ -1035,14 +1035,14 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
             )}
 
             {canManageVenues && (
-              <div className="border-t border-ap-frame/15 dark:border-ap-edge-dark pt-2 space-y-2">
+              <div className="border-t border-[var(--mr-wb-hairline)] pt-2 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     data-testid="practice-venues-toggle-btn"
                     aria-expanded={isVenueSetupOpen}
                     onClick={() => setIsVenueSetupOpen((prev) => !prev)}
-                    className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <MapPin className="w-3.5 h-3.5 ap-text-brand" />
                     <span>
@@ -1065,18 +1065,18 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 {isVenueSetupOpen && (
                   <div
                     data-testid="practice-venues-panel"
-                    className="rounded-xl bg-white/80 dark:bg-ap-carbon/80 border border-ap-frame/20 dark:border-ap-edge-dark p-2.5 space-y-2.5"
+                    className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2.5"
                   >
                     <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Facility pin only — athletes verify distance once on tap without storing GPS coordinates.
                     </p>
 
                     {venuesDraft.length > 0 && (
-                      <div className="space-y-1.5">
+                      <div className="divide-y divide-[var(--mr-wb-hairline)]">
                         {venuesDraft.map((v) => (
                           <div
                             key={v.id}
-                            className="rounded-lg border border-ap-frame/15 dark:border-ap-edge-dark px-2 py-1.5 flex flex-wrap items-center justify-between gap-2 text-2xs"
+                            className="py-1.5 flex flex-wrap items-center justify-between gap-2 text-2xs"
                           >
                             <div className="min-w-0">
                               <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -1098,7 +1098,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                                     )
                                   );
                                 }}
-                                className="min-h-[44px] sm:min-h-[32px] rounded-md border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-1.5 font-mono text-2xs"
+                                className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 font-mono text-2xs"
                               >
                                 <option value={100}>100m</option>
                                 <option value={250}>250m</option>
@@ -1129,7 +1129,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                                     venuesDraft.filter((item) => item.id !== v.id)
                                   )
                                 }
-                                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-400 cursor-pointer"
+                                className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-400 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1149,7 +1149,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             value={newVenueName}
                             onChange={(e) => setNewVenueName(e.target.value)}
                             placeholder="Venue name (e.g. Campus Track)"
-                            className="flex-1 min-w-[140px] min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs text-ap-ink dark:text-ap-chalk"
+                            className="flex-1 min-w-[140px] min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                           />
                           <select
                             data-testid="venue-category-select"
@@ -1158,7 +1158,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             onChange={(e) =>
                               setNewVenueCategory(e.target.value as PracticeVenueCategory)
                             }
-                            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs font-mono"
+                            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono"
                           >
                             <option value="TRACK">Track</option>
                             <option value="XC_COURSE">XC Course</option>
@@ -1172,7 +1172,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             aria-label="Geofence radius"
                             value={newVenueRadius}
                             onChange={(e) => setNewVenueRadius(Number(e.target.value) || 250)}
-                            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs font-mono"
+                            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono"
                           >
                             <option value={100}>100m</option>
                             <option value={250}>250m</option>
@@ -1186,7 +1186,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             data-testid="venue-use-current-location-btn"
                             disabled={locatingVenue}
                             onClick={handleUseCurrentLocation}
-                            className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Crosshair className="w-3.5 h-3.5 ap-text-brand" />
                             <span>
@@ -1200,7 +1200,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             value={newVenueLat}
                             onChange={(e) => setNewVenueLat(e.target.value)}
                             placeholder="Lat"
-                            className="w-24 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-2xs font-mono"
+                            className="w-24 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-mono"
                           />
                           <input
                             type="text"
@@ -1209,7 +1209,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             value={newVenueLng}
                             onChange={(e) => setNewVenueLng(e.target.value)}
                             placeholder="Lng"
-                            className="w-24 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-2xs font-mono"
+                            className="w-24 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-mono"
                           />
                           <label className="inline-flex items-center gap-1 text-2xs font-mono cursor-pointer">
                             <input
@@ -1225,7 +1225,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                             type="submit"
                             data-testid="venue-save-btn"
                             disabled={savingVenues}
-                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg bg-ap-turf text-ap-volt text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>{savingVenues ? 'Saving…' : 'Add Venue'}</span>
@@ -1251,7 +1251,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   Weather &amp; Practice Changes
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {QUICK_ALERT_PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -1262,7 +1262,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                       setAlertCategory(p.category);
                       setAlertBanner({ text: 'Quick preset loaded into editor.', tone: 'ok' });
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] px-2 py-0.5 rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-0.5 bg-[var(--mr-wb-surface)] text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     {p.label}
                   </button>
@@ -1279,13 +1279,13 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                   value={alertTitle}
                   onChange={(e) => setAlertTitle(e.target.value)}
                   placeholder="Alert headline (e.g. Track Practice Moved Inside)"
-                  className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 />
                 <select
                   aria-label="Alert category"
                   value={alertCategory}
                   onChange={(e) => setAlertCategory(e.target.value as TeamAnnouncementCategory)}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                 >
                   <option value="WEATHER">Weather</option>
                   <option value="SCHEDULE_CHANGE">Schedule Change</option>
@@ -1300,7 +1300,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 value={alertBody}
                 onChange={(e) => setAlertBody(e.target.value)}
                 placeholder="Write a 1-sentence update for athletes & parents..."
-                className="w-full rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="inline-flex items-center gap-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk cursor-pointer">
@@ -1343,7 +1343,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                 {activeTeam.announcements!.slice(0, 3).map((ann) => (
                   <div
                     key={ann.id}
-                    className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark px-2.5 py-1.5 flex items-start justify-between gap-2 text-xs"
+                    className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 flex items-start justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -1357,7 +1357,7 @@ export const CoachDailyOpsPanel: React.FC<CoachDailyOpsPanelProps> = ({
                       type="button"
                       aria-label={`Delete alert ${ann.title}`}
                       onClick={() => void handleDeleteAnnouncement(ann.id)}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-400 cursor-pointer shrink-0"
+                      className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-400 cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1436,7 +1436,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
               {athlete.name}
             </h3>
             {athlete.eventGroup && (
-              <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-ink dark:text-ap-chalk">
+              <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-2xs font-mono ap-card-inset text-ap-ink dark:text-ap-chalk">
                 {athlete.eventGroup}
               </span>
             )}
@@ -1445,7 +1445,7 @@ export const CoachAthleteSummaryDrawer: React.FC<CoachAthleteSummaryDrawerProps>
             type="button"
             aria-label="Close athlete summary"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

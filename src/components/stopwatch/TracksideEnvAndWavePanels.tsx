@@ -83,12 +83,12 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="px-2 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold tabular-nums">
             {laneGeometry.lapLengthMeters.toFixed(2)}m/lap · +
             {((activeEnvAdjustment.combinedSplitMultiplier - 1) * 100).toFixed(1)}%
           </span>
           {activeEnvAdjustment.altitudeRestMultiplier > 1 && (
-            <span className="px-2 py-0.5 rounded-lg ap-status-info font-mono text-2xs font-bold tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold tabular-nums">
               Rest {activeEnvAdjustment.adjustedRestDurationSecs}s (
               {activeEnvAdjustment.altitudeRestMultiplier.toFixed(2)}x)
             </span>
@@ -105,7 +105,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             data-testid="stopwatch-lane-select"
             value={trackLane}
             onChange={(e) => setTrackLane(Number(e.target.value) as TrackLaneNumber)}
-            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
           >
             {([1, 2, 3, 4, 5, 6, 7, 8] as TrackLaneNumber[]).map((ln) => {
               const g = computeWorldAthleticsOvalLaneGeometry(ln);
@@ -126,7 +126,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             data-testid="stopwatch-facility-select"
             value={trackFacility}
             onChange={(e) => setTrackFacility(e.target.value as NcaaTrackFacilityType)}
-            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
           >
             <option value="OUTDOOR_400M">400m Outdoor</option>
             <option value="INDOOR_BANKED_200M">200m Banked</option>
@@ -148,7 +148,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             onChange={(e) =>
               setAirTempF(e.target.value === '' ? null : Number(e.target.value))
             }
-            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card px-2.5 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk"
           />
         </label>
 
@@ -166,7 +166,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             onChange={(e) =>
               setDewPointF(e.target.value === '' ? null : Number(e.target.value))
             }
-            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card px-2.5 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk"
           />
         </label>
 
@@ -210,7 +210,7 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             data-testid="stopwatch-footwear-select"
             value={footwearClass}
             onChange={(e) => setFootwearClass(e.target.value as TrackFootwearClass)}
-            className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
           >
             <option value="DAILY_TRAINER">Daily Trainer (1.0x)</option>
             <option value="LIGHTWEIGHT_FLAT_SUPER_TRAINER">Super Trainer / Flat (1.1x)</option>
@@ -228,10 +228,10 @@ export const TracksideEnvPhysicsPanel: React.FC<TracksideEnvPhysicsPanelProps> =
             data-testid="stopwatch-stagger-toggle"
             aria-pressed={isStaggeredStart}
             onClick={() => setIsStaggeredStart(!isStaggeredStart)}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-2xs font-mono font-semibold cursor-pointer ${
+            className={`min-h-[44px] sm:!min-h-[34px] px-3.5 rounded-full text-2xs font-mono font-semibold cursor-pointer ${
               isStaggeredStart
                 ? 'ap-status-info font-bold'
-                : 'ap-card text-ap-muted dark:text-ap-muted-dark'
+                : 'ap-btn-secondary'
             }`}
           >
             {isStaggeredStart
@@ -279,7 +279,7 @@ export const TracksideWaveOffsetsPanel: React.FC<TracksideWaveOffsetsPanelProps>
           return (
             <div
               key={podKey}
-              className="rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark px-3 py-2 flex items-center justify-between gap-2"
+              className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
                 <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -294,7 +294,7 @@ export const TracksideWaveOffsetsPanel: React.FC<TracksideWaveOffsetsPanelProps>
                   type="button"
                   onClick={() => setPodWaveOffset(podKey, Math.max(0, offset - 5))}
                   aria-label={`Decrease ${podKey} offset by 5 seconds`}
-                  className="min-h-[44px] sm:min-h-[32px] min-w-[36px] px-2 rounded-lg ap-card-inset font-mono text-2xs font-bold cursor-pointer"
+                  className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[32px] sm:min-w-[36px] px-2.5 font-mono text-2xs font-bold cursor-pointer"
                 >
                   -5s
                 </button>
@@ -302,7 +302,7 @@ export const TracksideWaveOffsetsPanel: React.FC<TracksideWaveOffsetsPanelProps>
                   type="button"
                   onClick={() => setPodWaveOffset(podKey, offset + 5)}
                   aria-label={`Increase ${podKey} offset by 5 seconds`}
-                  className="min-h-[44px] sm:min-h-[32px] min-w-[36px] px-2 rounded-lg ap-card-inset font-mono text-2xs font-bold cursor-pointer"
+                  className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[32px] sm:min-w-[36px] px-2.5 font-mono text-2xs font-bold cursor-pointer"
                 >
                   +5s
                 </button>
@@ -310,7 +310,7 @@ export const TracksideWaveOffsetsPanel: React.FC<TracksideWaveOffsetsPanelProps>
                   <button
                     type="button"
                     onClick={() => triggerPodWaveNow(podKey)}
-                    className="min-h-[44px] sm:min-h-[32px] px-2 rounded-lg ap-status-info font-mono text-2xs font-bold cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[32px] px-2.5 rounded-full ap-status-info font-mono text-2xs font-bold cursor-pointer"
                     title={`Stamp ${podKey} start at current clock`}
                   >
                     Go Now
@@ -406,10 +406,10 @@ export const TracksidePinHeatStrip: React.FC<{
             type="button"
             aria-pressed={pinned}
             onClick={() => onTogglePinnedRunner(t.runnerId)}
-            className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-semibold cursor-pointer ${
+            className={`min-h-[44px] sm:!min-h-[34px] px-3 rounded-full font-semibold cursor-pointer ${
               pinned
-                ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                ? 'ap-btn-primary'
+                : 'ap-btn-secondary'
             }`}
           >
             {t.runnerName}
@@ -420,7 +420,7 @@ export const TracksidePinHeatStrip: React.FC<{
         <button
           type="button"
           onClick={onClearPinnedRunners}
-          className="min-h-[44px] sm:min-h-[34px] px-2 rounded-lg font-mono text-ap-muted dark:text-ap-muted-dark underline cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 font-mono cursor-pointer"
         >
           Clear Heat
         </button>
@@ -505,7 +505,7 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
               sessionType === 'RACE' ? 'e.g. League Finals Heat 1' : 'e.g. Tuesday Track Intervals'
             }
             aria-label="Meet or Session Name"
-            className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs font-sans text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
+            className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-sans text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
           />
         </label>
 
@@ -517,12 +517,12 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                 type="button"
                 aria-pressed={wakeLockEnabled}
                 onClick={() => setWakeLockEnabled(!wakeLockEnabled)}
-                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   wakeLockEnabled
                     ? wakeLockState === 'ACTIVE'
                       ? 'ap-status-prime'
                       : 'ap-status-info'
-                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    : 'ap-btn-secondary'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5 shrink-0" weight="bold" />
@@ -537,8 +537,8 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                 type="button"
                 aria-pressed={soundEnabled}
                 onClick={() => setSoundEnabled(!soundEnabled)}
-                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  soundEnabled ? 'ap-status-info' : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  soundEnabled ? 'ap-status-info' : 'ap-btn-secondary'
                 }`}
               >
                 {soundEnabled ? (
@@ -556,10 +556,10 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                 data-testid="stopwatch-shortcuts-toggle"
                 aria-pressed={keyboardShortcutsEnabled}
                 onClick={toggleKeyboardShortcuts}
-                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   keyboardShortcutsEnabled
                     ? 'ap-status-info'
-                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                    : 'ap-btn-secondary'
                 }`}
               >
                 <span>{keyboardShortcutsEnabled ? 'Keys On' : 'Keys Off'}</span>
@@ -573,17 +573,15 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
         <div
           role="group"
           aria-label="Start Wave Mode"
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl liquid-capsule-track"
+          className="mr-pill-group flex-wrap"
         >
           <ActionTooltip tip="Start every athlete simultaneously on one master gun.">
             <button
               type="button"
               aria-pressed={waveMode === 'MASS'}
               onClick={() => setWaveMode('MASS')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                waveMode === 'MASS'
-                  ? 'liquid-capsule-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${
+                waveMode === 'MASS' ? 'is-active' : ''
               }`}
             >
               Mass Gun
@@ -603,10 +601,8 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                   }
                 }
               }}
-              className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                waveMode === 'POD_STAGGER'
-                  ? 'liquid-capsule-active ap-status-caution font-bold'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 cursor-pointer ${
+                waveMode === 'POD_STAGGER' ? 'is-active ap-status-caution font-bold' : ''
               }`}
             >
               <Waves className="w-3.5 h-3.5" weight="bold" />
@@ -627,10 +623,8 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
                   }
                 }
               }}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                waveMode === 'PURSUIT'
-                  ? 'liquid-capsule-active ap-status-prime font-bold'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${
+                waveMode === 'PURSUIT' ? 'is-active ap-status-prime font-bold' : ''
               }`}
             >
               Pursuit (Finish Together)
@@ -650,7 +644,7 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
               }
             }}
             disabled={!hasActiveSession}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl ap-card-inset text-xs font-semibold text-rose-700 dark:text-rose-300 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+            className="ap-btn-secondary rounded-full min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
           >
             <Trash className="w-4 h-4" weight="bold" />
             <span>Reset</span>
@@ -664,7 +658,7 @@ export const TracksideToolsPanel: React.FC<TracksideToolsPanelProps> = ({
               setConfirmReset(false);
               onClearFeedback();
             }}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl ap-status-strained font-bold text-xs cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full ap-status-strained font-bold text-xs cursor-pointer"
           >
             <span>Confirm Clear Splits</span>
           </button>

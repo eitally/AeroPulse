@@ -152,7 +152,7 @@ export const TracksideLiveHeaderPill: React.FC<TracksideLiveHeaderPillProps> = R
         <button
           type="button"
           onClick={onOpenTracksidePad}
-          className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl liquid-capsule-track text-xs font-mono font-semibold text-slate-800 dark:text-slate-100 hover:border-[#28573B] dark:hover:border-ap-volt/60 transition-colors whitespace-nowrap cursor-pointer"
+          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !py-1.5 font-mono text-xs font-semibold whitespace-nowrap cursor-pointer"
           title="Open Trackside Stopwatch (0.01s Multi-Athlete Timing)"
         >
           <Timer className="w-4 h-4 ap-text-brand shrink-0" weight="bold" />
@@ -170,10 +170,10 @@ export const TracksideLiveHeaderPill: React.FC<TracksideLiveHeaderPillProps> = R
         role="status"
         aria-live="off"
         aria-label={`Active Trackside ${sessionType} Stopwatch ${formatStopwatchMark(stopwatchElapsedMs / 1000, 1)}, ${totalSplitCount} splits recorded. Return to Stopwatch.`}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold tabular-nums transition-all whitespace-nowrap cursor-pointer ${
+        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-xs font-bold tabular-nums transition-colors whitespace-nowrap cursor-pointer ${
           stopwatchRunning
-            ? 'bg-ap-carbon text-ap-volt border-2 border-ap-frame shadow-sm hover:border-ap-volt/70'
-            : 'ap-status-caution border border-amber-500/45'
+            ? 'bg-ap-carbon text-ap-volt shadow-sm'
+            : 'ap-status-caution'
         }`}
         title="Return to Trackside Stopwatch Workspace"
       >
@@ -187,7 +187,7 @@ export const TracksideLiveHeaderPill: React.FC<TracksideLiveHeaderPillProps> = R
         <span className="text-2xs uppercase opacity-90">{sessionType}</span>
         <span>{formatStopwatchMark(stopwatchElapsedMs / 1000, 1)}</span>
         {totalSplitCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-2xs">
+          <span className="px-1.5 py-0.5 rounded-full bg-white/10 text-2xs">
             {totalSplitCount}
           </span>
         )}

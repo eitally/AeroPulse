@@ -437,18 +437,18 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
   const statusBadgeColor = (status?: string) => {
     switch (status) {
       case 'Peaking':
-        return 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30';
+        return 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300';
       case 'Productive':
-        return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
+        return 'ap-status-prime';
       case 'Maintaining':
-        return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
+        return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
       case 'Recovery':
-        return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
+        return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
       case 'Strained':
       case 'Overreaching':
-        return 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30';
+        return 'ap-status-strained';
       default:
-        return 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
+        return 'ap-status-caution';
     }
   };
 
@@ -487,7 +487,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
               <button
                 type="button"
                 onClick={() => setRangePreset('1Y')}
-                className="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset Zoom</span>
@@ -514,7 +514,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                     setRangePreset(p.id);
                     setIsDatePickerOpen(false);
                   }}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
+                  className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0"
                 >
                   {p.label}
                 </button>
@@ -538,7 +538,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   setForwardDays(nextDays);
                   if (nextDays === 0) setIsCustomizeOpen(false);
                 }}
-                className="min-h-[44px] sm:min-h-[32px] rounded-full bg-[var(--mr-wb-inset)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <option value={0}>Projection: Off</option>
                 <option value={14}>+14d Projection</option>
@@ -551,7 +551,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   type="button"
                   data-testid="pmc-customize-chart-btn"
                   onClick={() => setIsCustomizeOpen((prev) => !prev)}
-                  className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>{simulatedDailyTss} TSS/d</span>
@@ -606,7 +606,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   setCustomStart(e.target.value);
                   setRangePreset('CUSTOM');
                 }}
-                className="min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] px-2.5 py-1 text-xs tabular-nums"
+                className="min-h-[44px] sm:min-h-[34px] rounded-[10px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] px-2.5 py-1 text-xs tabular-nums"
               />
             </div>
             <div>
@@ -621,7 +621,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   setCustomEnd(e.target.value);
                   setRangePreset('CUSTOM');
                 }}
-                className="min-h-[44px] sm:min-h-[34px] rounded-lg bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] px-2.5 py-1 text-xs tabular-nums"
+                className="min-h-[44px] sm:min-h-[34px] rounded-[10px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] px-2.5 py-1 text-xs tabular-nums"
               />
             </div>
             <button
@@ -654,7 +654,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   key={act.id}
                   type="button"
                   onClick={() => onSelectActivity?.(act)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--mr-wb-surface)] hover:opacity-90 font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 !bg-[var(--mr-wb-surface)] text-xs font-medium cursor-pointer"
                 >
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: actFocus.solidColor }} />
                   <span className="truncate max-w-[180px]">{act.name}</span>
@@ -714,7 +714,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
             type="button"
             aria-expanded={isLedgerOpen}
             onClick={() => setIsLedgerOpen((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] !px-3 text-xs"
           >
             <span>{isLedgerOpen ? 'Hide Ledger' : 'Expand Ledger'}</span>
             {isLedgerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

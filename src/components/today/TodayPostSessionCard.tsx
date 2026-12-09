@@ -213,7 +213,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
     return (
       <div
         data-testid="today-post-session-empty"
-        className="mr-telemetry-sheet border border-[var(--ap-card-border)] p-4 sm:p-5 space-y-3"
+        className="mr-telemetry-sheet p-4 sm:p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

@@ -351,7 +351,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
           <h2 className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             Meet Report · {meet.title}
           </h2>
-          <span className="px-2.5 py-0.5 rounded font-mono text-xs font-bold ap-card-inset">
+          <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset">
             {formatMeetShortDate(meet.date)}
           </span>
         </div>
@@ -362,7 +362,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               type="button"
               data-testid="meet-report-import-official-btn"
               onClick={() => onOpenImportOfficialResults(meet)}
-              className="ap-btn-primary !min-h-[38px] px-3.5 text-xs font-bold cursor-pointer"
+              className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer"
             >
               Sync Official FAT (Athletic.net)
             </button>
@@ -370,7 +370,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardText className="w-3.5 h-3.5" />
             <span>Print Report</span>
@@ -380,7 +380,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               type="button"
               data-testid="meet-report-add-album-btn"
               onClick={() => setAlbumOpen((v) => !v)}
-              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-semibold cursor-pointer"
             >
               {meet.curatedAlbumLinks?.length ? 'Edit Post-Meet Photos' : '+ Add Post-Meet Photos'}
             </button>
@@ -391,7 +391,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               href={alb.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold ap-text-brand hover:underline"
+              className="mr-action-quiet rounded-full inline-flex items-center gap-1 text-xs font-semibold ap-text-brand min-h-[44px] sm:min-h-[30px]"
             >
               <span>{alb.label || 'Meet Photos'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -420,7 +420,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                 value={albumLabel}
                 onChange={(e) => setAlbumLabel(e.target.value)}
                 placeholder="Album title (e.g. Valley Classic Photos)"
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
               <input
                 type="url"
@@ -428,14 +428,14 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                 value={albumUrl}
                 onChange={(e) => setAlbumUrl(e.target.value)}
                 placeholder="https://photos.app.goo.gl/..."
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono"
               />
               <select
                 value={albumVisibility}
                 onChange={(e) =>
                   setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
                 }
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
               >
                 <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
                 <option value="PUBLIC_HUB">Public Hub</option>
@@ -445,7 +445,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               <div
                 role="alert"
                 data-testid="event-photo-optout-warning"
-                className="rounded-lg px-3 py-2 font-semibold ap-status-caution flex items-start gap-2"
+                className="rounded-xl px-3 py-2 font-semibold ap-status-caution flex items-start gap-2"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
@@ -458,14 +458,14 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="ap-btn-primary !min-h-[36px] px-3.5 text-xs font-bold cursor-pointer"
+                className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold cursor-pointer"
               >
                 Save Photo Album
               </button>
               <button
                 type="button"
                 onClick={() => setAlbumOpen(false)}
-                className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold cursor-pointer"
+                className="mr-action-quiet rounded-full !min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -517,13 +517,13 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                     {r.isPr && (
                       <span
                         data-testid="meet-report-pr-badge"
-                        className="px-1.5 py-0.5 rounded font-mono text-[11px] font-black uppercase bg-emerald-700 text-white dark:bg-ap-volt dark:text-ap-volt-ink"
+                        className="px-2 py-0.5 rounded-full font-mono text-2xs font-black uppercase bg-emerald-700 text-white dark:bg-ap-volt dark:text-ap-volt-ink"
                       >
                         PR
                       </span>
                     )}
                     <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      className={`px-2.5 py-0.5 rounded-full text-2xs font-bold ${
                         r.isOfficialFat
                           ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
                           : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
@@ -541,7 +541,7 @@ export const CoachMeetReportView: React.FC<CoachMeetReportViewProps> = ({
                         data-testid="meet-report-augmented-splits"
                         className="w-full pl-9 text-xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-1.5"
                       >
-                        <span className="px-1.5 py-0.5 rounded ap-card-inset text-[10px] font-bold text-ap-ink dark:text-ap-chalk">
+                        <span className="px-2 py-0.5 rounded-full ap-card-inset text-2xs font-bold text-ap-ink dark:text-ap-chalk">
                           Coach Hand-Timed Splits (Unofficial)
                         </span>
                         <span>{r.augmentedHandSplitsText}</span>

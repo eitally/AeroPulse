@@ -212,15 +212,15 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
       {/* Left 6 cols: CS + D' Relay Lineup Optimizer */}
       <div
         data-testid="relay-optimizer-panel"
-        className="lg:col-span-6 rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-5 space-y-3"
+        className="lg:col-span-6 mr-open-surface p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
               <Users className="w-4 h-4 ap-text-brand" weight="duotone" />
               <span>CS + D&apos; Relay Lineup Optimizer</span>
             </h3>
-            <span className="ap-status-prime px-2 py-0.5 rounded font-mono text-2xs font-bold uppercase">
+            <span className="ap-status-prime px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase">
               ASR Matched
             </span>
           </div>
@@ -229,7 +229,7 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
             <div
               role="group"
               aria-label="Filter relay division"
-              className="inline-flex items-center gap-1 p-1 rounded-xl liquid-capsule-track"
+              className="mr-pill-group inline-flex items-center gap-1"
             >
               {(
                 [
@@ -244,10 +244,10 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
                   data-testid={div.testId}
                   aria-pressed={divisionFilter === div.id}
                   onClick={() => setDivisionFilter(div.id)}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-semibold cursor-pointer ${
                     divisionFilter === div.id
-                      ? 'liquid-capsule-active'
-                      : 'text-slate-700 dark:text-slate-300'
+                      ? 'is-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   {div.label}
@@ -255,7 +255,7 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl liquid-capsule-track">
+            <div className="mr-pill-group inline-flex flex-wrap items-center gap-1">
               {(['4x100m', '4x200m', '4x400m', '4x800m', 'DMR'] as const).map((ev) => (
                 <button
                   key={ev}
@@ -263,10 +263,10 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
                   data-testid={`relay-event-btn-${ev}`}
                   aria-pressed={relayEvent === ev}
                   onClick={() => setRelayEvent(ev)}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-mono font-bold cursor-pointer ${
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-xs font-mono font-bold cursor-pointer ${
                     relayEvent === ev
-                      ? 'liquid-capsule-active'
-                      : 'text-slate-700 dark:text-slate-300'
+                      ? 'is-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   {ev}
@@ -277,19 +277,19 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
         </div>
 
         {inferredCoedSplitLabel && (
-          <p className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+          <p className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             {inferredCoedSplitLabel} (boys and girls are never mixed into one relay quartet).
           </p>
         )}
 
         {(rsvpConflictedCount > 0 || Object.keys(meetRsvpsByMemberId).length > 0) && (
-          <label className="inline-flex items-center gap-2 rounded-lg ap-card-inset px-2.5 py-1.5 text-2xs font-semibold cursor-pointer">
+          <label className="inline-flex items-center gap-2 rounded-full ap-card-inset px-3 py-1.5 text-2xs font-semibold cursor-pointer">
             <input
               type="checkbox"
               data-testid="relay-exclude-rsvp-out-toggle"
               checked={excludeRsvpOut}
               onChange={(e) => setExcludeRsvpOut(e.target.checked)}
-              className="rounded border-stone-300"
+              className="rounded accent-[var(--ap-school-accent,#B83A24)]"
             />
             <span>
               Exclude RSVP Conflicts / Out ({rsvpConflictedCount} unavailable)
@@ -297,17 +297,17 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
           </label>
         )}
 
-        <div className="rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
+        <div className="rounded-2xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
           <div>
-            <div className="text-2xs uppercase text-slate-600 dark:text-slate-300">
+            <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
               Optimal Predicted {relayPlan.relayEvent}
             </div>
-            <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
               {relayPlan.displayTotalTime}
             </div>
           </div>
           {relayPlan.gainOverDefaultSecs > 0 && (
-            <span className="px-2 py-0.5 rounded ap-status-prime text-2xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-prime text-2xs font-bold">
               -{relayPlan.gainOverDefaultSecs.toFixed(2)}s vs unoptimized order
             </span>
           )}
@@ -317,28 +317,28 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
           {relayPlan.legs.map((leg) => (
             <div
               key={`${leg.legNumber}-${leg.athleteId}-${leg.distanceMeters}`}
-              className="rounded-lg bg-white/85 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              className="rounded-2xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
             >
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                <div className="flex flex-wrap items-center gap-1.5 font-bold text-ap-ink dark:text-ap-chalk">
                   <span className="font-mono text-2xs ap-text-brand">
                     Leg {leg.legNumber} ({leg.distanceMeters}m)
                   </span>
                   <span className="truncate">{leg.athleteName}</span>
-                  <span className="px-1.5 py-0.5 rounded ap-card-inset font-mono text-2xs font-semibold">
+                  <span className="px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold">
                     {leg.phenotype}
                   </span>
                 </div>
-                <div className="text-2xs text-slate-600 dark:text-slate-300 truncate">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
                   {leg.rationale}
                 </div>
               </div>
 
               <div className="text-right font-mono tabular-nums shrink-0">
-                <div className="font-extrabold text-slate-900 dark:text-white">
+                <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
                   {leg.displaySplit}
                 </div>
-                <div className="text-2xs text-slate-500 dark:text-slate-400">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                   {leg.splitContext === 'RELAY_LEADOFF' ? 'Leadoff' : 'Flying'}
                 </div>
               </div>
@@ -350,33 +350,34 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
       {/* Right 6 cols: NFHS Hand -> FAT Top-Times Board */}
       <div
         data-testid="nfhs-top-times-board"
-        className="lg:col-span-6 rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-5 space-y-3"
+        className="lg:col-span-6 mr-open-surface p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
               <Trophy className="w-4 h-4 ap-text-brand" weight="duotone" />
               <span>NFHS Hand→FAT Squad Top-Times</span>
             </h3>
-            <span className="ap-status-caution px-2 py-0.5 rounded font-mono text-2xs font-bold uppercase">
+            <span className="ap-status-caution px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase">
               +0.24s / +0.14s Rule
             </span>
             {usingSampleMarks && (
-              <span className="px-2 py-0.5 rounded font-mono text-2xs font-semibold ap-card-inset text-slate-600 dark:text-slate-300">
+              <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-semibold ap-card-inset text-ap-muted dark:text-ap-muted-dark">
                 Sample Preview
               </span>
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl liquid-capsule-track">
+          <div className="mr-pill-group inline-flex items-center gap-1">
             <button
               type="button"
               data-testid="top-times-tab-open"
+              aria-pressed={boardFilter === 'OPEN_AND_LEADOFF'}
               onClick={() => setBoardFilter('OPEN_AND_LEADOFF')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer ${
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-bold cursor-pointer ${
                 boardFilter === 'OPEN_AND_LEADOFF'
-                  ? 'liquid-capsule-active'
-                  : 'text-slate-700 dark:text-slate-300'
+                  ? 'is-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               Open &amp; Leadoff ({topBoard.openAndLeadoffMarks.length})
@@ -384,11 +385,12 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
             <button
               type="button"
               data-testid="top-times-tab-flying"
+              aria-pressed={boardFilter === 'FLYING_SPLITS'}
               onClick={() => setBoardFilter('FLYING_SPLITS')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer ${
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-bold cursor-pointer ${
                 boardFilter === 'FLYING_SPLITS'
-                  ? 'liquid-capsule-active'
-                  : 'text-slate-700 dark:text-slate-300'
+                  ? 'is-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               Flying Relay ({topBoard.flyingRelaySplits.length})
@@ -396,7 +398,7 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
           </div>
         </div>
 
-        <p className="text-2xs text-slate-600 dark:text-slate-300">
+        <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
           Flying relay exchange splits stay isolated from official Open/Leadoff school &amp; meet qualifying boards; hand marks auto-round up to ceiling tenth + 0.24s (&lt;400m) / +0.14s (≥400m).
         </p>
 
@@ -404,31 +406,31 @@ export const ScholasticRelayAndTopTimesPanel: React.FC<
           {visibleMarks.map((mark, idx) => (
             <div
               key={mark.id}
-              className="rounded-lg bg-white/85 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono tabular-nums"
+              className="rounded-2xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 font-sans">
                   <span className="font-mono text-2xs font-bold ap-text-brand">
                     #{idx + 1}
                   </span>
-                  <span className="font-bold text-slate-900 dark:text-white truncate">
+                  <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                     {mark.athleteName}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded ap-card-inset font-mono text-2xs">
+                  <span className="px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs">
                     {mark.eventLabel}
                   </span>
                 </div>
-                <div className="text-2xs text-slate-600 dark:text-slate-300 font-sans truncate">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-sans truncate">
                   {mark.meetName} · {mark.dateIso}
                 </div>
               </div>
 
               <div className="text-right shrink-0">
-                <div className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center justify-end gap-1">
+                <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk flex items-center justify-end gap-1">
                   <Timer className="w-3.5 h-3.5 ap-text-brand" weight="bold" />
                   <span>{mark.displayNormalizedTime}</span>
                 </div>
-                <div className="text-2xs text-slate-500 dark:text-slate-400">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                   {mark.splitContext}
                 </div>
               </div>

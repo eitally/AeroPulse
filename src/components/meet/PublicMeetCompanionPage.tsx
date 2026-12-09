@@ -216,7 +216,7 @@ const MeetQrSvg: React.FC<{ url: string; size?: number; label: string }> = ({
       shapeRendering="crispEdges"
       role="img"
       aria-label={label}
-      className="block rounded-lg border border-[#CFC9BC] bg-white"
+      className="block rounded-xl bg-white p-1"
     >
       <rect width={total} height={total} fill="#FFFFFF" />
       <path d={pathData} fill="#121413" />
@@ -918,13 +918,13 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
   // Canonical surface classes (Stadium Chalk / Track Asphalt — zero backdrop-blur)
   const pageBg = isDark ? 'bg-[#121413] text-[#F6F3EC]' : 'bg-[#F6F3EC] text-[#121413]';
   const headerBg = isDark ? 'bg-[#161917] border-[#2C312E]' : 'bg-[#FAF8F4] border-[#CFC9BC]';
-  const cardBg = isDark ? 'bg-[#1A1D1B] border-[#2C312E]' : 'bg-[#FFFFFF] border-[#CFC9BC]';
-  const insetBg = isDark ? 'bg-[#151816] border-[#2C312E]' : 'bg-[#F6F3EC] border-[#CFC9BC]';
+  const cardBg = isDark ? 'bg-[#1A1D1B]' : 'bg-[#FFFFFF]';
+  const insetBg = isDark ? 'bg-[#151816]' : 'bg-[#EDE9DF]';
   const mutedText = isDark ? 'text-[#A39E93]' : 'text-[#57544D]';
   const secondaryText = isDark ? 'text-[#D6D1C7]' : 'text-[#2C2A26]';
   const btnSurface = isDark
-    ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-    : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]';
+    ? 'bg-[#1A1D1B] text-[#D6D1C7] hover:bg-[#242826]'
+    : 'bg-[#FFFFFF] text-[#2C2A26] hover:bg-[#EDE9DF]';
   const inputClasses = isDark
     ? 'bg-[#121413] border-[#2C312E] text-[#F6F3EC] placeholder:text-[#A39E93] focus:border-[#D8FF2A]'
     : 'bg-[#FFFFFF] border-[#CFC9BC] text-[#121413] placeholder:text-[#57544D] focus:border-[#B83A24]';
@@ -940,14 +940,14 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
           <div className="flex items-center gap-2.5 min-w-0">
             <AeroPulseLogo size="sm" surface={isDark ? 'on-dark' : 'on-light'} />
             <span
-              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-semibold uppercase tracking-wider border ${
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold uppercase tracking-wider ${
                 isDark
-                  ? 'bg-[#1A1D1B] border-[#2C312E] text-[#D6D1C7]'
-                  : 'bg-[#EDE9DF] border-[#CFC9BC] text-[#2C2A26]'
+                  ? 'bg-[#1A1D1B] text-[#D6D1C7]'
+                  : 'bg-[#EDE9DF] text-[#2C2A26]'
               }`}
             >
               <span
-                className="w-2 h-2 rounded-full bg-[#D8FF2A] border border-[#121413]"
+                className="w-2 h-2 rounded-full bg-[#D8FF2A]"
                 aria-hidden="true"
               />
               Universal Meet Companion
@@ -959,8 +959,8 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               type="button"
               onClick={() => setShowPasteStudio((prev) => !prev)}
               aria-pressed={showPasteStudio}
-              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                showPasteStudio ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
+              className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                showPasteStudio ? 'bg-[#B83A24] text-white' : btnSurface
               }`}
             >
               <ClipboardPaste className="w-4 h-4 shrink-0" />
@@ -971,7 +971,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               type="button"
               onClick={onToggleDark}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className={`min-w-[44px] min-h-[44px] p-2 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer ${btnSurface}`}
+              className={`min-w-[44px] min-h-[44px] p-2 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${btnSurface}`}
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -979,7 +979,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             <button
               type="button"
               onClick={onExitCompanion}
-              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${btnSurface}`}
+              className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${btnSurface}`}
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Home</span>
@@ -993,7 +993,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
         {showPasteStudio && (
           <section
             data-testid="meet-paste-studio"
-            className={`rounded-xl border p-4 sm:p-6 space-y-4 ${cardBg}`}
+            className={`rounded-2xl p-4 sm:p-6 space-y-4 ${cardBg}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
@@ -1001,7 +1001,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   30-Second Zero-Login Setup
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  Paste Any Heat Sheet &rarr; Live Meet Companion
+                  Paste Any Heat Sheet to Launch Meet Companion
                 </h1>
                 <p className={`text-sm ${mutedText}`}>
                   Drop FinishLynx <code className="font-mono">lynx.evt</code>, Hy-Tek, or AthleticLIVE text to get instant school filters, rolling delay times, personal watchlists, and 1-tap heat timing.
@@ -1011,10 +1011,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 <button
                   type="button"
                   onClick={() => setShowPasteStudio(false)}
-                  className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                     isDark
-                      ? 'bg-[#151816] border-[#2C312E] text-[#F6F3EC]'
-                      : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#121413]'
+                      ? 'bg-[#151816] text-[#F6F3EC]'
+                      : 'bg-[#EDE9DF] text-[#121413]'
                   }`}
                 >
                   <X className="w-4 h-4" />
@@ -1028,7 +1028,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 type="button"
                 data-testid="meet-load-sample-btn"
                 onClick={handleLoadSampleMeet}
-                className="min-h-[44px] px-4 py-2.5 rounded-lg text-sm font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Load Sample 4-School Invite</span>
@@ -1053,7 +1053,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       value={val}
                       onChange={(e) => setter(e.target.value)}
                       placeholder={ph}
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-[10px] border text-sm outline-none ${inputClasses}`}
                     />
                   </label>
                 ))}
@@ -1069,14 +1069,14 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   value={pasteRawText}
                   onChange={(e) => setPasteRawText(e.target.value)}
                   placeholder={`Paste heat sheet text here, for example:\nEvent 1 Girls 1600 Meter Run Varsity\nHeat 1 (10:15 AM)\n1  104  Maya Chen  Willow Glen HS  5:12.40\n2  211  Elena Torres  Northview HS  5:14.10`}
-                  className={`w-full p-3 rounded-lg border text-sm font-mono outline-none ${inputClasses}`}
+                  className={`w-full p-3 rounded-[10px] border text-sm font-mono outline-none ${inputClasses}`}
                 />
               </label>
 
               {pasteError && (
                 <div
                   role="alert"
-                  className="rounded-lg px-3.5 py-2.5 text-sm font-semibold border bg-[#FDF0ED] border-[#E8B4AA] text-[#8F2A18]"
+                  className="rounded-2xl px-3.5 py-2.5 text-sm font-semibold bg-[#FDF0ED] text-[#8F2A18]"
                 >
                   {pasteError}
                 </div>
@@ -1086,7 +1086,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 <button
                   type="submit"
                   data-testid="meet-build-btn"
-                  className="min-h-[44px] px-5 py-2.5 rounded-lg text-sm font-bold inline-flex items-center gap-2 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer"
+                  className="min-h-[44px] px-5 py-2.5 rounded-full text-sm font-bold inline-flex items-center gap-2 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer"
                 >
                   <Flag className="w-4 h-4 shrink-0" />
                   <span>Build Live Meet Companion</span>
@@ -1108,7 +1108,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         setShowPasteStudio(false);
                         onOpenMeetSlug(item.slug);
                       }}
-                      className={`min-h-[44px] text-left p-3 rounded-lg border transition-colors cursor-pointer flex items-center justify-between gap-2 ${insetBg} hover:border-[#B83A24]`}
+                      className={`min-h-[44px] text-left p-3.5 rounded-2xl transition-colors cursor-pointer flex items-center justify-between gap-2 ${insetBg} hover:opacity-90`}
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-bold truncate">{item.meetTitle}</div>
@@ -1127,7 +1127,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
         {/* Loading State */}
         {!showPasteStudio && loading && (
-          <section className={`rounded-xl border p-8 text-center space-y-2 ${cardBg}`}>
+          <section className={`rounded-2xl p-8 text-center space-y-2 ${cardBg}`}>
             <p className="text-sm font-mono font-semibold">Loading MeetReady Meet Companion…</p>
             <p className={`text-xs ${mutedText}`}>Checking local offline cache &amp; live meet program.</p>
           </section>
@@ -1135,7 +1135,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
         {/* Not Found Empty State */}
         {!showPasteStudio && !loading && notFoundForSlug && !program && (
-          <section className={`rounded-xl border p-6 sm:p-8 space-y-4 ${cardBg}`}>
+          <section className={`rounded-2xl p-6 sm:p-8 space-y-4 ${cardBg}`}>
             <div className="space-y-1.5">
               <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
                 Meet Not Published Yet
@@ -1151,7 +1151,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               <button
                 type="button"
                 onClick={() => setShowPasteStudio(true)}
-                className="min-h-[44px] px-4 py-2.5 rounded-lg text-sm font-bold inline-flex items-center gap-2 bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold inline-flex items-center gap-2 bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
               >
                 <ClipboardPaste className="w-4 h-4" />
                 <span>Paste Heat Sheet (30s)</span>
@@ -1160,7 +1160,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 type="button"
                 data-testid="meet-load-sample-btn"
                 onClick={handleLoadSampleMeet}
-                className="min-h-[44px] px-4 py-2.5 rounded-lg text-sm font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Load Sample 4-School Invite</span>
@@ -1173,22 +1173,22 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
         {!showPasteStudio && program && (
           <>
             {/* Meet Masthead & Live Ticker */}
-            <section className={`rounded-xl border p-3.5 sm:p-5 space-y-2.5 sm:space-y-3.5 ${cardBg}`}>
+            <section className={`rounded-2xl p-3.5 sm:p-5 space-y-2.5 sm:space-y-3.5 ${cardBg}`}>
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold tabular-nums border ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs sm:text-xs font-mono font-semibold tabular-nums ${
                         isDark
-                          ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
-                          : 'bg-[#EDE9DF] border-[#CFC9BC] text-[#2C2A26]'
+                          ? 'bg-[#151816] text-[#D6D1C7]'
+                          : 'bg-[#EDE9DF] text-[#2C2A26]'
                       }`}
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       {program.meetDate}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-md text-[11px] sm:text-xs font-mono font-semibold tabular-nums ${mutedText}`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs sm:text-xs font-mono font-semibold tabular-nums ${mutedText}`}
                     >
                       <Users className="w-3.5 h-3.5" />
                       {program.schools.length} schools · {program.participantCount} entries
@@ -1205,7 +1205,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         href={venueMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2 text-[#B83A24] dark:text-[#F07A65] hover:opacity-85 min-h-[44px] sm:min-h-[36px] py-1"
+                        className="mr-action-quiet rounded-full inline-flex items-center gap-1.5 font-medium text-[#B83A24] dark:text-[#F07A65] min-h-[44px] sm:min-h-[36px] px-3 py-1"
                       >
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span>
@@ -1229,11 +1229,11 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     href={program.liveResultsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors"
+                    className="min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white transition-colors"
                   >
                     <span>
                       Official Live Results
-                      {program.timingCompanyName ? ` by ${program.timingCompanyName}` : ''} ↗
+                      {program.timingCompanyName ? ` by ${program.timingCompanyName}` : ''}
                     </span>
                     <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </a>
@@ -1247,7 +1247,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     <div
                       role="alert"
                       data-testid="meet-lightning-countdown"
-                      className="rounded-lg px-3 py-2 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
+                      className="rounded-2xl px-3.5 py-2 bg-[#B83A24] text-white flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums"
                     >
                       <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold tracking-wide">
                         <Zap className="w-4 h-4 shrink-0 text-[#D8FF2A]" aria-hidden="true" />
@@ -1257,7 +1257,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                             : '⚡ LIGHTNING HOLD · AWAITING DIRECTOR ALL-CLEAR'}
                         </span>
                       </div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#F6F3EC]">
+                      <span className="text-2xs font-bold uppercase tracking-wider text-[#F6F3EC]">
                         NFHS 30:00 Rule
                       </span>
                     </div>
@@ -1267,7 +1267,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     <div
                       role="alert"
                       data-testid="meet-heat-abort-banner"
-                      className="rounded-lg px-3 py-2 bg-[#7F1D1D] text-white flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold"
+                      className="rounded-2xl px-3.5 py-2 bg-[#7F1D1D] text-white flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold"
                     >
                       <span>
                         HEAT ABORT ADVISORY (Hadley {weatherEval.thermalSum}) · Pause distance heats &amp; enforce mandatory cooling / hydration breaks.
@@ -1276,9 +1276,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   )}
 
                   <div
-                    className={`rounded-lg border px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 text-[11px] sm:text-xs font-mono tabular-nums ${insetBg}`}
+                    className={`rounded-2xl px-3 py-2 flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 text-2xs sm:text-xs font-mono tabular-nums ${insetBg}`}
                   >
-                    <span className="hidden sm:inline font-bold uppercase tracking-wider text-[11px]">
+                    <span className="hidden sm:inline font-bold uppercase tracking-wider text-2xs">
                       Stadium Conditions
                     </span>
                     {weatherEval.tempF !== undefined && (
@@ -1299,12 +1299,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           Hadley Sum: <strong>{weatherEval.thermalSum}</strong>
                         </span>
                         {weatherEval.thermalAdvisory === 'HEAT_ABORT' && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#B83A24] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-full bg-[#B83A24] text-white text-2xs font-extrabold uppercase tracking-wider">
                             HEAT ABORT
                           </span>
                         )}
                         {weatherEval.thermalAdvisory === 'CAUTION' && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#92400E] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-full bg-[#92400E] text-white text-2xs font-extrabold uppercase tracking-wider">
                             CAUTION
                           </span>
                         )}
@@ -1318,7 +1318,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           <span className="hidden sm:inline"> m/s</span>
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${
+                          className={`px-2 py-0.5 rounded-full text-2xs font-extrabold uppercase tracking-wider ${
                             weatherEval.isWindLegal
                               ? 'bg-[#1E4D36] text-white'
                               : 'bg-[#B83A24] text-white'
@@ -1337,13 +1337,13 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {program.nowOnTrackLabel && (
                     <div
-                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-mono font-bold border ${
+                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:py-1.5 rounded-full text-2xs sm:text-xs font-mono font-bold ${
                         isDark
-                          ? 'bg-[#151816] border-[#2C312E] text-[#F6F3EC]'
-                          : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#121413]'
+                          ? 'bg-[#151816] text-[#F6F3EC]'
+                          : 'bg-[#EDE9DF] text-[#121413]'
                       }`}
                     >
-                      <span className="px-1.5 py-0.5 rounded bg-[#D8FF2A] text-[#121413] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full bg-[#D8FF2A] text-[#121413] text-2xs font-extrabold uppercase tracking-wider">
                         Now on Track
                       </span>
                       <span className="truncate">{program.nowOnTrackLabel}</span>
@@ -1351,10 +1351,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   )}
                   {program.firstCallLabel && (
                     <div
-                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-mono font-semibold border ${
+                      className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:py-1.5 rounded-full text-2xs sm:text-xs font-mono font-semibold ${
                         isDark
-                          ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
-                          : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                          ? 'bg-[#151816] text-[#D6D1C7]'
+                          : 'bg-[#FFFBEB] text-[#92400E]'
                       }`}
                     >
                       <span className="uppercase font-extrabold tracking-wider">First Call:</span>
@@ -1367,7 +1367,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               {/* Interactive Rolling Delay Shift Bar (1-tap collapsible on mobile, always open on sm:+) */}
               <div
                 data-testid="meet-delay-selector"
-                className={`rounded-lg border p-2 sm:p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 ${insetBg}`}
+                className={`rounded-2xl p-2.5 sm:p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 ${insetBg}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="hidden sm:flex items-center gap-2">
@@ -1376,7 +1376,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       Rolling Schedule Shift
                     </span>
                     {delayMinutes > 0 && (
-                      <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#B83A24] text-white">
+                      <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#B83A24] text-white">
                         +{delayMinutes}m applied
                       </span>
                     )}
@@ -1387,7 +1387,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     data-testid="meet-mobile-delay-toggle"
                     aria-expanded={showMobileDelayControls}
                     onClick={() => setShowMobileDelayControls((prev) => !prev)}
-                    className={`sm:hidden w-full min-h-[44px] px-3 py-2 rounded-lg text-xs font-mono font-bold tabular-nums border inline-flex items-center justify-between gap-2 cursor-pointer ${btnSurface}`}
+                    className={`sm:hidden w-full min-h-[44px] px-3.5 py-2 rounded-full text-xs font-mono font-bold tabular-nums inline-flex items-center justify-between gap-2 cursor-pointer ${btnSurface}`}
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="w-4 h-4 shrink-0 text-[#B83A24] dark:text-[#F07A65]" />
@@ -1407,7 +1407,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 <div
                   className={`${
                     showMobileDelayControls ? 'flex' : 'hidden sm:flex'
-                  } flex-wrap items-center gap-1.5`}
+                  } mr-pill-group flex-wrap items-center gap-1`}
                   role="group"
                   aria-label="Meet delay adjustment"
                 >
@@ -1422,8 +1422,8 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           manualDelayOverrideRef.current = true;
                           setDelayMinutes(mins);
                         }}
-                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
-                          active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface
+                        className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-xs font-mono font-bold tabular-nums transition-colors cursor-pointer ${
+                          active ? 'is-active' : 'text-ap-ink dark:text-ap-chalk'
                         }`}
                       >
                         {mins === 0 ? 'On Time (0m)' : `+${mins}m`}
@@ -1435,7 +1435,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             </section>
 
             {/* 4 Clean Section Tabs */}
-            <nav aria-label="Meet companion sections" className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist">
+            <nav aria-label="Meet companion sections" className="mr-pill-group w-full grid grid-cols-2 sm:grid-cols-4 gap-1" role="tablist">
               {([
                 { id: 'HEATS', testId: 'meet-tab-heats', label: 'Heats & Flights' },
                 { id: 'SCOREBOARD', testId: 'meet-tab-scoreboard', label: 'Scoreboard', icon: true },
@@ -1451,9 +1451,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     data-testid={tab.testId}
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-[44px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold border transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                    className={`mr-pill-btn min-h-[44px] px-3 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       'mono' in tab && tab.mono ? 'font-mono tabular-nums ' : ''
-                    }${active ? 'bg-[#B83A24] border-[#B83A24] text-white' : btnSurface}`}
+                    }${active ? 'is-active' : 'text-ap-ink dark:text-ap-chalk'}`}
                   >
                     {'icon' in tab && tab.icon && <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />}
                     <span>{tab.label}</span>
@@ -1466,18 +1466,18 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             {activeTab === 'HEATS' && (
               <section className="space-y-4">
                 {/* School Filter Strip + Search Input */}
-                <div className={`rounded-xl border p-3.5 sm:p-4 space-y-3 ${cardBg}`}>
+                <div className={`rounded-2xl p-3.5 sm:p-4 space-y-3 ${cardBg}`}>
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by attending school">
                     <button
                       type="button"
                       aria-pressed={selectedSchool === 'ALL'}
                       onClick={() => setSelectedSchool('ALL')}
-                      className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                      className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                         selectedSchool === 'ALL'
-                          ? 'bg-[#121413] border-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:border-[#F6F3EC] dark:text-[#121413]'
+                          ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
                           : isDark
-                            ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                            : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
+                            ? 'bg-[#151816] text-[#D6D1C7] hover:bg-[#242826]'
+                            : 'bg-[#EDE9DF] text-[#2C2A26] hover:bg-[#E3DFD3]'
                       }`}
                     >
                       All Schools ({program.schools.length})
@@ -1491,12 +1491,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSelectedSchool(active ? 'ALL' : school)}
-                          className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                          className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#1E4D36] border-[#1E4D36] text-white'
+                              ? 'bg-[#1E4D36] text-white'
                               : isDark
-                                ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7] hover:bg-[#242826]'
-                                : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26] hover:bg-[#EDE9DF]'
+                                ? 'bg-[#151816] text-[#D6D1C7] hover:bg-[#242826]'
+                                : 'bg-[#EDE9DF] text-[#2C2A26] hover:bg-[#E3DFD3]'
                           }`}
                         >
                           {school}
@@ -1516,14 +1516,14 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search athlete, event, school, or bib #…"
                       aria-label="Search athlete, event, school, or bib number"
-                      className={`w-full min-h-[44px] pl-10 pr-10 py-2 rounded-lg border text-sm outline-none ${inputClasses}`}
+                      className={`w-full min-h-[44px] pl-10 pr-10 py-2 rounded-[10px] border text-sm outline-none ${inputClasses}`}
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Clear search"
-                        className={`min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center cursor-pointer ${mutedText}`}
+                        className={`min-w-[44px] min-h-[44px] rounded-full absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center cursor-pointer ${mutedText}`}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -1533,7 +1533,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
                 {/* Heat & Flight Cards */}
                 {filteredHeats.length === 0 ? (
-                  <div className={`rounded-xl border p-8 text-center space-y-2 ${cardBg}`}>
+                  <div className={`rounded-2xl p-8 text-center space-y-2 ${cardBg}`}>
                     <p className="text-sm font-bold">No matching heats or athletes found.</p>
                     <p className={`text-xs ${mutedText}`}>
                       Try clearing your search query or switching back to All Schools.
@@ -1561,7 +1561,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                   setExpandedHeatKeys({});
                                   setExpandAllHeatsOverride(allExpanded ? false : true);
                                 }}
-                                className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${btnSurface}`}
+                                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-mono font-bold transition-colors cursor-pointer ${btnSurface}`}
                               >
                                 {allExpanded
                                   ? 'Collapse to top 2'
@@ -1586,13 +1586,13 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
 
                             const timeButtonLabel =
                               selectedSchool !== 'ALL'
-                                ? `Time ${selectedSchool} (${participants.length}) →`
-                                : 'Time This Heat →';
+                                ? `Time ${selectedSchool} (${participants.length})`
+                                : 'Time This Heat';
 
                             return (
                               <article
                                 key={heat.heatKey}
-                                className={`rounded-xl border overflow-hidden ${cardBg}`}
+                                className={`rounded-2xl overflow-hidden ${cardBg}`}
                               >
                                 {/* Heat Header (1-tap accordion toggle + Time This Heat action) */}
                                 <div
@@ -1622,7 +1622,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                           {heat.eventLabel}
                                         </h2>
                                         <span
-                                          className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-mono font-semibold ${
+                                          className={`px-2.5 py-0.5 rounded-full text-2xs sm:text-xs font-mono font-semibold ${
                                             isDark
                                               ? 'bg-[#242826] text-[#D6D1C7]'
                                               : 'bg-[#EDE9DF] text-[#2C2A26]'
@@ -1630,17 +1630,17 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                         >
                                           {heat.division}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded text-[11px] sm:text-xs font-mono font-bold tabular-nums bg-[#B83A24] text-white">
+                                        <span className="px-2.5 py-0.5 rounded-full text-2xs sm:text-xs font-mono font-bold tabular-nums bg-[#B83A24] text-white">
                                           {heat.isField ? 'Flight' : 'Heat'} {heat.heatOrFlightNumber}
                                         </span>
                                         {heat.isScoredOfficial && (
-                                          <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-extrabold uppercase tracking-wider bg-[#1E4D36] text-white">
+                                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-extrabold uppercase tracking-wider bg-[#1E4D36] text-white">
                                             OFFICIAL FAT
                                           </span>
                                         )}
                                       </div>
 
-                                      <div className={`flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-0.5 text-[11px] sm:text-xs font-mono tabular-nums ${mutedText}`}>
+                                      <div className={`flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-0.5 text-2xs sm:text-xs font-mono tabular-nums ${mutedText}`}>
                                         {adjustedCallTime && (
                                           <span>
                                             Call: <strong className={isDark ? 'text-[#F6F3EC]' : 'text-[#121413]'}>{adjustedCallTime}</strong>
@@ -1680,7 +1680,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                       type="button"
                                       data-testid={`meet-time-heat-btn-${idx}`}
                                       onClick={() => handleTimeHeat(heat, participants, selectedSchool)}
-                                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer shrink-0"
+                                      className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white transition-colors cursor-pointer shrink-0"
                                     >
                                       <Timer className="w-4 h-4 shrink-0" />
                                       <span>{timeButtonLabel}</span>
@@ -1709,10 +1709,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                           <div className="flex items-center justify-between gap-2.5 sm:gap-3">
                                             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                                               <span
-                                                className={`w-14 sm:w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-1.5 sm:px-2 py-1 rounded text-center border ${
+                                                className={`w-14 sm:w-16 shrink-0 text-xs font-mono font-bold tabular-nums px-2 py-1 rounded-full text-center ${
                                                   isDark
-                                                    ? 'bg-[#151816] border-[#2C312E] text-[#D6D1C7]'
-                                                    : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#2C2A26]'
+                                                    ? 'bg-[#151816] text-[#D6D1C7]'
+                                                    : 'bg-[#EDE9DF] text-[#2C2A26]'
                                                 }`}
                                               >
                                                 {slotText}
@@ -1740,14 +1740,14 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                                 {p.officialResult ? (
                                                   <>
                                                     <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                                      <span className="px-1.5 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                                                      <span className="px-2 py-0.5 rounded-full bg-[#1E4D36] text-white text-2xs font-extrabold uppercase tracking-wider">
                                                         OFFICIAL FAT
                                                       </span>
                                                       <span className="text-xs font-extrabold">
                                                         {p.officialResult}
                                                       </span>
                                                     </div>
-                                                    <div className={`text-[11px] ${mutedText}`}>
+                                                    <div className={`text-2xs ${mutedText}`}>
                                                       {[placeLabel, p.wind ? `Wind ${p.wind}` : '']
                                                         .filter(Boolean)
                                                         .join(' · ') || 'Official FAT'}
@@ -1758,7 +1758,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                                     <div className="text-xs font-bold">
                                                       {p.seedMark || 'NT'}
                                                     </div>
-                                                    <div className={`text-[11px] ${mutedText}`}>Seed</div>
+                                                    <div className={`text-2xs ${mutedText}`}>Seed</div>
                                                   </>
                                                 )}
                                               </div>
@@ -1773,12 +1773,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                                     : `Follow ${p.athleteName} in My Watchlist`
                                                 }
                                                 onClick={() => toggleFollowParticipant(p)}
-                                                className={`min-w-[44px] min-h-[44px] rounded-lg border inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
+                                                className={`min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-lg transition-colors cursor-pointer ${
                                                   isFollowed
-                                                    ? 'bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A]'
+                                                    ? 'bg-[#1E4D36] text-[#D8FF2A]'
                                                     : isDark
-                                                      ? 'bg-[#151816] border-[#2C312E] text-[#A39E93] hover:text-[#F6F3EC]'
-                                                      : 'bg-[#F6F3EC] border-[#CFC9BC] text-[#57544D] hover:text-[#121413]'
+                                                      ? 'bg-[#151816] text-[#A39E93] hover:text-[#F6F3EC]'
+                                                      : 'bg-[#EDE9DF] text-[#57544D] hover:text-[#121413]'
                                                 }`}
                                               >
                                                 <span aria-hidden="true">{isFollowed ? '★' : '☆'}</span>
@@ -1792,7 +1792,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                               {coachSplitRecords.map((split, sIdx) => (
                                                 <div
                                                   key={`${p.id}-csplit-${sIdx}`}
-                                                  className={`rounded-md border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums ${insetBg}`}
+                                                  className={`rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums ${insetBg}`}
                                                 >
                                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                                     <span className="font-bold text-[#B83A24] dark:text-[#F07A65]">
@@ -1805,7 +1805,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                                       <span className="font-bold">({split.displayTotal})</span>
                                                     )}
                                                   </div>
-                                                  <span className={`text-[11px] ${mutedText}`}>
+                                                  <span className={`text-2xs ${mutedText}`}>
                                                     {split.capturedByLabel}
                                                   </span>
                                                 </div>
@@ -1831,7 +1831,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             {/* TAB 2: Live Team Scoreboard */}
             {activeTab === 'SCOREBOARD' && scoreboard && (
               <section className="space-y-4">
-                <div className={`rounded-xl border p-4 sm:p-5 space-y-4 ${cardBg}`}>
+                <div className={`rounded-2xl p-4 sm:p-5 space-y-4 ${cardBg}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5">
                       <h2 className="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
@@ -1843,7 +1843,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       </p>
                     </div>
 
-                    <div role="group" aria-label="Meet scoring format" className="flex flex-wrap items-center gap-1.5">
+                    <div role="group" aria-label="Meet scoring format" className="mr-pill-group flex flex-wrap items-center gap-1">
                       {SCORING_FORMAT_OPTIONS.map((opt) => {
                         const active = scoringFormat === opt.id;
                         return (
@@ -1852,10 +1852,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                             type="button"
                             aria-pressed={active}
                             onClick={() => setScoringFormat(opt.id)}
-                            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                            className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-xs font-bold transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#121413] border-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:border-[#F6F3EC] dark:text-[#121413]'
-                                : btnSurface
+                                ? 'is-active'
+                                : 'text-ap-ink dark:text-ap-chalk'
                             }`}
                           >
                             {opt.label}
@@ -1869,12 +1869,12 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   {scoreboard.clinchHeadline && (
                     <div
                       data-testid="meet-scoreboard-clinch"
-                      className={`rounded-lg border px-4 py-3 text-sm font-bold flex flex-wrap items-center gap-2 ${
-                        scoreboard.teams[0]?.clinched ? 'bg-[#1E4D36] border-[#1E4D36] text-white' : insetBg
+                      className={`rounded-2xl px-4 py-3 text-sm font-bold flex flex-wrap items-center gap-2 ${
+                        scoreboard.teams[0]?.clinched ? 'bg-[#1E4D36] text-white' : insetBg
                       }`}
                     >
                       {scoreboard.teams[0]?.clinched && (
-                        <span className="px-2 py-0.5 rounded bg-[#D8FF2A] text-[#121413] text-xs font-mono font-extrabold uppercase tracking-wider">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#D8FF2A] text-[#121413] text-xs font-mono font-extrabold uppercase tracking-wider">
                           CLINCHED
                         </span>
                       )}
@@ -1912,7 +1912,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span>{row.schoolName}</span>
                                   {row.clinched && (
-                                    <span className="px-2 py-0.5 rounded bg-[#1E4D36] text-white text-[10px] font-mono font-extrabold uppercase tracking-wider">
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#1E4D36] text-white text-2xs font-mono font-extrabold uppercase tracking-wider">
                                       CLINCHED
                                     </span>
                                   )}
@@ -1944,7 +1944,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             {activeTab === 'WATCHLIST' && (
               <section className="space-y-3.5">
                 {watchlistItinerary.length === 0 ? (
-                  <div className={`rounded-xl border p-8 text-center space-y-2.5 ${cardBg}`}>
+                  <div className={`rounded-2xl p-8 text-center space-y-2.5 ${cardBg}`}>
                     <h2 className="text-base font-extrabold">Your Personal Meet Itinerary Is Empty</h2>
                     <p className={`text-sm max-w-md mx-auto ${mutedText}`}>
                       Tap <span className="font-mono font-bold">☆</span> next to any athlete from any school in Heats &amp; Flights to build your chronological race schedule. Zero login, zero host-roster enrollment.
@@ -1952,7 +1952,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     <button
                       type="button"
                       onClick={() => setActiveTab('HEATS')}
-                      className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
+                      className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
                     >
                       Browse Heats &amp; Flights
                     </button>
@@ -1963,7 +1963,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       ({ participant, heat, adjustedCallTime, adjustedStartTime }) => (
                         <article
                           key={`${heat.heatKey}-${participant.id}`}
-                          className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${cardBg}`}
+                          className={`rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${cardBg}`}
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -1971,7 +1971,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                                 {participant.athleteName}
                               </span>
                               <span
-                                className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                                   isDark
                                     ? 'bg-[#242826] text-[#D6D1C7]'
                                     : 'bg-[#EDE9DF] text-[#2C2A26]'
@@ -1999,10 +1999,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                             <button
                               type="button"
                               onClick={() => handleTimeHeat(heat, heat.participants)}
-                              className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
+                              className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
                             >
                               <Timer className="w-4 h-4 shrink-0" />
-                              <span>Time This Heat →</span>
+                              <span>Time This Heat</span>
                             </button>
 
                             <button
@@ -2010,7 +2010,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                               aria-pressed={true}
                               aria-label={`Remove ${participant.athleteName} from My Watchlist`}
                               onClick={() => toggleFollowParticipant(participant)}
-                              className="min-w-[44px] min-h-[44px] rounded-lg border bg-[#1E4D36] border-[#1E4D36] text-[#D8FF2A] inline-flex items-center justify-center text-lg cursor-pointer"
+                              className="min-w-[44px] min-h-[44px] rounded-full bg-[#1E4D36] text-[#D8FF2A] inline-flex items-center justify-center text-lg cursor-pointer"
                             >
                               <span aria-hidden="true">★</span>
                             </button>
@@ -2028,7 +2028,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
               <section className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Visiting Coach & Spectator Logistics */}
-                  <div className={`rounded-xl border p-5 space-y-4 ${cardBg}`}>
+                  <div className={`rounded-2xl p-5 space-y-4 ${cardBg}`}>
                     <div className="space-y-1">
                       <h2 className="text-base font-extrabold">Visiting Coach &amp; Spectator Logistics</h2>
                       <p className={`text-sm leading-relaxed ${secondaryText}`}>
@@ -2048,8 +2048,8 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         ] as const)
                           .filter(([, val]) => Boolean(val && val.trim()))
                           .map(([label, val]) => (
-                            <div key={label} className={`rounded-lg border p-3 space-y-0.5 ${insetBg}`}>
-                              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
+                            <div key={label} className={`rounded-2xl p-3 space-y-0.5 ${insetBg}`}>
+                              <div className="text-2xs font-mono font-bold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
                                 {label}
                               </div>
                               <div className={`text-xs font-medium leading-snug ${secondaryText}`}>{val}</div>
@@ -2063,10 +2063,10 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         href={venueMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`min-h-[44px] px-4 py-2.5 rounded-lg border text-sm font-bold inline-flex items-center gap-2 transition-colors ${insetBg} hover:border-[#B83A24]`}
+                        className={`min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold inline-flex items-center gap-2 transition-colors ${insetBg} hover:opacity-90`}
                       >
                         <MapPin className="w-4 h-4 text-[#B83A24] dark:text-[#F07A65]" />
-                        <span>Open Venue in Google Maps ↗</span>
+                        <span>Open Venue in Google Maps</span>
                       </a>
                     )}
 
@@ -2074,7 +2074,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       <button
                         type="button"
                         onClick={handleCopyMeetLink}
-                        className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] cursor-pointer"
+                        className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] cursor-pointer"
                       >
                         {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                         <span>{copiedLink ? 'Copied!' : 'Copy Meet Link'}</span>
@@ -2083,7 +2083,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       <button
                         type="button"
                         onClick={handleShareMeet}
-                        className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer ${insetBg}`}
+                        className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${insetBg}`}
                       >
                         <ShareNetwork className="w-4 h-4" />
                         <span>Share Meet</span>
@@ -2101,7 +2101,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       Boolean(activeTeamId) &&
                       program.sourceKind !== 'HOST_PUBLISHED' &&
                       program.slug !== 'valley-classic-2026' && (
-                      <div className={`rounded-lg border p-3.5 space-y-2.5 ${insetBg}`}>
+                      <div className={`rounded-2xl p-3.5 space-y-2.5 ${insetBg}`}>
                         <p className="text-xs font-bold">
                           Coach Action: Make this pasted meet scannable by every visiting school
                         </p>
@@ -2109,7 +2109,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           type="button"
                           disabled={isPublishing}
                           onClick={handlePublishLiveMeet}
-                          className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-60 text-white cursor-pointer"
+                          className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-2 bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-60 text-white cursor-pointer"
                         >
                           <Upload className="w-4 h-4" />
                           <span>
@@ -2135,7 +2135,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                   </div>
 
                   {/* Printable Stadium Gate QR Poster */}
-                  <div className={`rounded-xl border p-5 flex flex-col items-center text-center space-y-3.5 ${cardBg}`}>
+                  <div className={`rounded-2xl p-5 flex flex-col items-center text-center space-y-3.5 ${cardBg}`}>
                     <div className="space-y-1">
                       <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
                         Printable Stadium Gate QR Poster
@@ -2154,7 +2154,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     <button
                       type="button"
                       onClick={handlePrintGatePoster}
-                      className="min-h-[44px] px-4 py-2.5 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
+                      className="min-h-[44px] px-4 py-2.5 rounded-full text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] text-white cursor-pointer"
                     >
                       Print Stadium Gate Poster
                     </button>
@@ -2164,7 +2164,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 {/* Active Volunteer Field-Official Pads */}
                 <div
                   data-testid="meet-active-field-passes"
-                  className={`rounded-xl border p-5 space-y-3.5 ${cardBg}`}
+                  className={`rounded-2xl p-5 space-y-3.5 ${cardBg}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
@@ -2180,7 +2180,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       {program.activeFieldPasses.map((fp) => (
                         <li
                           key={fp.passCode}
-                          className={`rounded-lg border p-3 flex flex-col justify-between gap-2.5 ${insetBg}`}
+                          className={`rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 ${insetBg}`}
                         >
                           <div className="space-y-0.5">
                             <div className="text-sm font-extrabold">
@@ -2194,14 +2194,14 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                           <div className="flex flex-wrap items-center gap-2">
                             <a
                               href={`/field-pass/${encodeURIComponent(fp.passCode)}`}
-                              className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white"
+                              className="min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white"
                             >
-                              <span>Launch Field Pad ↗</span>
+                              <span>Launch Field Pad</span>
                             </a>
                             <button
                               type="button"
                               onClick={() => void handleCopyFieldPassLink(fp.passCode)}
-                              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer ${cardBg}`}
+                              className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${cardBg}`}
                             >
                               {copiedFieldPassCode === fp.passCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                               <span>{copiedFieldPassCode === fp.passCode ? 'Copied' : 'Copy Pad Link'}</span>
@@ -2222,7 +2222,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         aria-label="Select field flight to mint pass"
                         value={mintFieldHeatKey}
                         onChange={(e) => setMintFieldHeatKey(e.target.value)}
-                        className={`min-h-[44px] flex-1 min-w-[200px] px-3 rounded-lg border text-xs font-semibold outline-none ${inputClasses}`}
+                        className={`min-h-[44px] flex-1 min-w-[200px] px-3 rounded-[10px] border text-xs font-semibold outline-none ${inputClasses}`}
                       >
                         {fieldHeats.map((h) => (
                           <option key={h.heatKey} value={h.heatKey}>
@@ -2234,7 +2234,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         type="button"
                         disabled={isMintingFieldPass}
                         onClick={() => void handleMintFieldPassFromCompanion()}
-                        className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
+                        className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
                       >
                         {isMintingFieldPass ? 'Minting…' : 'Mint Field Pass'}
                       </button>
@@ -2257,7 +2257,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 {/* Press-Box FinishLynx .lif Drop-In */}
                 <div
                   data-testid="meet-lif-dropin-card"
-                  className={`rounded-xl border p-5 space-y-3 ${cardBg}`}
+                  className={`rounded-2xl p-5 space-y-3 ${cardBg}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
@@ -2269,7 +2269,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                         Paste or upload a FinishLynx <code className="font-mono">.lif</code> result file to merge Official FAT marks and update the Live Scoreboard immediately — preserving all Coach-Timed Splits.
                       </p>
                     </div>
-                    <label className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer shrink-0">
+                    <label className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer shrink-0">
                       <Upload className="w-4 h-4 shrink-0" />
                       <span>Upload .LIF File</span>
                       <input
@@ -2290,7 +2290,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                     onChange={(e) => setLifRawText(e.target.value)}
                     placeholder={`1,1,1,Girls 1600m Run Varsity,+0.8\n1,104,1,Lin,Maya,Willow Glen HS,4:56.82\n2,211,2,Reyes,Sofia,Northview HS,5:01.14`}
                     aria-label="Paste FinishLynx .lif result text"
-                    className={`w-full p-3 rounded-lg border text-xs font-mono outline-none ${inputClasses}`}
+                    className={`w-full p-3 rounded-[10px] border text-xs font-mono outline-none ${inputClasses}`}
                   />
 
                   <div className="flex flex-wrap items-center gap-3">
@@ -2299,7 +2299,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                       disabled={isPushingLif}
                       data-testid="meet-lif-merge-btn"
                       onClick={() => void handleMergeLifText(lifRawText)}
-                      className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
+                      className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white cursor-pointer"
                     >
                       {isPushingLif ? 'Merging Official FAT…' : 'Merge Official .LIF Results'}
                     </button>
@@ -2323,7 +2323,7 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
             {/* Calm Non-Intrusive Visiting-Coach Conversion Card (only when filtered to a school) */}
             {selectedSchool !== 'ALL' && (
               <aside
-                className={`rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${cardBg}`}
+                className={`rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${cardBg}`}
               >
                 <div className="space-y-1">
                   <p className="text-sm font-bold">
@@ -2336,9 +2336,9 @@ export const PublicMeetCompanionPage: React.FC<PublicMeetCompanionPageProps> = (
                 <button
                   type="button"
                   onClick={onExitCompanion}
-                  className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold shrink-0 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer"
                 >
-                  Explore MeetReady &rarr;
+                  Explore MeetReady
                 </button>
               </aside>
             )}

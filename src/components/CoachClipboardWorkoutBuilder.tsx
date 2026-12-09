@@ -1061,18 +1061,14 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             aria-label="Workout Date"
             value={workoutDate}
             onChange={(e) => setWorkoutDate(e.target.value)}
-            className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+            className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
           />
-          <div className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold">
+          <div className="mr-pill-group flex-wrap text-xs font-semibold">
             <button
               type="button"
               aria-pressed={clipboardSport === 'Running'}
               onClick={() => setClipboardSport('Running')}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                clipboardSport === 'Running'
-                  ? 'ap-nav-volt-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
             >
               <Footprints className="w-3 h-3" />
               <span>Track / Run</span>
@@ -1100,11 +1096,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   }))
                 );
               }}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                clipboardSport === 'Strength'
-                  ? 'ap-nav-volt-active'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
             >
               <Dumbbell className="w-3 h-3" />
               <span>Gym / Lift</span>
@@ -1115,7 +1107,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 data-testid="clipboard-multisport-expander"
                 aria-expanded={showMultisportButtons}
                 onClick={() => setShowMultisportGroup((prev) => !prev)}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
               >
                 <span>{showMultisportButtons ? '− Multisport' : '+ Multisport'}</span>
               </button>
@@ -1131,11 +1123,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       setAudienceMode('ALL');
                     }
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                    clipboardSport === 'Cycling'
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
                 >
                   <Bike className="w-3 h-3" />
                   <span>Cycling</span>
@@ -1167,11 +1155,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     ]);
                     setShowManualSetRows(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                    clipboardSport === 'Swimming'
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
                 >
                   <Waves className="w-3 h-3" />
                   <span>Swim</span>
@@ -1216,11 +1200,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     ]);
                     setShowManualSetRows(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                    clipboardSport === 'Multisport'
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
                 >
                   <Layers className="w-3 h-3" />
                   <span>Tri Brick</span>
@@ -1243,14 +1223,14 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           </button>
 
           {showExportMenu && (
-            <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/25 dark:border-ap-edge-dark shadow-xl p-1.5 z-30 space-y-1 text-xs">
+            <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
               <button
                 type="button"
                 onClick={() => {
                   handleCopySheet();
                   setShowExportMenu(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 {copiedSheet ? (
                   <Check className="w-3.5 h-3.5 text-[#059669]" />
@@ -1273,7 +1253,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   });
                   setShowExportMenu(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <ClipboardText className="w-3.5 h-3.5" />
                 <span>Print 4-Up Pod Sheet</span>
@@ -1285,7 +1265,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   handleShareWorkout();
                   setShowExportMenu(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <ShareNetwork className="w-3.5 h-3.5" />
                 <span>Share Link / PNG</span>
@@ -1302,7 +1282,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   dateIso: workoutDate,
                 }}
                 testIdPrefix="clipboard-push"
-                itemClassName="w-full min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                itemClassName="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
                 onAfterClick={() => setShowExportMenu(false)}
                 onPushResult={(msg) => setAssignFeedback(msg)}
               />
@@ -1320,7 +1300,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       item.onClick();
                       setShowExportMenu(false);
                     }}
-                    className="w-full min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
@@ -1330,7 +1310,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   return (
                     <details
                       data-testid="clipboard-watch-exports-details"
-                      className="pt-1 border-t border-ap-frame/15 dark:border-ap-edge-dark"
+                      className="pt-1 border-t border-[var(--mr-wb-hairline)]"
                     >
                       <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
                         Watch Exports (.FIT/.ZWO)
@@ -1348,7 +1328,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Audience & Event Group Chips */}
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target event group">
+        <div className="mr-pill-group flex-wrap" role="group" aria-label="Target event group">
           {audienceChips.map((chip) => {
             const active = audienceMode === chip.id;
             return (
@@ -1358,11 +1338,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 data-testid={`clipboard-group-${chip.id}`}
                 aria-pressed={active}
                 onClick={() => setAudienceMode(chip.id)}
-                className={`min-h-[44px] sm:!min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                  active
-                    ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                    : 'liquid-capsule-track text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
               >
                 {chip.label}
               </button>
@@ -1380,7 +1356,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 value={individualSearch}
                 onChange={(e) => setIndividualSearch(e.target.value)}
                 placeholder={`Filter ${connectedAthletes.length} athletes by name...`}
-                className="w-full sm:w-64 min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full sm:w-64 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
               />
             )}
             <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
@@ -1401,10 +1377,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           prev.includes(ath.id) ? prev.filter((x) => x !== ath.id) : [...prev, ath.id]
                         )
                       }
-                      className={`min-h-[36px] px-2.5 py-1 rounded-lg text-2xs font-medium border cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-semibold cursor-pointer transition-colors ${
                         selected
-                          ? 'border-ap-cobalt bg-[#E3ECE5] text-ap-cobalt dark:border-ap-volt dark:bg-ap-turf dark:text-ap-volt'
-                          : 'border-ap-frame/25 dark:border-ap-edge text-slate-700 dark:text-slate-300'
+                          ? 'bg-[var(--ap-school-accent-tint)] ap-text-brand'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                       }`}
                     >
                       {ath.name}
@@ -1475,7 +1451,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   setTitleManuallyEdited(true);
                 }
               }}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE] font-semibold hover:underline cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-semibold cursor-pointer"
             >
               {tpl.label}
             </button>
@@ -1485,14 +1461,14 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             data-testid="clipboard-toggle-shorthand"
             aria-expanded={showShorthandBox}
             onClick={() => setShowShorthandBox((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-lg text-xs font-semibold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer ml-auto"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 text-xs ap-text-brand cursor-pointer ml-auto"
           >
-            {showShorthandBox ? 'Hide text paste' : 'Paste workout text ▾'}
+            {showShorthandBox ? 'Hide text paste' : 'Paste workout text'}
           </button>
         </div>
 
         {showShorthandBox && (
-          <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/75 dark:bg-ap-carbon/75 p-2.5 flex flex-col sm:flex-row gap-2">
+          <div className="rounded-xl ap-card-inset p-2.5 flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               data-testid="clipboard-shorthand-input"
@@ -1500,7 +1476,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               value={shorthandInput}
               onChange={(e) => setShorthandInput(e.target.value)}
               placeholder="e.g. 2mi WU, 5×800m @ tempo (90s jog), 2mi CD"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
             />
             <button
               type="button"
@@ -1527,7 +1503,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           value={locationName}
           onChange={(e) => setLocationName(e.target.value)}
           placeholder="e.g. Home Track, Local Park, Campus Loop"
-          className="flex-1 min-w-[180px] min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+          className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
         />
         <div className="flex flex-wrap items-center gap-1">
           {(savedVenues.length > 0
@@ -1546,10 +1522,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 setLocationName(place.label);
                 setLocationCategory(place.category);
               }}
-              className={`min-h-[44px] sm:min-h-[30px] px-2 rounded-md text-2xs font-semibold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[30px] px-2.5 rounded-full text-2xs font-semibold cursor-pointer ${
                 locationName.trim().toLowerCase() === place.label.toLowerCase()
                   ? 'ap-nav-volt-active'
-                  : 'bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               {place.label}
@@ -1563,7 +1539,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         <button
           type="button"
           onClick={() => setShowMetaDetailsMobile((prev) => !prev)}
-          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+          className="w-full min-h-[44px] sm:min-h-[38px] rounded-full bg-[var(--mr-wb-inset)] px-4 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
         >
           <span className="truncate font-mono text-2xs">
             {titleManuallyEdited && workoutTitle.trim() ? workoutTitle : builtWorkout.setsSummary || workoutTitle} · {workoutDate}
@@ -1590,7 +1566,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     setTitleManuallyEdited(true);
                     setWorkoutTitle(e.target.value);
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk"
                 />
               </label>
 
@@ -1601,7 +1577,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   aria-label="Workout Date"
                   value={workoutDate}
                   onChange={(e) => setWorkoutDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 />
               </label>
 
@@ -1620,7 +1596,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   disabled={!includeWarmup}
                   value={warmupDistanceMeters}
                   onChange={(e) => setWarmupDistanceMeters(Number(e.target.value))}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50"
                 >
                   {WARMUP_COOLDOWN_PRESETS.map((p) => (
                     <option key={`wu-${p.meters}`} value={p.meters}>
@@ -1645,7 +1621,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   disabled={!includeCooldown}
                   value={cooldownDistanceMeters}
                   onChange={(e) => setCooldownDistanceMeters(Number(e.target.value))}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs disabled:opacity-50"
                 >
                   {WARMUP_COOLDOWN_PRESETS.map((p) => (
                     <option key={`cd-${p.meters}`} value={p.meters}>
@@ -1663,7 +1639,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 <div
                   role="group"
                   aria-label="Daily session slot"
-                  className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold"
+                  className="mr-pill-group text-2xs font-semibold"
                 >
                   {(
                     [
@@ -1688,11 +1664,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           setScheduledTime('15:45');
                         }
                       }}
-                      className={`flex-1 min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded-md cursor-pointer ${
-                        sessionSlot === opt.id
-                          ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn flex-1 min-h-[44px] sm:min-h-[32px]"
                     >
                       {opt.label}
                     </button>
@@ -1711,7 +1683,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   aria-label="Practice Time"
                   value={scheduledTime}
                   onChange={(e) => setScheduledTime(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 />
               </label>
 
@@ -1727,7 +1699,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
                   placeholder="e.g. School Track, Foothills XC Park, Weight Room"
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-sans text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans text-ap-ink dark:text-ap-chalk"
                 />
               </label>
             </div>
@@ -1747,10 +1719,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         setScheduledTime(venue.defaultTime);
                       }
                     }}
-                    className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-0.5 rounded-md cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[30px] px-3 py-0.5 rounded-full cursor-pointer ${
                       active
-                        ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                        : 'liquid-capsule-track text-[#1F3528] dark:text-[#C8D8CE]'
+                        ? 'ap-nav-volt-active'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                     }`}
                   >
                     {venue.name}
@@ -1778,7 +1750,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               aria-expanded={showManualSetRows}
               onClick={() => setShowManualSetRows((prev) => !prev)}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-card-inset text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{showManualSetRows ? 'Hide Sets' : 'Edit Sets'}</span>
               <ChevronDown
@@ -1789,7 +1761,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               data-testid="clipboard-add-set-btn"
               onClick={handleAddSet}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Set</span>
@@ -1803,9 +1775,9 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             <div
               key={row.id}
               data-testid={`clipboard-set-row-${idx}`}
-              className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center text-xs"
+              className="rounded-xl ap-card-inset p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center text-xs"
             >
-              <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+              <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 <span>Reps</span>
                 <input
                   type="number"
@@ -1817,7 +1789,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     const v = Math.max(1, Number(e.target.value) || 1);
                     setSets((prev) => prev.map((s) => (s.id === row.id ? { ...s, repCount: v } : s)));
                   }}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 />
               </label>
 
@@ -1850,7 +1822,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           )
                         )
                       }
-                      className="text-2xs underline text-ap-cobalt dark:text-ap-volt cursor-pointer"
+                      className="mr-action-quiet rounded-full px-2 py-0.5 text-2xs ap-text-brand cursor-pointer"
                     >
                       {row.measureMode === 'TIME_MINS' ? 'Use m' : 'Use min'}
                     </button>
@@ -1872,7 +1844,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         prev.map((s) => (s.id === row.id ? { ...s, durationMins: v } : s))
                       );
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 ) : (
                   <select
@@ -1884,7 +1856,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         prev.map((s) => (s.id === row.id ? { ...s, repDistanceMeters: v } : s))
                       );
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     {(clipboardSport === 'Swimming' ? SWIM_REP_DISTS : VALID_REP_DISTS).map((dist) => (
                       <option key={`set-${idx}-d-${dist}`} value={dist}>
@@ -1906,11 +1878,11 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         : 'Target Pace'}
                 </span>
                 {clipboardSport === 'Swimming' ? (
-                  <div className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white/70 dark:bg-ap-turf px-2 flex items-center font-mono text-xs text-teal-700 dark:text-teal-400">
+                  <div className="min-h-[44px] sm:min-h-[36px] rounded-[10px] bg-[var(--mr-wb-surface)] px-2 flex items-center font-mono text-xs text-teal-700 dark:text-teal-400">
                     Z3 CSS Threshold
                   </div>
                 ) : clipboardSport === 'Multisport' ? (
-                  <div className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white/70 dark:bg-ap-turf px-2 flex items-center font-mono text-xs text-ap-ink dark:text-ap-chalk">
+                  <div className="min-h-[44px] sm:min-h-[36px] rounded-[10px] bg-[var(--mr-wb-surface)] px-2 flex items-center font-mono text-xs text-ap-ink dark:text-ap-chalk">
                     {idx === 0 ? 'Aero Bike (88% FTP)' : 'T2 Run Off-Bike (90%)'}
                   </div>
                 ) : clipboardSport === 'Cycling' ? (
@@ -1921,7 +1893,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       const v = Number(e.target.value);
                       setSets((prev) => prev.map((s) => (s.id === row.id ? { ...s, targetPctFtp: v } : s)));
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value={70}>Z2 Endurance (70% FTP)</option>
                     <option value={88}>Z3 Sweet Spot (88% FTP)</option>
@@ -1937,7 +1909,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       const v = e.target.value as VdotPodIntensity;
                       setSets((prev) => prev.map((s) => (s.id === row.id ? { ...s, intensity: v } : s)));
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="RACE_400M">400m Pace</option>
                     <option value="RACE_800M">800m Pace</option>
@@ -1966,7 +1938,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     const v = e.target.value;
                     setSets((prev) => prev.map((s) => (s.id === row.id ? { ...s, restLabel: v } : s)));
                   }}
-                  className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 >
                   <option value="60s jog">60s jog</option>
                   <option value="90s jog">90s jog</option>
@@ -1988,7 +1960,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         prev.map((s) => (s.id === row.id ? { ...s, setRestAfterSecs: v } : s))
                       );
                     }}
-                    className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value={0}>None</option>
                     <option value={120}>2:00 rest</option>
@@ -2004,7 +1976,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     type="button"
                     aria-label={`Remove Set ${idx + 1}`}
                     onClick={() => setSets((prev) => prev.filter((s) => s.id !== row.id))}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg text-ap-muted hover:text-[#DC2626] cursor-pointer"
+                    className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center text-ap-muted hover:text-[#DC2626] cursor-pointer"
                   >
                     <Trash className="w-4 h-4" />
                   </button>
@@ -2018,8 +1990,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Optional Athlete Tweak Disclosure */}
       {activeTeam && activeTeam.memberships.some((m) => m.role === 'ATHLETE') && (
-        <details className="rounded-xl border border-stone-200 dark:border-ap-edge px-3 py-2 text-xs">
-          <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 select-none">
+        <details className="rounded-xl ap-card-inset px-3 py-2 text-xs">
+          <summary className="cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk select-none">
             Individual Tweaks ({Object.keys(athleteOverrides).length} customized)
           </summary>
           <div className="pt-2 grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -2027,7 +1999,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               aria-label="Select athlete to customize"
               value={overrideAthleteId}
               onChange={(e) => setOverrideAthleteId(e.target.value)}
-              className="sm:col-span-4 min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs"
+              className="sm:col-span-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs"
             >
               <option value="">Choose athlete…</option>
               {activeTeam.memberships
@@ -2044,7 +2016,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               value={overrideSyntax}
               onChange={(e) => setOverrideSyntax(e.target.value)}
               placeholder="e.g. 1mi warm-up, 3x800m at mile pace, 1mi cooldown"
-              className="sm:col-span-6 min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs"
+              className="sm:col-span-6 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs"
             />
             <button
               type="button"
@@ -2056,7 +2028,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 }));
                 setOverrideSyntax('');
               }}
-              className="sm:col-span-2 min-h-[38px] rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt font-semibold cursor-pointer"
+              className="sm:col-span-2 ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] ap-text-brand font-semibold cursor-pointer"
             >
               Save Tweak
             </button>
@@ -2135,14 +2107,14 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Collapsible Pace Groups & Stopwatch Wave Start (Track & XC Running) */}
       {clipboardSport === 'Running' && (
-        <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2">
+        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               data-testid="clipboard-toggle-pods"
               aria-expanded={showPodPreview}
               onClick={() => setShowPodPreview((prev) => !prev)}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 inline-flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <span>Pace Groups &amp; Split Targets ({multiSetPreview.length})</span>
               <ChevronDown
@@ -2153,7 +2125,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               <div
                 role="group"
                 aria-label="Stopwatch Wave Mode"
-                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold"
+                className="mr-pill-group text-xs font-semibold"
               >
                 {(
                   [
@@ -2179,11 +2151,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       type="button"
                       aria-pressed={stopwatchWaveMode === opt.id}
                       onClick={() => setStopwatchWaveMode(opt.id)}
-                      className={`min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md cursor-pointer ${
-                        stopwatchWaveMode === opt.id
-                          ? 'ap-nav-volt-active'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       {opt.label}
                     </button>
@@ -2201,21 +2169,21 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               {multiSetPreview.map((pod) => (
                 <div
                   key={pod.podId}
-                  className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon p-3 space-y-1.5 text-xs"
+                  className="rounded-xl ap-card-inset p-3 space-y-1.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white truncate">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                       {pod.podName} · {pod.athletes.length} runners
                     </span>
                   </div>
-                  <div className="text-2xs text-slate-600 dark:text-slate-300 truncate">
+                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
                     {pod.athletes.map((a) => a.name).join(', ')}
                   </div>
-                  <div className="pt-1 border-t border-stone-200/70 dark:border-ap-edge space-y-0.5 font-mono text-2xs">
+                  <div className="pt-1 border-t border-[var(--mr-wb-hairline)] space-y-0.5 font-mono text-2xs">
                     {pod.setSplits.map((sp) => (
                       <div key={`${pod.podId}-s-${sp.setIndex}`} className="flex justify-between gap-2">
-                        <span className="text-slate-600 dark:text-slate-300 truncate">{sp.summaryLabel}</span>
-                        <span className="font-bold text-ap-cobalt dark:text-ap-volt shrink-0">
+                        <span className="text-ap-muted dark:text-ap-muted-dark truncate">{sp.summaryLabel}</span>
+                        <span className="font-bold ap-text-brand shrink-0">
                           {sp.formattedSplit}/rep
                         </span>
                       </div>
@@ -2231,7 +2199,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       {/* Reusable Team Workout Library */}
       <div
         data-testid="coach-workout-library"
-        className="pt-2 border-t border-stone-200/80 dark:border-ap-edge space-y-2.5"
+        className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -2245,7 +2213,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             data-testid="toggle-workout-library-btn"
             aria-expanded={showWorkoutLibrary}
             onClick={() => setShowWorkoutLibrary((v) => !v)}
-            className="ap-touch min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-ap-carbon text-2xs font-mono font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <span>{showWorkoutLibrary ? 'Hide Library' : 'Show Library'}</span>
             <ChevronDown
@@ -2256,7 +2224,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
         {showWorkoutLibrary && (
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter workout library">
+            <div className="mr-pill-group flex-wrap" role="group" aria-label="Filter workout library">
               {LIBRARY_CATEGORY_CHIPS.filter(
                 (chip) =>
                   !isScholasticTrack ||
@@ -2268,11 +2236,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   type="button"
                   aria-pressed={libraryFilter === chip.id}
                   onClick={() => setLibraryFilter(chip.id)}
-                  className={`ap-touch min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-full text-2xs font-mono font-semibold cursor-pointer ${
-                    libraryFilter === chip.id
-                      ? 'ap-nav-volt-active'
-                      : 'bg-white/80 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge text-slate-700 dark:text-slate-300'
-                  }`}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                 >
                   {chip.label}
                 </button>
@@ -2283,24 +2247,24 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               {filteredLibraryTemplates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/85 dark:bg-ap-carbon p-3 flex flex-col justify-between gap-2 text-xs"
+                  className="rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-2 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-bold text-slate-900 dark:text-white leading-snug">
+                      <span className="font-bold text-ap-ink dark:text-ap-chalk leading-snug">
                         {tpl.name}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-ap-turf text-2xs font-mono uppercase text-slate-600 dark:text-slate-300 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark shrink-0">
                         {tpl.category.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-2xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark line-clamp-2">
                       {tpl.description}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-200/70 dark:border-ap-edge">
-                    <span className="text-2xs font-mono text-slate-500">
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       {Math.round(tpl.plannedDurationSecs / 60)}m
                       {complexityTier === 'PRO' ? ` · ~${Math.round(tpl.plannedLoad)} TSS` : ''}
                     </span>
@@ -2312,7 +2276,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           aria-label={`Delete ${tpl.name}`}
                           disabled={deletingLibraryId === tpl.id}
                           onClick={() => void handleDeleteLibraryTemplate(tpl.id)}
-                          className="ap-touch min-h-[44px] sm:min-h-[30px] px-2 rounded-lg text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 text-ap-muted hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                         >
                           <Trash className="w-3.5 h-3.5" />
                         </button>
@@ -2321,7 +2285,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         type="button"
                         data-testid="library-load-template-btn"
                         onClick={() => handleLoadLibraryTemplate(tpl)}
-                        className="ap-touch min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-lg bg-[#E3ECE5] dark:bg-ap-turf text-ap-cobalt dark:text-ap-volt text-2xs font-semibold cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] px-3 py-1 ap-text-brand text-2xs font-semibold cursor-pointer"
                       >
                         Load
                       </button>

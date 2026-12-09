@@ -326,7 +326,7 @@ export const BracketedIntervalTape: React.FC<{
         y2={height - 1}
         stroke="currentColor"
         strokeWidth="0.75"
-        className="text-stone-300 dark:text-white/12"
+        className="text-[#CFC9BC] dark:text-white/12"
       />
       {segments.map((seg, i) => {
         const segW = Math.max(5, (seg.flex / totalFlex) * (width - 2) - 2);
@@ -548,7 +548,7 @@ export const AcwrThreeChannelBullets: React.FC<{
         return (
           <div
             key={r.label}
-            className="rounded-lg bg-[#EDE9DF]/70 dark:bg-ap-turf/70 border border-[var(--ap-inset-border)] px-3 py-2 space-y-1.5"
+            className="rounded-xl bg-[var(--ap-inset-bg)] px-3 py-2 space-y-1.5"
           >
             <div className="flex items-center justify-between gap-2 font-mono text-2xs tabular-nums">
               <span className="text-ap-muted dark:text-ap-muted-dark font-semibold truncate">

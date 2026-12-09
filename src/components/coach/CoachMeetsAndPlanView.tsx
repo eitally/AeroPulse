@@ -713,18 +713,16 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   return (
     <div data-testid="coach-meets-workspace" className="space-y-4">
       {/* Top Mode Bar: Meet Planning | Meet Day | Meet Report + Event Group Scope */}
-      <div className="border-b border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Meet Screens" className="flex flex-wrap items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Meet Screens" className="mr-pill-group">
           <button
             type="button"
             role="tab"
             data-testid="meets-mode-planning"
             aria-selected={!isMeetDayScreen && !isReportScreen}
             onClick={() => onSelectSubView('CALENDAR')}
-            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
-              !isMeetDayScreen && !isReportScreen
-                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+              !isMeetDayScreen && !isReportScreen ? 'is-active' : ''
             }`}
           >
             Meet Planning
@@ -735,10 +733,8 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-meetday"
             aria-selected={isMeetDayScreen}
             onClick={() => onSelectSubView('LIVE_MEET_DAY')}
-            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
-              isMeetDayScreen
-                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+              isMeetDayScreen ? 'is-active' : ''
             }`}
           >
             Meet Day
@@ -749,10 +745,8 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             data-testid="meets-mode-report"
             aria-selected={isReportScreen}
             onClick={() => onSelectSubView('REPORT')}
-            className={`min-h-[44px] sm:min-h-[42px] pb-2.5 pt-1 text-sm font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
-              isReportScreen
-                ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk font-bold'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+              isReportScreen ? 'is-active' : ''
             }`}
           >
             Meet Report
@@ -830,7 +824,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                     data-testid="meet-planner-switcher"
                     value={selectedMeet.id}
                     onChange={(e) => setSelectedMeetId(e.target.value)}
-                    className="min-h-[42px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk max-w-full cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk max-w-full cursor-pointer"
                   >
                     {seasonMeets.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -953,7 +947,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                         href={selectedMeet.liveResultsUrl.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold ap-text-brand hover:underline"
+                        className="mr-action-quiet rounded-full inline-flex items-center gap-1 font-semibold ap-text-brand min-h-[44px] sm:min-h-[30px]"
                       >
                         <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
                         <ExternalLink className="w-3 h-3" />
@@ -962,12 +956,12 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                 </div>
               )}
 
-            {/* Linear 3-Step Workflow Rail (Borderless Tonal Steps) */}
+            {/* Linear 3-Step Workflow Rail (Borderless Tonal Pill Steps) */}
             {selectedMeet && (
               <div
                 role="tablist"
                 aria-label="Meet Planning Steps"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-[var(--mr-wb-hairline)]"
               >
                 <button
                   type="button"
@@ -975,14 +969,14 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-meetday"
                   aria-selected={activeStep === 1}
                   onClick={() => setActiveStep(1)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-5 py-2.5 rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 1
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 1</div>
+                    <div className="font-mono text-2xs font-semibold uppercase opacity-70">Step 1</div>
                     <div className="text-xs sm:text-sm font-bold">
                       {activeSportMode === 'CROSS_COUNTRY'
                         ? 'Varsity / JV Roster'
@@ -1006,14 +1000,14 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meet-step-2-btn"
                   aria-selected={activeStep === 2}
                   onClick={() => setActiveStep(2)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-5 py-2.5 rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 2
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 2</div>
+                    <div className="font-mono text-2xs font-semibold uppercase opacity-70">Step 2</div>
                     <div className="text-xs sm:text-sm font-bold">
                       {activeSportMode === 'CROSS_COUNTRY'
                         ? 'Race Sheets & Boxes'
@@ -1037,14 +1031,14 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
                   data-testid="meets-subview-logistics"
                   aria-selected={activeStep === 3}
                   onClick={() => setActiveStep(3)}
-                  className={`min-h-[48px] px-4 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[48px] px-5 py-2.5 rounded-full text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                     activeStep === 3
                       ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] shadow-xs'
                       : 'bg-[var(--mr-wb-inset)]/55 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase opacity-70">Step 3</div>
+                    <div className="font-mono text-2xs font-semibold uppercase opacity-70">Step 3</div>
                     <div className="text-xs sm:text-sm font-bold">
                       Review, Bus &amp; Publish
                     </div>

@@ -601,7 +601,7 @@ export const DivergingSplitsPanel: React.FC<DivergingSplitsPanelProps> = ({
 
                 {/* Center-Zero Diverging Bar */}
                 <div className="relative h-4 flex items-center">
-                  <div className="absolute left-1/2 top-0.5 bottom-0.5 w-px bg-stone-400/70 dark:bg-white/25" />
+                  <div className="absolute left-1/2 top-0.5 bottom-0.5 w-px bg-black/20 dark:bg-white/25" />
                   {isFaster ? (
                     <div
                       className="h-2.5 rounded-r-sm bg-[#1E4D36] dark:bg-[#2F7A55]"

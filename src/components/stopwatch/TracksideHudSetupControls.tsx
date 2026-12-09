@@ -42,7 +42,7 @@ export const TracksideModeRadioGroup: React.FC<ModeRadioGroupProps> = ({
   <div
     role="radiogroup"
     aria-label="Session Mode"
-    className="inline-flex items-center gap-1 p-0.5 sm:p-1 rounded-xl liquid-capsule-track shrink-0"
+    className="mr-pill-group shrink-0"
   >
     <ActionTooltip tip="Time structured interval repeats with automatic rep counters, recovery countdowns, and pace-pod splits.">
       <button
@@ -54,13 +54,9 @@ export const TracksideModeRadioGroup: React.FC<ModeRadioGroupProps> = ({
           setSessionType('WORKOUT');
           onClearFeedback();
         }}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
-          compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
-        } ${
-          sessionType === 'WORKOUT'
-            ? 'liquid-capsule-active'
-            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-        }`}
+        className={`mr-pill-btn min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 font-bold transition-all cursor-pointer ${
+          compact ? 'px-2.5 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
+        } ${sessionType === 'WORKOUT' ? 'is-active' : ''}`}
       >
         <Timer
           className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
@@ -80,13 +76,9 @@ export const TracksideModeRadioGroup: React.FC<ModeRadioGroupProps> = ({
           setSessionType('RACE');
           onClearFeedback();
         }}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 rounded-lg font-bold transition-all cursor-pointer ${
-          compact ? 'px-2 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
-        } ${
-          sessionType === 'RACE'
-            ? 'liquid-capsule-active'
-            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-        }`}
+        className={`mr-pill-btn min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 font-bold transition-all cursor-pointer ${
+          compact ? 'px-2.5 text-2xs' : 'px-3.5 py-1.5 text-xs gap-1.5'
+        } ${sessionType === 'RACE' ? 'is-active' : ''}`}
       >
         <FlagCheckered
           className={compact ? 'w-3.5 h-3.5 ap-text-brand' : 'w-4 h-4 ap-text-brand'}
@@ -119,14 +111,14 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
   setSessionType,
   onClearFeedback,
 }) => (
-  <div className="rounded-xl ap-card px-2.5 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+  <div className="mr-open-surface px-2.5 sm:px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
     <div className="flex flex-wrap items-center gap-2 min-w-0">
       <button
         type="button"
         data-testid="stopwatch-back-to-log-btn"
         onClick={onOpenActivitiesTab}
         aria-label="Back to Activities"
-        className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center px-2 rounded-lg liquid-capsule-track text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer shrink-0"
+        className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center px-2.5 text-xs font-mono font-bold cursor-pointer shrink-0"
       >
         ←
       </button>
@@ -134,7 +126,7 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
         Trackside Stopwatch
       </h1>
       {!isOnline && (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-2xs font-bold ap-status-caution shrink-0">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-caution shrink-0">
           <WifiSlash className="w-3 h-3" weight="bold" />
           <span>Offline</span>
         </span>
@@ -147,12 +139,12 @@ export const TracksideHeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             data-testid="stopwatch-delegate-timing-btn"
             onClick={onOpenDelegateTiming}
-            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg ap-card-inset hover:border-ap-frame/40 text-xs font-sans font-bold text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-white/15 cursor-pointer shrink-0"
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 text-xs font-sans font-bold cursor-pointer shrink-0"
           >
             <ShareNetwork className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>Delegate</span>
             {pendingTimingCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs leading-none">
+              <span className="px-2 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs leading-none">
                 {pendingTimingCount}
               </span>
             )}
@@ -257,7 +249,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
           aria-label="Workout Preset"
           value={workoutPresetId}
           onChange={(e) => setWorkoutPresetId(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt w-full px-3 text-xs"
+          className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt w-full px-3 text-xs"
         >
           {customPlanPreset && (
             <option
@@ -282,7 +274,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
           aria-label="Race Event Distance"
           value={raceEventLabel}
           onChange={(e) => setRaceEventLabel(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt w-full px-3 text-xs"
+          className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt w-full px-3 text-xs"
         >
           {RACE_STOPWATCH_PRESETS.map((evt) => (
             <option
@@ -305,7 +297,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
           title="Auto Recovery Countdown"
           value={restDurationSecs}
           onChange={(e) => setRestDurationSecs(Number(e.target.value))}
-          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
+          className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
         >
           {REST_OPTIONS_SECS.map((sec) => (
             <option
@@ -326,10 +318,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
         data-testid="stopwatch-toggle-env-physics"
         aria-expanded={showEnvPhysicsPanel}
         onClick={() => setShowEnvPhysicsPanel((prev) => !prev)}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
-          hasCustomEnvOrLane
-            ? 'ap-status-caution font-bold'
-            : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+        className={`min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1 px-3.5 rounded-full text-xs font-semibold cursor-pointer shrink-0 ${
+          hasCustomEnvOrLane ? 'ap-status-caution font-bold' : 'ap-btn-secondary'
         }`}
       >
         <Waves className="w-3.5 h-3.5" weight="bold" />
@@ -345,10 +335,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
         data-testid="stopwatch-filters-toggle"
         aria-expanded={filtersOpen}
         onClick={() => setFiltersOpen((prev) => !prev)}
-        className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
-          filtersOpen || activeFilterCount > 0
-            ? 'ap-status-info font-bold'
-            : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+        className={`min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold cursor-pointer shrink-0 ${
+          filtersOpen || activeFilterCount > 0 ? 'ap-status-info font-bold' : 'ap-btn-secondary'
         }`}
       >
         <span>{activeFilterCount > 0 ? `Filters & Heat (${activeFilterCount})` : 'Filters & Heat'}</span>
@@ -359,14 +347,14 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
     {filtersOpen && (
       <div
         data-testid="stopwatch-filters-drawer"
-        className="w-full flex flex-wrap items-center gap-1.5 pt-2 mt-1 border-t border-ap-frame/10 dark:border-white/10"
+        className="w-full flex flex-wrap items-center gap-1.5 pt-2 mt-1 border-t border-[var(--mr-wb-hairline)]"
       >
         {sessionType === 'WORKOUT' && (
           <select
             aria-label="Filter runners by pacing pod"
             value={selectedPodFilter}
             onChange={(e) => setSelectedPodFilter(e.target.value)}
-            className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
           >
             <option value="ALL">All Pace Groups ({runnerTelemetries.length})</option>
             {activePodKeys.map((podKey) => {
@@ -388,7 +376,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
             onChange={(e) =>
               setSelectedEventGroupFilter(e.target.value as 'ALL' | CoachEventGroup)
             }
-            className="min-h-[44px] sm:min-h-[36px] rounded-xl ap-card-inset px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-sans font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
           >
             <option value="ALL">All Groups</option>
             {EVENT_GROUP_FILTER_LABELS.map((grp) => (
@@ -405,10 +393,10 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
           value={runnerSearchQuery}
           onChange={(e) => setRunnerSearchQuery(e.target.value)}
           placeholder="Find runner..."
-          className="min-h-[44px] sm:min-h-[36px] w-36 sm:w-44 rounded-xl ap-card-inset px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+          className="min-h-[44px] sm:min-h-[36px] w-36 sm:w-44 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
         />
 
-        <div className="inline-flex items-center gap-1 shrink-0">
+        <div className="inline-flex items-center gap-1.5 shrink-0">
           <ActionTooltip tip="Filter the timing board to show only athletes pinned to the active heat.">
             <button
               type="button"
@@ -418,10 +406,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
                 if (pinnedRunnerIds.length === 0) setShowPinStrip(true);
                 else setOnlyOnTrack((prev) => !prev);
               }}
-              className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-                onlyOnTrack && pinnedRunnerIds.length > 0
-                  ? 'liquid-capsule-active border-ap-frame/30 dark:border-ap-volt/50'
-                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-transparent'
+              className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-full text-xs font-semibold cursor-pointer ${
+                onlyOnTrack && pinnedRunnerIds.length > 0 ? 'ap-btn-primary' : 'ap-btn-secondary'
               }`}
             >
               On Track{pinnedRunnerIds.length > 0 ? ` (${pinnedRunnerIds.length})` : ''}
@@ -432,7 +418,7 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
               type="button"
               aria-expanded={showPinStrip}
               onClick={() => setShowPinStrip((prev) => !prev)}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl ap-card-inset text-xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold cursor-pointer"
             >
               {showPinStrip ? 'Hide Heat' : 'Pin Heat'}
             </button>
@@ -446,10 +432,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
               data-testid="stopwatch-toggle-chute"
               aria-pressed={showChuteBar}
               onClick={() => setShowChuteBar(!showChuteBar)}
-              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-2.5 rounded-xl text-xs font-semibold border cursor-pointer shrink-0 ${
-                showChuteBar
-                  ? 'ap-status-info font-bold'
-                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+              className={`min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1 px-3 rounded-full text-xs font-semibold cursor-pointer shrink-0 ${
+                showChuteBar ? 'ap-status-info font-bold' : 'ap-btn-secondary'
               }`}
             >
               <Lightning className="w-3.5 h-3.5" weight="bold" />
@@ -464,10 +448,8 @@ export const TracksideSetupFilterControls: React.FC<SetupFilterControlsProps> = 
             data-testid="stopwatch-show-injured-toggle"
             aria-pressed={showInjuredAthletes}
             onClick={() => setShowInjuredAthletes((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-              showInjuredAthletes
-                ? 'ap-status-caution'
-                : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark border-transparent'
+            className={`min-h-[44px] sm:!min-h-[36px] px-3 rounded-full text-xs font-semibold cursor-pointer ${
+              showInjuredAthletes ? 'ap-status-caution' : 'ap-btn-secondary'
             }`}
           >
             {showInjuredAthletes
@@ -523,7 +505,7 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
             data-testid="stopwatch-rep-dec"
             aria-label="Decrease workout rep count"
             onClick={() => setCustomRepOverride(Math.max(1, repCount - 1))}
-            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg bg-[var(--mr-wb-inset,#F4F1EA)] hover:bg-black/[0.07] border border-black/[0.12] dark:bg-white/12 dark:hover:bg-white/20 dark:border-white/15 font-mono text-sm font-bold text-ap-ink dark:text-[#F6F3EC] cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] !p-0 font-mono text-sm font-bold cursor-pointer"
           >
             -
           </button>
@@ -538,7 +520,7 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
             data-testid="stopwatch-rep-inc"
             aria-label="Increase workout rep count"
             onClick={() => setCustomRepOverride(Math.min(30, repCount + 1))}
-            className="min-h-[44px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg bg-[var(--mr-wb-inset,#F4F1EA)] hover:bg-black/[0.07] border border-black/[0.12] dark:bg-white/12 dark:hover:bg-white/20 dark:border-white/15 font-mono text-sm font-bold text-ap-ink dark:text-[#F6F3EC] cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] sm:!min-h-[34px] sm:min-w-[34px] !p-0 font-mono text-sm font-bold cursor-pointer"
           >
             +
           </button>
@@ -554,10 +536,10 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
                 data-testid={`stopwatch-dist-${dist}`}
                 aria-pressed={isSelected}
                 onClick={() => setCustomDistOverride(dist)}
-                className={`min-h-[44px] sm:min-h-[34px] px-2 sm:px-2.5 rounded-lg font-mono text-2xs font-bold transition-colors cursor-pointer ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3 rounded-full font-mono text-2xs font-bold transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[var(--ap-school-accent,#B83A24)] text-[#F6F3EC] border border-[var(--ap-school-accent,#B83A24)] dark:bg-[#D8FF2A] dark:text-[#121413] dark:border-[#D8FF2A] shadow-xs'
-                    : 'bg-[var(--mr-wb-inset,#F4F1EA)] text-ap-muted hover:bg-black/[0.07] hover:text-ap-ink border border-black/[0.12] dark:bg-white/10 dark:text-white/80 dark:hover:bg-white/20 dark:hover:text-white dark:border-white/15'
+                    ? 'ap-btn-primary'
+                    : 'ap-btn-secondary'
                 }`}
               >
                 {dist}m
@@ -583,7 +565,7 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
               `Started next rep for resting runners at ${formatTrackMark(startSecs, 2)}`
             );
           }}
-          className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer"
+          className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[34px] inline-flex items-center gap-1 px-3.5 text-2xs font-bold cursor-pointer"
         >
           <Play className="w-3.5 h-3.5" weight="fill" />
           <span>Start Next Rep</span>
@@ -601,7 +583,7 @@ export const TracksideWorkoutRepControls: React.FC<WorkoutRepControlsProps> = ({
                   `Started next rep for ${pod.podKey} at ${formatTrackMark(startSecs, 2)}`
                 );
               }}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg ap-status-info font-mono text-2xs font-bold cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 rounded-full ap-status-info font-mono text-2xs font-bold cursor-pointer"
             >
               Go {pod.podKey} ({pod.waitingCount})
             </button>
@@ -632,7 +614,7 @@ export const TracksideRecentSwapStrip: React.FC<RecentSwapStripProps> = ({
       type="button"
       data-testid="stopwatch-swap-last-two-btn"
       onClick={onSwapLastTwo}
-      className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#121413] text-[#D8FF2A] font-mono text-2xs font-bold cursor-pointer shrink-0"
+      className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[#121413] text-[#D8FF2A] font-mono text-2xs font-bold cursor-pointer shrink-0"
     >
       <ArrowsLeftRight className="w-3.5 h-3.5" weight="bold" />
       <span>Swap Last 2</span>

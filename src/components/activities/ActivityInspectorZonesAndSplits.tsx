@@ -245,8 +245,8 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                     pctLthr: '< 81% LTHR',
                     effect: 'Parasympathetic recovery & capillary perfusion',
                     colorHex: '#64748B',
-                    barClass: 'bg-slate-500',
-                    textClass: 'text-slate-600 dark:text-slate-300',
+                    barClass: 'bg-[#6F726F]',
+                    textClass: 'text-ap-muted dark:text-ap-muted-dark',
                   },
                   {
                     zone: 'Z2',
@@ -371,12 +371,12 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                     : dominantZone;
 
                 return (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-4">
                     {/* Header, Auto-Zone Insight Toggle & Archetype Selector */}
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                             Heart Rate Zone Distribution Summary (Z1–Z6 Time in Zone)
                           </h3>
                           <ChartInfoTooltip
@@ -397,9 +397,9 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                             coachingAction="Toggle 'Auto-Zone Insight' to inspect dashed coach target markers on each zone bar, or switch the target archetype dropdown to compare your session against Endurance, Tempo, Threshold, or VO2max templates."
                           />
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                           {zoneSourceLabel} · Total Tracked HR Time:{' '}
-                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-mono font-semibold text-ap-ink dark:text-ap-chalk">
                             {formatDuration(totalZoneSecs)}
                           </span>{' '}
                           · Dominant Zone:{' '}
@@ -414,19 +414,17 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                         <button
                           type="button"
                           onClick={() => setShowAutoZoneInsight((prev) => !prev)}
-                          className={`min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold transition-all border ${
-                            showAutoZoneInsight
-                              ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/40 shadow-2xs'
-                              : 'liquid-capsule-track text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={`${
+                            showAutoZoneInsight ? 'ap-btn-primary' : 'ap-btn-secondary'
+                          } !min-h-[44px] sm:!min-h-[32px] inline-flex items-center gap-1.5 !px-3.5 !py-1 !text-xs font-semibold`}
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                          <Sparkles className="w-3.5 h-3.5" />
                           <span>Auto-Zone Insight</span>
                           <span
-                            className={`px-1.5 py-0.5 rounded text-2xs font-mono font-bold ${
+                            className={`px-1.5 py-0.5 rounded-full text-xs font-mono font-bold ${
                               showAutoZoneInsight
-                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
                             }`}
                           >
                             {showAutoZoneInsight ? 'ON' : 'OFF'}
@@ -442,7 +440,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                               )
                             }
                             aria-label="Target Workout Archetype for Auto-Zone Insight"
-                            className="min-h-[32px] rounded-xl liquid-glass-subtle px-2.5 py-1 text-xs font-mono text-slate-800 dark:text-slate-200"
+                            className="mr-input !w-auto min-h-[44px] sm:min-h-[32px] !px-2.5 !py-1 !text-xs font-mono cursor-pointer"
                           >
                             <option value="AUTO">
                               Auto-Detected: {ARCHETYPE_PROFILES[detectedArchetypeId].shortLabel}
@@ -459,25 +457,25 @@ export const ActivityInspectorZonesAndSplits: React.FC<
 
                     {/* Auto-Zone Coach Insight Banner (when toggled ON) */}
                     {showAutoZoneInsight && (
-                      <div className="rounded-xl bg-indigo-500/8 dark:bg-indigo-500/12 border border-indigo-500/30 p-3.5 space-y-2">
+                      <div className="rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-mono font-bold uppercase tracking-wider">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#B83A24] text-white text-xs font-mono font-bold uppercase tracking-wider">
                               <Sparkles className="w-3 h-3" />
                               Auto-Zone Coach Overlay
                             </span>
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                            <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                               Expected Archetype: {expectedProfile.label}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 font-mono text-xs">
                             <span
-                              className={`px-2 py-0.5 rounded-md font-bold border ${
+                              className={`px-2.5 py-0.5 rounded-full font-bold ${
                                 complianceScore >= 80
-                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                                  ? 'ap-status-prime'
                                   : complianceScore >= 65
-                                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35'
-                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
+                                    ? 'ap-status-info'
+                                    : 'ap-status-caution'
                               }`}
                             >
                               {complianceScore}% Zone Compliance
@@ -485,9 +483,9 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <p className="text-xs text-ap-ink dark:text-ap-chalk leading-relaxed">
                           {complianceSummary}{' '}
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-ap-muted dark:text-ap-muted-dark">
                             ({expectedProfile.rationale})
                           </span>
                         </p>
@@ -496,16 +494,16 @@ export const ActivityInspectorZonesAndSplits: React.FC<
 
                     {/* Active Zone Hover Readout */}
                     {activeHoverZone && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums bg-[var(--mr-wb-surface)] rounded-full px-3.5 py-1.5">
                         <div className="flex flex-wrap items-center gap-3">
                           <span className={`font-bold ${activeHoverZone.textClass}`}>
                             {activeHoverZone.name} ({activeHoverZone.bpmRange})
                           </span>
-                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                          <span className="font-bold text-ap-ink dark:text-ap-chalk">
                             Actual: {formatStopwatch(activeHoverZone.secs)} ({activeHoverZone.pct}%)
                           </span>
                           {showAutoZoneInsight && (
-                            <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+                            <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-bold">
                               Coach Target: {formatStopwatch(activeHoverZone.expectedSecs)} (
                               {activeHoverZone.expectedPct}% · Δ{' '}
                               {activeHoverZone.deltaPct >= 0
@@ -515,20 +513,20 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                             </span>
                           )}
                         </div>
-                        <span className="font-sans text-slate-500 hidden sm:inline">
+                        <span className="font-sans text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
                           {activeHoverZone.effect}
                         </span>
                       </div>
                     )}
 
                     {/* 3-Bucket Seiler Polarization Summary Strip + Dual Stacked Distribution Bar */}
-                    <div className="rounded-lg bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                    <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
-                        <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                        <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                           Low Aerobic (Z1–Z2): {formatStopwatch(lowAerobicSecs)} ({lowAerobicPct}%
                           {showAutoZoneInsight ? ` vs ${expectedLowPct}% exp` : ''})
                         </span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <span className="text-[#1E4D36] dark:text-[#34D399] font-semibold">
                           Tempo / Threshold (Z3–Z4): {formatStopwatch(thresholdSecs)} ({thresholdPct}%
                           {showAutoZoneInsight ? ` vs ${expectedThresholdPct}% exp` : ''})
                         </span>
@@ -541,11 +539,11 @@ export const ActivityInspectorZonesAndSplits: React.FC<
 
                       {/* Actual 100% Stacked Bar */}
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between text-2xs font-mono text-slate-500">
+                        <div className="flex items-center justify-between text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                           <span>Actual Session Distribution</span>
                           <span>100%</span>
                         </div>
-                        <div className="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+                        <div className="w-full h-3.5 rounded-full bg-[var(--mr-wb-inset)] overflow-hidden flex">
                           {zoneMeta.map((z, idx) =>
                             z.pct > 0 ? (
                               <div
@@ -569,7 +567,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                             </span>
                             <span>Target 100%</span>
                           </div>
-                          <div className="w-full h-2.5 rounded-full bg-slate-200/70 dark:bg-slate-800/70 overflow-hidden flex opacity-85 border border-dashed border-indigo-500/40">
+                          <div className="w-full h-2.5 rounded-full bg-[var(--mr-wb-inset)] overflow-hidden flex opacity-85 border border-dashed border-indigo-500/40">
                             {zoneMeta.map((z, idx) =>
                               z.expectedPct > 0 ? (
                                 <div
@@ -591,7 +589,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
 
                     {/* Single Canonical Horizontal Zone Breakdown with Progress Bars, Coach Target Pins & Delta Badges */}
                     <div className="space-y-2">
-                        <div className="flex items-center justify-between text-2xs font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-800 pb-1">
+                        <div className="flex items-center justify-between text-xs font-semibold text-ap-muted dark:text-ap-muted-dark border-b border-[var(--mr-wb-hairline)] pb-1">
                           <span>Zone &amp; HR Threshold</span>
                           <span>
                             {showAutoZoneInsight
@@ -604,38 +602,38 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                             key={z.zone}
                             onMouseEnter={() => setHrZoneHoverIdx(idx)}
                             onMouseLeave={() => setHrZoneHoverIdx(null)}
-                            className={`rounded-lg p-2 transition-colors cursor-pointer ${
+                            className={`rounded-xl p-2 transition-colors cursor-pointer ${
                               hrZoneHoverIdx === idx
-                                ? 'bg-slate-100 dark:bg-slate-800/80'
-                                : 'hover:bg-slate-50 dark:hover:bg-slate-900/50'
+                                ? 'bg-[var(--mr-wb-surface)]'
+                                : 'hover:bg-[var(--mr-wb-surface)]/70'
                             }`}
                           >
                             <div className="flex items-center justify-between text-xs gap-2">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className="w-2.5 h-2.5 rounded-xs shrink-0"
+                                  className="w-2.5 h-2.5 rounded-full shrink-0"
                                   style={{ backgroundColor: z.colorHex }}
                                 />
-                                <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                                   {z.shortLabel}
                                 </span>
-                                <span className="font-mono text-2xs text-slate-500 hidden sm:inline">
+                                <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
                                   ({z.bpmRange})
                                 </span>
                               </div>
-                              <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 shrink-0 flex items-center gap-1.5">
+                              <div className="font-mono tabular-nums font-bold text-ap-ink dark:text-ap-chalk shrink-0 flex items-center gap-1.5">
                                 <span>
                                   {formatStopwatch(z.secs)}{' '}
-                                  <span className="text-slate-500 font-normal">({z.pct}%)</span>
+                                  <span className="text-ap-muted dark:text-ap-muted-dark font-normal">({z.pct}%)</span>
                                 </span>
                                 {showAutoZoneInsight && (
                                   <span
-                                    className={`text-2xs px-1.5 py-0.5 rounded font-mono ${
+                                    className={`text-xs px-2 py-0.5 rounded-full font-mono ${
                                       Math.abs(z.deltaPct) <= 6
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                        ? 'ap-status-prime'
                                         : z.deltaPct > 6
-                                          ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                                          : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'
+                                          ? 'ap-status-info'
+                                          : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
                                     }`}
                                     title={`Coach Expected for ${expectedProfile.shortLabel}: ${z.expectedPct}% (${formatStopwatch(z.expectedSecs)})`}
                                   >
@@ -648,7 +646,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                 )}
                               </div>
                             </div>
-                            <div className="mt-1.5 relative h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div className="mt-1.5 relative h-2.5 rounded-full bg-[var(--mr-wb-surface)] overflow-hidden">
                               <div
                                 style={{
                                   width: `${Math.min(100, z.pct)}%`,
@@ -686,13 +684,13 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                 if (effectiveIntervals.length === 0 && !candidateStream) return null;
 
                 return (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           Intervals &amp; Lap Splits ({effectiveIntervals.length} Segments)
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                           Forgot to hit Lap on track repeats or fartleks? Run 1Hz change-point detection to extract true WORK &amp; float reps.
                         </p>
                       </div>
@@ -708,7 +706,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                               });
                               setIntervalRecoveryNote(null);
                             }}
-                            className="min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 !py-1 font-mono !text-xs"
                           >
                             Reset Device Laps
                           </button>
@@ -742,7 +740,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                 );
                               }
                             }}
-                            className="min-h-[30px] px-3 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors whitespace-nowrap"
+                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[30px] !px-3.5 !py-1 !text-xs font-semibold whitespace-nowrap"
                           >
                             Recover Unstructured Reps (1Hz No-Lap Detector)
                           </button>
@@ -751,7 +749,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                     </div>
 
                     {intervalRecoveryNote && (
-                      <div className="rounded-lg ap-status-info px-3 py-1.5 text-xs font-medium">
+                      <div className="rounded-xl ap-status-info px-3 py-1.5 text-xs font-medium">
                         {intervalRecoveryNote}
                       </div>
                     )}
@@ -760,7 +758,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs sm:text-sm border-collapse">
                           <thead>
-                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+                            <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark text-xs">
                               <th className="py-2 pr-3">Interval / Type</th>
                               <th className="py-2 px-3 text-right">Duration &amp; Distance</th>
                               <th className="py-2 px-3 text-right">Power / %FTP</th>
@@ -770,7 +768,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                               <th className="py-2 pl-3 text-right">Chart Zoom</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+                          <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
                             {effectiveIntervals.map((iv) => (
                               <tr
                                 key={iv.id}
@@ -791,23 +789,23 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                     );
                                   }
                                 }}
-                                className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+                                className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B83A24] ${
                                   iv.type === 'WORK'
                                     ? 'bg-blue-500/5 dark:bg-blue-500/10 font-medium hover:bg-blue-500/15'
-                                    : 'opacity-75 hover:bg-slate-50 dark:hover:bg-slate-900/50'
+                                    : 'opacity-75 hover:bg-[var(--mr-wb-surface)]/70'
                                 }`}
                               >
                                 <td className="py-2.5 pr-3 font-sans">
                                   <span
-                                    className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold mr-2 ${
+                                    className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold mr-2 ${
                                       iv.type === 'WORK'
-                                        ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                        ? 'bg-[#B83A24] text-white'
+                                        : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
                                     }`}
                                   >
                                     {iv.type}
                                   </span>
-                                  <span className="text-slate-900 dark:text-slate-100">{iv.label}</span>
+                                  <span className="text-ap-ink dark:text-ap-chalk">{iv.label}</span>
                                 </td>
                                 <td className="py-2.5 px-3 text-right">
                                   {formatStopwatch(iv.durationSecs)} ·{' '}
@@ -852,7 +850,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                         </table>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-500 py-1">
+                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark py-1">
                         No device laps recorded on this workout. Click &quot;Recover Unstructured Reps&quot; above to scan 1Hz velocity/power streams.
                       </div>
                     )}
@@ -860,19 +858,19 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                 );
               })()}
               {similarHistoricalWorkouts.length > 0 && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Similar Historical Workouts &amp; Efficiency Progression ({similarHistoricalWorkouts.length} Matched Repeats)
                     </h3>
-                    <span className="text-xs font-mono text-emerald-500">
+                    <span className="text-xs font-mono text-[#1E4D36] dark:text-[#34D399]">
                       Click &quot;Overlay in Split-View&quot; to compare streams side-by-side
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs sm:text-sm border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+                        <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark text-xs">
                           <th className="py-2 pr-3">Date &amp; Workout</th>
                           <th className="py-2 px-3 text-right">Distance &amp; Time</th>
                           <th className="py-2 px-3 text-right">NP Watts / Pace</th>
@@ -881,7 +879,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                           <th className="py-2 pl-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+                      <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
                         {similarHistoricalWorkouts.map((sim) => (
                           <tr
                             key={sim.id}
@@ -894,13 +892,13 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                 onSelectActivity(sim);
                               }
                             }}
-                            className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                            className="cursor-pointer hover:bg-[var(--mr-wb-surface)]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B83A24]"
                           >
                             <td className="py-2.5 pr-3 font-sans">
-                              <span className="font-mono text-slate-500 mr-2">
+                              <span className="font-mono text-ap-muted dark:text-ap-muted-dark mr-2">
                                 {sim.startDateLocal.slice(0, 10)}
                               </span>
-                              <span className="font-medium text-slate-900 dark:text-slate-100">
+                              <span className="font-medium text-ap-ink dark:text-ap-chalk">
                                 {sim.name}
                               </span>
                             </td>
@@ -920,7 +918,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                             <td className="py-2.5 px-3 text-right">
                               {sim.avgHr > 0 ? `${sim.avgHr} bpm` : '—'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                            <td className="py-2.5 px-3 text-right font-bold text-[#1E4D36] dark:text-[#34D399]">
                               {sim.efficiencyFactor || '—'}
                             </td>
                             <td
@@ -934,7 +932,7 @@ export const ActivityInspectorZonesAndSplits: React.FC<
                                   handleAssignToCompareSlot(sim, 'B');
                                   onSelectActivity(null);
                                 }}
-                                className="min-h-[28px] px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors whitespace-nowrap"
+                                className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 !text-xs font-semibold whitespace-nowrap"
                               >
                                 Overlay in Split-View
                               </button>

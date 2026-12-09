@@ -44,7 +44,7 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
           <div className="col-span-2">
             <label
               htmlFor={`${formId}-sim-course-name`}
-              className="block text-2xs text-slate-500 mb-1"
+              className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Event / Course Name
             </label>
@@ -53,13 +53,13 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
               type="text"
               value={simRaceName}
               onChange={(e) => setSimRaceName(e.target.value)}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
             />
           </div>
           <div>
             <label
               htmlFor={`${formId}-sim-dist`}
-              className="block text-2xs text-slate-500 mb-1"
+              className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Distance ({isImperial ? 'mi' : 'km'})
             </label>
@@ -74,13 +74,13 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 const raw = Math.max(1, Number(e.target.value) || 5);
                 setSimDistKm(isImperial ? Number((raw / 0.621371).toFixed(2)) : raw);
               }}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
             />
           </div>
           <div>
             <label
               htmlFor={`${formId}-sim-elev`}
-              className="block text-2xs text-slate-500 mb-1"
+              className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Elevation Gain ({isImperial ? 'ft' : 'm'})
             </label>
@@ -95,13 +95,13 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 const raw = Math.max(0, Number(e.target.value) || 0);
                 setSimElevM(isImperial ? Math.round(raw / 3.28084) : raw);
               }}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
             />
           </div>
           <div>
             <label
               htmlFor={`${formId}-sim-temp`}
-              className="block text-2xs text-slate-500 mb-1"
+              className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Temp ({isImperial ? '°F' : '°C'})
             </label>
@@ -116,13 +116,13 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 const raw = Number(e.target.value) || (isImperial ? 65 : 18);
                 setSimTempC(isImperial ? Math.round(((raw - 32) * 5) / 9) : raw);
               }}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
             />
           </div>
           <div>
             <label
               htmlFor={`${formId}-sim-alt`}
-              className="block text-2xs text-slate-500 mb-1"
+              className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
             >
               Altitude ({isImperial ? 'ft' : 'm'})
             </label>
@@ -137,18 +137,18 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 const raw = Math.max(0, Number(e.target.value) || 0);
                 setSimAltM(isImperial ? Math.round(raw / 3.28084) : raw);
               }}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
             />
           </div>
         </div>
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono tabular-nums">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-ap-turf/60 p-3">
-            <div className="text-2xs uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+            <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               Predicted Finish Time
             </div>
-            <div className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+            <div className="mt-0.5 text-base font-bold text-ap-ink dark:text-ap-chalk">
               {formatDuration(raceSimulationReport.predictedFinishTimeSecs)}
             </div>
             <div className="text-2xs ap-text-brand">
@@ -163,41 +163,41 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-ap-turf/60 p-3">
-            <div className="text-2xs uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+            <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               Environmental &amp; Fade Derating
             </div>
-            <div className="mt-0.5 text-sm font-bold text-amber-600 dark:text-amber-400">
+            <div className="mt-0.5 text-sm font-bold ap-ink-amber">
               Heat -{raceSimulationReport.thermalDeratingPct}% · Alt -
               {raceSimulationReport.altitudeDeratingPct}%
             </div>
-            <div className="text-2xs text-slate-500">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               Durability Fade Cap: -{raceSimulationReport.durabilityDeratingPct}%
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-ap-turf/60 p-3">
-            <div className="text-2xs uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+            <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               Carb Oxidation Target
             </div>
-            <div className="mt-0.5 text-base font-bold text-emerald-600 dark:text-emerald-400">
+            <div className="mt-0.5 text-base font-bold ap-ink-emerald">
               {raceSimulationReport.fuelingPlan.carbsGramsPerHour} g/hr (
               {raceSimulationReport.fuelingPlan.totalCarbsGrams}g total)
             </div>
-            <div className="text-2xs text-slate-500">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               {raceSimulationReport.fuelingPlan.glucoseFructoseRatio} · ~
               {raceSimulationReport.fuelingPlan.gelEquivalentsCount} gels
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-ap-turf/60 p-3">
-            <div className="text-2xs uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+            <div className="text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               Sodium &amp; Hydration
             </div>
-            <div className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+            <div className="mt-0.5 text-base font-bold text-ap-ink dark:text-ap-chalk">
               {raceSimulationReport.fuelingPlan.sodiumMgPerHour} mg/hr Na+
             </div>
-            <div className="text-2xs text-slate-500">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               {raceSimulationReport.fuelingPlan.fluidMlPerHour} mL/hr fluid
               {!athleteProfile?.safeSportHideWeight &&
               raceSimulationReport.fuelingPlan.caffeineMgRecommendation > 0
@@ -229,9 +229,9 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 className="rounded-xl ap-card-inset p-3 space-y-1.5 text-xs"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="font-semibold text-slate-900 dark:text-slate-100">
+                  <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                     {seg.segmentLabel}{' '}
-                    <span className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                       ({startUnit}–{endUnit} {isImperial ? 'mi' : 'km'})
                     </span>
                   </div>
@@ -239,7 +239,7 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                     {targetCapLabel}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-2xs text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                   <span>Split {formatDuration(seg.segmentDurationSecs)}</span>
                   <span>
                     {seg.avgGradePct}% grade · {seg.accumulatedFatigueLabel}
@@ -248,7 +248,7 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 <div className="font-mono text-2xs ap-ink-emerald">
                   {seg.carbsGramsTarget}g CHO · {seg.sodiumMgTarget}mg Na+ · {seg.fluidMlTarget}mL
                 </div>
-                <p className="text-slate-700 dark:text-slate-200 leading-snug">
+                <p className="text-ap-ink dark:text-ap-chalk leading-snug">
                   {seg.coachingCue}
                 </p>
               </div>
@@ -256,10 +256,10 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
           })}
         </div>
 
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto rounded-xl border border-[var(--mr-wb-hairline)]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+              <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark">
                 <th scope="col" className="py-2 px-3">Course Segment</th>
                 <th scope="col" className="py-2 px-3 text-right">Grade / Fatigue</th>
                 <th scope="col" className="py-2 px-3 text-right">Target Cap</th>
@@ -268,7 +268,7 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 <th scope="col" className="py-2 px-3">Coaching Cue</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+            <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
               {raceSimulationReport.segments.map((seg) => {
                 const startUnit = isImperial
                   ? (seg.startKm * 0.621371).toFixed(1)
@@ -277,15 +277,15 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                 return (
                   <tr
                     key={seg.segmentIndex}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                    className="hover:bg-[var(--mr-wb-inset)]/50"
                   >
-                    <td className="py-2.5 px-3 font-sans font-semibold text-slate-900 dark:text-slate-100">
+                    <td className="py-2.5 px-3 font-sans font-semibold text-ap-ink dark:text-ap-chalk">
                       {seg.segmentLabel}{' '}
-                      <span className="font-mono text-2xs text-slate-500">
+                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                         ({startUnit}–{endUnit} {isImperial ? 'mi' : 'km'})
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                    <td className="py-2.5 px-3 text-right text-ap-muted dark:text-ap-muted-dark">
                       {seg.avgGradePct}% · {seg.accumulatedFatigueLabel}
                     </td>
                     <td className="py-2.5 px-3 text-right font-bold ap-text-brand">
@@ -298,13 +298,13 @@ export const RacePhysicsSimulatorBody: React.FC<RacePhysicsSimulatorBodyProps> =
                             distanceUnit
                           )})`}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-800 dark:text-slate-200">
+                    <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                       {formatDuration(seg.segmentDurationSecs)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-emerald-700 dark:text-emerald-300">
+                    <td className="py-2.5 px-3 text-right ap-ink-emerald">
                       {seg.carbsGramsTarget}g CHO · {seg.sodiumMgTarget}mg Na+ · {seg.fluidMlTarget}mL
                     </td>
-                    <td className="py-2.5 px-3 font-sans text-slate-600 dark:text-slate-300">
+                    <td className="py-2.5 px-3 font-sans text-ap-muted dark:text-ap-muted-dark">
                       {seg.coachingCue}
                     </td>
                   </tr>

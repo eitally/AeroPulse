@@ -307,12 +307,12 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
             className="ap-dense-telemetry ap-modal-sheet max-w-5xl liquid-glass shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sm:hidden w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3" />
+            <div className="sm:hidden w-10 h-1.5 bg-[var(--mr-wb-hairline-strong)] rounded-full mx-auto mt-3" />
 
             {/* Header */}
-            <div className="sticky top-0 z-30 bg-white dark:bg-[#0D1310] flex flex-wrap items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+            <div className="sticky top-0 z-30 bg-[var(--mr-wb-surface)] flex flex-wrap items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--mr-wb-hairline)]">
               <div className="min-w-0 flex-1">
-                <div className="text-xs text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                   {selectedActivity.sportCategory} ·{' '}
                   {selectedActivity.environment === 'INDOOR'
                     ? `Indoor (${selectedActivity.subType})`
@@ -320,7 +320,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                   · {selectedActivity.startDateLocal.replace('T', ' ').slice(0, 16)} ·{' '}
                   {selectedActivity.deviceName || selectedActivity.sourceBadges.join(' + ')}
                 </div>
-                <h2 id="thresh-activity-inspector-title" className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">
+                <h2 id="thresh-activity-inspector-title" className="text-base sm:text-lg font-bold text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                   {selectedActivity.name}
                 </h2>
               </div>
@@ -334,7 +334,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     }
                     onSelectActivity(null);
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark px-3 py-1.5 text-xs font-semibold text-white dark:text-ap-volt-ink transition-colors"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1.5 !px-3.5 !py-1.5 !text-xs font-semibold"
                 >
                   <Columns2 className="w-3.5 h-3.5" />
                   <span className="hidden xs:inline sm:inline">Open in Split-View Compare</span>
@@ -346,7 +346,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     effectiveOnClearCompareTarget?.();
                     onSelectActivity(null);
                   }}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                  className="mr-action-quiet !min-h-[44px] !min-w-[44px] flex items-center justify-center"
                   aria-label="Close inspector"
                 >
                   <X className="w-4 h-4" />
@@ -360,7 +360,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 data-testid="activity-inspector-tabs"
                 role="tablist"
                 aria-label="Activity Inspector Sections"
-                className="grid grid-cols-2 sm:flex items-center gap-1 p-1 rounded-xl liquid-capsule-track w-full sm:w-fit"
+                className="mr-pill-group w-full sm:w-fit flex-wrap"
               >
                 {(
                   [
@@ -376,11 +376,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     role="tab"
                     aria-selected={inspectorTab === tab.id}
                     onClick={() => setInspectorTab(tab.id)}
-                    className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      inspectorTab === tab.id
-                        ? 'ap-nav-volt-active shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 !text-xs font-semibold"
                   >
                     {tab.label}
                   </button>
@@ -423,22 +419,22 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 <>
               {/* Top Physiological & Aerobic Decoupling Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <div className="text-xs text-slate-500">Distance &amp; Moving Time</div>
-                  <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5">
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Distance &amp; Moving Time</div>
+                  <div className="text-base font-bold font-mono tabular-nums text-ap-ink dark:text-ap-chalk mt-1">
                     {selectedActivity.distanceMeters > 0
                       ? formatDistance(selectedActivity.distanceMeters, distanceUnit, 2)
                       : 'Indoor Session'}{' '}
                     · {formatDuration(selectedActivity.movingTimeSecs)}
                   </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Elevation +{distanceUnit === 'mi' ? `${Math.round(selectedActivity.elevationGainMeters * 3.28084).toLocaleString()} ft` : `${selectedActivity.elevationGainMeters} m`}
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <div className="text-xs text-slate-500">Primary Output</div>
-                  <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5">
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Primary Output</div>
+                  <div className="text-base font-bold font-mono tabular-nums text-ap-ink dark:text-ap-chalk mt-1">
                     {selectedActivity.avgPaceSecsPerKm &&
                     (selectedActivity.sportCategory === 'Running' ||
                       selectedActivity.sportCategory === 'Swimming' ||
@@ -458,36 +454,36 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                         ? `NP ${selectedActivity.normalizedPower}W (Avg ${selectedActivity.avgPower}W)`
                         : `Load ${selectedActivity.trainingLoad} TSS`}
                   </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Training Load: {selectedActivity.trainingLoad} TSS · IF{' '}
                     {selectedActivity.intensityFactor || '—'}
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <div className="text-xs text-slate-500">Aerobic Decoupling &amp; Efficiency</div>
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5">
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Aerobic Decoupling &amp; Efficiency</div>
                   <div
                     className={`text-base font-bold font-mono tabular-nums mt-1 ${
                       selectedActivity.aerobicDecouplingPct <= 3.5
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-amber-600 dark:text-amber-400'
+                        ? 'text-[#1E4D36] dark:text-[#34D399]'
+                        : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     EF {selectedActivity.efficiencyFactor || '—'} · Drift{' '}
                     {selectedActivity.aerobicDecouplingPct}%
                   </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     1st Half EF {selectedActivity.firstHalfEf} → 2nd Half EF{' '}
                     {selectedActivity.secondHalfEf}
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <div className="text-xs text-slate-500">Heart Rate &amp; Cadence</div>
-                  <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5">
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Heart Rate &amp; Cadence</div>
+                  <div className="text-base font-bold font-mono tabular-nums text-ap-ink dark:text-ap-chalk mt-1">
                     {selectedActivity.avgHr} bpm avg · {selectedActivity.maxHr} max
                   </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Cadence: {selectedActivity.avgCadence || '—'}{' '}
                     {selectedActivity.sportCategory === 'Running' ? 'spm' : 'rpm'}
                   </div>
@@ -649,17 +645,17 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 const pctBar2 = Math.min(100, Math.round((efSecondHalf / maxHalfEf) * 100));
 
                 return (
-                  <div className="rounded-2xl liquid-glass p-5 border border-blue-500/25 space-y-4">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-5 space-y-4">
                     {/* Card Header */}
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 dark:border-white/10 pb-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-sky-300 text-2xs font-mono font-bold uppercase tracking-wider">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ap-status-info text-xs font-mono font-bold uppercase tracking-wider">
                             <Sparkles className="w-3.5 h-3.5" />
                             Coach Insights
                           </span>
                           <span
-                            className={`px-2.5 py-0.5 rounded-md border text-xs font-mono font-bold ${qualityGrade.badgeClass}`}
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${qualityGrade.badgeClass}`}
                           >
                             {qualityGrade.title}
                           </span>
@@ -681,23 +677,23 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                             coachingAction={qualityGrade.prescription}
                           />
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-1.5">
+                        <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk mt-1.5">
                           Aerobic Efficiency (EF) &amp; Cardiac Decoupling Performance Quality Audit
                         </h3>
                       </div>
 
                       <div className="text-right font-mono text-xs">
-                        <span className="text-slate-500 block font-sans text-2xs">
+                        <span className="text-ap-muted dark:text-ap-muted-dark block font-sans text-xs">
                           Modality Peer Baseline ({selectedActivity.environment === 'INDOOR' ? 'Virtual / Trainer' : 'Outdoor'})
                         </span>
-                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                        <span className="font-bold text-ap-ink dark:text-ap-chalk">
                           Peer Mean EF: {baselinePeerEf.toFixed(2)}
                         </span>{' '}
                         <span
                           className={`font-bold ${
                             efVsBaselinePct >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              ? 'text-[#1E4D36] dark:text-[#34D399]'
+                              : 'text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           ({efVsBaselinePct >= 0 ? `+${efVsBaselinePct}%` : `${efVsBaselinePct}%`})
@@ -710,75 +706,75 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       {/* Left 7 Cols: KPI Metrics & 1st vs 2nd Half EF Comparison Bars */}
                       <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono tabular-nums">
                         {/* Metric 1: Overall Aerobic Efficiency (EF) */}
-                        <div className="rounded-xl liquid-glass-subtle p-3.5 flex flex-col justify-between">
+                        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3.5 flex flex-col justify-between">
                           <div>
-                            <div className="text-2xs font-sans font-semibold text-slate-500">
+                            <div className="text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
                               Aerobic Efficiency (EF)
                             </div>
-                            <div className="text-2xl font-extrabold text-blue-600 dark:text-sky-400 mt-1">
+                            <div className="text-2xl font-extrabold text-[#1D4ED8] dark:text-[#60A5FA] mt-1">
                               {efOverall.toFixed(2)}
                             </div>
-                            <div className="text-2xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                               Watts / Heartbeat (NP ÷ HR)
                             </div>
                           </div>
-                          <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-white/10 text-2xs">
+                          <div className="mt-2 pt-2 border-t border-[var(--mr-wb-hairline)] text-xs">
                             <span
                               className={`font-bold ${
                                 efVsBaselinePct >= 0
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-amber-600 dark:text-amber-400'
+                                  ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                  : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {efVsBaselinePct >= 0 ? `+${efVsBaselinePct}%` : `${efVsBaselinePct}%`}
                             </span>{' '}
-                            <span className="text-slate-500 font-sans">vs 90d peer mean</span>
+                            <span className="text-ap-muted dark:text-ap-muted-dark font-sans">vs 90d peer mean</span>
                           </div>
                         </div>
 
                         {/* Metric 2: Cardiac Decoupling (Pa:Hr%) */}
-                        <div className="rounded-xl liquid-glass-subtle p-3.5 flex flex-col justify-between">
+                        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3.5 flex flex-col justify-between">
                           <div>
-                            <div className="text-2xs font-sans font-semibold text-slate-500">
+                            <div className="text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
                               Cardiac Decoupling
                             </div>
                             <div
                               className={`text-2xl font-extrabold mt-1 ${
                                 decouplingPct <= 3.5
-                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  ? 'text-[#1E4D36] dark:text-[#34D399]'
                                   : decouplingPct <= 5.0
-                                    ? 'text-sky-600 dark:text-sky-400'
-                                    : 'text-amber-600 dark:text-amber-400'
+                                    ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                                    : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {decouplingPct > 0 ? `+${decouplingPct.toFixed(1)}%` : `${decouplingPct.toFixed(1)}%`}
                             </div>
-                            <div className="text-2xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                               1st vs 2nd Half Drift
                             </div>
                           </div>
-                          <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-white/10 text-2xs font-sans">
+                          <div className="mt-2 pt-2 border-t border-[var(--mr-wb-hairline)] text-xs font-sans">
                             Benchmark:{' '}
-                            <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+                            <strong className="font-mono text-[#1E4D36] dark:text-[#34D399]">
                               &lt; 3.5% Optimal
                             </strong>
                           </div>
                         </div>
 
                         {/* Metric 3: 1st Half vs 2nd Half EF Split Bars */}
-                        <div className="rounded-xl liquid-glass-subtle p-3.5 flex flex-col justify-between space-y-2">
-                          <div className="text-2xs font-sans font-semibold text-slate-500">
+                        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3.5 flex flex-col justify-between space-y-2">
+                          <div className="text-xs font-sans font-semibold text-ap-muted dark:text-ap-muted-dark">
                             Half-by-Half Economy Split
                           </div>
                           <div className="space-y-1.5 text-xs">
                             <div>
-                              <div className="flex justify-between text-2xs">
-                                <span className="font-sans text-slate-500">1st Half EF₁</span>
-                                <span className="font-bold text-slate-900 dark:text-white">
+                              <div className="flex justify-between text-xs">
+                                <span className="font-sans text-ap-muted dark:text-ap-muted-dark">1st Half EF₁</span>
+                                <span className="font-bold text-ap-ink dark:text-ap-chalk">
                                   {efFirstHalf.toFixed(2)}
                                 </span>
                               </div>
-                              <div className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden mt-0.5">
+                              <div className="h-2 rounded-full bg-[var(--mr-wb-inset)] overflow-hidden mt-0.5">
                                 <div
                                   className="h-full bg-blue-500 rounded-full"
                                   style={{ width: `${pctBar1}%` }}
@@ -786,19 +782,19 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                               </div>
                             </div>
                             <div>
-                              <div className="flex justify-between text-2xs">
-                                <span className="font-sans text-slate-500">2nd Half EF₂</span>
+                              <div className="flex justify-between text-xs">
+                                <span className="font-sans text-ap-muted dark:text-ap-muted-dark">2nd Half EF₂</span>
                                 <span
                                   className={`font-bold ${
                                     efSecondHalf >= efFirstHalf * 0.965
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-amber-600 dark:text-amber-400'
+                                      ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                      : 'text-amber-700 dark:text-amber-300'
                                   }`}
                                 >
                                   {efSecondHalf.toFixed(2)}
                                 </span>
                               </div>
-                              <div className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden mt-0.5">
+                              <div className="h-2 rounded-full bg-[var(--mr-wb-inset)] overflow-hidden mt-0.5">
                                 <div
                                   className={`h-full rounded-full ${
                                     efSecondHalf >= efFirstHalf * 0.965
@@ -814,20 +810,20 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       </div>
 
                       {/* Right 5 Cols: Exercise Physiologist Narrative & Coach Prescription */}
-                      <div className="lg:col-span-5 rounded-xl liquid-glass-subtle p-3.5 flex flex-col justify-between space-y-2.5 text-xs">
+                      <div className="lg:col-span-5 rounded-xl bg-[var(--mr-wb-surface)] p-3.5 flex flex-col justify-between space-y-2.5 text-xs">
                         <div className="space-y-1">
-                          <div className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+                          <div className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                             Physiological Assessment
                           </div>
-                          <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                          <p className="text-ap-ink dark:text-ap-chalk leading-relaxed">
                             {qualityGrade.summary}
                           </p>
                         </div>
-                        <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-1">
-                          <div className="text-2xs font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400 font-semibold">
+                        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1">
+                          <div className="text-xs font-mono uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                             Coach Prescription
                           </div>
-                          <p className="text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+                          <p className="text-ap-ink dark:text-ap-chalk font-medium leading-relaxed">
                             {qualityGrade.prescription}
                           </p>
                         </div>
@@ -838,17 +834,15 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
               })()}
 
               {/* Strava Kudos, Club Kudoers & Workout Comments Bar inside Activity Details Modal */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onToggleKudos && onToggleKudos(selectedActivity)}
-                      className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                        selectedActivity.hasKudoed
-                          ? 'bg-[#C23800] text-white shadow-xs'
-                          : 'border border-[#C23800]/35 dark:border-[#FC4C02]/40 bg-[#C23800]/10 dark:bg-[#FC4C02]/10 ap-text-strava hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/20'
-                      }`}
+                      className={`${
+                        selectedActivity.hasKudoed ? 'ap-btn-primary' : 'ap-btn-secondary'
+                      } !min-h-[44px] sm:!min-h-[34px] inline-flex items-center gap-1.5 !px-3.5 !py-1.5 !text-xs font-bold`}
                     >
                       <ThumbsUp className="w-3.5 h-3.5" />
                       <span>
@@ -878,9 +872,9 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       return (
                         <span
                           key={k.id || `${dispName}-${kIdx}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--mr-wb-surface)] text-xs font-medium text-ap-ink dark:text-ap-chalk"
                         >
-                          <span className="w-4 h-4 rounded-full bg-[#C23800]/15 dark:bg-[#FC4C02]/20 ap-text-strava font-mono text-2xs font-bold flex items-center justify-center">
+                          <span className="w-4 h-4 rounded-full bg-[#B83A24]/15 ap-text-strava font-mono text-xs font-bold flex items-center justify-center">
                             {dispInitials}
                           </span>
                           <span>{dispName}</span>
@@ -891,7 +885,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
 
                   <div className="flex items-center gap-2">
                     {selectedActivity.stravaPrCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-bold font-mono">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold font-mono">
                         <Trophy className="w-3.5 h-3.5" />
                         {selectedActivity.stravaPrCount} PR
                         {selectedActivity.stravaPrCount > 1 ? 's' : ''}
@@ -904,7 +898,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#C23800]/35 dark:border-[#FC4C02]/40 bg-[#C23800]/10 dark:bg-[#FC4C02]/10 hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/20 text-xs font-semibold ap-text-strava transition-colors"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 !py-1.5 !text-xs font-semibold ap-text-strava"
                       >
                         <span>View on Strava</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -919,15 +913,15 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     {(selectedActivity.comments || []).map((c) => (
                       <div
                         key={c.id}
-                        className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs"
+                        className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 text-xs"
                       >
-                        <div className="flex items-center justify-between text-2xs text-slate-500">
-                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                        <div className="flex items-center justify-between text-xs text-ap-muted dark:text-ap-muted-dark">
+                          <span className="font-bold text-ap-ink dark:text-ap-chalk">
                             {c.authorName || c.athleteName || 'Athlete'}
                           </span>
                           <span className="font-mono">{c.createdAt.slice(0, 10)}</span>
                         </div>
-                        <p className="text-slate-700 dark:text-slate-300 mt-0.5">{c.text}</p>
+                        <p className="text-ap-ink dark:text-ap-chalk mt-0.5">{c.text}</p>
                       </div>
                     ))}
                   </div>
@@ -950,12 +944,12 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       aria-label={`Add a coaching note to ${selectedActivity.name}`}
                       onChange={(e) => setModalCommentInput(e.target.value)}
                       placeholder="Add a coaching note or Strava comment to this workout..."
-                      className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                      className="mr-input flex-1 min-h-[44px] sm:min-h-[38px] !px-3 !py-1.5 !text-xs"
                     />
                     <button
                       type="submit"
                       disabled={!modalCommentInput.trim()}
-                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg bg-ap-obsidian hover:bg-ap-turf disabled:opacity-40 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-1.5 disabled:opacity-40 !text-xs font-semibold inline-flex items-center gap-1.5"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Post Note</span>
@@ -977,7 +971,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 <WorkspaceErrorBoundary fallbackTitle="GPS Route Map" restoreTab="activities">
                   <Suspense
                     fallback={
-                      <div className="h-[340px] sm:h-[400px] rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                      <div className="h-[340px] sm:h-[400px] rounded-2xl bg-[var(--mr-wb-inset)] flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Loading GPS Route Map…
                       </div>
                     }
@@ -1009,22 +1003,22 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     loggedAt: '',
                   };
                 return (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-ap-turf/60 p-3.5 space-y-2.5 text-xs">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="ap-status-prime px-2 py-0.5 rounded-md font-mono text-2xs font-bold uppercase">
+                        <span className="ap-status-prime px-2.5 py-0.5 rounded-full font-mono text-xs font-bold uppercase">
                           5s Post-Workout Quick-Log
                         </span>
-                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                        <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                           RPE, Exogenous Fueling (g/hr · mg/hr) &amp; Gear Tag
                         </span>
                       </div>
                       {quickLogSavedMsg ? (
-                        <span className="font-mono text-2xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                        <span className="font-mono text-xs text-[#1E4D36] dark:text-[#34D399] font-semibold">
                           ✓ {quickLogSavedMsg}
                         </span>
                       ) : curLog.loggedAt ? (
-                        <span className="font-mono text-2xs text-slate-600 dark:text-slate-400">
+                        <span className="font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
                           Logged {new Date(curLog.loggedAt).toLocaleDateString()}
                         </span>
                       ) : null}
@@ -1033,7 +1027,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                       {/* 1-Tap RPE 1–10 Selector */}
                       <div className="sm:col-span-5 flex flex-wrap items-center gap-1">
-                        <span className="text-2xs font-mono text-slate-500 mr-1">RPE:</span>
+                        <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mr-1">RPE:</span>
                         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
                           <button
                             key={val}
@@ -1043,14 +1037,14 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                             onClick={() =>
                               saveQuickLogForActivity(selectedActivity.id, { rpe: val })
                             }
-                            className={`min-h-[44px] min-w-[32px] sm:min-h-[28px] sm:min-w-[26px] rounded-md font-mono text-2xs font-bold transition-colors ${
+                            className={`min-h-[44px] min-w-[32px] sm:min-h-[28px] sm:min-w-[26px] rounded-full font-mono text-xs font-bold transition-colors cursor-pointer ${
                               curLog.rpe === val
                                 ? val >= 8
                                   ? 'bg-rose-600 text-white'
                                   : val >= 5
                                     ? 'bg-amber-500 text-ap-obsidian'
                                     : 'bg-emerald-600 text-white'
-                                : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+                                : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                             }`}
                           >
                             {val}
@@ -1062,7 +1056,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       <div className="sm:col-span-2 flex items-center gap-1.5">
                         <label
                           htmlFor={`${formId}-quicklog-carbs`}
-                          className="text-2xs font-mono text-slate-500 whitespace-nowrap"
+                          className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap"
                         >
                           Carbs:
                         </label>
@@ -1078,16 +1072,16 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                               carbsGramsPerHour: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-16 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100"
+                          className="mr-input !w-16 min-h-[44px] sm:min-h-[38px] !px-2 !py-1 font-mono !text-xs"
                         />
-                        <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">g/hr</span>
+                        <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">g/hr</span>
                       </div>
 
                       {/* Sodium mg/hr */}
                       <div className="sm:col-span-2 flex items-center gap-1.5">
                         <label
                           htmlFor={`${formId}-quicklog-sodium`}
-                          className="text-2xs font-mono text-slate-500 whitespace-nowrap"
+                          className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap"
                         >
                           Na+:
                         </label>
@@ -1103,16 +1097,16 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                               sodiumMgPerHour: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-16 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100"
+                          className="mr-input !w-16 min-h-[44px] sm:min-h-[38px] !px-2 !py-1 font-mono !text-xs"
                         />
-                        <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">mg/hr</span>
+                        <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">mg/hr</span>
                       </div>
 
                       {/* Gear / Shoe Tag */}
                       <div className="sm:col-span-3 flex items-center gap-1.5">
                         <label
                           htmlFor={`${formId}-quicklog-gear`}
-                          className="text-2xs font-mono text-slate-500 whitespace-nowrap"
+                          className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap"
                         >
                           Gear:
                         </label>
@@ -1151,7 +1145,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                       : { footwearClass: undefined }),
                                   });
                                 }}
-                                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100 cursor-pointer"
+                                className="mr-input w-full min-h-[44px] sm:min-h-[38px] !px-2.5 !py-1 !text-xs cursor-pointer"
                               >
                                 <option value="">Select from Gear Closet…</option>
                                 {sportGear.map((g) => (
@@ -1179,7 +1173,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                   gearName: e.target.value,
                                 })
                               }
-                              className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100"
+                              className="mr-input w-full min-h-[44px] sm:min-h-[38px] !px-2.5 !py-1 !text-xs"
                             />
                           );
                         })()}
@@ -1195,12 +1189,12 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 const hasStreamPoints = Boolean(activeStream && Array.isArray(activeStream.time) && activeStream.time.length > 1);
                 if (!hasStreamPoints) {
                   return (
-                    <div className="rounded-xl ap-well p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div className="space-y-0.5">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                           Summary telemetry only — 1Hz stream not recorded
                         </div>
-                        <div className="text-slate-600 dark:text-slate-400">
+                        <div className="text-ap-muted dark:text-ap-muted-dark">
                           Upload the original Garmin .FIT / .GPX file or fetch provider streams if available.
                         </div>
                       </div>
@@ -1208,7 +1202,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                         <button
                           type="button"
                           onClick={() => onLoadActivityStreams(selectedActivity)}
-                          className="ap-btn-secondary px-3 text-xs"
+                          className="ap-btn-secondary !px-3.5 !text-xs"
                         >
                           Fetch Provider Stream
                         </button>
@@ -1221,24 +1215,24 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                 return (
                   <div className="space-y-4">
                     {debriefReport && debriefReport.insights.length > 0 && (
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/75 dark:bg-ap-turf/75 p-4 space-y-3">
+                      <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="ap-status-info px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase tracking-wider">
+                              <span className="ap-status-info px-2.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider">
                                 30-Second Signal Debrief
                               </span>
-                              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                                 {debriefReport.headline}
                               </h3>
                             </div>
-                            <p className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                               Deterministic 1Hz physiology scan — click any insight below to zoom the stream canvas to its exact telemetry window.
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
                             <span
-                              className={`px-2.5 py-1 rounded-lg font-bold ${
+                              className={`px-2.5 py-1 rounded-full font-bold ${
                                 debriefReport.executionScore >= 82
                                   ? 'ap-status-prime'
                                   : debriefReport.executionScore >= 65
@@ -1249,17 +1243,17 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                               Execution {debriefReport.executionScore}/100
                             </span>
                             {debriefReport.wPrimeMinPct != null && (
-                              <span className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+                              <span className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                                 Min W&apos;: <strong>{debriefReport.wPrimeMinPct}%</strong>
                               </span>
                             )}
                             {debriefReport.aerobicDecouplingPct != null && (
-                              <span className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+                              <span className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                                 Drift: <strong>{debriefReport.aerobicDecouplingPct}%</strong>
                               </span>
                             )}
                             {debriefReport.bestHrr60Bpm != null && (
-                              <span className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+                              <span className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                                 Best HRR60: <strong>-{debriefReport.bestHrr60Bpm} bpm</strong>
                               </span>
                             )}
@@ -1287,22 +1281,22 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                     nonce: Date.now(),
                                   })
                                 }
-                                className="text-left rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500/60 dark:hover:border-sky-400/60 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-1.5 transition-all group"
+                                className="text-left rounded-2xl bg-[var(--mr-wb-surface)] hover:opacity-90 p-3 space-y-1.5 transition-all cursor-pointer"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span
-                                    className={`${pillClass} px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase tracking-wider`}
+                                    className={`${pillClass} px-2.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider`}
                                   >
                                     {ins.badge}
                                   </span>
-                                  <span className="text-2xs font-mono text-blue-600 dark:text-sky-400 font-semibold group-hover:underline">
+                                  <span className="text-xs font-mono text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                                     {ins.timestampLabel} ↗
                                   </span>
                                 </div>
-                                <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                                   {ins.title}
                                 </div>
-                                <p className="text-2xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                                   {ins.detail}
                                 </p>
                               </button>
@@ -1315,7 +1309,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                     <WorkspaceErrorBoundary fallbackTitle="1Hz Stream Canvas" restoreTab="activities">
                       <Suspense
                         fallback={
-                          <div className="h-[280px] rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                          <div className="h-[280px] rounded-2xl bg-[var(--mr-wb-inset)] flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                             Loading 1Hz Stream Canvas…
                           </div>
                         }
@@ -1370,14 +1364,14 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
               {inspectorTab === 'STREAMS' &&
                 (selectedActivity.environment === 'OUTDOOR' ||
                   (selectedActivity.segmentEfforts && selectedActivity.segmentEfforts.length > 0)) && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+                <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                         Strava Segments on This Activity (
                         {selectedActivity.segmentEfforts?.length || 0} Matched Segments)
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         Click any segment biked or run more than once (2x+) to inspect your historical elapsed time, power/pace, and heart rate progression over time
                       </p>
                     </div>
@@ -1386,7 +1380,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                         type="button"
                         onClick={onScanMoreSegments}
                         disabled={isScanningSegments}
-                        className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 disabled:opacity-50 text-xs font-semibold text-blue-600 dark:text-blue-400 transition-colors whitespace-nowrap"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3.5 !py-1 disabled:opacity-50 !text-xs font-semibold whitespace-nowrap"
                       >
                         {isScanningSegments
                           ? 'Scanning Historical Segments...'
@@ -1400,7 +1394,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs sm:text-sm border-collapse">
                           <thead>
-                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+                            <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark text-xs">
                               <th className="py-2 pr-3">Strava Segment</th>
                               <th className="py-2 px-3 text-right">Distance &amp; Grade</th>
                               <th className="py-2 px-3 text-right">Elapsed Time</th>
@@ -1410,7 +1404,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                               <th className="py-2 pl-3 text-right">History Over Time</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+                          <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
                             {selectedActivity.segmentEfforts.map((eff, effIdx) => {
                               const sid = String(eff.segmentId || eff.name);
                               const segHist = segmentHistoryBySegmentId.get(sid);
@@ -1437,27 +1431,27 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                   }}
                                   className={`${
                                     totalAttempts >= 2
-                                      ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500'
+                                      ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B83A24]'
                                       : ''
                                   } transition-colors ${
                                     isSelectedForChart
                                       ? 'bg-blue-500/10 dark:bg-blue-500/15'
-                                      : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'
+                                      : 'hover:bg-[var(--mr-wb-surface)]/70'
                                   }`}
                                 >
                                   <td className="py-2.5 pr-3 font-sans">
-                                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                                    <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                                       {eff.name}
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                                  <td className="py-2.5 px-3 text-right text-ap-muted dark:text-ap-muted-dark">
                                     {formatDistance(eff.distanceMeters, distanceUnit, 2)} ·{' '}
                                     {eff.averageGradePct > 0 ? `+${eff.averageGradePct}%` : `${eff.averageGradePct}%`}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right font-bold text-slate-900 dark:text-slate-100">
+                                  <td className="py-2.5 px-3 text-right font-bold text-ap-ink dark:text-ap-chalk">
                                     {formatStopwatch(eff.elapsedTimeSecs)}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-blue-600 dark:text-blue-400 font-semibold">
+                                  <td className="py-2.5 px-3 text-right text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                                     {eff.avgWatts
                                       ? athleteProfile?.safeSportHideWeight || athleteWeightKg <= 0
                                         ? `${eff.avgWatts}W`
@@ -1466,24 +1460,24 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                         ? formatPace(eff.avgPaceSecsPerKm, distanceUnit)
                                         : '—'}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300">
+                                  <td className="py-2.5 px-3 text-right text-ap-ink dark:text-ap-chalk">
                                     {eff.avgHr ? `${eff.avgHr} bpm` : '—'}
                                   </td>
                                   <td className="py-2.5 px-3 text-right">
                                     {eff.prRank === 1 || deltaSecs <= 0 ? (
-                                      <span className="inline-block px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold text-xs">
+                                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-xs">
                                         PR #1 ({formatStopwatch(prSecs)})
                                       </span>
                                     ) : eff.prRank === 2 ? (
-                                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                      <span className="text-[#1E4D36] dark:text-[#34D399] font-semibold">
                                         2nd Best (+{deltaSecs}s vs PR)
                                       </span>
                                     ) : eff.prRank === 3 ? (
-                                      <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                                      <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                                         3rd Best (+{deltaSecs}s vs PR)
                                       </span>
                                     ) : (
-                                      <span className="text-slate-500">
+                                      <span className="text-ap-muted dark:text-ap-muted-dark">
                                         +{deltaSecs}s (PR {formatStopwatch(prSecs)})
                                       </span>
                                     )}
@@ -1496,18 +1490,16 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                                           e.stopPropagation();
                                           setModalSelectedSegmentId(sid);
                                         }}
-                                        className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
-                                          isSelectedForChart
-                                            ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20'
-                                        }`}
+                                        className={`${
+                                          isSelectedForChart ? 'ap-btn-primary' : 'ap-btn-secondary'
+                                        } !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 !text-xs font-semibold whitespace-nowrap`}
                                       >
                                         {isSelectedForChart
                                           ? `Viewing Effort Over Time (${totalAttempts}x)`
                                           : `Effort Over Time (${totalAttempts}x)`}
                                       </button>
                                     ) : (
-                                      <span className="text-xs font-mono text-slate-600 dark:text-slate-400">1st effort</span>
+                                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">1st effort</span>
                                     )}
                                   </td>
                                 </tr>
@@ -1559,7 +1551,7 @@ export const ActivityInspectorModal: React.FC<ActivityInspectorModalProps> = ({
                         })()}
                     </>
                   ) : (
-                    <div className="text-xs text-slate-500 py-3">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark py-3">
                       Loading Strava segment efforts from Intervals.icu / Strava streams for this outdoor workout...
                     </div>
                   )}

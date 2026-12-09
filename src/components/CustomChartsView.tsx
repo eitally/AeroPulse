@@ -608,7 +608,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
         <button
           type="button"
           onClick={handleSaveCurrentChart}
-          className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-ap-ink dark:text-ap-chalk text-xs font-semibold inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
+          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Save View</span>
@@ -627,7 +627,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               <button
                 type="button"
                 onClick={() => loadPresetChart(cfg)}
-                className="min-h-[44px] sm:min-h-[26px] font-medium text-ap-ink dark:text-ap-chalk hover:opacity-80 text-left cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-1 !py-0 text-xs text-left"
               >
                 {cfg.title}
               </button>
@@ -637,14 +637,14 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteSavedChart(cfg.id)}
-                      className="min-h-[44px] sm:min-h-[24px] px-2 py-0.5 rounded-full bg-rose-600 text-white text-2xs font-bold cursor-pointer"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[24px] !px-2.5 !py-0.5 text-2xs cursor-pointer"
                     >
                       Delete
                     </button>
                     <button
                       type="button"
                       onClick={() => setPendingDeleteChartId(null)}
-                      className="min-h-[44px] sm:min-h-[24px] px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[24px] !px-2 !py-0.5 text-2xs cursor-pointer"
                     >
                       Keep
                     </button>
@@ -654,7 +654,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                     type="button"
                     onClick={() => setPendingDeleteChartId(cfg.id)}
                     aria-label={`Delete saved chart ${cfg.title}`}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[24px] sm:min-w-[24px] inline-flex items-center justify-center rounded-full text-ap-muted hover:text-rose-500 ml-1 cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[24px] sm:!min-w-[24px] !p-0 ml-1"
                     title="Delete saved chart"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -679,7 +679,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-chart-mode`}
               value={chartType}
               onChange={(e) => setChartType(e.target.value as 'TIME_SERIES' | 'SCATTER')}
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="TIME_SERIES">Multi-Axis Time-Series</option>
               <option value="SCATTER">Scatter / Correlation (X vs Y)</option>
@@ -698,7 +698,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-primary-metric`}
               value={primaryMetric}
               onChange={(e) => setPrimaryMetric(e.target.value as ChartMetricKey)}
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               {metricDefinitions.map((m) => (
                 <option key={m.key} value={m.key}>
@@ -722,7 +722,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               onChange={(e) =>
                 setSecondaryMetric(e.target.value as ChartMetricKey | 'NONE')
               }
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               {chartType === 'TIME_SERIES' && <option value="NONE">None (Single Metric)</option>}
               {metricDefinitions.map((m) => (
@@ -747,7 +747,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               onChange={(e) =>
                 setAggregation(e.target.value as 'DAILY' | 'WEEKLY' | 'MONTHLY')
               }
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="DAILY">Daily Data Points</option>
               <option value="WEEKLY">Weekly Aggregated</option>
@@ -770,7 +770,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                 setRollingWindowDays(Number(e.target.value) as 1 | 7 | 14 | 28 | 42 | 90)
               }
               disabled={chartType === 'SCATTER' || aggregation !== 'DAILY'}
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium disabled:opacity-50"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium disabled:opacity-50"
             >
               <option value={1}>Raw (1-Day)</option>
               <option value={7}>7-Day Rolling Avg</option>
@@ -793,7 +793,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               id={`${formId}-sport-filter`}
               value={sportFilter}
               onChange={(e) => setSportFilter(e.target.value as SportCategory | 'ALL')}
-              className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-ap-ink dark:text-ap-chalk font-medium"
             >
               <option value="ALL">All Sports</option>
               {hasCyclingOrPowerData && <option value="Cycling">Cycling Only</option>}
@@ -832,7 +832,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                   value={customStartDate}
                   aria-label="Custom chart start date"
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1"
+                  className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1"
                 />
                 <span>to</span>
                 <input
@@ -840,7 +840,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                   value={customEndDate}
                   aria-label="Custom chart end date"
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] px-2.5 py-1"
+                  className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1"
                 />
               </div>
             )}
@@ -855,7 +855,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
               aria-label="Chart environment filter"
               value={environmentFilter}
               onChange={(e) => setEnvironmentFilter(e.target.value as EnvironmentFilter)}
-              className="min-h-[44px] sm:min-h-[34px] rounded-full bg-[var(--mr-wb-inset)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="COMBINED">Combined</option>
               <option value="OUTDOOR">Outdoor</option>
@@ -900,7 +900,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
 
         {/* SVG Chart Canvas */}
         <div
-          className="rounded-xl border border-[var(--mr-wb-hairline)] p-2 sm:p-4 select-none"
+          className="rounded-xl bg-[var(--mr-wb-inset)]/40 p-2 sm:p-4 select-none"
           onMouseLeave={() => setHoverIdx(null)}
         >
           {(() => {
@@ -1001,7 +1001,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                                 x2={plotRight}
                                 y2={y}
                                 stroke="currentColor"
-                                className="text-slate-200 dark:text-slate-800"
+                                className="text-black/[0.08] dark:text-white/[0.1]"
                                 strokeDasharray="3 3"
                               />
                               <text
@@ -1078,7 +1078,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                               x={x}
                               y={plotBottom + (isMobile ? 16 : 23)}
                               textAnchor="middle"
-                              className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                              className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                             >
                               {isMobile ? pt.date.slice(5) : pt.date}
                             </text>
@@ -1088,7 +1088,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                           x={plotLeft + plotW / 2}
                           y={svgH - 6}
                           textAnchor="middle"
-                          className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                          className="fill-ap-ink dark:fill-ap-chalk text-2xs sm:text-xs font-sans font-bold"
                         >
                           Time Period ({aggregation} · {startBound} to {endBound})
                         </text>
@@ -1147,7 +1147,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                         x={svgW / 2}
                         y={svgH / 2}
                         textAnchor="middle"
-                        className="fill-slate-400 text-xs sm:text-sm font-sans"
+                        className="fill-ap-muted dark:fill-ap-muted-dark text-xs sm:text-sm font-sans"
                       >
                         No overlapping data points for these two metrics in the selected date window.
                       </text>
@@ -1197,14 +1197,14 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                               x2={plotRight}
                               y2={y}
                               stroke="currentColor"
-                              className="text-slate-200 dark:text-slate-800"
+                              className="text-black/[0.08] dark:text-white/[0.1]"
                               strokeDasharray="3 3"
                             />
                             <text
                               x={plotLeft - 6}
                               y={y + 4}
                               textAnchor="end"
-                              className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                              className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                             >
                               {(minY + f * spanY).toFixed(spanY < 10 ? 1 : 0)}
                             </text>
@@ -1212,7 +1212,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                               x={x}
                               y={plotBottom + (isMobile ? 16 : 21)}
                               textAnchor="middle"
-                              className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                              className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                             >
                               {(minX + f * spanX).toFixed(spanX < 10 ? 1 : 0)}
                             </text>
@@ -1277,7 +1277,7 @@ export const CustomChartsView: React.FC<CustomChartsViewProps> = ({
                 `Analyze the relationship between ${primaryDef.label} (${primaryDef.unit}) and ${secondaryDef?.label || 'training load'} over ${startBound} to ${endBound} (Pearson r = ${regressionStats.r}). What actionable training takeaways do you see?`
               )
             }
-            className="ap-btn-pine !rounded-full text-xs font-semibold cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
           >
             Ask AI Coach to Interpret
           </button>

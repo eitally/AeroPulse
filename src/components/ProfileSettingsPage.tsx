@@ -452,7 +452,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
             type="button"
             data-testid="settings-back-to-workspace-btn"
             onClick={() => (onBack ? onBack() : handleOpenTodayTab())}
-            className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:opacity-90 inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{backLabel}</span>
@@ -465,7 +465,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
         {/* Left Navigation Rail (Borderless on Open Canvas) */}
         <nav
           aria-label="Profile and settings sections"
-          className="flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0"
+          className="flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0"
         >
           {SECTION_ITEMS.map((item) => {
             const active = activeSection === item.id;
@@ -476,7 +476,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                 data-testid={`settings-nav-${item.id}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
-                className={`shrink-0 md:w-full text-left px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${
+                className={`shrink-0 md:w-full min-h-[44px] text-left px-4 md:px-3.5 py-2.5 rounded-full md:rounded-2xl transition-colors cursor-pointer ${
                   active
                     ? 'mr-open-surface text-ap-ink dark:text-ap-chalk font-semibold'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-black/[0.03] dark:hover:bg-white/[0.04] font-medium'
@@ -517,7 +517,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                   <button
                     type="button"
                     onClick={handleOpenOfficialRaceModal}
-                    className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:opacity-90 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trophy className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Import Official PRs</span>
@@ -527,7 +527,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="button"
                       disabled={isSyncingProfile}
                       onClick={() => void onSyncProfileFromRemote()}
-                      className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isSyncingProfile ? 'animate-spin' : ''}`} />
                       <span>Sync Remote</span>
@@ -567,7 +567,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="text"
                       value={ltPaceInput}
                       onChange={(e) => setLtPaceInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder={distanceUnit === 'mi' ? '6:40' : '4:08'}
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
@@ -587,7 +587,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={215}
                       value={runLthrInput}
                       onChange={(e) => setRunLthrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
@@ -606,7 +606,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={230}
                       value={maxHrInput}
                       onChange={(e) => setMaxHrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
@@ -628,7 +628,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={600}
                       value={ftpInput}
                       onChange={(e) => setFtpInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       W
@@ -647,7 +647,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={600}
                       value={indoorFtpInput}
                       onChange={(e) => setIndoorFtpInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       W
@@ -666,7 +666,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       max={110}
                       value={restingHrInput}
                       onChange={(e) => setRestingHrInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       bpm
@@ -690,7 +690,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         max={180}
                         value={weightKgInput}
                         onChange={(e) => setWeightKgInput(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-14 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         kg
@@ -708,7 +708,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       type="text"
                       value={swimCssInput}
                       onChange={(e) => setSwimCssInput(e.target.value)}
-                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-16 py-1.5 rounded-lg border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/65 font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
+                      className="w-full min-h-[44px] sm:min-h-[38px] pl-3 pr-16 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-sm font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                       placeholder="1:42"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
@@ -891,7 +891,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         value={bikeName}
                         onChange={(e) => setBikeName(e.target.value)}
                         placeholder="e.g. Tarmac SL8 / Kickr"
-                        className="w-full min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
                       />
                     </label>
                     <label className="space-y-1 block">
@@ -903,7 +903,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         value={bikeBrand}
                         onChange={(e) => setBikeBrand(e.target.value)}
                         placeholder="Specialized, Canyon..."
-                        className="w-full min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
                       />
                     </label>
                     <label className="space-y-1 block">
@@ -915,7 +915,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         min={0}
                         value={bikeBaselineInput}
                         onChange={(e) => setBikeBaselineInput(e.target.value)}
-                        className="w-full min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] font-mono text-xs tabular-nums text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-xs tabular-nums text-ap-ink dark:text-ap-chalk"
                       />
                     </label>
                     <div className="flex items-center justify-between gap-2">
@@ -929,7 +929,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       </label>
                       <button
                         type="submit"
-                        className="ap-btn-primary min-h-[36px] px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-4 text-xs font-bold cursor-pointer"
                       >
                         Save Bike
                       </button>
@@ -978,7 +978,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                               onClick={() =>
                                 void handleSaveGearItems?.(setPrimaryGearItem(effectiveGearItems, item.id))
                               }
-                              className="text-[11px] font-sans font-semibold text-ap-muted hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                              className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-[11px] font-sans font-semibold cursor-pointer"
                             >
                               Set Default
                             </button>
@@ -990,7 +990,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                                 toggleRetireGearItem(effectiveGearItems, item.id, getLocalDateIso())
                               )
                             }
-                            className="text-[11px] font-sans font-semibold text-ap-muted hover:text-ap-ink dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                            className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-[11px] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>{item.retired ? 'Restore' : 'Retire'}</span>
@@ -1042,7 +1042,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         onChange={(e) => onSelectActiveTeam(e.target.value ? e.target.value : null)}
                         aria-label="Switch Active Team Workspace"
                         data-testid="account-menu-workspace-select"
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                       >
                         {myTeams.map((t) => (
                           <option key={t.brand.teamId} value={t.brand.teamId}>
@@ -1111,11 +1111,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                             <button
                               type="button"
                               onClick={() => onSelectActiveTeam(isActive ? null : team.brand.teamId)}
-                              className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                                isActive
-                                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                                  : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-85'
-                              }`}
+                              className={`${
+                                isActive ? 'ap-btn-primary' : 'ap-btn-secondary'
+                              } !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-xs font-semibold cursor-pointer`}
                             >
                               {isActive ? 'Active Workspace' : 'Switch'}
                             </button>
@@ -1140,7 +1138,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                       setCopiedCode(true);
                       window.setTimeout(() => setCopiedCode(false), 2000);
                     }}
-                    className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-[11px] font-mono cursor-pointer"
                   >
                     Your Invite Code: <strong className="text-ap-ink dark:text-ap-chalk">{selfInviteCode}</strong>{' '}
                     ({copiedCode ? 'Copied' : 'Copy'})
@@ -1193,13 +1191,13 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     value={joinQuery}
                     onChange={(e) => setJoinQuery(e.target.value)}
                     placeholder="Enter coach invite code or athlete name…"
-                    className="flex-1 min-w-[200px] min-h-[36px] px-2.5 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-w-[200px] min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
                   />
                   <select
                     value={joinRole}
                     onChange={(e) => setJoinRole(e.target.value as 'COACH_EDIT' | 'FRIEND_VIEW')}
                     aria-label="Connection permission role"
-                    className="min-h-[36px] px-2.5 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="COACH_EDIT">Coach Access</option>
                     <option value="FRIEND_VIEW">Teammate View</option>
@@ -1445,11 +1443,9 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                         aria-checked={seasonalPreference === 'auto'}
                         data-testid="seasonal-scheme-auto"
                         onClick={() => onSelectSeasonalPreference('auto')}
-                        className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                          seasonalPreference === 'auto'
-                            ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                            : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                        }`}
+                        className={`${
+                          seasonalPreference === 'auto' ? 'ap-btn-primary' : 'ap-btn-secondary'
+                        } !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
                       >
                         <span
                           className="w-2 h-2 rounded-full"
@@ -1474,13 +1470,13 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                             aria-checked={isExplicit}
                             data-testid={`seasonal-scheme-${ed.id}`}
                             onClick={() => onSelectSeasonalPreference(ed.id)}
-                            className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                            className={`${
                               isExplicit
-                                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
+                                ? 'ap-btn-primary'
                                 : isAutoActive
-                                  ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk underline decoration-2 underline-offset-4'
-                                  : 'bg-[var(--mr-wb-inset)]/60 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                            }`}
+                                  ? 'ap-btn-secondary ring-2 ring-[var(--ap-school-accent)]'
+                                  : 'ap-btn-secondary'
+                            } !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer`}
                           >
                             <span
                               className="w-2 h-2 rounded-full"
@@ -1718,7 +1714,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     <button
                       type="button"
                       onClick={onLogoutAndClearData}
-                      className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-medium !text-rose-700 dark:!text-rose-300 hover:!bg-rose-500/10 cursor-pointer"
                     >
                       Reset Local Data
                     </button>
@@ -1727,7 +1723,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
                     <button
                       type="button"
                       onClick={onLogout}
-                      className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full bg-rose-500/10 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-4 text-xs font-semibold !bg-rose-500/10 !text-rose-700 dark:!text-rose-300 hover:!bg-rose-500/20 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sign Out</span>

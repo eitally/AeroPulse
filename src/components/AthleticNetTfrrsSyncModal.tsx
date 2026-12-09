@@ -785,10 +785,10 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
         aria-labelledby={`${formId}-sync-title`}
         data-testid="athletic-tfrrs-sync-modal"
         onClick={(e) => e.stopPropagation()}
-        className="ap-modal-sheet max-w-3xl ap-content-stage p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="ap-modal-sheet max-w-3xl mr-open-surface border border-[var(--mr-wb-hairline-strong)] p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-stone-200 dark:border-ap-edge pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2
@@ -798,7 +798,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 Athletic.net &amp; TFRRS Team Sync
               </h2>
               {activeTeam && (
-                <span className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold bg-ap-inset text-ap-clay dark:bg-ap-turf dark:text-ap-volt">
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold bg-[var(--mr-wb-inset)] text-ap-clay dark:text-ap-volt">
                   {activeTeam.brand.shortName}
                 </span>
               )}
@@ -811,7 +811,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
             type="button"
             onClick={onClose}
             aria-label="Close Athletic.net and TFRRS sync modal"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk shrink-0 cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -819,7 +819,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
 
         {/* Quick Setup Bar when no team is active (or exploring Sample Demo) */}
         {(!activeTeam || activeTeam.brand.teamId.startsWith('demo_team_')) && (
-          <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="text-xs text-ap-ink dark:text-ap-chalk">
               <strong>No team yet?</strong> Try a pre-configured demo program or paste your own roster below:
             </div>
@@ -829,7 +829,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 disabled={isBusy}
                 data-testid="sync-quick-setup-willow-glen"
                 onClick={() => void handleQuickSetupPreset('WILLOW_GLEN')}
-                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Quick-Setup Willow Glen HS (1073/xc)</span>
@@ -839,7 +839,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 disabled={isBusy}
                 data-testid="sync-quick-setup-tfrrs"
                 onClick={() => void handleQuickSetupPreset('COLLEGIATE_TFRRS')}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>Collegiate TFRRS Demo</span>
@@ -865,7 +865,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
         <div
           role="tablist"
           aria-label="External sync channels"
-          className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge"
+          className="mr-pill-group grid grid-cols-3 w-full"
         >
           {(
             [
@@ -883,11 +883,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 data-testid={`sync-tab-${item.id.toLowerCase()}`}
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'ap-nav-volt-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[36px] justify-center"
               >
                 {item.label}
               </button>
@@ -917,11 +913,9 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                       data-testid={`sync-mode-${m.id.toLowerCase()}`}
                       aria-pressed={active}
                       onClick={() => setPasteMode(m.id)}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
-                        active
-                          ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt font-bold'
-                          : 'bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border-stone-200 dark:border-ap-edge'
-                      }`}
+                      className={`${
+                        active ? 'ap-btn-primary font-bold' : 'ap-btn-secondary'
+                      } !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer`}
                     >
                       <Icon className="w-3.5 h-3.5" />
                       <span>{m.label}</span>
@@ -941,7 +935,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Upload .CSV / .ICS / .HY3 (Beta)</span>
@@ -959,7 +953,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   setRawPasteText(WILLOW_GLEN_XC_PRESET.sampleRosterText);
                   setPasteMode('ROSTER');
                 }}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-md border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf font-mono text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 font-mono text-2xs cursor-pointer"
               >
                 Willow Glen Roster
               </button>
@@ -972,7 +966,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   setRawPasteText(WILLOW_GLEN_XC_PRESET.sampleMeetResultsText);
                   setPasteMode('MEET_RESULTS');
                 }}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-md border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf font-mono text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 font-mono text-2xs cursor-pointer"
               >
                 Crystal Springs 2.95 mi Results
               </button>
@@ -983,7 +977,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   setRawPasteText(COLLEGIATE_TFRRS_PRESET.sampleRosterText);
                   setPasteMode('ROSTER');
                 }}
-                className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-md border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf font-mono text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 font-mono text-2xs cursor-pointer"
               >
                 TFRRS Roster CSV
               </button>
@@ -994,7 +988,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 {prefillMeetContext?.meetTitle && (
                   <div
                     data-testid="sync-prefill-meet-banner"
-                    className="rounded-lg ap-status-info px-3 py-2 text-2xs font-semibold flex flex-wrap items-center justify-between gap-2"
+                    className="rounded-xl ap-status-info px-3 py-2 text-2xs font-semibold flex flex-wrap items-center justify-between gap-2"
                   >
                     <span>
                       Syncing official results for <strong>{prefillMeetContext.meetTitle}</strong>
@@ -1009,14 +1003,14 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     value={meetFetchUrlInput}
                     onChange={(e) => setMeetFetchUrlInput(e.target.value)}
                     placeholder="Optional: Paste Athletic.net / TFRRS / FlashResults / PT Timing URL to fetch"
-                    className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="button"
                     data-testid="sync-fetch-meet-url-btn"
                     disabled={isFetchingMeetUrl || !meetFetchUrlInput.trim()}
                     onClick={() => void handleFetchMeetUrl()}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     {isFetchingMeetUrl ? 'Fetching…' : 'Try Direct URL Fetch'}
                   </button>
@@ -1036,7 +1030,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     value={teamFilterKeyword}
                     onChange={(e) => setTeamFilterKeyword(e.target.value)}
                     placeholder="e.g. Oak Grove High or Central"
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
                 <div>
@@ -1051,7 +1045,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     data-testid="sync-course-preset-select"
                     value={coursePresetId}
                     onChange={(e) => setCoursePresetId(e.target.value)}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     {COURSE_DISTANCE_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1084,7 +1078,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   }
                 }}
                 placeholder="Open your team's Athletic.net or TFRRS page in your browser, press Cmd+A then Cmd+C, and paste here..."
-                className="w-full rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf p-3 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-3 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
@@ -1094,7 +1088,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
               previewAnalysis.results.length > 0) && (
               <div
                 data-testid="sync-preview-box"
-                className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-3 space-y-2"
+                className="rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-2"
               >
                 {'isHy3Preview' in previewAnalysis && previewAnalysis.isHy3Preview && (
                   <div className="text-2xs font-mono font-semibold text-amber-700 dark:text-amber-300">
@@ -1119,7 +1113,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   </span>
                 </div>
 
-                <div className="max-h-40 overflow-y-auto divide-y divide-stone-200/70 dark:divide-ap-edge text-xs font-mono">
+                <div className="max-h-40 overflow-y-auto divide-y divide-[var(--mr-wb-hairline)] text-xs font-mono">
                   {previewAnalysis.athletes.slice(0, 8).map((a, idx) => (
                     <div
                       key={`${a.name}-${idx}`}
@@ -1225,7 +1219,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
         {/* TAB 2: TEAM URL, .ICS CALENDAR & PUBLIC PARENT HUB */}
         {tab === 'CONNECT_ICS' && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-3.5 space-y-3">
+            <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-3">
               <div>
                 <label
                   htmlFor={`${formId}-team-url`}
@@ -1241,14 +1235,14 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     value={teamUrlInput}
                     onChange={(e) => setTeamUrlInput(e.target.value)}
                     placeholder="https://www.athletic.net/team/<school-id>/xc or https://xc.tfrrs.org/teams/..."
-                    className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="button"
                     disabled={isBusy}
                     data-testid="sync-save-config-btn"
                     onClick={() => void handleSaveExternalConfig()}
-                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-bold shrink-0 cursor-pointer"
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-bold shrink-0 cursor-pointer"
                   >
                     Save Team Link
                   </button>
@@ -1263,7 +1257,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                 )}
               </div>
 
-              <div className="pt-2 border-t border-stone-200 dark:border-ap-edge space-y-2">
+              <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2">
                 <label
                   htmlFor={`${formId}-ics-url`}
                   className="block text-xs font-bold text-ap-ink dark:text-ap-chalk"
@@ -1281,14 +1275,14 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     value={icsUrlInput}
                     onChange={(e) => setIcsUrlInput(e.target.value)}
                     placeholder="webcal://www.athletic.net/... or https://.../calendar.ics"
-                    className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="button"
                     disabled={isBusy || !icsUrlInput.trim()}
                     data-testid="sync-ics-fetch-btn"
                     onClick={() => void handleSyncIcsFeed()}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     Sync .ics URL
                   </button>
@@ -1304,7 +1298,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                   <button
                     type="button"
                     onClick={() => icsFileInputRef.current?.click()}
-                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Downloaded .ics File</span>
@@ -1313,7 +1307,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     type="button"
                     data-testid="sync-load-wg-ics-btn"
                     onClick={() => void handleSyncIcsFeed(WILLOW_GLEN_XC_PRESET.sampleScheduleIcs)}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 font-mono text-2xs font-semibold cursor-pointer"
                   >
                     Import Willow Glen Sample .ics
                   </button>
@@ -1322,7 +1316,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
             </div>
 
             {/* Parent & Supporter Public Read-Only Hub */}
-            <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-3.5 space-y-2.5">
+            <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
@@ -1335,7 +1329,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                     type="checkbox"
                     checked={enablePublicHub}
                     onChange={(e) => setEnablePublicHub(e.target.checked)}
-                    className="rounded border-stone-300"
+                    className="rounded accent-[#B83A24] dark:accent-[#D8FF2A]"
                   />
                   <span>Enabled</span>
                 </label>
@@ -1343,13 +1337,13 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
               <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                 Shares meet schedules and official marks publicly; athlete emails, GPS routes, HRV, RPE, and weight stay private.
               </p>
-              <label className="flex items-start gap-2 rounded-lg border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-turf/60 px-3 py-2 text-xs cursor-pointer">
+              <label className="flex items-start gap-2 rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 text-xs cursor-pointer">
                 <input
                   type="checkbox"
                   data-testid="sync-publish-unofficial-splits-toggle"
                   checked={publishUnofficialSplits}
                   onChange={(e) => setPublishUnofficialSplits(e.target.checked)}
-                  className="mt-0.5 rounded border-stone-300 shrink-0"
+                  className="mt-0.5 rounded accent-[#B83A24] dark:accent-[#D8FF2A] shrink-0"
                 />
                 <span>
                   <span className="font-semibold text-ap-ink dark:text-ap-chalk">
@@ -1363,7 +1357,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {publicHubUrl ? (
                   <>
-                    <code className="flex-1 min-w-[200px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 py-2 font-mono text-2xs text-ap-ink dark:text-ap-chalk truncate">
+                    <code className="flex-1 min-w-[200px] rounded-[10px] bg-[var(--mr-wb-surface)] px-2.5 py-2 font-mono text-2xs text-ap-ink dark:text-ap-chalk truncate">
                       {publicHubUrl}
                     </code>
                     <button
@@ -1373,7 +1367,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                         setCopiedHubLink(true);
                         window.setTimeout(() => setCopiedHubLink(false), 2000);
                       }}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       {copiedHubLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedHubLink ? 'Copied' : 'Copy Link'}</span>
@@ -1388,7 +1382,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
                           onClose();
                           onOpenPublicHub(slug);
                         }}
-                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <ShareNetwork className="w-3.5 h-3.5" />
                         <span>Preview Parent Hub</span>
@@ -1407,7 +1401,7 @@ export const AthleticNetTfrrsSyncModal: React.FC<AthleticNetTfrrsSyncModalProps>
 
         {/* TAB 3: 1-CLICK BROWSER BOOKMARKLET */}
         {tab === 'BOOKMARKLET' && (
-          <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-4 space-y-3">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
               <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">

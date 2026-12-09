@@ -367,7 +367,7 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
             data-testid="field-guide-close-btn"
             onClick={onDismiss}
             aria-label={`Dismiss ${guideLabel}`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] -mr-1 -mt-1 inline-flex items-center justify-center rounded-full text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -378,7 +378,7 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
         </p>
 
         {step.actionHint && (
-          <div className="rounded-lg bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#1F2321] px-2.5 py-1.5 text-[11.5px] font-medium text-ap-ink dark:text-ap-chalk leading-snug">
+          <div className="rounded-xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#1F2321] px-2.5 py-1.5 text-xs font-medium text-ap-ink dark:text-ap-chalk leading-snug">
             {step.actionHint}
           </div>
         )}
@@ -396,7 +396,7 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
               type="button"
               data-testid="field-guide-skip-btn"
               onClick={onDismiss}
-              className="min-h-[44px] sm:min-h-[32px] px-2 rounded-lg text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk transition-colors cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 text-xs"
             >
               Skip
             </button>
@@ -407,7 +407,7 @@ export const PageFieldGuideOverlay: React.FC<PageFieldGuideOverlayProps> = ({
                 data-testid="field-guide-prev-btn"
                 aria-label="Previous guide step"
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-lg bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#1F2321] text-ap-ink dark:text-ap-chalk hover:opacity-85 transition-opacity cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-[32px] !p-0 inline-flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>

@@ -607,7 +607,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
         data-testid="meet-day-venue-pulse-ribbon"
         className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3.5 py-2 flex flex-wrap items-center gap-3 text-xs"
       >
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-stone-400">
+        <span className="font-mono text-2xs font-bold uppercase tracking-widest text-ap-muted-dark">
           Live Venue
         </span>
         {runningTrackItem && (running || elapsedMs > 0) ? (
@@ -618,7 +618,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               setQueueFilter('ALL');
               setSelectedQueueId(runningTrackItem.id);
             }}
-            className="inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:underline cursor-pointer"
+            className="mr-action-quiet rounded-full inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
           >
             <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent-dark,#E06B55)]" />
             <span>
@@ -628,11 +628,11 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               {formatClockTenths(elapsedMs)}
             </span>
             {activeItem?.id !== runningTrackItem.id && (
-              <span className="underline text-stone-300">Return →</span>
+              <span className="text-ap-muted-dark font-medium">Return</span>
             )}
           </button>
         ) : (
-          <span className="text-stone-400">Track clock ready</span>
+          <span className="text-ap-muted-dark">Track clock ready</span>
         )}
         {concurrentFieldItems.map((fi) => (
           <button
@@ -642,10 +642,10 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               setQueueFilter('ALL');
               setSelectedQueueId(fi.id);
             }}
-            className="inline-flex items-center gap-1.5 text-stone-300 hover:text-white hover:underline cursor-pointer border-l border-white/15 pl-3"
+            className="mr-action-quiet rounded-full inline-flex items-center gap-1.5 text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] cursor-pointer border-l border-white/15 pl-3 pr-2.5"
           >
             <span className="font-semibold">{fi.eventCode}</span>
-            <span className="text-stone-400">
+            <span className="text-ap-muted-dark">
               {fi.heatOrFlightLabel} ({fi.athletes.length})
             </span>
           </button>
@@ -667,7 +667,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                 setSaveFeedback(null);
                 onSelectMeet(e.target.value);
               }}
-              className="min-h-[38px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
             >
               {meets.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -680,7 +680,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               {selectedMeet.title}
             </span>
           )}
-          <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
+          <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-card-inset text-ap-ink dark:text-ap-chalk">
             {formatMeetShortDate(selectedMeet.date)}
           </span>
           {selectedMeet.locationName && (
@@ -689,7 +689,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             </span>
           )}
           {meetDelayMinutes > 0 && (
-            <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold ap-status-caution">
+            <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ap-status-caution">
               +{meetDelayMinutes}m Delay
             </span>
           )}
@@ -701,7 +701,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               href={safeLiveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="ap-btn-secondary !min-h-[36px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1"
             >
               <span>{selectedMeet.liveResultsLabel || 'Live Timing'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -711,7 +711,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             type="button"
             data-testid="meet-day-edit-plan-btn"
             onClick={onBackToPlanning}
-            className="ap-btn-secondary !min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Edit Plan</span>
@@ -723,7 +723,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
         <div
           role="status"
           data-testid="meet-day-save-feedback"
-          className="rounded-xl ap-card-inset border border-ap-frame/20 dark:border-ap-edge-dark px-4 py-2 text-xs font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-2"
+          className="rounded-2xl ap-card-inset px-4 py-2.5 text-xs font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0 ap-text-brand" />
           <span>{saveFeedback}</span>
@@ -762,7 +762,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               <div
                 role="group"
                 aria-label="Filter heats and flights"
-                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold"
+                className="mr-pill-group"
               >
                 {(
                   [
@@ -777,10 +777,8 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                     data-testid={`meet-day-filter-${tab.id.toLowerCase()}`}
                     aria-pressed={queueFilter === tab.id}
                     onClick={() => setQueueFilter(tab.id)}
-                    className={`min-h-[30px] px-2.5 rounded-md cursor-pointer transition-colors ${
-                      queueFilter === tab.id
-                        ? 'ap-nav-volt-active'
-                        : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                    className={`mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-3 cursor-pointer ${
+                      queueFilter === tab.id ? 'is-active' : ''
                     }`}
                   >
                     {tab.label}
@@ -823,7 +821,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                         </span>
                       </div>
                       <span
-                        className={`shrink-0 px-2 py-0.5 rounded text-[11px] font-bold ${
+                        className={`shrink-0 px-2.5 py-0.5 rounded-full text-2xs font-bold ${
                           isRunningThis
                             ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
                             : isDone

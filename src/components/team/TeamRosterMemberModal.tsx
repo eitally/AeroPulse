@@ -213,7 +213,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close edit modal"
-            className="min-h-[36px] min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] !p-0 inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -234,7 +234,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                   data-testid="modal-event-group-select"
                   value={eventGroup}
                   onChange={(e) => setEventGroup(e.target.value)}
-                  className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs"
                 >
                   <option value="">All Events</option>
                   {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
@@ -254,7 +254,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                 data-testid="modal-training-pod-select"
                 value={podChoice}
                 onChange={(e) => setPodChoice(e.target.value)}
-                className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs font-semibold"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
               >
                 <option value="">Unassigned</option>
                 {podOptions.map((pod) => (
@@ -275,7 +275,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                   data-testid="modal-status-select"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs"
                 >
                   {(member.status === 'INVITED' || member.status === 'OPENED') && (
                     <option value="">
@@ -299,7 +299,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
               value={customPodInput}
               onChange={(e) => setCustomPodInput(e.target.value)}
               placeholder="New Training Pod name (e.g. Pod A — Sub-5:00 Mile)"
-              className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 text-xs"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
             />
           )}
 
@@ -328,7 +328,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                       })
                     )
                   }
-                  className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] text-2xs font-bold ap-text-brand cursor-pointer"
                 >
                   Reset to Group Defaults
                 </button>
@@ -354,10 +354,10 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                                 : [...prev, code]
                             )
                           }
-                          className={`min-h-[30px] px-2 py-0.5 rounded font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                          className={`min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-3 py-0.5 rounded-full font-mono text-2xs font-bold cursor-pointer transition-colors ${
                             selected
                               ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                              : 'bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-white/15 text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                              : 'ap-btn-secondary'
                           }`}
                         >
                           {code}
@@ -381,7 +381,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
-                    className="min-h-[34px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2 text-xs"
+                    className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs"
                   >
                     <option value="ATHLETE">Athlete</option>
                     <option value="ASSISTANT_COACH">Assistant Coach</option>
@@ -410,10 +410,10 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                           active ? prev.filter((g) => g !== opt.id) : [...prev, opt.id]
                         )
                       }
-                      className={`min-h-[32px] px-2.5 rounded-lg text-2xs font-mono cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-full text-2xs font-mono cursor-pointer ${
                         active
                           ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] font-bold'
-                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                          : 'ap-btn-secondary'
                       }`}
                     >
                       {opt.shortLabel}
@@ -438,7 +438,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
         </div>
 
         {/* Section 2: Contacts, Guardians & Emergency Info */}
-        <div className="space-y-2.5 pt-3 border-t border-ap-frame/15 dark:border-white/10">
+        <div className="space-y-2.5 pt-3 border-t border-[var(--mr-wb-hairline)]">
           <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Contacts, Guardians &amp; Emergency (ICE)
           </div>
@@ -448,7 +448,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               placeholder="Member phone (coach-only)"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
             {isStaffMember ? (
               <input
@@ -456,7 +456,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                 value={coachPubEmail}
                 onChange={(e) => setCoachPubEmail(e.target.value)}
                 placeholder="Coach public email (visible to families)"
-                className="sm:col-span-2 min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                className="sm:col-span-2 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
             ) : (
               <>
@@ -465,14 +465,14 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                   value={guardian1Name}
                   onChange={(e) => setGuardian1Name(e.target.value)}
                   placeholder="Guardian 1 Name"
-                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
                 />
                 <input
                   type="email"
                   value={guardian1Email}
                   onChange={(e) => setGuardian1Email(e.target.value)}
                   placeholder="Guardian 1 Email (auto-links Family Hub)"
-                  className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
                 />
               </>
             )}
@@ -485,21 +485,21 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                 value={guardian1Phone}
                 onChange={(e) => setGuardian1Phone(e.target.value)}
                 placeholder="Guardian 1 Phone"
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
               <input
                 type="email"
                 value={guardian2Email}
                 onChange={(e) => setGuardian2Email(e.target.value)}
                 placeholder="Guardian 2 Email (co-parent)"
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
               <input
                 type="tel"
                 value={guardian2Phone}
                 onChange={(e) => setGuardian2Phone(e.target.value)}
                 placeholder="Guardian 2 Phone"
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
             </div>
           )}
@@ -510,21 +510,21 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
               value={iceName}
               onChange={(e) => setIceName(e.target.value)}
               placeholder="Emergency Contact Name (ICE)"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
             <input
               type="tel"
               value={icePhone}
               onChange={(e) => setIcePhone(e.target.value)}
               placeholder="Emergency Contact Phone"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
             <input
               type="text"
               value={iceRel}
               onChange={(e) => setIceRel(e.target.value)}
               placeholder="Relationship (e.g. Aunt / Neighbor)"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
           </div>
 
@@ -539,13 +539,13 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
         </div>
 
         {/* Footer Actions: Quick Invite Links + Save */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ap-frame/15 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--mr-wb-hairline)]">
           <div className="flex flex-wrap items-center gap-1.5">
             {member.role === 'ATHLETE' && (
               <button
                 type="button"
                 onClick={() => onCopyText(member.membershipId, joinLink)}
-                className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
               >
                 {copiedId === member.membershipId ? (
                   <>
@@ -565,7 +565,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
                 type="button"
                 disabled={copyingParentLinkId === member.membershipId}
                 onClick={() => onCopyParentConsentLink(member.membershipId)}
-                className="ap-btn-secondary !min-h-[34px] px-2.5 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
               >
                 <ShieldCheck className="w-3 h-3" />
                 <span>
@@ -581,7 +581,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="ap-btn-secondary !min-h-[38px] px-3.5 text-xs font-semibold cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[38px] px-3.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
@@ -589,7 +589,7 @@ export const TeamRosterMemberModal: React.FC<TeamRosterMemberModalProps> = ({
               type="submit"
               disabled={isBusy}
               data-testid="roster-contacts-save-btn"
-              className="ap-btn-primary !min-h-[38px] px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {isBusy ? 'Saving…' : 'Save Changes'}
             </button>

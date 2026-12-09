@@ -510,7 +510,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
             stroke="currentColor"
             strokeDasharray="3 4"
             strokeWidth={1}
-            className="text-stone-400/75 dark:text-white/30"
+            className="text-[var(--mr-wb-hairline-strong)]"
           />
         )}
         <line
@@ -520,7 +520,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
           y2={H - padB}
           stroke="currentColor"
           strokeWidth={1}
-          className="text-stone-300/80 dark:text-white/15"
+          className="text-[var(--mr-wb-hairline)]"
         />
 
         {/* Daily active bars under 7D cumulative spline so rest vs active days jump out */}
@@ -562,7 +562,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
             stroke="currentColor"
             strokeDasharray="2 3"
             strokeWidth={1}
-            className="text-stone-400/80 dark:text-white/25"
+            className="text-[var(--mr-wb-hairline-strong)]"
           />
         )}
         {coords.map((c, idx) => {
@@ -604,10 +604,10 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
             type="button"
             onMouseEnter={() => setHoveredIdx(idx)}
             onClick={() => handleSelectBucket(idx)}
-            className={`min-h-[44px] sm:min-h-[26px] py-0.5 rounded cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[28px] py-0.5 px-1.5 rounded-full cursor-pointer transition-colors ${
               idx === activeIdx
-                ? 'font-extrabold text-ap-ink dark:text-ap-chalk underline decoration-[#B83A24] underline-offset-4'
-                : 'font-medium text-ap-muted dark:text-ap-muted-dark'
+                ? 'bg-[var(--mr-wb-inset)] font-extrabold text-ap-ink dark:text-ap-chalk'
+                : 'font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             {p.label}
@@ -621,7 +621,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
           data-testid="volume-drilldown-tray"
           className="pt-2 border-t border-[var(--ap-card-border)] space-y-1.5"
         >
-          <div className="flex items-center justify-between text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark">
+          <div className="flex items-center justify-between text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
             <span>
               {selectedPoint.label} ({selectedPoint.dateRange}) · {drawerActivities.length}{' '}
               {drawerActivities.length === 1 ? 'session' : 'sessions'}
@@ -629,7 +629,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
             <button
               type="button"
               onClick={() => setSelectedIdx(null)}
-              className="min-h-[44px] sm:min-h-[24px] px-1.5 underline hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] text-xs"
             >
               Close
             </button>
@@ -658,7 +658,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
                       <div className="font-sans font-bold text-ap-ink dark:text-ap-chalk truncate">
                         {act.name}
                       </div>
-                      <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                         {(act.startDateLocal || '').slice(0, 10)} ·{' '}
                         {act.distanceMeters > 50
                           ? formatDistance(act.distanceMeters, distanceUnit, 2)
@@ -671,7 +671,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectActivity(act)}
-                          className="min-h-[44px] sm:min-h-[28px] px-2.5 rounded border border-[var(--ap-card-border)] text-[11px] font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-ink/40 cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-3 text-xs font-semibold cursor-pointer"
                         >
                           Review
                         </button>
@@ -680,7 +680,7 @@ export const TodayVolumeSplineChart: React.FC<TodayVolumeSplineChartProps> = ({
                         <button
                           type="button"
                           onClick={() => onCompareActivities?.(latestSportActivity, act)}
-                          className="min-h-[44px] sm:min-h-[28px] px-2.5 rounded border border-[#B83A24]/45 text-[11px] font-bold ap-text-brand cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-3 text-xs font-semibold ap-text-brand cursor-pointer"
                         >
                           Compare
                         </button>

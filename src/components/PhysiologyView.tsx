@@ -424,7 +424,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         {/* Interactive Power / Pace Duration Curve SVG Chart with Explicit X & Y Axis Labels */}
         {(curveDiscipline === 'Cycling' && !hasPowerCalibration) ||
         (curveDiscipline === 'Running' && !hasPaceCalibration) ? (
-          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-8 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
             {curveDiscipline === 'Cycling'
               ? 'No cycling FTP or power telemetry calibrated yet. Set your FTP in Athlete Profile or upload a power-meter .FIT file to unlock your Critical Power curve.'
               : 'No running threshold pace or GPS run telemetry calibrated yet. Set your Threshold Pace in Athlete Profile or upload a run to unlock your Critical Speed curve.'}
@@ -433,11 +433,11 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         const hasAnyIndoorRunHeader = calibratedCurves.some((c) => c.runningIndoorPaceSecsKm > 0);
         return (
         <div
-          className="rounded-xl liquid-glass-subtle p-2.5 sm:p-4 space-y-2 select-none"
+          className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-2.5 sm:p-4 space-y-2 select-none"
           onMouseLeave={() => setHoverIdx(null)}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono tabular-nums">
-            <span className="font-sans font-bold text-slate-900 dark:text-slate-100">
+            <span className="font-sans font-bold text-ap-ink dark:text-ap-chalk">
               {curveDiscipline === 'Cycling'
                 ? 'Mean Maximal Power Curve (Outdoor Blue · Indoor Trainer Emerald · Season Best Amber)'
                 : hasAnyIndoorRunHeader
@@ -446,7 +446,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
             </span>
             {activeCurveHover && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-bold text-slate-900 dark:text-slate-100">
+                <span className="font-bold text-ap-ink dark:text-ap-chalk">
                   Duration: {activeCurveHover.durationLabel}
                 </span>
                 {curveDiscipline === 'Cycling' ? (
@@ -534,14 +534,14 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                           x2={plotRight}
                           y2={y}
                           stroke="currentColor"
-                          className="text-slate-200 dark:text-slate-800"
+                          className="text-black/[0.08] dark:text-white/[0.1]"
                           strokeDasharray="3 3"
                         />
                         <text
                           x={plotLeft - 6}
                           y={y + 4}
                           textAnchor="end"
-                          className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                          className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                         >
                           {Math.round(f * maxW)}W
                         </text>
@@ -569,7 +569,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                           x={x}
                           y={plotBottom + 16}
                           textAnchor="middle"
-                          className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono font-semibold"
+                          className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono font-semibold"
                         >
                           {c.durationLabel}
                         </text>
@@ -590,7 +590,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     x={plotLeft + plotW / 2}
                     y={svgH - 6}
                     textAnchor="middle"
-                    className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                    className="fill-ap-ink dark:fill-ap-chalk text-2xs sm:text-xs font-sans font-bold"
                   >
                     {isMobile
                       ? 'Effort Duration (5s → 2h)'
@@ -678,7 +678,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         x2={plotRight}
                         y2={y}
                         stroke="currentColor"
-                        className="text-stone-300/70 dark:text-white/10"
+                        className="text-black/[0.08] dark:text-white/[0.1]"
                         strokeDasharray="3 3"
                       />
                       <text
@@ -755,7 +755,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                         x={x}
                         y={plotBottom + 16}
                         textAnchor="middle"
-                        className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono font-semibold"
+                        className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono font-semibold"
                       >
                         {c.durationLabel}
                       </text>
@@ -776,7 +776,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                   x={plotLeft + plotW / 2}
                   y={svgH - 6}
                   textAnchor="middle"
-                  className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                  className="fill-ap-ink dark:fill-ap-chalk text-2xs sm:text-xs font-sans font-bold"
                 >
                   {isMobile
                     ? 'Effort Duration (5s → 2h)'
@@ -920,13 +920,13 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
         {empiricalSummary.points.some((p) =>
           curveDiscipline === 'Cycling' ? p.bestWatts != null : p.bestGapSecsPerKm != null
         ) && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-ap-turf/50 p-4 space-y-3">
+          <div className="pt-4 border-t border-[var(--mr-wb-hairline)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   Empirical 1Hz Peak Efforts &amp; Workout PR Provenance
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                   Exact sliding-window bests scanned from local 1Hz telemetry streams and synced workouts. Click any source workout to inspect its stream.
                 </p>
               </div>
@@ -935,10 +935,10 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-[var(--mr-wb-hairline)]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark">
                     <th className="py-2 px-3">Window</th>
                     <th className="py-2 px-3 text-right">Empirical 1Hz Best</th>
                     <th className="py-2 px-3 text-right">Modeled CP/CS Target</th>
@@ -946,7 +946,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                     <th className="py-2 px-3">PR Provenance Workout</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+                <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
                   {empiricalSummary.points
                     .filter((pt) => [1, 5, 15, 60, 300, 1200, 3600, 7200].includes(pt.durationSecs))
                     .map((pt) => {
@@ -966,12 +966,12 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                       return (
                         <tr
                           key={`emp-${pt.durationSecs}`}
-                          className="hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                          className="hover:bg-[var(--mr-wb-inset)]/60"
                         >
-                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">
+                          <td className="py-2.5 px-3 font-bold text-ap-ink dark:text-ap-chalk">
                             {pt.label}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-blue-600 dark:text-sky-400">
+                          <td className="py-2.5 px-3 text-right font-semibold ap-ink-sky">
                             {isCycling
                               ? pt.bestWatts != null
                                 ? `${pt.bestWatts} W${validWeightKg > 0 ? ` (${(pt.bestWatts / validWeightKg).toFixed(2)} W/kg)` : ''}`
@@ -980,7 +980,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                                 ? `${formatPace(Math.round(pt.bestGapSecsPerKm), distanceUnit)} GAP`
                                 : '—'}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                          <td className="py-2.5 px-3 text-right text-ap-muted dark:text-ap-muted-dark">
                             {isCycling
                               ? pt.modeledWatts != null
                                 ? `${pt.modeledWatts} W`
@@ -989,7 +989,7 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                                 ? formatPace(Math.round(pt.modeledGapSecsPerKm), distanceUnit)
                                 : '—'}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-500">
+                          <td className="py-2.5 px-3 text-right text-ap-muted dark:text-ap-muted-dark">
                             {startOffset != null && startOffset > 0
                               ? `@ ${formatStopwatch(startOffset)}`
                               : hasEmp
@@ -1001,21 +1001,21 @@ const PhysiologyViewComponent: React.FC<PhysiologyViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onSelectActivity(matchedAct)}
-                                className="inline-flex items-center gap-1.5 text-left text-blue-600 dark:text-sky-400 hover:underline font-medium"
+                                className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs ap-text-brand"
                               >
                                 <span className="truncate max-w-[220px]">{srcName}</span>
                                 {srcDate && (
-                                  <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
-                                    ({srcDate}) →
+                                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                                    ({srcDate})
                                   </span>
                                 )}
                               </button>
                             ) : srcName ? (
-                              <span className="text-slate-700 dark:text-slate-300">
+                              <span className="text-ap-ink dark:text-ap-chalk">
                                 {srcName} {srcDate ? `(${srcDate})` : ''}
                               </span>
                             ) : (
-                              <span className="text-slate-600 dark:text-slate-400">Modeled baseline</span>
+                              <span className="text-ap-muted dark:text-ap-muted-dark">Modeled baseline</span>
                             )}
                           </td>
                         </tr>

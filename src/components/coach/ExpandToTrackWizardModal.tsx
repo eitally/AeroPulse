@@ -310,7 +310,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold bg-[#1E4D36] text-[#F6F3EC] uppercase">
+              <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold bg-[#1E4D36] text-[#F6F3EC] uppercase">
                 Season Handoff
               </span>
               <span className="font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark uppercase">
@@ -337,7 +337,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
             aria-label="Close Expand to Track wizard"
             data-testid="expand-to-track-close-btn"
             onClick={onClose}
-            className="min-h-10 min-w-10 rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -359,7 +359,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                   type="button"
                   data-testid="expand-paste-signup-toggle"
                   onClick={() => setShowPasteSignup((v) => !v)}
-                  className="min-h-8 px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5" />
                   <span>{showPasteSignup ? 'Hide Paste List' : 'Paste Track Sign-Up List'}</span>
@@ -369,7 +369,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
               {showPasteSignup && (
                 <div
                   data-testid="expand-paste-signup-panel"
-                  className="rounded-lg bg-white dark:bg-[#141715] border border-ap-frame/20 dark:border-white/15 p-2.5 space-y-2"
+                  className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2"
                 >
                   <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Paste names from a Google Form or Track interest sheet (one per line or comma-separated). Matched XC runners stay active in Distance; everyone else is automatically marked Off-Season.
@@ -380,13 +380,13 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                     value={pasteSignupText}
                     onChange={(e) => setPasteSignupText(e.target.value)}
                     placeholder={'Maya Chen\nEthan Patel\nSofia Rodriguez'}
-                    className="w-full rounded-lg border border-ap-frame/20 dark:border-white/15 bg-ap-chalk dark:bg-[#121413] p-2 font-mono text-xs"
+                    className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-2 font-mono text-xs"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowPasteSignup(false)}
-                      className="min-h-8 px-2.5 text-2xs font-semibold text-ap-muted cursor-pointer"
+                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-3 text-2xs font-semibold text-ap-muted cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -395,7 +395,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       data-testid="expand-apply-signup-btn"
                       disabled={!pasteSignupText.trim()}
                       onClick={handleApplyPastedSignupList}
-                      className="min-h-8 px-3 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-2xs font-bold disabled:opacity-45 cursor-pointer"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] px-3.5 text-2xs font-bold disabled:opacity-45 cursor-pointer"
                     >
                       Auto-Match Roster
                     </button>
@@ -407,14 +407,14 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                 <div
                   role="status"
                   data-testid="expand-paste-match-notice"
-                  className="rounded-lg ap-status-prime px-2.5 py-1.5 text-2xs font-bold"
+                  className="rounded-xl ap-status-prime px-2.5 py-1.5 text-2xs font-bold"
                 >
                   {pasteMatchNotice}
                 </div>
               )}
 
               {activeXcAthletes.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-ap-frame/15 dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-ap-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -424,30 +424,29 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                         value={rolloverSearch}
                         onChange={(e) => setRolloverSearch(e.target.value)}
                         placeholder={`Filter ${activeXcAthletes.length} runners…`}
-                        className="h-8 w-40 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] pl-7 pr-2 text-2xs"
+                        className="min-h-[44px] sm:min-h-[32px] w-40 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] pl-7 pr-2 text-2xs"
                       />
                     </div>
-                    {(
-                      [
-                        { id: 'ALL', label: 'All' },
-                        { id: 'VARSITY', label: 'Varsity' },
-                        { id: 'JV', label: 'JV' },
-                        { id: 'FROSH_SOPH', label: 'Frosh/Soph' },
-                      ] as const
-                    ).map((sq) => (
-                      <button
-                        key={sq.id}
-                        type="button"
-                        onClick={() => setRolloverSquadFilter(sq.id)}
-                        className={`min-h-7 px-2 rounded-md text-2xs font-bold cursor-pointer ${
-                          rolloverSquadFilter === sq.id
-                            ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                            : 'bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/15 text-ap-muted'
-                        }`}
-                      >
-                        {sq.label}
-                      </button>
-                    ))}
+                    <div className="mr-pill-group">
+                      {(
+                        [
+                          { id: 'ALL', label: 'All' },
+                          { id: 'VARSITY', label: 'Varsity' },
+                          { id: 'JV', label: 'JV' },
+                          { id: 'FROSH_SOPH', label: 'Frosh/Soph' },
+                        ] as const
+                      ).map((sq) => (
+                        <button
+                          key={sq.id}
+                          type="button"
+                          aria-pressed={rolloverSquadFilter === sq.id}
+                          onClick={() => setRolloverSquadFilter(sq.id)}
+                          className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
+                        >
+                          {sq.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -455,7 +454,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       type="button"
                       data-testid="expand-batch-keep-filtered"
                       onClick={() => applyBatchToFiltered(false)}
-                      className="min-h-8 px-2.5 rounded-md bg-white dark:bg-[#141715] border border-ap-frame/20 dark:border-white/15 text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:border-ap-frame/30 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold cursor-pointer"
                     >
                       {rolloverSquadFilter === 'ALL' && !rolloverSearch.trim()
                         ? 'Keep All Active'
@@ -465,7 +464,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       type="button"
                       data-testid="expand-batch-offseason-filtered"
                       onClick={() => applyBatchToFiltered(true)}
-                      className="min-h-8 px-2.5 rounded-md bg-white dark:bg-[#141715] border border-ap-frame/20 dark:border-white/15 text-2xs font-bold text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-3 text-2xs font-bold text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
                     >
                       {rolloverSquadFilter === 'ALL' && !rolloverSearch.trim()
                         ? 'Mark All Off-Season'
@@ -483,14 +482,14 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
             ) : (
               <div
                 data-testid="expand-track-rollover-list"
-                className="max-h-56 overflow-y-auto rounded-xl border border-ap-frame/15 dark:border-white/10 divide-y divide-ap-frame/10 dark:divide-white/10"
+                className="max-h-56 overflow-y-auto rounded-xl bg-[var(--mr-wb-surface)] divide-y divide-[var(--mr-wb-hairline)]"
               >
                 {filteredXcAthletes.map((ath) => {
                   const isOffSeason = offSeasonIds.has(ath.membershipId);
                   return (
                     <div
                       key={ath.membershipId}
-                      className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs bg-white dark:bg-[#141715]"
+                      className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -501,18 +500,14 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                           {ath.seedMarkOrFtp ? ` · ${ath.seedMarkOrFtp}` : ''}
                         </div>
                       </div>
-                      <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/15 dark:border-white/15 font-mono text-2xs font-bold">
+                      <div className="mr-pill-group font-mono text-2xs font-bold">
                         <button
                           type="button"
                           aria-pressed={!isOffSeason}
                           onClick={() => {
                             if (isOffSeason) toggleOffSeason(ath.membershipId);
                           }}
-                          className={`min-h-7 px-2.5 rounded cursor-pointer ${
-                            !isOffSeason
-                              ? 'bg-[#B83A24] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
+                          className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
                         >
                           Distance (Track)
                         </button>
@@ -523,11 +518,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                           onClick={() => {
                             if (!isOffSeason) toggleOffSeason(ath.membershipId);
                           }}
-                          className={`min-h-7 px-2.5 rounded cursor-pointer ${
-                            isOffSeason
-                              ? 'bg-ap-ink text-[#F6F3EC] dark:bg-white/15 dark:text-white'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
+                          className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
                         >
                           Off-Season
                         </button>
@@ -564,10 +555,10 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                   setLeadershipMode('SAME_COACH');
                   setErrorText(null);
                 }}
-                className={`rounded-xl border p-3.5 text-left space-y-1 cursor-pointer transition-colors ${
+                className={`rounded-2xl p-3.5 text-left space-y-1 cursor-pointer transition-colors ${
                   leadershipMode === 'SAME_COACH'
-                    ? 'border-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)]'
-                    : 'ap-card-inset border-ap-frame/20 dark:border-white/15'
+                    ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)]'
+                    : 'ap-card-inset'
                 }`}
               >
                 <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
@@ -588,12 +579,12 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                   setLeadershipMode('INVITE_TRACK_HEAD');
                   setErrorText(null);
                 }}
-                className={`rounded-xl border p-3.5 text-left space-y-1 transition-colors ${
+                className={`rounded-2xl p-3.5 text-left space-y-1 transition-colors ${
                   !isHeadCoach
-                    ? 'opacity-50 cursor-not-allowed ap-card-inset border-ap-frame/15'
+                    ? 'opacity-50 cursor-not-allowed ap-card-inset'
                     : leadershipMode === 'INVITE_TRACK_HEAD'
-                      ? 'border-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)] cursor-pointer'
-                      : 'ap-card-inset border-ap-frame/20 dark:border-white/15 cursor-pointer'
+                      ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--ap-school-accent-tint)] cursor-pointer'
+                      : 'ap-card-inset cursor-pointer'
                 }`}
               >
                 <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
@@ -609,7 +600,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
             {leadershipMode === 'INVITE_TRACK_HEAD' && isHeadCoach && (
               <div
                 data-testid="expand-cohead-fields"
-                className="rounded-xl ap-card-inset p-4 space-y-3 border border-ap-frame/15 dark:border-white/10"
+                className="rounded-xl ap-card-inset p-4 space-y-3"
               >
                 <div className="flex items-center gap-2 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -627,7 +618,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       value={trackHeadName}
                       onChange={(e) => setTrackHeadName(e.target.value)}
                       placeholder="e.g. Coach Marcus Davis"
-                      className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-3 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -640,7 +631,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       value={trackHeadEmail}
                       onChange={(e) => setTrackHeadEmail(e.target.value)}
                       placeholder="mdavis@school.edu"
-                      className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-3 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                     />
                   </label>
                 </div>
@@ -654,7 +645,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       type="text"
                       value={trackHeadTitle}
                       onChange={(e) => setTrackHeadTitle(e.target.value)}
-                      className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-3 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -665,7 +656,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                       type="text"
                       value={xcCoachTitle}
                       onChange={(e) => setXcCoachTitle(e.target.value)}
-                      className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-3 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                     />
                   </label>
                 </div>
@@ -703,7 +694,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                 onClick={() => void handleConfirmExpand()}
                 className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
-                {submitting ? 'Expanding Program…' : 'Unlock Track & Field Now →'}
+                {submitting ? 'Expanding Program…' : 'Unlock Track & Field Now'}
               </button>
             </div>
           </div>
@@ -730,18 +721,18 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
             </div>
 
             {resultSummary.trackCoachInviteUrl && (
-              <div className="rounded-xl ap-card-inset p-3.5 space-y-2 border border-ap-frame/15 dark:border-white/10">
+              <div className="rounded-xl ap-card-inset p-3.5 space-y-2">
                 <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
                   Co-Head Coach Invite Link for {resultSummary.trackCoachName || 'Track Head Coach'}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="flex-1 min-w-0 truncate rounded-lg bg-white dark:bg-[#141715] border border-ap-frame/20 dark:border-white/15 px-2.5 py-2 font-mono text-2xs">
+                  <code className="flex-1 min-w-0 truncate rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2 font-mono text-2xs">
                     {resultSummary.trackCoachInviteUrl}
                   </code>
                   <button
                     type="button"
                     onClick={() => handleCopy('cohead', resultSummary.trackCoachInviteUrl!)}
-                    className="ap-btn-primary !min-h-10 px-3 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-10 px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedKey === 'cohead' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedKey === 'cohead' ? 'Copied' : 'Copy Coach Link'}</span>
@@ -750,7 +741,7 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
               </div>
             )}
 
-            <div className="rounded-xl ap-card-inset p-3.5 space-y-2 border border-ap-frame/15 dark:border-white/10">
+            <div className="rounded-xl ap-card-inset p-3.5 space-y-2">
               <div className="font-extrabold text-ap-ink dark:text-ap-chalk">
                 Onboard Incoming Sprinters, Hurdlers, Jumpers &amp; Throwers
               </div>
@@ -758,13 +749,13 @@ export const ExpandToTrackWizardModal: React.FC<ExpandToTrackWizardModalProps> =
                 Share this link at the winter/spring Track interest meeting — returning XC runners don&apos;t need to re-join.
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="flex-1 min-w-0 truncate rounded-lg bg-white dark:bg-[#141715] border border-ap-frame/20 dark:border-white/15 px-2.5 py-2 font-mono text-2xs">
+                <code className="flex-1 min-w-0 truncate rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2 font-mono text-2xs">
                   {trackJoinUrl}
                 </code>
                 <button
                   type="button"
                   onClick={() => handleCopy('join', trackJoinUrl)}
-                  className="ap-btn-secondary !min-h-10 px-3 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-10 px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copiedKey === 'join' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedKey === 'join' ? 'Copied' : 'Copy Athlete Link'}</span>

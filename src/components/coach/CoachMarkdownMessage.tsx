@@ -22,7 +22,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/10 font-mono text-[11px]"
+          className="px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/10 font-mono text-2xs"
         >
           {token.slice(1, -1)}
         </code>

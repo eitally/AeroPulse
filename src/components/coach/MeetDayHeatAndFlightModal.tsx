@@ -1258,10 +1258,8 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
             data-testid={`meet-filter-gender-${g.id.toLowerCase()}`}
             aria-pressed={genderFilter === g.id}
             onClick={() => setGenderFilter(g.id)}
-            className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
-              genderFilter === g.id
-                ? 'ap-nav-volt-active'
-                : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-ap-frame/15 dark:border-ap-edge-dark'
+            className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-3 rounded-full font-mono text-2xs font-bold cursor-pointer ${
+              genderFilter === g.id ? 'ap-btn-primary' : 'ap-btn-secondary'
             }`}
           >
             {g.label}
@@ -1273,7 +1271,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           data-testid="meet-filter-division-select"
           value={divisionFilter}
           onChange={(e) => setDivisionFilter(e.target.value)}
-          className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
+          className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
         >
           <option value="ALL">All Divisions</option>
           {availableDivisions.map((div) => (
@@ -1368,7 +1366,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 Meet Entries &amp; Heats
               </h2>
             </div>
-            <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold">
+            <div className="mr-pill-group">
               <ActionTooltip tip="Import official heat, lane, and flight sheets published by the host meet director (Athletic.net / Hy-Tek).">
                 <button
                   type="button"
@@ -1378,7 +1376,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setSeedingAuthority('EXTERNAL_MEET');
                     setHasUnsavedChanges(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${seedingAuthority === 'EXTERNAL_MEET' ? 'is-active' : ''}`}
                 >
                   Away / Invite
                 </button>
@@ -1392,7 +1390,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setSeedingAuthority('HOST_DUAL_MEET');
                     setHasUnsavedChanges(true);
                   }}
-                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${seedingAuthority === 'HOST_DUAL_MEET' ? 'is-active' : ''}`}
                 >
                   Home / Dual
                 </button>
@@ -1411,7 +1409,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setHasUnsavedChanges(true);
                   }}
                   aria-label="Meet Title"
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold w-full sm:w-56"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold w-full sm:w-56"
                 />
                 <input
                   type="date"
@@ -1421,7 +1419,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     setHasUnsavedChanges(true);
                   }}
                   aria-label="Meet Date"
-                  className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs"
                 />
               </>
             )}
@@ -1430,7 +1428,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               data-testid="meet-save-packet-btn"
               disabled={isSavingPacket}
               onClick={() => void handleSavePacket(false)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1 text-xs font-bold cursor-pointer shrink-0"
+              className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 py-1 text-xs font-bold cursor-pointer shrink-0"
             >
               {isSavingPacket ? 'Saving…' : 'Save Entries'}
             </button>
@@ -1460,7 +1458,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     const found = savedPackets.find((p) => p.packetId === val);
                     if (found) applyPacketToEditor(found);
                   }}
-                  className="min-h-[44px] sm:min-h-[38px] max-w-[170px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                  className="min-h-[44px] sm:min-h-[38px] max-w-[170px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs"
                 >
                   <option value="">+ New Packet</option>
                   {savedPackets.map((p) => (
@@ -1475,7 +1473,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     aria-label="Delete saved meet packet"
                     data-testid="meet-delete-packet-btn"
                     onClick={() => void handleDeleteSavedPacket(activePacketId)}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-lg ap-card-inset inline-flex items-center justify-center text-rose-600 dark:text-rose-400 cursor-pointer"
+                    className="mr-action-quiet min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] !p-0 rounded-full inline-flex items-center justify-center text-rose-600 dark:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1487,10 +1485,10 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               data-testid="meet-live-timing-toggle"
               aria-expanded={showLiveTimingRow}
               onClick={() => setShowLiveTimingRow((v) => !v)}
-              className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 ${
                 athleticLiveUrl.trim() || meetDelayMinutes > 0
                   ? 'ap-status-info font-bold'
-                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                  : 'ap-btn-secondary'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -1518,7 +1516,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   }}
                   aria-label="Live Timing System URL"
                   placeholder="Live Timing URL (AthleticLIVE, MileSplit, Finished Results…)"
-                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono"
                 />
                 {/^https:\/\//i.test(athleticLiveUrl.trim()) && (
                   <a
@@ -1526,7 +1524,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Open live timing meet link"
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center text-ap-clay dark:text-ap-volt"
+                    className="ap-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] !p-0 rounded-full inline-flex items-center justify-center text-ap-clay dark:text-ap-volt"
                   >
                     <ArrowSquareOut className="w-4 h-4" />
                   </a>
@@ -1545,7 +1543,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                       setMeetDelayMinutes(mins);
                       setHasUnsavedChanges(true);
                     }}
-                    className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-bold cursor-pointer ${meetDelayMinutes === mins ? 'ap-nav-volt-active' : 'bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark'}`}
+                    className={`min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3 rounded-full font-bold cursor-pointer ${meetDelayMinutes === mins ? 'ap-btn-primary' : 'ap-btn-secondary'}`}
                   >
                     {mins === 0 ? 'On Time' : `+${mins}m`}
                   </button>
@@ -1560,7 +1558,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               type="button"
               aria-label="Back to Calendar"
               onClick={onClose}
-              className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl ap-card-inset inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+              className="ap-btn-secondary min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Calendar</span>
@@ -1571,7 +1569,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
             type="button"
             aria-label="Close Meet-Day Modal"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="mr-action-quiet min-h-[44px] min-w-[44px] !p-0 rounded-full inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1593,7 +1591,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               data-testid="meet-guard-save-close-btn"
               disabled={isSavingPacket}
               onClick={() => void handleSavePacket(true)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-2xs font-bold cursor-pointer"
+              className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-bold cursor-pointer"
             >
               Save Packet
             </button>
@@ -1605,7 +1603,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 setHasUnsavedChanges(false);
                 onClose();
               }}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-2.5 py-1 text-2xs font-bold cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-bold cursor-pointer"
             >
               Discard &amp; Close
             </button>
@@ -1613,7 +1611,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               type="button"
               data-testid="meet-guard-keep-editing-btn"
               onClick={() => setShowUnsavedCloseGuard(false)}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/20 text-2xs font-bold cursor-pointer"
+              className="mr-action-quiet min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-bold cursor-pointer"
             >
               Keep Editing
             </button>
@@ -1622,8 +1620,8 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
       )}
 
       {/* Sub-Tabs & Export Buttons */}
-      <div className="px-3 sm:px-5 py-2 border-b border-ap-frame/15 dark:border-ap-edge-dark flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl liquid-capsule-track text-xs font-bold">
+      <div className="px-3 sm:px-5 py-2 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
+        <div className="mr-pill-group flex-wrap">
           {(
             [
               { id: 'ENTRIES', label: `Entries (${entries.length})`, testId: 'meet-tab-entries' },
@@ -1638,7 +1636,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               data-testid={t.testId}
               aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
-              className={`min-h-[44px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg cursor-pointer ${subTab === t.id ? 'ap-nav-volt-active' : 'text-ap-ink dark:text-ap-chalk'}`}
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 py-1 cursor-pointer ${subTab === t.id ? 'is-active' : ''}`}
             >
               {t.label}
             </button>
@@ -1669,7 +1667,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 });
               }
             }}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardText className="w-4 h-4" />
             <span>Print Heat Sheet</span>
@@ -1680,7 +1678,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
             data-testid="meet-mobile-exports-toggle"
             aria-expanded={mobileExportsOpen}
             onClick={() => setMobileExportsOpen((v) => !v)}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Export Files</span>
@@ -1690,7 +1688,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
           </button>
 
           {mobileExportsOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-56 rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/25 dark:border-ap-edge-dark shadow-xl p-1.5 z-30 space-y-1 text-xs">
+            <div className="absolute right-0 top-full mt-1.5 w-56 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
               <button
                 type="button"
                 data-testid="meet-export-athleticnet-btn"
@@ -1698,7 +1696,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   handleExportAthleticNetCsv();
                   setMobileExportsOpen(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[36px] px-3 rounded-full hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Athletic.net CSV</span>
@@ -1711,7 +1709,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   handleExportHy3();
                   setMobileExportsOpen(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[36px] px-3 rounded-full hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Hy-Tek .hy3 (Beta)</span>
@@ -1723,7 +1721,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   handleExportHyTekCsv();
                   setMobileExportsOpen(false);
                 }}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-[36px] px-3 rounded-full hover:bg-[#E9EFE9] dark:hover:bg-ap-turf text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Hy-Tek Semicolon CSV</span>
@@ -1793,11 +1791,11 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               <div className="inline-flex flex-wrap items-center gap-1.5">
                 <button
                   type="button" data-testid="meet-export-scope-full" aria-pressed={exportScope === 'FULL_TEAM'} onClick={() => setExportScope('FULL_TEAM')}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-mono text-2xs font-bold cursor-pointer ${exportScope === 'FULL_TEAM' ? 'ap-nav-volt-active' : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-ap-frame/20'}`}
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full font-mono text-2xs font-bold cursor-pointer ${exportScope === 'FULL_TEAM' ? 'ap-btn-primary' : 'ap-btn-secondary'}`}
                 >Export Full Team ({activeAllEntries.length})</button>
                 <button
                   type="button" data-testid="meet-export-scope-filtered" aria-pressed={exportScope === 'FILTERED_ONLY'} onClick={() => setExportScope('FILTERED_ONLY')}
-                  className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-mono text-2xs font-bold cursor-pointer ${exportScope === 'FILTERED_ONLY' ? 'ap-nav-volt-active' : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-ap-frame/20'}`}
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full font-mono text-2xs font-bold cursor-pointer ${exportScope === 'FILTERED_ONLY' ? 'ap-btn-primary' : 'ap-btn-secondary'}`}
                 >Export Filtered Only ({activeFilteredEntries.length})</button>
               </div>
             </div>
@@ -1818,7 +1816,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     type="button"
                     data-testid="meet-scratch-conflict-btn"
                     onClick={handleScratchConflictedEntries}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-2xs font-bold cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-mono text-2xs font-bold cursor-pointer"
                   >
                     Scratch Conflicted
                   </button>
@@ -1833,7 +1831,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button" data-testid="toggle-external-heat-import-btn" onClick={() => setShowExternalImportPanel((v) => !v)}
-                    className={`!min-h-[44px] sm:!min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${showExternalImportPanel ? 'ap-nav-volt-active' : 'ap-btn-secondary'}`}
+                    className={`rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${showExternalImportPanel ? 'ap-btn-primary' : 'ap-btn-secondary'}`}
                   ><ClipboardPaste className="w-3.5 h-3.5" /><span>{showExternalImportPanel ? 'Hide Heat Sheet Importer' : 'Import Heat Sheet'}</span></button>
                   {activeTeam && (
                     <button
@@ -1852,7 +1850,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                         });
                         setPacketFeedback({ tone: 'prime', text: `Seeded ${rosterEntries.length} verified roster mark${rosterEntries.length === 1 ? '' : 's'}.` });
                       }}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-bold cursor-pointer shrink-0"
+                      className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-bold cursor-pointer shrink-0"
                     >Seed from Roster Marks</button>
                   )}
                 </div>
@@ -1872,42 +1870,42 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               <form onSubmit={handleAddEntry} className="rounded-xl ap-card-inset p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                 <label className="sm:col-span-3 space-y-1">
                   <span className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">Athlete</span>
-                  <select data-testid="meet-add-athlete-select" value={activeAthleteChoice?.id || ''} onChange={(e) => setNewAthleteKey(e.target.value)} className="w-full min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-semibold">
+                  <select data-testid="meet-add-athlete-select" value={activeAthleteChoice?.id || ''} onChange={(e) => setNewAthleteKey(e.target.value)} className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-semibold">
                     {athleteChoices.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.gender === 'F' ? 'F' : 'M'})</option>)}
                   </select>
                 </label>
                 <label className="sm:col-span-2 space-y-1">
                   <span className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">Gender / Div</span>
                   <div className="flex gap-1">
-                    <select aria-label="New Entry Gender" value={newGenderOverride || activeAthleteChoice?.gender || 'M'} onChange={(e) => setNewGenderOverride(e.target.value as MeetGenderDivision)} className="w-16 min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-1.5 font-mono font-bold">
+                    <select aria-label="New Entry Gender" value={newGenderOverride || activeAthleteChoice?.gender || 'M'} onChange={(e) => setNewGenderOverride(e.target.value as MeetGenderDivision)} className="w-16 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 font-mono font-bold">
                       <option value="M">Boys</option><option value="F">Girls</option><option value="NONBINARY">NB</option>
                     </select>
-                    <select aria-label="New Entry Division" value={newDivisionOverride || activeAthleteChoice?.division || 'Varsity'} onChange={(e) => setNewDivisionOverride(e.target.value)} className="flex-1 min-w-0 min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-1.5 font-mono text-2xs">
+                    <select aria-label="New Entry Division" value={newDivisionOverride || activeAthleteChoice?.division || 'Varsity'} onChange={(e) => setNewDivisionOverride(e.target.value)} className="flex-1 min-w-0 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 font-mono text-2xs">
                       {MEET_DIVISION_CHOICES.map((d) => <option key={d} value={d}>{d === 'Junior Varsity' ? 'JV' : d}</option>)}
                     </select>
                   </div>
                 </label>
                 <label className="sm:col-span-3 space-y-1">
                   <span className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">Event</span>
-                  <select data-testid="meet-add-event-select" value={newEventCode} onChange={(e) => setNewEventCode(e.target.value)} className="w-full min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono font-bold">
+                  <select data-testid="meet-add-event-select" value={newEventCode} onChange={(e) => setNewEventCode(e.target.value)} className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono font-bold">
                     {ALL_MEET_DAY_EVENTS.map((ev) => <option key={ev.code} value={ev.code}>{ev.label}</option>)}
                   </select>
                 </label>
                 <label className="sm:col-span-2 space-y-1">
                   <span className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">Seed Time / Mark</span>
-                  <input type="text" data-testid="meet-add-seed-input" value={newSeedMark} onChange={(e) => setNewSeedMark(e.target.value)} placeholder={getEventSeedMarkPlaceholder(newEventCode)} className="w-full min-h-[44px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono" />
+                  <input type="text" data-testid="meet-add-seed-input" value={newSeedMark} onChange={(e) => setNewSeedMark(e.target.value)} placeholder={getEventSeedMarkPlaceholder(newEventCode)} className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono" />
                 </label>
-                <button type="submit" data-testid="meet-add-entry-btn" className="sm:col-span-2 ap-btn-primary !min-h-[44px] px-3 py-2 font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+                <button type="submit" data-testid="meet-add-entry-btn" className="sm:col-span-2 ap-btn-primary rounded-full !min-h-[44px] px-3 py-2 font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
                   <Plus className="w-4 h-4" /> Add
                 </button>
                 <div className="sm:col-span-12 flex flex-wrap items-center gap-3 pt-1 text-2xs font-mono">
                   {selectedEventSpec?.category === 'RELAY' && (
                     <>
                       <span className="text-ap-muted dark:text-ap-muted-dark">Relay Quartet:</span>
-                      <select aria-label="Relay Squad Letter" value={newRelayTeam} onChange={(e) => setNewRelayTeam(e.target.value)} className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-bold">
+                      <select aria-label="Relay Squad Letter" value={newRelayTeam} onChange={(e) => setNewRelayTeam(e.target.value)} className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-bold">
                         <option value="A">Team A</option><option value="B">Team B</option><option value="C">Team C</option>
                       </select>
-                      <select aria-label="Relay Leg Order" value={newRelayLeg} onChange={(e) => setNewRelayLeg(Number(e.target.value) as 1 | 2 | 3 | 4)} className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-bold">
+                      <select aria-label="Relay Leg Order" value={newRelayLeg} onChange={(e) => setNewRelayLeg(Number(e.target.value) as 1 | 2 | 3 | 4)} className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-bold">
                         <option value={1}>Leg 1 (Leadoff)</option><option value={2}>Leg 2</option><option value={3}>Leg 3</option><option value={4}>Leg 4 (Anchor)</option>
                       </select>
                     </>
@@ -1933,7 +1931,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                       value={entriesSearchQuery}
                       onChange={(e) => setEntriesSearchQuery(e.target.value)}
                       placeholder="Search athlete, event, bib, or seed..."
-                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon pl-8 pr-2.5 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] pl-8 pr-2.5 text-xs"
                     />
                   </div>
                   <select
@@ -1941,7 +1939,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     data-testid="meet-filter-event"
                     value={eventFilter}
                     onChange={(e) => setEventFilter(e.target.value)}
-                    className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="ALL">All Events</option>
                     {availableEntryEvents.map((evCode) => (
@@ -2023,7 +2021,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark font-mono text-2xs font-bold text-ap-clay dark:text-ap-volt">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-mono text-2xs font-bold text-ap-clay dark:text-ap-volt">
                             <Clock className="w-3 h-3" />
                             <span>{block.delayedStartTime || block.delayedCallTime || 'Time TBD'}</span>
                             {block.hasDelayApplied && (
@@ -2070,7 +2068,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                           return (
                             <span
                               key={entry.id}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)]"
                             >
                               <span className="font-semibold">{entry.athleteName}</span>
                               {entry.bibNumber && (
@@ -2102,7 +2100,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {ALL_MEET_DAY_EVENTS.filter((e) => e.category !== 'FIELD').map((ev) => (
-                    <button key={ev.code} type="button" onClick={() => setSelectedHeatEvent(ev.code)} className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg font-mono font-bold cursor-pointer ${selectedHeatEvent === ev.code ? 'ap-nav-volt-active' : 'ap-card-inset'}`}>
+                    <button key={ev.code} type="button" onClick={() => setSelectedHeatEvent(ev.code)} className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-3 py-1 rounded-full font-mono font-bold cursor-pointer ${selectedHeatEvent === ev.code ? 'ap-btn-primary' : 'ap-btn-secondary'}`}>
                       {ev.code}
                     </button>
                   ))}
@@ -2111,7 +2109,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
                   <button
                     type="button" data-testid="meet-host-slow-to-fast-toggle" aria-pressed={hostSlowToFast}
                     onClick={() => setHostSlowToFast((v) => !v)}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg ap-card-inset font-mono text-2xs font-bold cursor-pointer"
+                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 rounded-full font-mono text-2xs font-bold cursor-pointer"
                   >
                     Order: {hostSlowToFast ? 'Slow-to-Fast' : 'Fast-First'}
                   </button>
@@ -2213,7 +2211,7 @@ export const MeetDayHeatAndFlightModal: React.FC<MeetDayHeatAndFlightModalProps>
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {ALL_MEET_DAY_EVENTS.filter((e) => e.category === 'FIELD').map((ev) => (
-                  <button key={ev.code} type="button" onClick={() => setSelectedFlightEvent(ev.code)} className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg font-mono font-bold cursor-pointer ${selectedFlightEvent === ev.code ? 'ap-nav-volt-active' : 'ap-card-inset'}`}>
+                  <button key={ev.code} type="button" onClick={() => setSelectedFlightEvent(ev.code)} className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-3 py-1 rounded-full font-mono font-bold cursor-pointer ${selectedFlightEvent === ev.code ? 'ap-btn-primary' : 'ap-btn-secondary'}`}>
                     {ev.code}
                   </button>
                 ))}

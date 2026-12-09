@@ -155,12 +155,12 @@ test.describe('Sprint 1 Wave 1A — Design System, WCAG AA, Radar/Calendar & Mob
       expect(boxA!.height).toBeGreaterThanOrEqual(44);
     }
 
-    // 2. Trends view: .ap-btn-pine CTA (no legacy blue gradient) & Quick Combos touch height
+    // 2. Trends view: unified tonal oval CTA (.ap-btn-secondary / .ap-btn-pine) & Quick Combos touch height
     await page.goto('/?demo=1#trends');
     const trendAuditBtn = page.getByRole('button', { name: /AI Trend Audit|Coach Trend Audit/i });
     await trendAuditBtn.scrollIntoViewIfNeeded({ timeout: 15000 });
     await expect(trendAuditBtn).toBeVisible({ timeout: 15000 });
-    await expect(trendAuditBtn).toHaveClass(/ap-btn-pine/);
+    await expect(trendAuditBtn).toHaveClass(/ap-btn-(secondary|pine)/);
 
     const quickComboBtn = page.getByRole('button', { name: /VO2max \+ EF|Ceiling \+ Bike eFTP/i });
     await expect(quickComboBtn).toBeVisible();

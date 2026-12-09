@@ -274,7 +274,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditComposer(ev)}
-                    className="text-left min-w-0 flex-1 cursor-pointer hover:underline"
+                    className="mr-action-quiet rounded-2xl text-left min-w-0 flex-1 px-2 py-1 cursor-pointer"
                   >
                     <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                       {ev.title}
@@ -309,22 +309,22 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                     onClick={() =>
                       setExpandedRsvpEventId((prev) => (prev === ev.eventId ? null : ev.eventId))
                     }
-                    className="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold cursor-pointer"
                   >
                     {counts.going} Going ▾
                   </button>
                   {counts.late > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold">
                       {counts.late} Late
                     </span>
                   )}
                   {(counts.out > 0 || counts.conflict > 0) && (
-                    <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-800 dark:text-rose-300 font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-800 dark:text-rose-300 font-bold">
                       {counts.out + counts.conflict} Out/Conflict
                     </span>
                   )}
                   {typeof ev.meetDelayMinutes === 'number' && ev.meetDelayMinutes > 0 && (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold">
                       +{ev.meetDelayMinutes}m Delay
                     </span>
                   )}
@@ -343,7 +343,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                   return (
                     <div
                       data-testid={`coach-event-rsvp-manifest-${ev.eventId}`}
-                      className="rounded-lg bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge p-2 space-y-1.5 text-2xs"
+                      className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1.5 text-2xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1 font-mono font-bold text-ap-ink dark:text-ap-chalk">
                         <span>Bus Manifest &amp; RSVP Roster</span>
@@ -407,7 +407,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                             href={album.url.trim()}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-mono text-2xs font-bold hover:underline"
+                            className="mr-action-quiet rounded-full inline-flex items-center gap-1 px-2.5 py-0.5 bg-[var(--ap-school-accent-tint)] ap-text-brand font-mono text-2xs font-bold"
                           >
                             <span>{album.label || 'Meet Photos'}</span>
                             <span className="opacity-70">
@@ -437,7 +437,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
           <button
             type="button"
             onClick={() => setSavedFerpaOptOutNames([])}
-            className="min-h-[28px] px-2 rounded-lg bg-white/60 dark:bg-ap-carbon cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[28px] px-2.5 cursor-pointer"
           >
             Dismiss
           </button>
@@ -448,7 +448,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
         <form
           onSubmit={(e) => void handleSubmit(e)}
           data-testid="coach-team-event-composer"
-          className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-obsidian p-3.5 space-y-3 text-xs"
+          className="rounded-2xl mr-open-surface p-3.5 space-y-3 text-xs"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -462,7 +462,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                     void onDeleteEvent(editingId);
                     setComposerOpen(false);
                   }}
-                  className="min-h-[32px] px-2 rounded-lg text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 text-2xs font-semibold cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-2.5 text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 text-2xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete</span>
@@ -472,7 +472,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                 type="button"
                 aria-label="Close event form"
                 onClick={() => setComposerOpen(false)}
-                className="min-h-[32px] min-w-[32px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -480,7 +480,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
           </div>
 
           {errorText && (
-            <div role="alert" className="rounded-lg px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
+            <div role="alert" className="rounded-xl px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
               {errorText}
             </div>
           )}
@@ -493,12 +493,12 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Event title (e.g. League Finals #2)"
-              className="sm:col-span-2 min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+              className="sm:col-span-2 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
             <select
               value={eventType}
               onChange={(e) => setEventType(e.target.value as TeamEventType)}
-              className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
             >
               <option value="MEET">Meet</option>
               <option value="PRACTICE">Practice</option>
@@ -514,21 +514,21 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               data-testid="coach-event-date-input"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono"
             />
             <input
               type="text"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
               placeholder="Start time (e.g. 15:30)"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono"
             />
             <input
               type="text"
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
               placeholder="Venue / Stadium"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
             />
           </div>
 
@@ -538,44 +538,44 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
               data-testid="coach-event-more-options-btn"
               aria-expanded={showMoreEventFields}
               onClick={() => setShowMoreEventFields((prev) => !prev)}
-              className="min-h-[36px] text-xs font-semibold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 text-xs ap-text-brand cursor-pointer"
             >
               {showMoreEventFields
-                ? 'Hide bus, live timing & photo options ▴'
-                : '+ Bus times, live timing link, photos & notes ▾'}
+                ? 'Hide bus, live timing & photo options'
+                : '+ Bus times, live timing link, photos & notes'}
             </button>
           </div>
 
           {showMoreEventFields && (
-            <div className="space-y-2 pt-1 border-t border-stone-200 dark:border-ap-edge-dark">
+            <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <input
                   type="text"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                   placeholder="End time (18:30)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                 />
                 <input
                   type="text"
                   value={busDepartureTime}
                   onChange={(e) => setBusDepartureTime(e.target.value)}
                   placeholder="Bus departure (14:00)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                 />
                 <input
                   type="text"
                   value={busReturnTime}
                   onChange={(e) => setBusReturnTime(e.target.value)}
                   placeholder="Bus return (20:30)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                 />
                 <input
                   type="text"
                   value={locationAddress}
                   onChange={(e) => setLocationAddress(e.target.value)}
                   placeholder="Street address (for Maps)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
                 />
               </div>
 
@@ -586,7 +586,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                   value={liveResultsUrl}
                   onChange={(e) => setLiveResultsUrl(e.target.value)}
                   placeholder="Live timing URL (AthleticLIVE, MileSplit…)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono"
                 />
                 <input
                   type="text"
@@ -594,12 +594,12 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                   value={liveResultsLabel}
                   onChange={(e) => setLiveResultsLabel(e.target.value)}
                   placeholder="Timing label (auto-detected if blank)"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
                 />
                 <select
                   value={visibilityScope}
                   onChange={(e) => setVisibilityScope(e.target.value as TeamEventVisibilityScope)}
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-sans"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-sans"
                 >
                   <option value="PUBLIC_HUB">Public Hub + Team</option>
                   <option value="TEAM_AND_FAMILIES_ONLY">Team &amp; Families Only</option>
@@ -612,7 +612,7 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Notes (e.g. Bring warmups, spike check at gate B)"
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -624,28 +624,28 @@ export const CoachTeamEventsBar: React.FC<CoachTeamEventsBarProps> = ({
                   onChange={(e) => setMeetDelayMinutes(e.target.value)}
                   placeholder="Delay mins"
                   aria-label="Meet delay minutes"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                 />
                 <input
                   type="text"
                   value={albumLabel}
                   onChange={(e) => setAlbumLabel(e.target.value)}
                   placeholder="Photo album label"
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
                 />
                 <input
                   type="url"
                   value={albumUrl}
                   onChange={(e) => setAlbumUrl(e.target.value)}
                   placeholder="https://photos.app.goo.gl/..."
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                 />
                 <select
                   value={albumVisibility}
                   onChange={(e) =>
                     setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
                   }
-                  className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-sans"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-sans"
                 >
                   <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
                   <option value="PUBLIC_HUB">Album: Public Hub</option>

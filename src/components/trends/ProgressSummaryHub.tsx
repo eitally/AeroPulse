@@ -790,7 +790,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   setSelectedBucket(null);
                   setSelectedHeatmapCell(null);
                 }}
-                className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0"
               >
                 {item.label}
               </button>
@@ -810,7 +810,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   setSelectedBucket(null);
                   setSelectedHeatmapCell(null);
                 }}
-                className="mr-pill-btn min-h-[36px] sm:min-h-[30px]"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0"
               >
                 {sp === 'ALL' ? 'All' : sp === 'Running' ? 'Run' : 'Bike'}
               </button>
@@ -835,7 +835,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     setSelectedYear(yr);
                     setSelectedHeatmapCell(null);
                   }}
-                  className="mr-pill-btn min-h-[34px] sm:min-h-[28px] px-3"
+                  className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[28px] sm:!min-w-0 sm:px-3"
                 >
                   {yr}
                 </button>
@@ -855,7 +855,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     setSelectedMonthIdx(idx);
                     setSelectedHeatmapCell(null);
                   }}
-                  className="mr-pill-btn min-h-[34px] sm:min-h-[28px] px-2.5"
+                  className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[28px] sm:!min-w-0 sm:px-2.5"
                 >
                   {mName}
                 </button>
@@ -912,7 +912,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenById(paceKpiTargetId)}
-                className="inline-flex items-center underline underline-offset-2 cursor-pointer hover:text-ap-ink dark:hover:text-ap-chalk"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2 !py-0.5 -ml-2 text-xs"
               >
                 {sport === 'Cycling' ? 'Longest ride' : 'Longest run'}{' '}
                 {formatDistance(paceKpiDistMeters, distanceUnit, 1)}
@@ -995,7 +995,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   aria-pressed={volumeMetric === 'DISTANCE'}
                   data-testid="progress-volume-metric-distance"
                   onClick={() => setVolumeMetric('DISTANCE')}
-                  className="mr-pill-btn min-h-[30px] px-2.5"
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px] px-2.5"
                 >
                   Distance
                 </button>
@@ -1004,7 +1004,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   aria-pressed={volumeMetric === 'LOAD'}
                   data-testid="progress-volume-metric-load"
                   onClick={() => setVolumeMetric('LOAD')}
-                  className="mr-pill-btn min-h-[30px] px-2.5"
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px] px-2.5"
                 >
                   Load
                 </button>
@@ -1025,7 +1025,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                       setVolumeGranularity(g.id);
                       setSelectedBucket(null);
                     }}
-                    className="mr-pill-btn min-h-[30px] px-2.5"
+                    className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0 sm:px-2.5"
                   >
                     {g.label}
                   </button>
@@ -1182,7 +1182,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedBucket(null)}
-                  className="min-h-[44px] sm:min-h-[26px] px-1 underline cursor-pointer"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs"
                 >
                   Close
                 </button>
@@ -1190,7 +1190,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
 
               {bucketZoneMix && (
                 <div className="space-y-1 font-mono text-[11px]">
-                  <div className="h-1.5 rounded-full overflow-hidden flex gap-0.5 bg-stone-200 dark:bg-white/10">
+                  <div className="h-1.5 rounded-full overflow-hidden flex gap-0.5 bg-[var(--mr-wb-inset)]">
                     <div
                       className="bg-[#0D9488]"
                       style={{ width: `${bucketZoneMix.z12Pct}%` }}
@@ -1229,7 +1229,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenById(act.id)}
-                          className="min-h-[44px] sm:min-h-[28px] px-1.5 font-bold underline decoration-dotted underline-offset-4 hover:text-[var(--ap-school-accent)] cursor-pointer"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs"
                         >
                           Open
                         </button>
@@ -1603,7 +1603,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedHeatmapCell(null)}
-                  className="text-ap-muted dark:text-ap-muted-dark underline cursor-pointer"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs"
                 >
                   Close
                 </button>
@@ -1622,7 +1622,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenById(act.id)}
-                          className="font-semibold underline underline-offset-2 cursor-pointer"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs"
                         >
                           Open
                         </button>
@@ -1667,7 +1667,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                       setScatterMode(m.id);
                       setScatterZoom(null);
                     }}
-                    className="mr-pill-btn min-h-[30px] px-3"
+                    className="mr-pill-btn min-h-[44px] sm:min-h-[30px] px-3"
                   >
                     {m.label}
                   </button>
@@ -1686,13 +1686,13 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 data-testid="progress-series-all"
                 aria-pressed={showAllHistoryDots}
                 onClick={() => setShowAllHistoryDots((v) => !v)}
-                className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                className={`min-h-[44px] sm:min-h-[28px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
                   showAllHistoryDots
                     ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                     : 'opacity-45 text-ap-muted'
                 }`}
               >
-                <span className="w-2 h-2 rounded-full bg-slate-500" />
+                <span className="w-2 h-2 rounded-full bg-[#57544D] dark:bg-[#A39E93]" />
                 <span>Archive</span>
               </button>
               <button
@@ -1700,7 +1700,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 data-testid="progress-series-recent90"
                 aria-pressed={showRecent90Dots}
                 onClick={() => setShowRecent90Dots((v) => !v)}
-                className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                className={`min-h-[44px] sm:min-h-[28px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
                   showRecent90Dots
                     ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                     : 'opacity-45 text-ap-muted'
@@ -1715,7 +1715,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   data-testid="progress-series-baseline"
                   aria-pressed={showBaselineCurve}
                   onClick={() => setShowBaselineCurve((v) => !v)}
-                  className={`px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
+                  className={`min-h-[44px] sm:min-h-[28px] px-3 py-1 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-opacity ${
                     showBaselineCurve
                       ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                       : 'opacity-45 text-ap-muted'
@@ -1729,7 +1729,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setScatterZoom(null)}
-                  className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] ap-text-brand cursor-pointer"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs ap-text-brand"
                 >
                   Reset
                 </button>
@@ -2084,7 +2084,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedSegmentId(isOpen ? null : seg.segmentId)}
-                        className="w-full min-h-[44px] sm:min-h-[30px] text-left flex items-center justify-between gap-2 text-xs cursor-pointer hover:underline"
+                        className="w-full min-h-[44px] sm:min-h-[30px] text-left flex items-center justify-between gap-2 text-xs cursor-pointer rounded-xl px-1.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
                       >
                         <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {seg.name}
@@ -2255,7 +2255,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                     key={pr.bracketKey}
                     type="button"
                     onClick={() => handleOpenById(pr.activityId)}
-                    className="w-full min-h-[44px] sm:min-h-[34px] px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 text-xs hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-full flex items-center justify-between gap-2 text-xs hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
                   >
                     <span className="text-left min-w-0">
                       <span className="font-semibold text-ap-ink dark:text-ap-chalk">

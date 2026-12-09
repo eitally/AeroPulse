@@ -530,15 +530,15 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
         </div>
 
         {/* Stream Toggles + Smoothing + Time/Dist + Overlay/Stacked */}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             data-testid="studio-stream-pace"
             onClick={() => setShowPace((v) => !v)}
-            className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
               showPace
-                ? 'border-[#1D4ED8]/50 bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA]'
-                : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                ? 'bg-[#1D4ED8]/12 text-[#1D4ED8] dark:text-[#60A5FA]'
+                : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
             }`}
           >
             {isCycling ? 'Speed' : 'Pace'}
@@ -548,10 +548,10 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
               type="button"
               data-testid="studio-stream-hr"
               onClick={() => setShowHr((v) => !v)}
-              className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 showHr
-                  ? 'border-[#DC2626]/50 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F87171]'
-                  : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                  ? 'bg-[#DC2626]/12 text-[#DC2626] dark:text-[#F87171]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               HR
@@ -562,10 +562,10 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
               type="button"
               data-testid="studio-stream-pwr"
               onClick={() => setShowPower((v) => !v)}
-              className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 showPower
-                  ? 'border-[#7C3AED]/50 bg-[#7C3AED]/10 text-[#7C3AED] dark:text-[#D8FF2A]'
-                  : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                  ? 'bg-[#7C3AED]/12 text-[#7C3AED] dark:text-[#D8FF2A]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               Power
@@ -576,22 +576,22 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
               type="button"
               data-testid="studio-stream-sublane"
               onClick={() => setShowCadSubLane((v) => !v)}
-              className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[26px] px-2.5 py-0.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 showCadSubLane
-                  ? 'border-[#0F766E]/50 bg-[#0F766E]/10 text-[#0F766E] dark:text-[#34D399]'
-                  : 'border-[var(--mr-wb-hairline)] text-ap-muted'
+                  ? 'bg-[#0F766E]/12 text-[#0F766E] dark:text-[#34D399]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               Cad/Elev
             </button>
           )}
 
-          <span className="mx-0.5 text-[var(--mr-wb-hairline-strong)]">|</span>
+          <span className="mx-0.5 text-[var(--mr-wb-hairline-strong)]" aria-hidden="true">|</span>
 
           <button
             type="button"
             onClick={() => setLayoutMode((m) => (m === 'OVERLAY' ? 'STACKED' : 'OVERLAY'))}
-            className="px-1.5 py-0.5 rounded border border-[var(--mr-wb-hairline)] text-[11px] font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-surface)] cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-semibold"
             title="Switch between overlaid dual-axis and stacked individual stream tracks"
           >
             {layoutMode === 'OVERLAY' ? 'Stacked' : 'Overlay'}
@@ -600,7 +600,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
           <button
             type="button"
             onClick={() => setXAxisMode((x) => (x === 'TIME' ? 'DISTANCE' : 'TIME'))}
-            className="px-1.5 py-0.5 rounded border border-[var(--mr-wb-hairline)] text-[11px] font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-surface)] cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-semibold"
             title="Toggle X-axis between elapsed time and distance"
           >
             {xAxisMode === 'TIME' ? 'Time' : 'Dist'}
@@ -610,7 +610,7 @@ export const StudioTelemetryChart: React.FC<StudioTelemetryChartProps> = ({
             aria-label="Chart smoothing window"
             value={smoothSecs}
             onChange={(e) => setSmoothSecs(Number(e.target.value) as 1 | 3 | 10 | 30)}
-            className="px-1 py-0.5 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] text-[11px] font-mono text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="mr-input !w-auto min-h-[44px] sm:min-h-[26px] !px-2 !py-0.5 !text-xs font-mono cursor-pointer"
           >
             <option value={1}>1s</option>
             <option value={3}>3s</option>

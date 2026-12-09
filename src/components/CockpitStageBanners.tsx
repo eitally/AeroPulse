@@ -123,12 +123,12 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
     <>
       {/* Multi-Team Magic Join Offer Banner */}
       {activeBannerSlot === 'JOIN_OFFER' && pendingUrlJoinOffer && (
-        <div className="rounded-2xl liquid-glass border-ap-clay/35 dark:border-ap-clay/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded-md font-mono uppercase text-2xs font-bold ap-badge-volt">
+            <span className="px-2.5 py-0.5 rounded-full font-mono uppercase text-2xs font-bold ap-badge-volt">
               Team Invite
             </span>
-            <span className="font-bold text-slate-900 dark:text-white text-sm">
+            <span className="font-bold text-ap-ink dark:text-ap-chalk text-sm">
               Join {pendingUrlJoinOffer.teamName} and add it to your Team Switcher?
             </span>
           </div>
@@ -143,7 +143,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={onDismissJoinOffer}
-              className="ap-btn-secondary text-xs cursor-pointer"
+              className="mr-action-quiet text-xs"
             >
               Dismiss
             </button>
@@ -156,17 +156,17 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-2xl liquid-glass border-[#FC4C02]/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#FC4C02]/15 border border-[#FC4C02]/40 flex items-center justify-center text-[#FC4C02] shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#FC4C02]/12 flex items-center justify-center text-[#FC4C02] shrink-0">
               <RefreshCw className="w-4 h-4 animate-spin" />
             </div>
             <div className="text-xs min-w-0">
-              <div className="font-bold text-slate-900 dark:text-white">
+              <div className="font-bold text-ap-ink dark:text-ap-chalk">
                 Syncing your selected training window in the background…
               </div>
-              <div className="text-2xs text-slate-600 dark:text-slate-300">
+              <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                 {activitiesCount > 0
                   ? `${activitiesCount.toLocaleString()} workouts loaded so far. You can explore MeetReady while this finishes.`
                   : 'Importing workouts, routes, and gear mileage. You can explore MeetReady while this finishes.'}
@@ -177,9 +177,9 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={onOpenDataSources}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:opacity-90 text-ap-ink dark:text-ap-chalk text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs whitespace-nowrap cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-emerald-500" />
+              <Database className="w-3.5 h-3.5 ap-ink-emerald" />
               <span>Watches &amp; Sync Settings</span>
             </button>
           </div>
@@ -188,38 +188,38 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
 
       {/* Active Friend / Coached Athlete Context Banner */}
       {activeBannerSlot === 'CONNECTED_ATHLETE' && activeConnectedAthlete && (
-        <div className="rounded-2xl liquid-glass border-sky-500/40 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl liquid-glass p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-500/50 flex items-center justify-center font-mono font-bold text-sm text-sky-800 dark:text-sky-300">
+            <div className="w-10 h-10 rounded-full bg-[var(--mr-wb-inset)] flex items-center justify-center font-mono font-bold text-sm text-ap-ink dark:text-ap-chalk">
               {activeConnectedAthlete.avatarInitials}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-slate-900 dark:text-white">
+                <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   Viewing {activeConnectedAthlete.name}
                 </span>
                 {activeConnectedAthlete.role === 'COACH_EDIT' ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono uppercase bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/40">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase ap-status-caution">
                     <CalendarPlus className="w-3 h-3" />
                     Coach Access (Calendar Edit Enabled)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono uppercase bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/40">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase ap-status-info">
                     <Eye className="w-3 h-3" />
                     Friend Access (Read-Only View)
                   </span>
                 )}
                 {(shieldedConnectedTelemetry?.redactedWellness ||
                   shieldedConnectedTelemetry?.redactedGpsRoutes) && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono uppercase bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-500/40">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase ap-status-caution">
                     <Lock className="w-3 h-3" />
                     Privacy Shield Active (HRV/GPS Masked for Friends)
                   </span>
                 )}
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-mono">
+              <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 font-mono">
                 {activeConnectedAthlete.location} • Strava #{activeConnectedAthlete.stravaAthleteId} • Goal:{' '}
-                <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                <span className="ap-ink-sky font-semibold">
                   {activeConnectedAthlete.primaryGoalSummary}
                 </span>
               </div>
@@ -232,7 +232,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
                 type="button"
                 data-testid="banner-back-to-coach-roster"
                 onClick={onReturnToCoachWorkspace}
-                className="ap-btn-primary min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Coach Roster</span>
@@ -241,15 +241,15 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={onOpenRosterModal}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-mono text-sky-700 dark:text-sky-300 flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs cursor-pointer"
             >
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-3.5 h-3.5 ap-ink-sky" />
               <span>Connections &amp; Privacy</span>
             </button>
             <button
               type="button"
               onClick={onReturnToMyProfile}
-              className={`${onReturnToCoachWorkspace ? 'ap-btn-secondary' : 'ap-btn-primary'} min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-mono cursor-pointer`}
+              className={`${onReturnToCoachWorkspace ? 'ap-btn-secondary' : 'ap-btn-primary'} !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1.5 text-xs cursor-pointer`}
             >
               Return to My Profile
             </button>
@@ -261,24 +261,24 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-2xl liquid-glass border-amber-500/50 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-300 font-medium"
+          className="rounded-2xl bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs ap-ink-amber font-medium"
         >
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+            <Lock className="w-4 h-4 ap-ink-amber shrink-0" />
             <span>{readOnlyNotice}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenRosterModal}
-              className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-2xs font-mono font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs cursor-pointer"
             >
               Open Roster Roles
             </button>
             <button
               type="button"
               onClick={onDismissReadOnlyNotice}
-              className="min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded-lg hover:bg-white/10 text-2xs font-mono cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] !px-2.5 !py-1 text-xs"
             >
               Dismiss
             </button>
@@ -290,9 +290,9 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         redactedStravaCount > 0 &&
         !connectionStatus.stravaConnected &&
         !dismissedStravaBanner && (
-          <div className="rounded-2xl liquid-glass border-amber-500/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-700 dark:text-slate-200">
-              <span className="font-bold text-amber-700 dark:text-amber-400">
+          <div className="rounded-2xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-ap-ink dark:text-ap-chalk">
+              <span className="font-bold ap-ink-amber">
                 Unlock {redactedStravaCount.toLocaleString()} Strava workouts:
               </span>{' '}
               Connect Strava directly to load full GPS route maps, splits, and segment PRs.
@@ -301,14 +301,14 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               <button
                 type="button"
                 onClick={() => onLaunchStravaOAuth('cloud')}
-                className="ap-btn-strava !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="ap-btn-strava !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 Connect with Strava
               </button>
               <button
                 type="button"
                 onClick={onOpenDataSources}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl liquid-glass-subtle text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs whitespace-nowrap cursor-pointer"
               >
                 Data Sources
               </button>
@@ -316,7 +316,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
                 type="button"
                 aria-label="Dismiss Strava unlock notice"
                 onClick={onDismissStravaBanner}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-[32px] !px-2 !py-1 text-xs"
                 title="Dismiss notice"
               >
                 ✕
@@ -329,7 +329,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-full bg-[var(--mr-wb-inset)] px-3.5 py-1.5 flex items-center justify-between gap-2 border border-[var(--mr-wb-hairline)]"
+          className="rounded-full bg-[var(--mr-wb-inset)] px-4 py-1.5 flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark min-w-0">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
@@ -348,7 +348,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
             <button
               type="button"
               onClick={() => onExitSampleDemo(!isCoachMode)}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !rounded-lg !px-3 !py-1 !text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[30px] !px-3.5 !py-1 !text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               {isCoachMode ? 'Start Free Pilot' : 'Connect Strava'}
             </button>
@@ -356,7 +356,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               type="button"
               aria-label="Exit Demo"
               onClick={() => onExitSampleDemo(false)}
-              className="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-full text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer transition-colors"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-0 !px-3 !py-1 !text-xs whitespace-nowrap"
             >
               Exit
             </button>
@@ -365,8 +365,8 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
       )}
 
       {activeBannerSlot === 'QUICK_CONNECT' && (
-          <div className="rounded-2xl liquid-glass border-[#28573B]/35 dark:border-[#25573A] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-700 dark:text-slate-200 max-w-xl">
+          <div className="rounded-2xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-ap-ink dark:text-ap-chalk max-w-xl">
               <span className="font-bold ap-text-brand">Connect your training data:</span>{' '}
               Sign in with Strava for automatic workout &amp; activity sync, or connect Garmin Connect / Intervals.icu for daily HRV &amp; sleep readiness.
             </div>
@@ -374,14 +374,14 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
               <button
                 type="button"
                 onClick={() => onLaunchStravaOAuth('cloud')}
-                className="ap-btn-strava !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="ap-btn-strava !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 Connect with Strava
               </button>
               <button
                 type="button"
                 onClick={onOpenDataSources}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl liquid-glass-subtle hover:border-[#28573B] text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1.5 text-xs whitespace-nowrap cursor-pointer"
               >
                 Garmin / Intervals.icu
               </button>
@@ -389,7 +389,7 @@ export const CockpitStageBanners: React.FC<CockpitStageBannersProps> = ({
                 type="button"
                 aria-label="Dismiss connect training data notice"
                 onClick={onDismissQuickConnectBanner}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-[32px] !px-2 !py-1 text-xs"
                 title="Dismiss"
               >
                 ✕

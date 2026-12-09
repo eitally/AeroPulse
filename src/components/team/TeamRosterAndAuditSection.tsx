@@ -679,270 +679,268 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
 
         <div className="flex flex-wrap items-center gap-2">
           {isActiveTeamCoach && athleteCount > 0 && (
+          <button
+            type="button"
+            data-testid="roster-print-ice-binder-btn"
+            onClick={() => {
+              const opened = openEmergencyIceBinderPrintWindow(activeTeam);
+              if (!opened) {
+                onBannerMessage({
+                  tone: 'error',
+                  text: 'Allow pop-ups to print the Emergency ICE Binder.',
+                });
+              }
+            }}
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 ap-text-brand" />
+            <span>Print ICE Binder</span>
+          </button>
+        )}
+        {isActiveTeamCoach && filteredMemberships.length > 0 && (
+          <button
+            type="button"
+            data-testid="roster-export-csv-btn"
+            onClick={handleExportRosterCsv}
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 ap-text-brand" />
+            <span>Export Roster CSV</span>
+          </button>
+        )}
+        {canManageGovernance && (
+          <button
+            type="button"
+            data-testid="team-audit-log-btn"
+            onClick={() => void handleToggleAuditLog()}
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5 ap-text-brand" />
+            <span>{showAuditLog ? 'Hide Audit Log' : 'Compliance & Audit Log'}</span>
+          </button>
+        )}
+
+        {activeTeam.myRole === 'HEAD_COACH' && targetGradYear !== null && (
+          <button
+            type="button"
+            data-testid="team-graduate-class-btn"
+            disabled={isGraduatingClass}
+            onClick={() => void handleGraduateClass(targetGradYear)}
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            {isGraduatingClass
+              ? 'Graduating…'
+              : `Graduate Class of ${targetGradYear}`}
+          </button>
+        )}
+
+        {isActiveTeamCoach &&
+          activeTeam.memberships.some(
+            (m) => m.status === 'INVITED' || m.status === 'OPENED'
+          ) && (
             <button
               type="button"
-              data-testid="roster-print-ice-binder-btn"
-              onClick={() => {
-                const opened = openEmergencyIceBinderPrintWindow(activeTeam);
-                if (!opened) {
-                  onBannerMessage({
-                    tone: 'error',
-                    text: 'Allow pop-ups to print the Emergency ICE Binder.',
-                  });
-                }
-              }}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              disabled={isSendingBulk}
+              onClick={() => handleResendPending('ALL_PENDING')}
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Print ICE Binder</span>
+              <Send className="w-3.5 h-3.5 ap-text-brand" />
+              <span>Nudge All Pending</span>
             </button>
           )}
-          {isActiveTeamCoach && filteredMemberships.length > 0 && (
+      </div>
+    </div>
+
+    {showAuditLog && canManageGovernance && (
+      <div
+        data-testid="team-audit-log-panel"
+        className="px-4 sm:px-5 py-3.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/60 space-y-2.5 text-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 ap-text-brand" />
+            <span>Governance &amp; Compliance Audit Log</span>
+            <span className="text-2xs font-mono font-normal text-ap-muted dark:text-ap-muted-dark">
+              ({filteredAuditEntries.length} of {auditEntries.length})
+            </span>
+          </span>
+          {filteredAuditEntries.length > 0 && (
             <button
               type="button"
-              data-testid="roster-export-csv-btn"
-              onClick={handleExportRosterCsv}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              data-testid="audit-log-export-csv-btn"
+              onClick={handleExportAuditLogCsv}
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 ap-text-brand" />
-              <span>Export Roster CSV</span>
+              <span>Export Audit CSV</span>
             </button>
           )}
-          {canManageGovernance && (
-            <button
-              type="button"
-              data-testid="team-audit-log-btn"
-              onClick={() => void handleToggleAuditLog()}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Lock className="w-3.5 h-3.5 ap-text-brand" />
-              <span>{showAuditLog ? 'Hide Audit Log' : 'Compliance & Audit Log'}</span>
-            </button>
-          )}
-
-          {activeTeam.myRole === 'HEAD_COACH' && targetGradYear !== null && (
-            <button
-              type="button"
-              data-testid="team-graduate-class-btn"
-              disabled={isGraduatingClass}
-              onClick={() => void handleGraduateClass(targetGradYear)}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-50"
-            >
-              {isGraduatingClass
-                ? 'Graduating…'
-                : `Graduate Class of ${targetGradYear}`}
-            </button>
-          )}
-
-          {isActiveTeamCoach &&
-            activeTeam.memberships.some(
-              (m) => m.status === 'INVITED' || m.status === 'OPENED'
-            ) && (
-              <button
-                type="button"
-                disabled={isSendingBulk}
-                onClick={() => handleResendPending('ALL_PENDING')}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Nudge All Pending</span>
-              </button>
-            )}
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            data-testid="audit-log-filter-input"
+            aria-label="Filter audit log"
+            value={auditSearchQuery}
+            onChange={(e) => setAuditSearchQuery(e.target.value)}
+            placeholder="Search actor, student, or action..."
+            className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+          />
+          {(
+            [
+              { id: 'ALL', label: 'All' },
+              { id: 'SAFEGUARDING', label: 'Safeguarding & Links' },
+              { id: 'ALERTS', label: 'Flagged & Alerts' },
+              { id: 'GOVERNANCE', label: 'Governance & Roles' },
+            ] as const
+          ).map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              data-testid={`audit-filter-${cat.id.toLowerCase()}`}
+              onClick={() => setAuditCategoryFilter(cat.id)}
+              className={`min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3 rounded-full text-2xs font-semibold cursor-pointer ${
+                auditCategoryFilter === cat.id
+                  ? 'ap-btn-primary'
+                  : 'ap-btn-secondary'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        {isLoadingAuditLog && (
+          <p className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Loading audit trail…</p>
+        )}
+        {auditLogError && (
+          <p role="alert" className="text-2xs font-mono text-red-600 dark:text-red-400">
+            {auditLogError}
+          </p>
+        )}
+        {!isLoadingAuditLog && !auditLogError && filteredAuditEntries.length === 0 && (
+          <p className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+            {auditEntries.length === 0
+              ? 'No governance events recorded for this team yet.'
+              : 'No audit entries matched your current filter.'}
+          </p>
+        )}
+        {filteredAuditEntries.length > 0 && (
+          <div className="max-h-60 overflow-y-auto rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)]">
+            <table className="w-full text-left text-2xs border-collapse">
+              <thead className="bg-[var(--mr-wb-inset)] font-mono uppercase text-ap-muted dark:text-ap-muted-dark sticky top-0">
+                <tr>
+                  <th className="py-1.5 px-2.5">Event</th>
+                  <th className="py-1.5 px-2.5">Actor</th>
+                  <th className="py-1.5 px-2.5">Subject &amp; Details</th>
+                  <th className="py-1.5 px-2.5 text-right">Time (UTC)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
+                {filteredAuditEntries.map((ev) => {
+                  const actorLabel = memberNameLookup.get(ev.actorSid) || ev.actorSid || 'System';
+                  const targetLabel = ev.targetId
+                    ? memberNameLookup.get(ev.targetId) || ev.targetId
+                    : '';
+                  return (
+                    <tr key={ev.eventId} className="hover:bg-[var(--mr-wb-inset)]/40">
+                      <td className="py-1.5 px-2.5 whitespace-nowrap">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk">
+                          {formatAuditActionLabel(ev.action)}
+                        </div>
+                        <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                          {ev.action}
+                        </div>
+                      </td>
+                      <td className="py-1.5 px-2.5 text-ap-ink dark:text-ap-chalk whitespace-nowrap">
+                        {actorLabel}
+                      </td>
+                      <td className="py-1.5 px-2.5 text-ap-muted dark:text-ap-muted-dark">
+                        {targetLabel ? <strong className="mr-1.5">{targetLabel}</strong> : null}
+                        <span>{summarizeAuditMetadata(ev.metadata)}</span>
+                      </td>
+                      <td className="py-1.5 px-2.5 font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark text-right whitespace-nowrap">
+                        {ev.createdAt.slice(0, 19).replace('T', ' ')}Z
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+    )}
 
-      {showAuditLog && canManageGovernance && (
-        <div
-          data-testid="team-audit-log-panel"
-          className="px-4 sm:px-5 py-3.5 border-b border-stone-200 dark:border-slate-800 bg-stone-50/90 dark:bg-ap-carbon space-y-2.5 text-xs"
+    <div className="px-4 sm:px-5 py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center gap-2 bg-[var(--mr-wb-inset)]/40">
+      <input
+        type="search"
+        aria-label="Search roster"
+        data-testid="roster-search-input"
+        value={rosterSearchQuery}
+        onChange={(e) => setRosterSearchQuery(e.target.value)}
+        placeholder="Search name or email..."
+        className="flex-1 min-w-[170px] min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
+      />
+      <select
+        aria-label="Filter roster by event group"
+        data-testid="roster-event-filter"
+        value={rosterEventFilter}
+        onChange={(e) => setRosterEventFilter(e.target.value)}
+        className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+      >
+        <option value="ALL">All Events</option>
+        {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
+          <option key={opt.id} value={opt.id}>
+            {opt.shortLabel}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Filter roster by training pod"
+        data-testid="roster-pod-filter"
+        value={rosterPodFilter}
+        onChange={(e) => setRosterPodFilter(e.target.value)}
+        className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+      >
+        <option value="ALL">All Squads</option>
+        {existingPods.map((pod) => (
+          <option key={pod} value={pod}>
+            {pod}
+          </option>
+        ))}
+      </select>
+      {awaitingParentCount > 0 && (
+        <button
+          type="button"
+          aria-pressed={rosterAwaitingParentOnly}
+          onClick={() => setRosterAwaitingParentOnly((prev) => !prev)}
+          className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-mono font-semibold cursor-pointer ${
+            rosterAwaitingParentOnly ? 'ap-btn-primary' : 'ap-btn-secondary'
+          }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 ap-text-brand" />
-              <span>Governance &amp; Compliance Audit Log</span>
-              <span className="text-2xs font-mono font-normal text-slate-500">
-                ({filteredAuditEntries.length} of {auditEntries.length})
-              </span>
-            </span>
-            {filteredAuditEntries.length > 0 && (
-              <button
-                type="button"
-                data-testid="audit-log-export-csv-btn"
-                onClick={handleExportAuditLogCsv}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 ap-text-brand" />
-                <span>Export Audit CSV</span>
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="search"
-              data-testid="audit-log-filter-input"
-              aria-label="Filter audit log"
-              value={auditSearchQuery}
-              onChange={(e) => setAuditSearchQuery(e.target.value)}
-              placeholder="Search actor, student, or action..."
-              className="flex-1 min-w-[180px] min-h-[34px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs text-slate-900 dark:text-slate-100"
-            />
-            {(
-              [
-                { id: 'ALL', label: 'All' },
-                { id: 'SAFEGUARDING', label: 'Safeguarding & Links' },
-                { id: 'ALERTS', label: 'Flagged & Alerts' },
-                { id: 'GOVERNANCE', label: 'Governance & Roles' },
-              ] as const
-            ).map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                data-testid={`audit-filter-${cat.id.toLowerCase()}`}
-                onClick={() => setAuditCategoryFilter(cat.id)}
-                className={`min-h-[34px] px-2.5 rounded-lg text-2xs font-semibold cursor-pointer ${
-                  auditCategoryFilter === cat.id
-                    ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                    : 'ap-card-inset text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-          {isLoadingAuditLog && (
-            <p className="text-2xs font-mono text-slate-500">Loading audit trail…</p>
-          )}
-          {auditLogError && (
-            <p role="alert" className="text-2xs font-mono text-red-600 dark:text-red-400">
-              {auditLogError}
-            </p>
-          )}
-          {!isLoadingAuditLog && !auditLogError && filteredAuditEntries.length === 0 && (
-            <p className="text-2xs font-mono text-slate-500">
-              {auditEntries.length === 0
-                ? 'No governance events recorded for this team yet.'
-                : 'No audit entries matched your current filter.'}
-            </p>
-          )}
-          {filteredAuditEntries.length > 0 && (
-            <div className="max-h-60 overflow-y-auto rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-ap-turf">
-              <table className="w-full text-left text-2xs border-collapse">
-                <thead className="bg-stone-100/90 dark:bg-ap-carbon/90 font-mono uppercase text-slate-600 dark:text-slate-400 sticky top-0">
-                  <tr>
-                    <th className="py-1.5 px-2.5">Event</th>
-                    <th className="py-1.5 px-2.5">Actor</th>
-                    <th className="py-1.5 px-2.5">Subject &amp; Details</th>
-                    <th className="py-1.5 px-2.5 text-right">Time (UTC)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200/70 dark:divide-slate-800">
-                  {filteredAuditEntries.map((ev) => {
-                    const actorLabel = memberNameLookup.get(ev.actorSid) || ev.actorSid || 'System';
-                    const targetLabel = ev.targetId
-                      ? memberNameLookup.get(ev.targetId) || ev.targetId
-                      : '';
-                    return (
-                      <tr key={ev.eventId} className="hover:bg-stone-50/80 dark:hover:bg-white/[0.02]">
-                        <td className="py-1.5 px-2.5 whitespace-nowrap">
-                          <div className="font-semibold text-ap-ink dark:text-ap-chalk">
-                            {formatAuditActionLabel(ev.action)}
-                          </div>
-                          <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
-                            {ev.action}
-                          </div>
-                        </td>
-                        <td className="py-1.5 px-2.5 text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                          {actorLabel}
-                        </td>
-                        <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-300">
-                          {targetLabel ? <strong className="mr-1.5">{targetLabel}</strong> : null}
-                          <span>{summarizeAuditMetadata(ev.metadata)}</span>
-                        </td>
-                        <td className="py-1.5 px-2.5 font-mono tabular-nums text-slate-500 text-right whitespace-nowrap">
-                          {ev.createdAt.slice(0, 19).replace('T', ' ')}Z
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+          Awaiting Parent
+        </button>
       )}
-
-      <div className="px-4 sm:px-5 py-3 border-b border-ap-frame/12 dark:border-ap-edge-dark flex flex-wrap items-center gap-2 bg-[#F6F3EC]/70 dark:bg-ap-carbon/60">
-        <input
-          type="search"
-          aria-label="Search roster"
-          data-testid="roster-search-input"
-          value={rosterSearchQuery}
-          onChange={(e) => setRosterSearchQuery(e.target.value)}
-          placeholder="Search name or email..."
-          className="flex-1 min-w-[170px] min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 text-xs text-slate-900 dark:text-slate-100"
-        />
-        <select
-          aria-label="Filter roster by event group"
-          data-testid="roster-event-filter"
-          value={rosterEventFilter}
-          onChange={(e) => setRosterEventFilter(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
+      {athleteCount > 0 && staffRowCount > 0 && (
+        <button
+          type="button"
+          data-testid="roster-include-staff-toggle"
+          aria-pressed={includeStaffRows}
+          onClick={() => setIncludeStaffRows((prev) => !prev)}
+          className={`min-h-[44px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-semibold cursor-pointer ${
+            includeStaffRows
+              ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
+              : 'ap-btn-secondary'
+          }`}
         >
-          <option value="ALL">All Events</option>
-          {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.shortLabel}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter roster by training pod"
-          data-testid="roster-pod-filter"
-          value={rosterPodFilter}
-          onChange={(e) => setRosterPodFilter(e.target.value)}
-          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-800 dark:text-slate-100"
-        >
-          <option value="ALL">All Squads</option>
-          {existingPods.map((pod) => (
-            <option key={pod} value={pod}>
-              {pod}
-            </option>
-          ))}
-        </select>
-        {awaitingParentCount > 0 && (
-          <button
-            type="button"
-            aria-pressed={rosterAwaitingParentOnly}
-            onClick={() => setRosterAwaitingParentOnly((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-lg text-xs font-mono font-semibold cursor-pointer ${
-              rosterAwaitingParentOnly
-                ? 'ap-nav-volt-active'
-                : 'ap-card-inset text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            Awaiting Parent
-          </button>
-        )}
-        {athleteCount > 0 && staffRowCount > 0 && (
-          <button
-            type="button"
-            data-testid="roster-include-staff-toggle"
-            aria-pressed={includeStaffRows}
-            onClick={() => setIncludeStaffRows((prev) => !prev)}
-            className={`min-h-[44px] sm:min-h-[38px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
-              includeStaffRows
-                ? 'bg-[#1E4D36] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
-                : 'ap-card-inset text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            {includeStaffRows ? 'Athletes + Staff' : `+ Staff (${staffRowCount})`}
-          </button>
-        )}
-      </div>
+          {includeStaffRows ? 'Athletes + Staff' : `+ Staff (${staffRowCount})`}
+        </button>
+      )}
+    </div>
 
 
-      {isMobileViewport ? (
-        <div className="divide-y divide-stone-200/70 dark:divide-slate-800">
+    {isMobileViewport ? (
+      <div className="divide-y divide-[var(--mr-wb-hairline)]">
           {visibleMemberships.length === 0 ? (
             <div className="py-8 px-4 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
               No matching {entityNoun}. Try clearing your search or event filter.
@@ -985,13 +983,13 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                             e.stopPropagation();
                             setEditingMemberId(m.membershipId);
                           }}
-                          className="min-h-[44px] sm:min-h-0 py-1.5 sm:py-0 inline-flex items-center font-bold text-sm text-slate-900 dark:text-white hover:underline cursor-pointer text-left"
+                          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-0 py-1.5 sm:py-0.5 inline-flex items-center font-bold text-sm text-ap-ink dark:text-ap-chalk cursor-pointer text-left"
                         >
                           {m.invitedName}
                         </button>
                         {m.status !== 'ACTIVE' && (
                           <span
-                            className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${
                               m.status === 'OPENED' || m.status === 'ALUMNI'
                                 ? 'ap-status-info'
                                 : m.status === 'INJURED'
@@ -1012,29 +1010,29 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         )}
                         {m.isMinorU18 && (
                           <span
-                            className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-prime"
+                            className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-prime"
                             title="Safe-Sport Weight Shield Active"
                           >
                             U18
                           </span>
                         )}
                         {m.role === 'ATHLETE' && m.isMinorU18 && m.parentConsentStatus !== 'ACKNOWLEDGED' && (
-                          <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-caution">
+                          <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-caution">
                             Awaiting Parent
                           </span>
                         )}
                         {m.photoReleaseOptOut && (
-                          <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-caution">
+                          <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-caution">
                             No Photos
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-2xs font-mono text-slate-500 dark:text-slate-400">
-                        <span className="px-1.5 py-0.5 rounded ap-card-inset font-semibold text-ap-ink dark:text-ap-chalk">
+                      <div className="flex flex-wrap items-center gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        <span className="px-2 py-0.5 rounded-full ap-card-inset font-semibold text-ap-ink dark:text-ap-chalk">
                           {eventGroupLabel}
                         </span>
                         {m.liveSnapshot ? (
-                          <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                          <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums">
                             {m.liveSnapshot.verdictLabel}
                             {complexityTier === 'PRO' ? ` · CTL ${Math.round(m.liveSnapshot.ctl)}` : ''}
                           </span>
@@ -1045,7 +1043,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         )}
                       </div>
                       {(m.invitedEmail || m.parentGuardianEmail) && (
-                        <div className="text-2xs font-mono text-slate-500 truncate mt-0.5">
+                        <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
                           {m.invitedEmail || ''}
                           {m.parentGuardianEmail ? ` · CC: ${m.parentGuardianEmail}` : ''}
                         </div>
@@ -1071,7 +1069,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                             }
                             void handleQuickPodChange(m, e.target.value);
                           }}
-                          className="min-h-[44px] md:min-h-[34px] flex-1 min-w-[140px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+                          className="min-h-[44px] md:min-h-[34px] flex-1 min-w-[140px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                         >
                           {podChoices.map((pod) => (
                             <option key={pod} value={pod}>
@@ -1090,7 +1088,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                         type="button"
                         data-testid={`roster-edit-contacts-btn-${m.membershipId}`}
                         onClick={() => setEditingMemberId(m.membershipId)}
-                        className="min-h-[44px] md:min-h-[34px] px-3 py-1 rounded-lg ap-btn-secondary text-xs font-bold cursor-pointer shrink-0"
+                        className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-3.5 py-1 text-xs font-bold cursor-pointer shrink-0"
                       >
                         Edit
                       </button>
@@ -1100,7 +1098,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                           type="button"
                           onClick={() => onCopyText(m.membershipId, joinLink)}
                           aria-label={`Copy magic join link for ${m.invitedName}`}
-                          className="min-h-[44px] min-w-[44px] md:min-h-[34px] md:min-w-0 px-3 py-1 rounded-lg ap-card-inset text-xs font-mono inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                          className="ap-btn-secondary rounded-full min-h-[44px] min-w-[44px] md:!min-h-[34px] md:min-w-0 px-3 py-1 text-xs font-mono inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
                         >
                           {copiedId === m.membershipId ? (
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1120,7 +1118,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
       ) : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-xs border-collapse">
-          <thead className="bg-stone-100/90 dark:bg-ap-carbon text-2xs font-mono uppercase text-slate-600 dark:text-slate-400">
+          <thead className="bg-[var(--mr-wb-inset)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
             <tr>
               <th className="py-2.5 px-4">Member</th>
               <th className="py-2.5 px-3">Event Group &amp; Squad</th>
@@ -1131,7 +1129,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               <th className="py-2.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-200/70 dark:divide-slate-800">
+          <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
             {visibleMemberships.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-8 px-4 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -1167,7 +1165,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                     className={`transition-colors ${
                       isActiveRow
                         ? 'bg-[#B83A24]/8 dark:bg-[#D8FF2A]/8'
-                        : 'hover:bg-stone-50/90 dark:hover:bg-white/[0.03]'
+                        : 'hover:bg-[var(--mr-wb-inset)]/50'
                     }`}
                   >
                   <td className="py-2 px-4">
@@ -1175,31 +1173,31 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                       <button
                         type="button"
                         onClick={() => setEditingMemberId(m.membershipId)}
-                        className="min-h-[44px] sm:min-h-0 py-1.5 sm:py-0 inline-flex items-center font-bold text-slate-900 dark:text-white hover:underline cursor-pointer text-left"
+                        className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-0 py-1.5 sm:py-0.5 inline-flex items-center font-bold text-ap-ink dark:text-ap-chalk cursor-pointer text-left"
                       >
                         {m.invitedName}
                       </button>
                       {m.isMinorU18 && (
                         <span
-                          className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-prime"
+                          className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-prime"
                           title="Safe-Sport Weight Shield Active"
                         >
                           U18
                         </span>
                       )}
                       {m.role === "ATHLETE" && m.isMinorU18 && m.parentConsentStatus !== "ACKNOWLEDGED" && (
-                        <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-caution">
+                        <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-caution">
                           Awaiting Parent
                         </span>
                       )}
                       {m.photoReleaseOptOut && (
-                        <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-caution">
+                        <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-caution">
                           No Photos
                         </span>
                       )}
                     </div>
                     {(m.invitedEmail || m.parentGuardianEmail) && (
-                      <div className="text-2xs font-mono text-slate-500 truncate max-w-[260px]">
+                      <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate max-w-[260px]">
                         {m.invitedEmail || ""}
                         {m.parentGuardianEmail ? ` · CC: ${m.parentGuardianEmail}` : ""}
                       </div>
@@ -1208,7 +1206,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
 
                   <td className="py-2 px-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
+                      <span className="px-2.5 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
                         {eventGroupLabel}
                       </span>
                       {isActiveTeamCoach && m.role === "ATHLETE" ? (
@@ -1225,7 +1223,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                               }
                               void handleQuickPodChange(m, e.target.value);
                             }}
-                            className="min-h-[44px] md:min-h-[34px] max-w-[160px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-0.5 text-2xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+                            className="min-h-[44px] md:min-h-[34px] max-w-[160px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-0.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                           >
                             {podChoices.map((pod) => (
                               <option key={pod} value={pod}>
@@ -1250,7 +1248,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                       </span>
                     ) : (
                       <span
-                        className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${
+                        className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${
                           m.status === "OPENED" || m.status === "ALUMNI"
                             ? "ap-status-info"
                             : m.status === "INJURED"
@@ -1273,16 +1271,16 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
 
                   <td className="py-2 px-3 font-mono text-2xs">
                     {complexityTier === "PRO" && m.liveSnapshot ? (
-                      <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums">
                         {m.liveSnapshot.verdictLabel}
                         {` · CTL ${Math.round(m.liveSnapshot.ctl)}`}
                       </span>
                     ) : m.seedMarkOrFtp ? (
-                      <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk tabular-nums">
                         {m.seedMarkOrFtp}
                       </span>
                     ) : (
-                      <span className="text-slate-500">
+                      <span className="text-ap-muted dark:text-ap-muted-dark">
                         {m.liveSnapshot?.verdictLabel || "No seed"}
                       </span>
                     )}
@@ -1296,7 +1294,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                             type="button"
                             data-testid={`roster-edit-contacts-btn-${m.membershipId}`}
                             onClick={() => setEditingMemberId(m.membershipId)}
-                            className="min-h-[44px] md:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
+                            className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-3 py-1 text-2xs font-bold cursor-pointer"
                           >
                             Edit
                           </button>
@@ -1306,7 +1304,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                             <button
                               type="button"
                               onClick={() => onCopyText(m.membershipId, joinLink)}
-                              className="min-h-[44px] md:min-h-[34px] px-2 py-1 rounded-lg ap-card-inset text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
+                              className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-2.5 py-1 text-2xs font-mono inline-flex items-center gap-1 cursor-pointer"
                             >
                               {copiedId === m.membershipId ? (
                                 <Check className="w-3 h-3 text-emerald-600" />
@@ -1334,7 +1332,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
       {totalFiltered > ROSTER_PAGE_SIZE && (
         <div
           data-testid="roster-pagination-bar"
-          className="px-4 sm:px-5 py-3 border-t border-ap-frame/12 dark:border-ap-edge-dark bg-[#F6F3EC]/60 dark:bg-ap-carbon/60 flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="px-4 sm:px-5 py-3 border-t border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/40 flex flex-wrap items-center justify-between gap-2 text-xs"
         >
           <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
             Showing {pageStartIdx + 1}–{pageEndIdx} of {totalFiltered} {entityNoun}
@@ -1347,7 +1345,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                   data-testid="roster-page-prev"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Prev</span>
@@ -1360,7 +1358,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
                   data-testid="roster-page-next"
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1371,7 +1369,7 @@ export const TeamRosterAndAuditSection: React.FC<TeamRosterAndAuditSectionProps>
               type="button"
               data-testid="roster-show-all-toggle"
               onClick={() => setShowAllMembers((prev) => !prev)}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-turf text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:border-[#B83A24]/50 cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-semibold cursor-pointer"
             >
               {showAllMembers ? `Paginate (${ROSTER_PAGE_SIZE})` : `Show All ${totalFiltered}`}
             </button>

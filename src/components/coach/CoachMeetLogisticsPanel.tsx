@@ -870,7 +870,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               href={liveResultsUrl.trim()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md ap-card-inset text-xs font-bold hover:underline"
+              className="mr-action-quiet rounded-full inline-flex items-center gap-1 bg-[var(--mr-wb-inset)] px-3 text-xs font-bold min-h-[44px] sm:min-h-[30px]"
             >
               <span>{liveResultsLabel.trim() || detectedProvider || 'Open Live Timing'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -900,7 +900,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -909,7 +909,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
             />
           </label>
         </div>
@@ -922,7 +922,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
               placeholder="Westmont Track Stadium"
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -932,7 +932,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
               placeholder="09:00"
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -940,7 +940,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             <select
               value={meetHostingMode}
               onChange={(e) => setMeetHostingMode(e.target.value as 'AWAY' | 'HOME')}
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="AWAY">Away / Invite (Host Seeds)</option>
               <option value="HOME">Home / Dual (Auto-Seed)</option>
@@ -949,7 +949,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         </div>
 
         {/* Flexible Optional Bus Mode */}
-        <div className="space-y-2 pt-1 border-t border-ap-frame/10 dark:border-ap-edge-dark">
+        <div className="space-y-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-ap-muted dark:text-ap-muted-dark">
               Team Bus (Optional):
@@ -957,7 +957,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             <div
               role="group"
               aria-label="Bus transport mode"
-              className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg liquid-capsule-track text-xs font-semibold"
+              className="mr-pill-group flex-wrap"
             >
               {BUS_MODE_OPTIONS.map((opt) => (
                 <button
@@ -966,10 +966,8 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   data-testid={`bus-mode-${opt.id.toLowerCase()}`}
                   aria-pressed={busMode === opt.id}
                   onClick={() => setBusMode(opt.id)}
-                  className={`min-h-[34px] px-2.5 rounded-md cursor-pointer transition-colors ${
-                    busMode === opt.id
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 cursor-pointer ${
+                    busMode === opt.id ? 'is-active' : ''
                   }`}
                 >
                   {opt.label}
@@ -990,7 +988,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                     value={busDepartureTime}
                     onChange={(e) => setBusDepartureTime(e.target.value)}
                     placeholder="07:15 AM"
-                    className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
                   />
                 </label>
               )}
@@ -1004,7 +1002,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                     value={busReturnTime}
                     onChange={(e) => setBusReturnTime(e.target.value)}
                     placeholder="03:00 PM"
-                    className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
                   />
                 </label>
               )}
@@ -1023,7 +1021,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={liveResultsUrl}
               onChange={(e) => setLiveResultsUrl(e.target.value)}
               placeholder="https://live.athletic.net/meets/..."
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -1034,14 +1032,14 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               max={240}
               value={meetDelayMinutes}
               onChange={(e) => setMeetDelayMinutes(e.target.value)}
-              className="w-full min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-sm"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-sm"
             />
           </label>
         </div>
 
         {/* Post-Meet Photo Album — Only shown on/after meet day (or if already linked) */}
         {isPostMeetOrHasAlbum && (
-          <div className="space-y-2 pt-2 border-t border-ap-frame/10 dark:border-ap-edge-dark">
+          <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
             <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
               Post-Meet Photo Album
             </div>
@@ -1051,21 +1049,21 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={albumLabel}
                 onChange={(e) => setAlbumLabel(e.target.value)}
                 placeholder="Photo album label"
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
               />
               <input
                 type="url"
                 value={albumUrl}
                 onChange={(e) => setAlbumUrl(e.target.value)}
                 placeholder="https://photos.app.goo.gl/..."
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono text-xs"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-xs"
               />
               <select
                 value={albumVisibility}
                 onChange={(e) =>
                   setAlbumVisibility(e.target.value as 'TEAM_AND_FAMILIES_ONLY' | 'PUBLIC_HUB')
                 }
-                className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs"
+                className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs"
               >
                 <option value="TEAM_AND_FAMILIES_ONLY">Album: Team &amp; Families</option>
                 <option value="PUBLIC_HUB">Album: Public Hub</option>
@@ -1075,7 +1073,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               <div
                 role="alert"
                 data-testid="event-photo-optout-warning"
-                className="rounded-lg px-3 py-2 text-xs font-semibold ap-status-caution space-y-2"
+                className="rounded-xl px-3 py-2 text-xs font-semibold ap-status-caution space-y-2"
               >
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1106,7 +1104,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             type="submit"
             disabled={isSaving}
             data-testid="meet-logistics-save-btn"
-            className="ap-btn-primary !min-h-[38px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             {isSaving ? 'Saving…' : 'Save Details'}
           </button>
@@ -1114,7 +1112,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             <button
               type="button"
               onClick={() => void onDeleteMeetEvent(meet.eventId!)}
-              className="min-h-[36px] px-2 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-700 dark:hover:text-rose-400 hover:underline inline-flex items-center gap-1 cursor-pointer ml-auto"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-rose-700 dark:hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer ml-auto"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Meet</span>
@@ -1126,7 +1124,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
       {/* Universal Meet Companion (/meet/:slug) — Team-Agnostic Public Meet Program & Live Ticker */}
       <section
         data-testid="coach-publish-universal-meet-section"
-        className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/25 dark:border-ap-edge-dark p-4 space-y-3.5 text-sm"
+        className="mr-open-surface p-4 space-y-3.5 text-sm"
       >
         <div className="flex flex-wrap items-start justify-between gap-2.5">
           <div className="space-y-0.5 min-w-0">
@@ -1142,7 +1140,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               calls — never team bus times, contacts, ICE, or injury info.
             </p>
           </div>
-          <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark shrink-0">
+          <span className="px-2.5 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark shrink-0">
             {(meet.packet?.entries || []).filter((e) => !e.scratched).length} directory entries
           </span>
         </div>
@@ -1174,7 +1172,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={timingCompanyName}
               onChange={(e) => setTimingCompanyName(e.target.value)}
               placeholder="Bay Area FAT Timing"
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-3 text-sm text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm text-ap-ink dark:text-ap-chalk"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -1187,7 +1185,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={visitingLogisticsNote}
               onChange={(e) => setVisitingLogisticsNote(e.target.value)}
               placeholder="Visiting buses unload at North Gate; team tents on East turf."
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-3 text-sm text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm text-ap-ink dark:text-ap-chalk"
             />
           </label>
         </div>
@@ -1203,7 +1201,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={nowOnTrackLabel}
               onChange={(e) => setNowOnTrackLabel(e.target.value)}
               placeholder="Girls 1600m · Heat 1"
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-3 text-sm text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm text-ap-ink dark:text-ap-chalk"
             />
           </label>
           <label className="space-y-1 text-xs">
@@ -1216,13 +1214,13 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
               value={firstCallLabel}
               onChange={(e) => setFirstCallLabel(e.target.value)}
               placeholder="Boys 400m · Heats 1–2"
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-3 text-sm text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm text-ap-ink dark:text-ap-chalk"
             />
           </label>
         </div>
 
         {/* Structured Visiting Logistics */}
-        <div className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5">
+        <div className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-3 space-y-2.5">
           <div className="text-xs font-extrabold uppercase tracking-wider font-mono text-ap-muted dark:text-ap-muted-dark">
             Structured Visiting Logistics (Public Meet Page)
           </div>
@@ -1237,7 +1235,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={visitingBusDropOff}
                 onChange={(e) => setVisitingBusDropOff(e.target.value)}
                 placeholder="South Gate Loop; buses park in West Lot"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -1250,7 +1248,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={spectatorParking}
                 onChange={(e) => setSpectatorParking(e.target.value)}
                 placeholder="Main Student Lot off Westmont Ave"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -1263,7 +1261,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={gateFeeNote}
                 onChange={(e) => setGateFeeNote(e.target.value)}
                 placeholder="$8 Adults · $5 Students/Seniors · GoFan or Cash"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -1276,7 +1274,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={coachesMeetingNote}
                 onChange={(e) => setCoachesMeetingNote(e.target.value)}
                 placeholder="8:30 AM at Finish Line Tent (scratches due 8:15 AM)"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
           </div>
@@ -1285,14 +1283,14 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         {/* Live Stadium Conditions & 30:00 NFHS Lightning Hold */}
         <div
           data-testid="coach-stadium-weather-controls"
-          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-2.5"
+          className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-3 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wider font-mono text-ap-muted dark:text-ap-muted-dark">
               Stadium Conditions &amp; NFHS Lightning Hold
             </span>
             {lightningActive && lightningHoldUntilIso && (
-              <span className="px-2 py-0.5 rounded bg-[#B83A24] text-white text-[11px] font-mono font-bold tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#B83A24] text-white text-2xs font-mono font-bold tabular-nums">
                 ⚡ LIGHTNING HOLD ACTIVE
               </span>
             )}
@@ -1307,7 +1305,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={weatherTempF}
                 onChange={(e) => setWeatherTempF(e.target.value)}
                 placeholder="78"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -1319,7 +1317,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={weatherDewPointF}
                 onChange={(e) => setWeatherDewPointF(e.target.value)}
                 placeholder="62"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -1331,7 +1329,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 value={weatherWindMps}
                 onChange={(e) => setWeatherWindMps(e.target.value)}
                 placeholder="+1.4"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
           </div>
@@ -1342,7 +1340,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 disabled={isUpdatingTicker}
                 data-testid="universal-meet-push-weather-btn"
                 onClick={() => void handleUpdateUniversalTicker()}
-                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#1E4D36] hover:bg-[#163A28] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold bg-[#1E4D36] hover:bg-[#163A28] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <span>{isUpdatingTicker ? 'Pushing…' : 'Push Weather & Ticker'}</span>
               </button>
@@ -1351,7 +1349,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                 disabled={isUpdatingTicker}
                 data-testid="universal-meet-lightning-hold-btn"
                 onClick={handleStartLightningHold}
-                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#B83A24] hover:bg-[#9E2E1A] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#B83A24] hover:bg-[#9E2E1A] text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Zap className="w-3.5 h-3.5 shrink-0" />
                 <span>⚡ Start 30:00 Lightning Hold</span>
@@ -1361,7 +1359,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   type="button"
                   disabled={isUpdatingTicker}
                   onClick={handleClearLightningHold}
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   All-Clear
                 </button>
@@ -1376,7 +1374,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             disabled={isPublishingUniversal}
             data-testid="coach-publish-universal-meet-btn"
             onClick={() => void handlePublishUniversalMeet()}
-            className="ap-btn-primary min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Globe className="w-3.5 h-3.5 shrink-0" />
             <span>
@@ -1398,7 +1396,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   'Previewing sample Universal Meet Companion at /meet/valley-classic-2026.'
                 );
               }}
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-[38px] px-3 text-xs font-bold cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold cursor-pointer"
             >
               Preview Sample (/meet/valley-classic-2026)
             </button>
@@ -1408,7 +1406,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
         {publishedMeetSlug && (
           <div
             data-testid="universal-meet-published-bar"
-            className="rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian p-3 space-y-3"
+            className="rounded-2xl bg-[var(--mr-wb-surface)] p-3 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1424,7 +1422,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   type="button"
                   data-testid="universal-meet-copy-link-btn"
                   onClick={() => void handleCopyUniversalLink()}
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedUniversalLink ? (
                     <>
@@ -1443,7 +1441,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="universal-meet-open-link"
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <span>Open /meet/{publishedMeetSlug} ↗</span>
                 </a>
@@ -1452,7 +1450,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   disabled={isUpdatingTicker}
                   data-testid="universal-meet-update-ticker-btn"
                   onClick={() => void handleUpdateUniversalTicker()}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <span>{isUpdatingTicker ? 'Updating…' : 'Update Live Ticker'}</span>
                 </button>
@@ -1460,7 +1458,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             </div>
 
             {/* MeetReady Lynx Bridge Token & FinishLynx .LIF Drop-In */}
-            <div className="pt-2.5 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2">
+            <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                   <KeyRound className="w-3.5 h-3.5 ap-text-brand shrink-0" />
@@ -1475,7 +1473,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                       type="button"
                       onClick={() => setShowTimerToken((prev) => !prev)}
                       aria-label={showTimerToken ? 'Hide timer token' : 'Reveal timer token'}
-                      className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-ap-frame/20 dark:border-ap-edge-dark cursor-pointer"
+                      className="mr-action-quiet rounded-full min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] !p-0 inline-flex items-center justify-center cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </button>
@@ -1483,7 +1481,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                       type="button"
                       data-testid="coach-copy-timer-token-btn"
                       onClick={() => void handleCopyTimerToken()}
-                      className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       {copiedToken ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedToken ? 'Copied' : 'Copy Token'}</span>
@@ -1497,7 +1495,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   type="button"
                   data-testid="coach-copy-lynx-bridge-btn"
                   onClick={() => void handleCopyLynxBridgeCommand()}
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedBridgeCmd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>
@@ -1507,7 +1505,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   </span>
                 </button>
 
-                <label className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer">
+                <label className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 bg-[#1E4D36] hover:bg-[#163A28] text-white cursor-pointer">
                   <Upload className="w-3.5 h-3.5 shrink-0" />
                   <span>{isUploadingLif ? 'Pushing .LIF…' : 'Drop FinishLynx .LIF'}</span>
                   <input
@@ -1531,7 +1529,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             {/* Mint Volunteer Field-Official Pass (/field-pass/:code) */}
             <div
               data-testid="coach-mint-field-pass-section"
-              className="pt-2.5 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2.5"
+              className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2.5"
             >
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                 <Flag className="w-3.5 h-3.5 ap-text-brand shrink-0" />
@@ -1544,7 +1542,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   data-testid="coach-field-pass-flight-select"
                   value={selectedFieldFlightKey}
                   onChange={(e) => setSelectedFieldFlightKey(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[38px] flex-1 min-w-[180px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[38px] flex-1 min-w-[180px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   {fieldFlightOptions.map((opt) => (
                     <option key={opt.key} value={opt.key}>
@@ -1562,7 +1560,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   onChange={(e) => setFieldPassPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="4-digit PIN (opt)"
                   aria-label="Optional 4-digit PIN for volunteer field official"
-                  className="w-36 min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
+                  className="w-36 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono tabular-nums text-xs text-ap-ink dark:text-ap-chalk"
                 />
 
                 <button
@@ -1570,7 +1568,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   disabled={isMintingFieldPass}
                   data-testid="coach-mint-field-pass-btn"
                   onClick={() => void handleMintFieldOfficialPass()}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {isMintingFieldPass ? 'Minting…' : 'Mint Field Pass'}
                 </button>
@@ -1581,7 +1579,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                   {mintedFieldPasses.map((fp) => (
                     <li
                       key={fp.passCode}
-                      className="rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 bg-ap-chalk/60 dark:bg-ap-carbon"
+                      className="rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 bg-[var(--mr-wb-inset)]/60"
                     >
                       <div className="min-w-0 text-xs">
                         <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -1596,7 +1594,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                         <button
                           type="button"
                           onClick={() => void handleCopyFieldPassLink(fp.passCode)}
-                          className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           {copiedFieldPassCode === fp.passCode ? (
                             <Check className="w-3 h-3" />
@@ -1609,7 +1607,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                           href={`/field-pass/${encodeURIComponent(fp.passCode)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ap-btn-secondary min-h-[36px] px-2.5 text-2xs font-bold inline-flex items-center gap-1"
+                          className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3 text-2xs font-bold inline-flex items-center gap-1"
                         >
                           <span>Open Pad ↗</span>
                         </a>
@@ -1644,7 +1642,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             type="button"
             data-testid="meet-logistics-print-ice-btn"
             onClick={handlePrintBusIceSheet}
-            className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardText className="w-3.5 h-3.5" />
             <span>Print Bus + ICE Emergency Sheet</span>
@@ -1656,7 +1654,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
             No active roster athletes yet.
           </div>
         ) : (
-          <div className="divide-y divide-ap-frame/10 dark:divide-ap-edge-dark rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark overflow-hidden bg-white dark:bg-ap-carbon">
+          <div className="divide-y divide-[var(--mr-wb-hairline)] rounded-xl overflow-hidden bg-[var(--mr-wb-surface)]">
             {activeAthletes.map((ath) => {
               const rsvp = rsvpByMem.get(ath.membershipId);
               const status = rsvp?.status || 'UNDECIDED';
@@ -1692,10 +1690,10 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                             travelMode: travel,
                           })
                         }
-                        className={`min-h-[32px] px-2.5 rounded-md font-semibold cursor-pointer border ${
+                        className={`min-h-[44px] sm:min-h-[32px] px-3.5 rounded-full font-semibold cursor-pointer ${
                           status === 'GOING'
-                            ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink border-transparent'
-                            : 'bg-transparent border-ap-frame/20 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                            ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                            : 'ap-btn-secondary'
                         }`}
                       >
                         Going
@@ -1711,10 +1709,10 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                             status: 'OUT',
                           })
                         }
-                        className={`min-h-[32px] px-2.5 rounded-md font-semibold cursor-pointer border ${
+                        className={`min-h-[44px] sm:min-h-[32px] px-3.5 rounded-full font-semibold cursor-pointer ${
                           status === 'OUT' || status === 'MEET_CONFLICT'
-                            ? 'bg-rose-600 text-white border-transparent'
-                            : 'bg-transparent border-ap-frame/20 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                            ? 'bg-rose-600 text-white'
+                            : 'ap-btn-secondary'
                         }`}
                       >
                         Out
@@ -1733,7 +1731,7 @@ export const CoachMeetLogisticsPanel: React.FC<CoachMeetLogisticsPanelProps> = (
                               travelMode: e.target.value as TeamEventTravelMode,
                             })
                           }
-                          className="min-h-[32px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian px-2 text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
+                          className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
                         >
                           <option value="TEAM_BUS">Riding Team Bus</option>
                           <option value="PARENT_PICKUP">Parent Drive</option>

@@ -57,7 +57,7 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
               type="button"
               data-testid="messaging-policy-replies-toggle"
               onClick={onToggleAthleteReplies}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-[11px] font-mono font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap transition-colors cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-mono font-semibold whitespace-nowrap cursor-pointer"
             >
               {policy.athleteRepliesEnabled ? 'Replies: ON' : 'Broadcast Only'}
             </button>
@@ -67,7 +67,7 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
               aria-label="Export Messaging Audit CSV"
               title="Export Audit CSV"
               onClick={onExportAuditCsv}
-              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg border border-[var(--mr-wb-hairline)] bg-white dark:bg-[#1A1D1B] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] inline-flex items-center justify-center transition-colors cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] bg-[var(--mr-wb-inset)] text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] inline-flex items-center justify-center cursor-pointer"
             >
               <Download className="w-4 h-4" />
             </button>
@@ -77,62 +77,60 @@ export const TeamMessagingHeaderAndTabs: React.FC<TeamMessagingHeaderAndTabsProp
           type="button"
           aria-label="Close Team Messaging"
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] inline-flex items-center justify-center transition-colors cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] inline-flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" weight="bold" />
         </button>
       </div>
     </div>
 
-    <div
-      role="tablist"
-      aria-label="Comms Hub Sections"
-      className="shrink-0 px-4 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] flex items-center gap-5 overflow-x-auto no-scrollbar"
-    >
-      {(
-        [
-          {
-            id: 'CHAT' as const,
-            label: 'Chat',
-            count: (activeTeam.teamMessages || []).length,
-            testId: 'comms-tab-chat',
-          },
-          {
-            id: 'ANNOUNCEMENTS' as const,
-            label: 'Announcements',
-            count: (activeTeam.announcements || []).length,
-            testId: 'comms-tab-announcements',
-          },
-          {
-            id: 'WORKOUT_NOTES' as const,
-            label: 'Workout Notes',
-            count: (activeTeam.workoutComments || []).length,
-            testId: 'comms-tab-workout-notes',
-          },
-        ] as const
-      ).map((tab) => {
-        const active = commsTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            data-testid={tab.testId}
-            aria-selected={active}
-            onClick={() => onSelectTab(tab.id)}
-            className={`min-h-[44px] sm:min-h-[40px] py-2 border-b-2 -mb-px text-xs whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              active
-                ? 'border-[#B83A24] dark:border-[#E05238] text-[#121413] dark:text-[#F6F3EC] font-bold'
-                : 'border-transparent text-[#57544D] dark:text-[#A39E93] hover:text-[#121413] dark:hover:text-[#F6F3EC] font-medium'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span className="text-[11px] font-mono tabular-nums opacity-65">
-              {tab.count}
-            </span>
-          </button>
-        );
-      })}
+    <div className="shrink-0 px-4 py-2 bg-[#FAF8F4] dark:bg-[#161917] border-b border-[var(--mr-wb-hairline)] overflow-x-auto no-scrollbar">
+      <div
+        role="tablist"
+        aria-label="Comms Hub Sections"
+        className="mr-pill-group"
+      >
+        {(
+          [
+            {
+              id: 'CHAT' as const,
+              label: 'Chat',
+              count: (activeTeam.teamMessages || []).length,
+              testId: 'comms-tab-chat',
+            },
+            {
+              id: 'ANNOUNCEMENTS' as const,
+              label: 'Announcements',
+              count: (activeTeam.announcements || []).length,
+              testId: 'comms-tab-announcements',
+            },
+            {
+              id: 'WORKOUT_NOTES' as const,
+              label: 'Workout Notes',
+              count: (activeTeam.workoutComments || []).length,
+              testId: 'comms-tab-workout-notes',
+            },
+          ] as const
+        ).map((tab) => {
+          const active = commsTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              data-testid={tab.testId}
+              aria-selected={active}
+              onClick={() => onSelectTab(tab.id)}
+              className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[34px] px-3.5"
+            >
+              <span>{tab.label}</span>
+              <span className="text-2xs font-mono tabular-nums opacity-65">
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   </>
 );
@@ -200,7 +198,7 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
             disabled={pushLoading}
             data-testid="send-test-push-btn"
             onClick={onSendTestPush}
-            className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] hover:bg-[#F6F3EC] dark:hover:bg-[#242826] text-[11px] font-semibold text-[#121413] dark:text-[#F6F3EC] whitespace-nowrap cursor-pointer disabled:opacity-50"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             Test Alert
           </button>
@@ -211,10 +209,10 @@ export const TeamMessagingPushBar: React.FC<TeamMessagingPushBarProps> = ({
           data-testid="toggle-device-push-btn"
           aria-pressed={pushEnabled}
           onClick={onToggleDevicePush}
-          className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
+          className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors ${
             pushEnabled
               ? 'ap-status-prime'
-              : 'bg-[#B83A24] hover:bg-[#9E2E1A] dark:bg-[#C23F28] dark:hover:bg-[#A8321E] text-white'
+              : 'ap-btn-primary'
           }`}
         >
           {pushEnabled ? (

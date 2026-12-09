@@ -244,9 +244,9 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             <button
               type="button"
               onClick={onOpenProfileModal}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              Open Full Personal Settings →
+              Open Full Personal Settings
             </button>
           )}
           {!inline && (
@@ -254,7 +254,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               type="button"
               aria-label="Close Coach Desk"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] rounded-xl bg-[var(--mr-wb-inset)] inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -282,7 +282,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     onClose();
                   }}
                   aria-label="Select Team in Coach Workspace"
-                  className="w-full min-h-[42px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                 >
                   {myTeams.map((t) => (
                     <option key={t.brand.teamId} value={t.brand.teamId}>
@@ -304,7 +304,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
-                      <span className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark block">
+                      <span className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark block">
                         Season &amp; Program Scope
                       </span>
                       <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
@@ -322,7 +322,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                           type="button"
                           data-testid="demo-program-mode-xc"
                           onClick={() => onSetDemoProgramDiscipline('CROSS_COUNTRY')}
-                          className="min-h-9 px-3 rounded-xl bg-white dark:bg-[#232725] shadow-xs text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer shrink-0"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold cursor-pointer shrink-0"
                         >
                           Preview XC-Only Workspace
                         </button>
@@ -341,16 +341,16 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                             type="button"
                             data-testid="desk-expand-to-track-btn"
                             onClick={onOpenExpandToTrack}
-                            className="min-h-10 px-3.5 rounded-xl bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer"
+                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] px-4 text-xs font-bold cursor-pointer"
                           >
-                            Expand to Track &amp; Field →
+                            Expand to Track &amp; Field
                           </button>
                           {isDemoTeam && onSetDemoProgramDiscipline && (
                             <button
                               type="button"
                               data-testid="demo-program-mode-combined"
                               onClick={() => onSetDemoProgramDiscipline('XC_AND_TRACK')}
-                              className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
+                              className="mr-action-quiet rounded-full text-2xs text-ap-muted dark:text-ap-muted-dark px-3 py-1 cursor-pointer"
                             >
                               Reset Demo
                             </button>
@@ -368,7 +368,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                     Design Theme
                   </div>
-                  <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Fresh open-canvas atmosphere across Coach, Team, and Athlete views
                   </div>
                 </div>
@@ -393,13 +393,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                             {theme.previewSwatches.map((hex, i) => (
                               <span
                                 key={i}
-                                className="w-3.5 h-3.5 rounded-full border border-black/10 dark:border-white/15"
+                                className="w-3.5 h-3.5 rounded-full"
                                 style={{ backgroundColor: hex }}
                               />
                             ))}
                           </div>
                           {active && (
-                            <span className="text-[10px] font-semibold ap-text-brand">Active</span>
+                            <span className="text-2xs font-semibold ap-text-brand">Active</span>
                           )}
                         </div>
                         <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
@@ -418,11 +418,11 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
-                    <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
                     </div>
                   </div>
-                  <div className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)]">
+                  <div className="mr-pill-group">
                     {(
                       [
                         { id: 'DAYTIME_ONLY', label: 'Light' },
@@ -435,11 +435,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                         type="button"
                         aria-pressed={sundownPolicy === opt.id}
                         onClick={() => onSelectSundownPolicy(opt.id)}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          sundownPolicy === opt.id
-                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                            : 'text-ap-muted dark:text-ap-muted-dark'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         {opt.label}
                       </button>
@@ -487,14 +483,14 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     <Activity className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Physiology &amp; Pro Metrics</span>
                   </div>
-                  <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Show CTL / HRV / TSB telemetry badges or keep trackside views minimal.
                   </p>
                 </div>
                 <div
                   role="group"
                   aria-label="Coach Workspace Complexity"
-                  className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)] text-xs font-semibold shrink-0"
+                  className="mr-pill-group shrink-0"
                 >
                   <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
                     <button
@@ -502,11 +498,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="coach-complexity-essentials"
                       aria-pressed={complexityTier === 'ESSENTIALS'}
                       onClick={() => onSetComplexityTier('ESSENTIALS')}
-                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
-                        complexityTier === 'ESSENTIALS'
-                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Simple
                     </button>
@@ -517,11 +509,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="coach-complexity-pro"
                       aria-pressed={complexityTier === 'PRO'}
                       onClick={() => onSetComplexityTier('PRO')}
-                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
-                        complexityTier === 'PRO'
-                          ? 'bg-[var(--ap-school-accent)] text-white shadow-xs'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Pro Metrics
                     </button>
@@ -535,14 +523,14 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                     Text Size (Trackside Readability)
                   </div>
-                  <p className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Scale buttons, roster rows, and splits for outdoor sunlight.
                   </p>
                 </div>
                 <div
                   role="group"
                   aria-label="Text Size Preference"
-                  className="inline-flex rounded-xl p-1 bg-[var(--mr-wb-inset)] text-xs font-semibold shrink-0"
+                  className="mr-pill-group shrink-0"
                 >
                   <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
                     <button
@@ -550,11 +538,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="text-scale-standard-btn"
                       aria-pressed={textScale === 'standard'}
                       onClick={() => handleSelectTextScale('standard')}
-                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
-                        textScale === 'standard'
-                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Standard
                     </button>
@@ -565,11 +549,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="text-scale-large-btn"
                       aria-pressed={textScale === 'large'}
                       onClick={() => handleSelectTextScale('large')}
-                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg cursor-pointer transition-all ${
-                        textScale === 'large'
-                          ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                          : 'text-ap-muted dark:text-ap-muted-dark'
-                      }`}
+                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Large (Trackside)
                     </button>
@@ -721,7 +701,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       <span>Personal Settings, Zones, Gear &amp; Watches</span>
                     </span>
                     <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                      Settings →
+                      Settings
                     </span>
                   </button>
                 )}
@@ -729,7 +709,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 <a
                   href="mailto:support@meetready.app?subject=MeetReady%20Coach%20Support"
                   data-testid="coach-desk-support-link"
-                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors"
+                  className="w-full min-h-[46px] px-3 py-2.5 rounded-full hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors"
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <HelpCircle className="w-4 h-4 ap-text-brand" />

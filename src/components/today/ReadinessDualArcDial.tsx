@@ -98,7 +98,7 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
           fill="none"
           stroke="currentColor"
           strokeWidth={strokeOuter}
-          className="text-stone-300/75 dark:text-white/10"
+          className="text-black/10 dark:text-white/10"
         />
         {cardioFrac > 0 && (
           <circle
@@ -124,7 +124,7 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
               fill="none"
               stroke="currentColor"
               strokeWidth={strokeInner}
-              className="text-stone-300/55 dark:text-white/10"
+              className="text-black/10 dark:text-white/10"
             />
             <circle
               cx={cx}
@@ -144,15 +144,15 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
       {/* Centered Condensed Race-Bib Numeral */}
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span
-          className={`font-display font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk ${
-            size === 'sm' ? 'text-lg' : 'text-[30px]'
+          className={`font-sans font-extrabold tabular-nums text-ap-ink dark:text-ap-chalk ${
+            size === 'sm' ? 'text-lg' : 'text-[28px]'
           }`}
         >
           {isCalibrating || readinessScore === 0 ? '—' : readinessScore}
         </span>
         {size === 'md' && !isCalibrating && readinessScore > 0 && (
           <span
-            className="text-[8.5px] font-mono font-bold uppercase tracking-wider mt-0.5"
+            className="text-[11px] font-mono font-bold uppercase tracking-wider mt-0.5"
             style={{ color: hasImpact && legFreshnessPct! < 45 ? '#DC2626' : undefined }}
           >
             {hasImpact ? `LEGS ${legFreshnessPct}%` : '/ 100'}
@@ -165,9 +165,9 @@ export const ReadinessDualArcDial: React.FC<ReadinessDualArcDialProps> = ({
         <div
           role="tooltip"
           data-testid="readiness-ring-hover-tooltip"
-          className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-40 w-[264px] rounded-md bg-[#121413] text-[#F6F3EC] border border-[#D8FF2A]/45 p-2.5 shadow-xl text-[10.5px] leading-snug pointer-events-none"
+          className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-40 w-[264px] rounded-xl bg-[#121413] text-[#F6F3EC] border border-[#D8FF2A]/45 p-2.5 shadow-xl text-xs leading-snug pointer-events-none"
         >
-          <div className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#D8FF2A] pb-1 mb-1.5 border-b border-white/15">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D8FF2A] pb-1 mb-1.5 border-b border-white/15">
             Both Rings: Full = Ready (0–100%)
           </div>
           <div className="space-y-1.5">

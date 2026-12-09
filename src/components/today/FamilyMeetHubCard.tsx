@@ -291,7 +291,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         return (
           <div
             data-testid="parent-siblings-meet-glance"
-            className="rounded-xl ap-card-inset p-3 space-y-2 border border-ap-frame/15 dark:border-white/10"
+            className="rounded-xl ap-card-inset p-3 space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -343,8 +343,8 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     : childRsvp?.status === 'LATE'
                       ? { label: 'Arriving Late', cls: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' }
                       : childRsvp?.status === 'OUT' || childRsvp?.status === 'MEET_CONFLICT'
-                        ? { label: 'Not Going', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200' }
-                        : { label: 'Needs RSVP', cls: 'bg-stone-200/80 text-stone-700 dark:bg-white/10 dark:text-stone-200' };
+                        ? { label: 'Not Going', cls: 'ap-status-strained' }
+                        : { label: 'Needs RSVP', cls: 'ap-status-info' };
 
                 return (
                   <button
@@ -352,7 +352,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     type="button"
                     data-testid={`sibling-meet-glance-row-${child.membershipId}`}
                     onClick={() => selectSibling(child.membershipId)}
-                    className={`w-full text-left py-2 px-2 first:pt-1.5 last:pb-1.5 rounded-lg flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    className={`w-full text-left py-2 px-2.5 first:pt-1.5 last:pb-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-[#B83A24]/8 dark:bg-[#D8FF2A]/10'
                         : 'hover:bg-white/60 dark:hover:bg-white/5'
@@ -363,7 +363,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         className={`w-2 h-2 rounded-full shrink-0 ${
                           isSelected
                             ? 'bg-[#B83A24] dark:bg-[#D8FF2A]'
-                            : 'bg-stone-300 dark:bg-stone-600'
+                            : 'bg-black/20 dark:bg-white/25'
                         }`}
                       />
                       <div className="min-w-0">
@@ -376,7 +376,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                       </div>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold shrink-0 ${rsvpBadge.cls}`}
+                      className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold shrink-0 ${rsvpBadge.cls}`}
                     >
                       {rsvpBadge.label}
                     </span>
@@ -389,24 +389,23 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       })()}
 
       {!isAthleteView && !controlledSelectedChildId && linkedChildren.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Student-Athlete:
           </span>
-          {linkedChildren.map((child) => (
-            <button
-              key={child.membershipId}
-              type="button"
-              onClick={() => setInternalSelectedChildId(child.membershipId)}
-              className={`min-h-[44px] sm:!min-h-[36px] px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                activeSubject?.membershipId === child.membershipId
-                  ? 'ap-nav-volt-active'
-                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
-              }`}
-            >
-              {child.invitedName}
-            </button>
-          ))}
+          <div className="mr-pill-group">
+            {linkedChildren.map((child) => (
+              <button
+                key={child.membershipId}
+                type="button"
+                aria-pressed={activeSubject?.membershipId === child.membershipId}
+                onClick={() => setInternalSelectedChildId(child.membershipId)}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
+              >
+                {child.invitedName}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -513,10 +512,10 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
         return (
           <div
             data-testid="family-hub-today-live-banner"
-            className="rounded-xl border border-ap-cobalt/35 dark:border-ap-volt/45 bg-ap-cobalt/10 dark:bg-ap-volt/12 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+            className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
           >
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-2xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
+              <div className="inline-flex items-center gap-1 text-2xs font-mono font-bold uppercase tracking-wider ap-text-brand">
                 <Timer className="w-3.5 h-3.5 shrink-0" />
                 <span>Live Today</span>
               </div>
@@ -529,7 +528,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="family-hub-today-live-link"
-              className="min-h-[44px] px-3.5 rounded-xl ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+              className="ap-btn-primary !min-h-[44px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
             >
               <span>Open {label}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -602,7 +601,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid={`family-event-maps-${ev.eventId}`}
-                            className="inline-flex items-center gap-1 text-ap-cobalt dark:text-ap-volt hover:underline font-semibold"
+                            className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 ap-text-brand font-semibold"
                           >
                             <MapPin className="w-3 h-3" />
                             <span>{ev.locationName || ev.locationAddress} · Directions ↗</span>
@@ -622,7 +621,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid={`family-live-timing-${ev.eventId}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-clay text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink font-mono text-2xs font-bold hover:opacity-90"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 font-mono text-2xs font-bold"
                       >
                         <span>
                           {formatLiveTimingDisplayLabel(safeLiveUrl, ev.liveResultsLabel)}
@@ -653,7 +652,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                               );
                             });
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg ap-btn-secondary font-mono text-2xs font-bold cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 font-mono text-2xs font-bold cursor-pointer"
                       >
                         <span>+ Live Timing Link</span>
                       </button>
@@ -672,7 +671,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                               href={album.url.trim()}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark text-ap-cobalt dark:text-ap-volt font-mono text-2xs font-bold hover:underline"
+                              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-0.5 font-mono text-2xs font-bold"
                             >
                               <span>{album.label || 'Meet Photos'}</span>
                               <ExternalLink className="w-3 h-3 shrink-0" />
@@ -732,7 +731,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                                 : 'Bus / ride-home note (e.g. picking up after race)...'
                             }
                             aria-label={`Note for ${ev.title}${activeSubject ? ` (${activeSubject.invitedName})` : ''}`}
-                            className="flex-1 min-w-[160px] min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 text-xs disabled:opacity-50"
+                            className="mr-input flex-1 min-w-[160px] min-h-[44px] sm:!min-h-[36px] px-2.5 text-xs disabled:opacity-50"
                           />
                           {canSubmitRsvp &&
                             noteDraftByEvent[noteDraftKey] !== undefined &&
@@ -748,7 +747,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                                     currentRsvp?.travelMode
                                   )
                                 }
-                                className="min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
                               >
                                 Save Note
                               </button>
@@ -768,17 +767,17 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       {Array.isArray(activeTeam.staffDirectory) && activeTeam.staffDirectory.length > 0 && (
         <div
           data-testid="family-staff-directory"
-          className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark"
+          className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]"
         >
           <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
-            <Users className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
+            <Users className="w-3.5 h-3.5 ap-text-brand" />
             <span>Coaching Staff Directory</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {activeTeam.staffDirectory.map((staff) => (
               <div
                 key={staff.membershipId}
-                className="rounded-xl bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-1.5"
+                className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-1.5"
               >
                 <div className="min-w-0">
                   <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -793,7 +792,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                 {staff.publicEmail && (
                   <a
                     href={`mailto:${staff.publicEmail}`}
-                    className="text-2xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline shrink-0"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 font-mono text-2xs font-bold ap-text-brand shrink-0"
                   >
                     {staff.publicEmail}
                   </a>
@@ -806,7 +805,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
 
       {/* Linked Child / Athlete Meet-Day Schedule */}
       {upcomingMeetSchedule.length > 0 && (
-        <div className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark">
+        <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
           <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
             <span>
@@ -821,7 +820,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
             {upcomingMeetSchedule.map((item, idx) => (
               <div
                 key={`${item.packetId}-${item.eventCode}-${idx}`}
-                className="rounded-xl bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge px-3 py-2 text-xs font-mono"
+                className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 text-xs font-mono"
               >
                 <div className="font-bold text-ap-ink dark:text-ap-chalk">
                   {item.eventCode} · {item.meetTitle}
@@ -842,7 +841,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
       {subjectLatestSplits.length > 0 && (
         <div
           data-testid="family-latest-splits-list"
-          className="space-y-1.5 pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark"
+          className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]"
         >
           <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
             <Timer className="w-3.5 h-3.5 ap-text-brand" />
@@ -862,7 +861,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
               return (
                 <div
                   key={act.id}
-                  className="rounded-xl bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="rounded-xl bg-[var(--mr-wb-inset)]/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-bold truncate">
@@ -877,7 +876,7 @@ export const FamilyMeetHubCard: React.FC<FamilyMeetHubCardProps> = ({
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold shrink-0 ${
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold shrink-0 ${
                       handTimed ? 'ap-status-info' : 'ap-status-caution'
                     }`}
                   >

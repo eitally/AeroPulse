@@ -286,35 +286,35 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <CheckCircle2 className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-              <span className="font-bold text-slate-900 dark:text-white">
+              <span className="font-bold text-ap-ink dark:text-ap-chalk">
                 Tonight Closeout Complete
               </span>
-              <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs ap-status-prime tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-prime tabular-nums">
                 RPE {existingToday.rpe}/10
               </span>
               {watchlessLoggedSummary && (
-                <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs ap-status-info">
+                <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-info">
                   Self-Logged · {watchlessLoggedSummary.durationMins}m
                 </span>
               )}
               {existingToday.legFeel && (
-                <span className="px-2 py-0.5 rounded-md font-mono text-2xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs ap-status-prime">
                   Legs {existingToday.legFeel}
                 </span>
               )}
               {existingToday.painFlag && existingToday.painArea && (
-                <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs ap-status-strained">
+                <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-strained">
                   {existingToday.painArea}
                 </span>
               )}
               {streakDays > 0 && (
-                <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-caution inline-flex items-center gap-1">
                   <Flame className="w-3 h-3" />
                   <span>{streakDays}d streak</span>
                 </span>
               )}
             </div>
-            <p className="text-2xs text-slate-600 dark:text-slate-300">
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               {existingToday.autoSwappedToRecovery
                 ? `Swapped ${existingToday.workoutName || 'next workout'} to low-impact recovery and notified your coach.`
                 : lastSwapFeedback ||
@@ -327,7 +327,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
               type="button"
               data-testid="toggle-circadian-dusk-btn"
               onClick={onToggleDuskMode}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
             >
               <Moon className="w-3.5 h-3.5" />
               <span>{isDuskMode ? 'Dusk On' : 'Circadian Dusk'}</span>
@@ -343,7 +343,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                 setSorenessNote(existingToday.sorenessNote || '');
                 setIsEditing(true);
               }}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl ap-btn-secondary text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
             >
               Update Check-In
             </button>
@@ -364,11 +364,11 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Moon className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             15-Second Evening Closeout &amp; Tomorrow Lock-In
           </h2>
           {streakDays > 0 && (
-            <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-caution inline-flex items-center gap-1">
               <Flame className="w-3 h-3" />
               <span>{streakDays}d streak</span>
             </span>
@@ -380,8 +380,10 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
             data-testid="toggle-bedtime-reminder-btn"
             aria-pressed={reminderPrefs.enabled}
             onClick={() => void handleToggleBedtimeReminder()}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              reminderPrefs.enabled ? 'ap-nav-volt-active' : 'ap-btn-secondary'
+            className={`!min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              reminderPrefs.enabled
+                ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                : 'ap-btn-secondary'
             }`}
             title={
               getBedtimeNotificationPermission() === 'granted'
@@ -410,12 +412,12 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                   });
                   setReminderPrefs(next);
                 }}
-                className="min-h-[44px] sm:min-h-[34px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs text-slate-900 dark:text-white"
+                className="mr-input min-h-[44px] sm:min-h-[34px] px-2 font-mono text-xs"
               />
               <button
                 type="button"
                 onClick={() => downloadBedtimeReminderIcs(reminderPrefs.timeHhMm)}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-2xs font-mono font-semibold cursor-pointer"
                 title="Download daily calendar alarm (.ics) for phone lock-screen reminders"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -429,8 +431,10 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
             data-testid="toggle-circadian-dusk-btn"
             aria-pressed={isDuskMode}
             onClick={onToggleDuskMode}
-            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              isDuskMode ? 'ap-nav-volt-active' : 'ap-btn-secondary'
+            className={`!min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              isDuskMode
+                ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                : 'ap-btn-secondary'
             }`}
           >
             <Moon className="w-3.5 h-3.5" />
@@ -440,7 +444,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
       </div>
 
       {reminderStatus && (
-        <div className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+        <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
           {reminderStatus}
         </div>
       )}
@@ -448,13 +452,13 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
       {/* 3-Column Bento Summary: Today Receipt / Overnight Rx / Tomorrow Lock-In */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
         <div className="rounded-xl ap-card-inset p-3 space-y-1">
-          <div className="text-xs font-bold text-slate-900 dark:text-white">Today&apos;s Bank</div>
+          <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">Today&apos;s Bank</div>
           <div className="text-xs font-mono font-semibold ap-text-brand tabular-nums">
             {todayReceipt.sessionCount === 0 && watchlessLoggedSummary
               ? `${watchlessLoggedSummary.workoutName} · Self-Logged`
               : todayReceipt.headline}
           </div>
-          <div className="text-2xs text-slate-600 dark:text-slate-300">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
             {todayReceipt.sessionCount === 0 && watchlessLoggedSummary
               ? `${watchlessLoggedSummary.durationMins}m · ${
                   distanceUnit === 'km'
@@ -470,27 +474,27 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
         </div>
 
         <div className="rounded-xl ap-card-inset p-3 space-y-1">
-          <div className="text-xs font-bold text-slate-900 dark:text-white">
+          <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
             Sleep Target {overnightRx.sleepTargetHours}h
           </div>
-          <div className="text-2xs text-slate-700 dark:text-slate-200">
+          <div className="text-2xs text-ap-ink dark:text-ap-chalk">
             {overnightRx.hydrationLitersLabel}
           </div>
-          <div className="text-2xs text-slate-600 dark:text-slate-300">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
             {overnightRx.fuelFocusLabel}
           </div>
         </div>
 
         <div className="rounded-xl ap-card-inset p-3 space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-900 dark:text-white">
+            <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
               Tomorrow ({lockIn.tomorrowIso})
             </span>
-            <span className="px-2 py-0.5 rounded-md font-mono font-bold text-2xs ap-status-prime">
+            <span className="px-2.5 py-0.5 rounded-full font-mono font-bold text-2xs ap-status-prime">
               {lockIn.statusLabel}
             </span>
           </div>
-          <div className="text-2xs text-slate-700 dark:text-slate-200">
+          <div className="text-2xs text-ap-ink dark:text-ap-chalk">
             {overnightRx.tomorrowHeadline}
           </div>
         </div>
@@ -512,10 +516,10 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                 data-testid={`checkin-rpe-${preset.rpe}`}
                 aria-pressed={active}
                 onClick={() => setSelectedRpe(preset.rpe)}
-                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
                   active
-                    ? 'ap-nav-volt-active'
-                    : 'ap-card-inset text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
+                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                    : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:opacity-85'
                 }`}
               >
                 <span>{preset.label}</span>
@@ -527,25 +531,25 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
 
         {/* Leg Feel + Stress + Pain Toggle */}
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {LEG_FEEL_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={legFeel === opt.id}
-              onClick={() => setLegFeel(opt.id)}
-              className={`min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                legFeel === opt.id ? 'ap-nav-volt-active' : 'ap-btn-secondary'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          <div className="mr-pill-group">
+            {LEG_FEEL_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={legFeel === opt.id}
+                onClick={() => setLegFeel(opt.id)}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
             aria-pressed={lifeStressFlag}
             onClick={() => setLifeStressFlag((prev) => !prev)}
-            className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               lifeStressFlag ? 'ap-status-caution' : 'ap-btn-secondary'
             }`}
           >
@@ -558,10 +562,8 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
             data-testid="checkin-toggle-pain"
             aria-pressed={painDrawerOpen}
             onClick={() => setPainDrawerOpen((prev) => !prev)}
-            className={`min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              painDrawerOpen
-                ? 'ap-status-strained border border-rose-500/40'
-                : 'ap-btn-secondary'
+            className={`min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              painDrawerOpen ? 'ap-status-strained' : 'ap-btn-secondary'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -576,7 +578,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                   data-testid="watchless-did-workout-btn"
                   disabled={isSaving}
                   onClick={() => void handleSave(true)}
-                  className="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-ap-frame/30 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon text-xs font-bold text-ap-ink dark:text-ap-chalk hover:brightness-95 cursor-pointer disabled:opacity-60"
+                  className="ap-btn-secondary text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isSaving ? 'Locking…' : "I Did Today's Workout ✓"}
                 </button>
@@ -586,7 +588,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                 data-testid="checkin-submit-clear"
                 disabled={isSaving}
                 onClick={() => void handleSave(false)}
-                className="min-h-[44px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {isSaving ? 'Locking…' : 'Close Day & Lock Tomorrow'}
               </button>
@@ -600,7 +602,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
         <div className="rounded-xl ap-card-inset p-3.5 space-y-3">
           {painDrawerOpen && (
             <div className="space-y-2">
-              <div className="text-2xs font-mono font-semibold text-slate-700 dark:text-slate-200">
+              <div className="text-2xs font-mono font-semibold text-ap-muted dark:text-ap-muted-dark">
                 Select localized soreness / pain area:
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -613,10 +615,10 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                       data-testid={`checkin-pain-${area.id}`}
                       aria-pressed={active}
                       onClick={() => setPainArea(area.id)}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
                         active
                           ? 'ap-status-strained font-bold'
-                          : 'bg-white dark:bg-ap-carbon text-slate-700 dark:text-slate-200'
+                          : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
                       {area.label}
@@ -635,7 +637,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
               onChange={(e) => setSorenessNote(e.target.value)}
               placeholder="Optional note for your morning coach digest (e.g. tight left soleus, midterms)…"
               aria-label="Optional soreness or stress note for coach"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-xl border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-slate-900 dark:text-white"
+              className="mr-input flex-1 min-h-[44px] sm:min-h-[38px] px-3 text-xs"
             />
           </div>
 
@@ -663,7 +665,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                 data-testid="checkin-submit-pain-swap"
                 disabled={isSaving}
                 onClick={() => void handleSave(false)}
-                className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
               >
                 {isSaving ? 'Locking…' : 'Flag, Auto-Swap Tomorrow & Alert Coach'}
               </button>
@@ -677,7 +679,7 @@ export const EveningCloseoutCard: React.FC<EveningCloseoutCardProps> = ({
                 data-testid="checkin-submit-pain-swap"
                 disabled={isSaving}
                 onClick={() => void handleSave(false)}
-                className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {isSaving ? 'Locking…' : 'Close Day & Notify Coach'}
               </button>

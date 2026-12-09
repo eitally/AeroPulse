@@ -535,7 +535,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
             value={titleDraft}
             aria-label="Workout title"
             onChange={(e) => setTitleDraft(e.target.value)}
-            className="w-full bg-transparent border-b border-transparent focus:border-[#B83A24] outline-none font-display font-bold uppercase text-2xl sm:text-[26px] text-ap-ink dark:text-ap-chalk tracking-[-0.015em] leading-none"
+            className="w-full bg-transparent border-b border-transparent focus:border-[#B83A24] outline-none font-sans font-bold text-xl sm:text-2xl text-ap-ink dark:text-ap-chalk tracking-[-0.02em] leading-tight"
           />
           <div className="text-[11px] font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-x-2">
             <span className="whitespace-nowrap">
@@ -634,7 +634,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             {activity.distanceMeters > 50 ? 'Distance' : 'Type'}
           </div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {activity.distanceMeters > 50
               ? formatDistance(activity.distanceMeters, distanceUnit, 2)
               : activity.subType || activity.sportCategory}
@@ -642,7 +642,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
         </div>
         <div className="mr-hairline-kpi-cell px-2.5 py-2 space-y-0.5">
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">Time</div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {formatStopwatch(activity.movingTimeSecs)}
           </div>
         </div>
@@ -650,7 +650,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             {avgPaceOrSpeed ? (activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace / GAP') : 'Calories'}
           </div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {avgPaceOrSpeed || (activity.calories ? `${Math.round(activity.calories)} kcal` : '—')}
           </div>
           {activity.gapPaceSecsPerKm && (
@@ -663,7 +663,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             {elevStr ? 'Elev / Cad' : 'Avg Cadence'}
           </div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {elevStr || '—'}
           </div>
           {activity.avgCadence && activity.avgCadence > 0 && (
@@ -677,7 +677,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             HR / Power
           </div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {activity.avgHr > 0
               ? `${Math.round(activity.avgHr)}/${activity.maxHr > 0 ? Math.round(activity.maxHr) : '—'}`
               : '—'}
@@ -693,7 +693,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
           <div className="font-sans text-[11px] uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Load / EF
           </div>
-          <div className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
+          <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk">
             {Math.round(activity.trainingLoad || 0)} TSS
           </div>
           <div className="text-[11px] ap-ink-emerald whitespace-nowrap">
@@ -754,10 +754,10 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                     ]);
                   }
                 }}
-                className={`min-h-[44px] sm:min-h-[28px] px-1.5 font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[28px] px-2.5 rounded-full font-semibold cursor-pointer transition-colors ${
                   isSel
-                    ? 'bg-[#B83A24] text-white px-2'
-                    : 'text-ap-ink dark:text-ap-chalk hover:text-[#B83A24] dark:hover:text-[#F07A65] underline decoration-dotted underline-offset-4'
+                    ? 'bg-[#B83A24] text-white'
+                    : 'text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] hover:text-[#B83A24] dark:hover:text-[#F07A65]'
                 }`}
               >
                 {pk.label}: {pk.valueDisplay}
@@ -775,11 +775,11 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                   setCompareTargetId(n.targetActivityId);
                 }
               }}
-              className={`min-h-[44px] sm:min-h-[28px] px-1.5 font-bold ${
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 rounded-full font-semibold ${
                 n.prime
                   ? 'ap-ink-emerald'
                   : 'text-ap-ink dark:text-ap-chalk'
-              } ${n.targetActivityId ? 'cursor-pointer hover:underline underline-offset-4' : 'cursor-default'}`}
+              } ${n.targetActivityId ? 'cursor-pointer hover:bg-[var(--mr-wb-inset)]' : 'cursor-default'}`}
             >
               {n.prime ? '★ ' : ''}
               {n.label}
@@ -958,7 +958,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                 </span>
               </div>
 
-              <div className="h-2 rounded-full overflow-hidden flex gap-0.5 bg-stone-200 dark:bg-white/10">
+              <div className="h-2 rounded-full overflow-hidden flex gap-0.5 bg-[var(--mr-wb-inset)]">
                 {zoneRows.map((z) => (
                   <div
                     key={z.z}
@@ -1132,7 +1132,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
             </div>
 
             <div className="relative flex items-center h-[44px] sm:h-[34px]">
-              <div className="absolute left-[5%] right-[5%] top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-stone-300/80 dark:bg-white/20" />
+              <div className="absolute left-[5%] right-[5%] top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-[var(--mr-wb-hairline-strong)]" />
               <div
                 className="absolute left-[5%] top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-[#B83A24] transition-all"
                 style={{ width: `${((rpe - 1) / 9) * 90}%` }}
@@ -1149,15 +1149,15 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                       aria-label={`RPE ${v} ${RPE_WORDS[v]}`}
                       aria-pressed={active}
                       onClick={() => setRpe(v)}
-                      className="flex items-center justify-center min-h-[44px] sm:min-h-[34px] cursor-pointer group"
+                      className="flex items-center justify-center min-h-[44px] sm:min-h-[34px] rounded-full cursor-pointer group"
                     >
                       <span
                         className={`rounded-full transition-all flex items-center justify-center font-mono font-extrabold ${
                           active
-                            ? 'w-6 h-6 text-xs bg-[#B83A24] text-white border-2 border-[#121413] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                            ? 'w-6 h-6 text-xs bg-[#B83A24] text-white dark:bg-[#D8FF2A] dark:text-[#121413]'
                             : filled
-                              ? 'w-3 h-3 bg-[#B83A24] border-2 border-[#B83A24] group-hover:scale-125'
-                              : 'w-3 h-3 bg-ap-paper dark:bg-ap-asphalt border-2 border-stone-400/70 dark:border-white/30 group-hover:scale-125'
+                              ? 'w-3 h-3 bg-[#B83A24] group-hover:scale-125'
+                              : 'w-3 h-3 bg-ap-paper dark:bg-ap-asphalt border-2 border-[var(--mr-wb-hairline-strong)] group-hover:scale-125'
                         }`}
                       >
                         {active ? v : ''}
@@ -1171,14 +1171,14 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
 
           {/* Right Action Cluster */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <div className="mr-detent-bank text-xs">
+            <div className="mr-pill-group">
               {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   aria-pressed={legFeel === opt}
                   onClick={() => setLegFeel(opt)}
-                  className="mr-detent-btn min-h-[44px] sm:min-h-[30px] px-2.5 capitalize cursor-pointer"
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px] capitalize"
                 >
                   {opt.toLowerCase()}
                 </button>
@@ -1190,10 +1190,8 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
               data-testid="checkin-toggle-pain"
               aria-pressed={painOpen}
               onClick={() => setPainOpen((p) => !p)}
-              className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded border font-bold cursor-pointer ${
-                painOpen
-                  ? 'border-[#B83A24] bg-[#B83A24]/10 text-[#B83A24] dark:text-[#FCA5A5]'
-                  : 'border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk'
+              className={`!min-h-[44px] sm:!min-h-[32px] px-3 py-1 rounded-full font-bold cursor-pointer ${
+                painOpen ? 'ap-status-strained' : 'ap-btn-secondary'
               }`}
             >
               {painOpen ? `Pain: ${painArea}` : '+ Pain'}
@@ -1202,7 +1200,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
             <button
               type="button"
               onClick={() => setNoteOpen((p) => !p)}
-              className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded border border-[var(--ap-card-border)] font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 font-semibold cursor-pointer"
             >
               {noteOpen ? 'Note ▴' : '+ Note'}
             </button>
@@ -1214,7 +1212,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                   value={gearId}
                   aria-label="Shoes or Bike Gear"
                   onChange={(e) => setGearId(e.target.value)}
-                  className="min-h-[44px] sm:min-h-[32px] w-full md:w-auto md:max-w-[140px] px-2 py-0.5 rounded border border-[var(--ap-card-border)] bg-ap-paper dark:bg-ap-asphalt text-[11px] font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="mr-input min-h-[44px] sm:min-h-[32px] w-full md:w-auto md:max-w-[140px] px-2.5 py-0.5 text-xs font-semibold"
                 >
                   <option value="">Gear…</option>
                   {activeGearList.map((g) => (
@@ -1230,7 +1228,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                 data-testid={painOpen ? 'checkin-submit-pain-swap' : 'checkin-submit-clear'}
                 disabled={isSaving}
                 onClick={() => void handleSaveReview()}
-                className="min-h-[44px] sm:min-h-[34px] px-4 py-1.5 rounded bg-[#B83A24] hover:bg-[#9E2E1A] text-white font-extrabold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] px-4 py-1.5 text-xs font-extrabold cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 {isSaving ? 'Saving…' : schoolMode ? 'Save & Share' : 'Save'}
               </button>
@@ -1246,10 +1244,10 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
                 type="button"
                 data-testid={`checkin-pain-${area.id}`}
                 onClick={() => setPainArea(area.id)}
-                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[30px] px-3 py-1 rounded-full font-semibold cursor-pointer transition-colors ${
                   painArea === area.id
                     ? 'bg-[#B83A24] text-white'
-                    : 'border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk'
+                    : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                 }`}
               >
                 {area.label}
@@ -1266,7 +1264,7 @@ export const UnifiedWorkoutReviewStudio: React.FC<UnifiedWorkoutReviewStudioProp
             onChange={(e) => setNoteText(e.target.value)}
             placeholder={schoolMode ? 'Note for coach (Guardian CC active)…' : 'Session note…'}
             aria-label="Session note"
-            className="w-full min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded bg-ap-paper dark:bg-ap-asphalt border border-[var(--ap-card-border)] text-xs text-ap-ink dark:text-ap-chalk"
+            className="mr-input w-full min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 text-xs"
           />
         )}
 

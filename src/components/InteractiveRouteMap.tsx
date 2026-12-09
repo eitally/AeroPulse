@@ -947,22 +947,22 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
 
   return (
     <div
-      className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 overflow-hidden ${
-        isCompact ? 'h-full w-full flex flex-col border-0 rounded-none' : ''
+      className={`overflow-hidden ${
+        isCompact ? 'h-full w-full flex flex-col' : 'mr-open-surface'
       }`}
     >
       {/* Top Map Controls Bar (Hidden in compact square card mode) */}
       {!isCompact && (
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-carbon">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)]">
         <div className="flex items-center gap-2">
-          <Compass className="w-4 h-4 text-[#FC4C02]" />
+          <Compass className="w-4 h-4 text-[#B83A24]" />
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
               {props.mode === 'SINGLE'
                 ? `Interactive GPS Route & Telemetry Map — ${props.activity.name}`
                 : 'Interactive Multi-Activity GPS Route Explorer'}
             </h3>
-            <p className="text-2xs text-slate-500">
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
               {props.mode === 'SINGLE'
                 ? 'Synchronized with Power/Pace & Heart Rate chart cursor, zoomed intervals, and Strava segments'
                 : 'Click any GPS route or start pin on the map to inspect workout streams, segments, and Strava kudos'}
@@ -973,7 +973,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
         <div className="flex flex-wrap items-center gap-2">
           {/* Route Color-Coding Mode (SINGLE mode) */}
           {props.mode === 'SINGLE' && (
-            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-2xs">
+            <div className="mr-pill-group">
               {(
                 [
                   { id: 'STRAVA', label: 'Strava Orange' },
@@ -985,12 +985,9 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
                 <button
                   key={cm.id}
                   type="button"
+                  aria-pressed={colorMode === cm.id}
                   onClick={() => setColorMode(cm.id)}
-                  className={`min-h-[24px] px-2 py-0.5 rounded font-semibold transition-colors ${
-                    colorMode === cm.id
-                      ? 'bg-[#C23800] text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-semibold"
                 >
                   {cm.label}
                 </button>
@@ -1003,11 +1000,9 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
             <button
               type="button"
               onClick={() => setAutoFitZoomWindow((prev) => !prev)}
-              className={`min-h-[26px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-2xs font-semibold transition-colors ${
-                autoFitZoomWindow
-                  ? 'border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                  : 'border-slate-300 dark:border-slate-700 text-slate-500'
-              }`}
+              className={`${
+                autoFitZoomWindow ? 'ap-btn-primary' : 'ap-btn-secondary'
+              } !min-h-[44px] sm:!min-h-[28px] inline-flex items-center gap-1 !px-3 !py-0.5 !text-xs font-semibold`}
             >
               <Sparkles className="w-3 h-3" />
               <span>{autoFitZoomWindow ? 'Fitted to Zoomed Section' : 'Fit Full Route'}</span>
@@ -1015,30 +1010,27 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
           )}
 
           {/* Map Tile Switcher */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-2xs">
-            <Layers className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ml-1.5 mr-0.5" />
+          <div className="mr-pill-group">
+            <Layers className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark ml-1.5 mr-0.5" />
             {(Object.keys(tileConfigs) as MapTileStyle[])
               .filter((k) => !(hideSatellite && k === 'SATELLITE'))
               .map((styleKey) => (
               <button
                 key={styleKey}
                 type="button"
+                aria-pressed={tileStyle === styleKey}
                 onClick={() => {
                   setHasUserSelectedTile(true);
                   setTileStyle(styleKey);
                 }}
-                className={`min-h-[24px] px-2 py-0.5 rounded font-medium transition-colors ${
-                  tileStyle === styleKey
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 !text-xs font-medium"
               >
                 {tileConfigs[styleKey].label}
               </button>
             ))}
             <span
               title="Active Map Tile Provider (Configure Mapbox or OpenStreetMap API key in Data Sources)"
-              className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-2xs font-semibold mr-1"
+              className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full ap-status-prime font-mono text-xs font-semibold mr-1"
             >
               {tileConfigs[tileStyle].providerBadge}
             </span>
@@ -1048,7 +1040,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
             type="button"
             onClick={handleRecenter}
             title="Recenter GPS Route Bounds"
-            className="min-h-[26px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-2xs font-semibold text-slate-700 dark:text-slate-300 transition-colors"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] inline-flex items-center gap-1 !px-3 !py-0.5 !text-xs font-semibold"
           >
             <Maximize2 className="w-3 h-3" />
             <span>Fit Route</span>
@@ -1109,7 +1101,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
 
           return (
             <>
-              <div className="absolute top-2 right-2 z-[20] inline-flex border border-white/20 bg-[#121413]/90 text-[#F6F3EC] divide-x divide-white/20 text-[11px] font-mono font-bold">
+              <div className="absolute top-2 right-2 z-[20] inline-flex items-center gap-0.5 rounded-full bg-[#121413]/88 backdrop-blur-md text-[#F6F3EC] p-1 text-xs font-mono font-bold shadow-lg">
                 {(
                   [
                     { id: 'HR', label: 'HR' },
@@ -1120,9 +1112,10 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
                   <button
                     key={m.id}
                     type="button"
+                    aria-pressed={colorMode === m.id}
                     onClick={() => setColorMode(m.id)}
-                    className={`min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer ${
-                      colorMode === m.id ? 'bg-[#B83A24] text-white' : 'hover:bg-white/10 text-white/80'
+                    className={`min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full transition-colors cursor-pointer ${
+                      colorMode === m.id ? 'bg-[#B83A24] text-white' : 'hover:bg-white/15 text-white/85'
                     }`}
                   >
                     {m.label}
@@ -1132,7 +1125,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
                   type="button"
                   aria-label="Cycle map style"
                   onClick={cycleTileStyle}
-                  className="min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer hover:bg-white/10"
+                  className="min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full transition-colors cursor-pointer hover:bg-white/15 text-white/90"
                 >
                   {styleLabels[tileStyle]} ▾
                 </button>
@@ -1140,14 +1133,14 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
                   type="button"
                   onClick={handleRecenter}
                   aria-label="Recenter route"
-                  className="min-h-[44px] sm:min-h-[26px] px-2 cursor-pointer hover:bg-white/10"
+                  className="min-h-[44px] sm:min-h-[26px] px-2.5 rounded-full transition-colors cursor-pointer hover:bg-white/15 text-white/90"
                 >
                   Fit
                 </button>
               </div>
 
               {colorMode !== 'STRAVA' && maxVal > minVal && (
-                <div className="pointer-events-none absolute bottom-7 inset-x-2 z-[20] flex items-center gap-2 rounded bg-[#121413]/90 border border-white/15 px-2.5 py-1 text-[10px] font-mono text-[#F6F3EC]">
+                <div className="pointer-events-none absolute bottom-7 inset-x-2 z-[20] flex items-center gap-2 rounded-full bg-[#121413]/90 px-3 py-1 text-xs font-mono text-[#F6F3EC]">
                   <span className="shrink-0 text-[#93C5FD] font-bold">
                     {colorMode === 'HR' ? `${Math.round(minVal)} bpm` : 'Low'}
                   </span>
@@ -1170,7 +1163,7 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
 
         {/* Legend Overlay Pill in Bottom-Left */}
         {!isCompact && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[15] flex flex-wrap items-center gap-2.5 rounded-lg bg-slate-950/90 border border-slate-800 px-3 py-1.5 text-2xs font-mono text-slate-200 shadow-lg">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[15] flex flex-wrap items-center gap-2.5 rounded-full bg-[#121413]/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-mono text-[#F6F3EC] shadow-lg">
           {props.mode === 'SINGLE' ? (
             <>
               <span className="inline-flex items-center gap-1.5">
@@ -1183,12 +1176,12 @@ const InteractiveRouteMapInner: React.FC<InteractiveRouteMapProps> = (props) => 
               </span>
               {colorMode !== 'STRAVA' && (
                 <span className="inline-flex items-center gap-1">
-                  <span className="text-slate-600 dark:text-slate-400">Low</span>
-                  <span className="w-2 h-2 rounded-xs bg-blue-500 inline-block" />
-                  <span className="w-2 h-2 rounded-xs bg-emerald-500 inline-block" />
-                  <span className="w-2 h-2 rounded-xs bg-amber-500 inline-block" />
-                  <span className="w-2 h-2 rounded-xs bg-red-500 inline-block" />
-                  <span className="text-slate-600 dark:text-slate-400">Peak</span>
+                  <span className="text-[#F6F3EC]/70">Low</span>
+                  <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                  <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
+                  <span className="text-[#F6F3EC]/70">Peak</span>
                 </span>
               )}
               {props.activity.segmentEfforts?.length > 0 && (

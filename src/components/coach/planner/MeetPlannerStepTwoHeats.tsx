@@ -314,7 +314,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
             type="button"
             data-testid="step2-back-roster-btn"
             onClick={onBackToStepOne}
-            className="ap-btn-secondary !min-h-[40px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back: Roster</span>
@@ -323,7 +323,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
             type="button"
             data-testid="step2-next-publish-btn"
             onClick={onGoToStepThree}
-            className="ap-btn-primary !min-h-[40px] sm:!min-h-[36px] px-4 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>Next: Review &amp; Publish</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -334,7 +334,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
       {/* Mode & Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-ap-chalk dark:bg-[#121413] border border-ap-frame/20 dark:border-white/15 text-xs font-bold">
+          <div className="mr-pill-group">
             <button
               type="button"
               data-testid="meet-authority-external"
@@ -343,10 +343,8 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 onChangeSeedingAuthority('EXTERNAL_MEET');
                 setShowPasteImporter(true);
               }}
-              className={`min-h-[36px] sm:min-h-[32px] px-3 rounded-md cursor-pointer ${
-                !isHomeMeet
-                  ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[32px] px-3.5 cursor-pointer ${
+                !isHomeMeet ? 'is-active' : ''
               }`}
             >
               Away / Invite (Host Seeds)
@@ -356,10 +354,8 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               data-testid="meet-authority-host"
               aria-pressed={isHomeMeet}
               onClick={() => onChangeSeedingAuthority('HOST_DUAL_MEET')}
-              className={`min-h-[36px] sm:min-h-[32px] px-3 rounded-md cursor-pointer ${
-                isHomeMeet
-                  ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                  : 'text-ap-muted dark:text-ap-muted-dark'
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[32px] px-3.5 cursor-pointer ${
+                isHomeMeet ? 'is-active' : ''
               }`}
             >
               Home / Dual (Auto-Seed)
@@ -371,8 +367,8 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
             data-testid="toggle-external-heat-import-btn"
             aria-expanded={showPasteImporter}
             onClick={() => setShowPasteImporter((v) => !v)}
-            className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-              showPasteImporter ? 'ap-nav-volt-active' : 'ap-btn-secondary'
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              showPasteImporter ? 'ap-btn-primary' : 'ap-btn-secondary'
             }`}
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
@@ -444,7 +440,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
       {showPasteImporter && (
         <div
           data-testid="external-heat-sheet-import-panel"
-          className="rounded-xl liquid-glass p-4 space-y-3 border border-ap-frame/20 dark:border-white/15"
+          className="rounded-2xl liquid-glass p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -455,7 +451,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                 Works for both Away invites and Home meets seeded in 3rd-party software. Any spelling mismatch, walk-on, or JV/Varsity swap is flagged immediately below.
               </p>
             </div>
-            <label className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+            <label className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
               <Upload className="w-3.5 h-3.5" />
               <span>Upload .evt / .txt</span>
               <input
@@ -476,11 +472,11 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               setImportNotice(null);
             }}
             placeholder="Paste official heat sheet, XC race assignments, or FinishLynx lynx.evt rows here..."
-            className="w-full rounded-lg border border-ap-frame/25 dark:border-white/20 bg-white dark:bg-[#121413] p-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
+            className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
           />
 
           {importNotice && (
-            <div role="status" className="rounded-lg ap-status-prime px-3 py-2 text-xs font-bold flex items-center gap-2">
+            <div role="status" className="rounded-xl ap-status-prime px-3 py-2 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{importNotice}</span>
             </div>
@@ -489,24 +485,24 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
           {rawText.trim().length > 0 && (
             <div data-testid="heat-sheet-reconciliation-panel" className="space-y-3">
               {/* Summary & Apply Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg ap-card-inset px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl ap-card-inset px-3 py-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-2xs">
                   <span data-testid="external-import-matched-count" className="font-bold text-ap-ink dark:text-ap-chalk">
                     {parseResult.matchedAssignments.length} matched
                   </span>
                   {reconciliation.divisionMoves.length > 0 && (
-                    <span className="px-2 py-0.5 rounded ap-status-caution font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full ap-status-caution font-bold">
                       {reconciliation.divisionMoves.length} JV/Varsity move
                       {reconciliation.divisionMoves.length === 1 ? '' : 's'}
                     </span>
                   )}
                   {visibleUnmatched.length > 0 && (
-                    <span className="px-2 py-0.5 rounded ap-status-strained font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full ap-status-strained font-bold">
                       {visibleUnmatched.length} unmatched / typo review
                     </span>
                   )}
                   {reconciliation.missingEnteredEntries.length > 0 && (
-                    <span className="px-2 py-0.5 rounded ap-status-caution font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full ap-status-caution font-bold">
                       {reconciliation.missingEnteredEntries.length} entered missing from sheet
                     </span>
                   )}
@@ -517,7 +513,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                   data-testid="external-import-apply-btn"
                   disabled={parseResult.matchedAssignments.length === 0}
                   onClick={handleApplyOfficialSheet}
-                  className="ap-btn-primary !min-h-[36px] px-4 text-xs font-bold disabled:opacity-45 cursor-pointer"
+                  className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold disabled:opacity-45 cursor-pointer"
                 >
                   Apply {parseResult.matchedAssignments.length} Official Assignment
                   {parseResult.matchedAssignments.length === 1 ? '' : 's'}
@@ -528,7 +524,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               {reconciliation.divisionMoves.length > 0 && (
                 <div
                   data-testid="reconciliation-division-moves"
-                  className="rounded-lg border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/20 p-3 space-y-1.5 text-xs"
+                  className="rounded-xl ap-status-caution p-3 space-y-1.5 text-xs"
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
@@ -554,7 +550,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               {visibleUnmatched.length > 0 && (
                 <div
                   data-testid="reconciliation-unmatched-queue"
-                  className="rounded-lg border border-rose-500/35 bg-rose-50/60 dark:bg-rose-950/20 p-3 space-y-2 text-xs"
+                  className="rounded-xl ap-status-strained p-3 space-y-2 text-xs"
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
@@ -564,7 +560,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                     {visibleUnmatched.slice(0, 20).map((item) => (
                       <div
                         key={`${item.index}-${item.rawLine}`}
-                        className="rounded-md bg-white dark:bg-[#141715] border border-ap-frame/15 dark:border-white/10 p-2 flex flex-wrap items-center justify-between gap-2"
+                        className="rounded-xl bg-[var(--mr-wb-surface)] p-2 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-2xs text-ap-ink dark:text-ap-chalk truncate">
@@ -584,7 +580,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                               onClick={() =>
                                 replaceUnmatchedLineName(item.rawLine, item.suggestedMember!.name)
                               }
-                              className="min-h-[30px] px-2.5 rounded bg-emerald-700 text-white text-2xs font-bold cursor-pointer"
+                              className="min-h-[44px] sm:min-h-[30px] px-3 rounded-full bg-emerald-700 text-white text-2xs font-bold cursor-pointer"
                             >
                               Link to {item.suggestedMember.name}
                             </button>
@@ -597,7 +593,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                                 replaceUnmatchedLineName(item.rawLine, e.target.value);
                               }
                             }}
-                            className="min-h-[30px] rounded border border-ap-frame/25 dark:border-white/20 bg-white dark:bg-[#121413] px-1.5 text-2xs"
+                            className="min-h-[44px] sm:min-h-[30px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs"
                           >
                             <option value="">Link roster…</option>
                             {rosterAthletes.map((m) => (
@@ -609,7 +605,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                           <button
                             type="button"
                             onClick={() => handleAddWalkOnEntry(item.extractedName, item.rawLine)}
-                            className="min-h-[30px] px-2 rounded ap-card-inset text-2xs font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[30px] px-3 text-2xs font-bold cursor-pointer"
                           >
                             + Walk-On
                           </button>
@@ -618,7 +614,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                             onClick={() =>
                               setIgnoredLines((prev) => new Set(prev).add(item.rawLine))
                             }
-                            className="min-h-[30px] px-2 text-2xs text-ap-muted hover:underline cursor-pointer"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] text-2xs cursor-pointer"
                           >
                             Ignore
                           </button>
@@ -633,7 +629,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
               {reconciliation.missingEnteredEntries.length > 0 && (
                 <div
                   data-testid="reconciliation-missing-entered"
-                  className="rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] p-3 space-y-1.5 text-xs"
+                  className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-1.5 text-xs"
                 >
                   <div className="font-mono text-2xs font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
                     Entered in Step 1, Not Found on Pasted Sheet ({reconciliation.missingEnteredEntries.length})
@@ -642,7 +638,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                     {reconciliation.missingEnteredEntries.slice(0, 12).map((miss) => (
                       <span
                         key={miss.entryId}
-                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded ap-card-inset text-2xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ap-card-inset text-2xs font-semibold"
                       >
                         <span>
                           {miss.athleteName} ({miss.eventCode})
@@ -656,7 +652,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                               )
                             )
                           }
-                          className="text-rose-700 dark:text-rose-300 font-bold hover:underline cursor-pointer"
+                          className="mr-action-quiet rounded-full text-rose-700 dark:text-rose-300 font-bold cursor-pointer"
                         >
                           Scratch
                         </button>
@@ -684,7 +680,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-ap-frame/15 dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
               <div className="flex flex-wrap items-center gap-1.5">
                 {availableEventCodes.map((code) => {
                   const active = effectiveEventCode === code;
@@ -693,10 +689,10 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                       key={code}
                       type="button"
                       onClick={() => setSelectedEventCode(code)}
-                      className={`min-h-[34px] px-3 rounded-md font-mono text-2xs font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3.5 rounded-full font-mono text-2xs font-bold cursor-pointer transition-colors ${
                         active
                           ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                          : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:opacity-85'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-85'
                       }`}
                     >
                       {code} ({activeEntries.filter((e) => e.eventCode === code).length})
@@ -710,7 +706,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                   <button
                     type="button"
                     onClick={() => setHostSlowToFast((v) => !v)}
-                    className="min-h-[32px] px-2.5 rounded ap-card-inset font-mono text-2xs font-bold cursor-pointer"
+                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 font-mono text-2xs font-bold cursor-pointer"
                   >
                     Order: {hostSlowToFast ? 'Slow → Fast' : 'Fast → Slow'}
                   </button>
@@ -730,7 +726,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                         })),
                       })
                     }
-                    className="ap-btn-secondary !min-h-[32px] px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Timer className="w-3.5 h-3.5" />
                     <span>Time Event</span>
@@ -751,7 +747,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                         })),
                       })
                     }
-                    className="ap-btn-secondary !min-h-[32px] px-2.5 text-2xs font-bold cursor-pointer"
+                    className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold cursor-pointer"
                   >
                     Delegate Timer
                   </button>
@@ -867,7 +863,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                             })
                           }
                           placeholder="TBD"
-                          className="w-14 min-h-[32px] rounded border border-ap-frame/25 dark:border-white/20 bg-white dark:bg-[#141715] px-1.5 text-center"
+                          className="w-14 min-h-[36px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 text-center"
                         />
                       </label>
                       <label className="inline-flex items-center gap-1">
@@ -883,7 +879,7 @@ export const MeetPlannerStepTwoHeats: React.FC<MeetPlannerStepTwoHeatsProps> = (
                             })
                           }
                           placeholder="TBD"
-                          className="w-20 min-h-[32px] rounded border border-ap-frame/25 dark:border-white/20 bg-white dark:bg-[#141715] px-1.5 text-center"
+                          className="w-20 min-h-[36px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1.5 text-center"
                         />
                       </label>
                     </div>

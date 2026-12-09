@@ -886,7 +886,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             <button
               type="button"
               onClick={onOpenOfficialRaceModal}
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk whitespace-nowrap cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3.5 text-xs whitespace-nowrap cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 ap-text-brand" />
               <span>Log Race / PR</span>
@@ -917,7 +917,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <button
                     type="button"
                     onClick={onSwitchToCalendar}
-                    className="inline-flex items-center gap-1 font-bold underline cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs"
                   >
                     <span>View on Calendar</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -967,7 +967,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                           lastPopulatedTeamBlock?.blockId || lastPopulatedBlockId || ''
                         )
                       }
-                      className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-full ap-status-strained font-semibold hover:opacity-90 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 ap-status-strained cursor-pointer"
                     >
                       {isRemovingBlock
                         ? 'Removing...'
@@ -984,7 +984,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                           ? onBackToCoachWorkspace()
                           : onSwitchToCalendar?.()
                       }
-                      className="inline-flex items-center gap-1 font-bold underline hover:opacity-80 cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs"
                     >
                       <span>
                         {publishAudience !== 'SELF' && onBackToCoachWorkspace
@@ -1007,7 +1007,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   data-testid="goals-remove-active-block"
                   disabled={isRemovingBlock}
                   onClick={() => void handleUndoPopulatedBlock(activeCalendarBlock.id)}
-                  className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full ap-status-strained font-semibold hover:opacity-90 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 ap-status-strained cursor-pointer"
                 >
                   {isRemovingBlock ? 'Removing...' : 'Remove Active Block'}
                 </button>
@@ -1694,7 +1694,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                     });
                                     onOpenTracksideStopwatch?.();
                                   }}
-                                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold cursor-pointer"
+                                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-2xs font-mono cursor-pointer"
                                 >
                                   <Timer className="w-3.5 h-3.5" weight="bold" />
                                   <span>Time on Track</span>
@@ -1716,7 +1716,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                       dateIso: sess.date,
                                     })
                                   }
-                                  className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 cursor-pointer"
+                                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5" weight="bold" />
                                   <span>.FIT</span>
@@ -1737,7 +1737,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                         dateIso: sess.date,
                                       })
                                     }
-                                    className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 cursor-pointer"
+                                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                   >
                                     <span>.ZWO</span>
                                   </button>
@@ -1752,7 +1752,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                         dateIso: sess.date,
                                       })
                                     }
-                                    className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 cursor-pointer"
+                                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                   >
                                     <span>.ERG</span>
                                   </button>
@@ -1765,7 +1765,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                 onClick={() =>
                                   setEditingPreviewTarget({ key: sessionKey, session: sess })
                                 }
-                                className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-mono font-semibold hover:opacity-85 cursor-pointer ml-auto"
+                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer ml-auto"
                               >
                                 <Sliders className="w-3 h-3" />
                                 <span>Edit</span>
@@ -1865,14 +1865,14 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             onDeleteTargetGoal(goal.id);
                             setPendingDeleteGoalId(null);
                           }}
-                          className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-2xs font-bold cursor-pointer"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                         >
                           Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDeleteGoalId(null)}
-                          className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk text-2xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                         >
                           Keep
                         </button>
@@ -1881,7 +1881,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setPendingDeleteGoalId(goal.id)}
-                        className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-full text-ap-muted dark:text-ap-muted-dark hover:text-rose-500 hover:bg-[var(--mr-wb-surface)] transition-colors cursor-pointer"
+                        className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 hover:text-rose-500 cursor-pointer"
                         aria-label={`Remove ${safeTitle}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />

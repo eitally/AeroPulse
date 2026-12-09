@@ -95,20 +95,20 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
   return (
               <div
                 data-testid="track-speed-reserve-panel"
-                className="rounded-xl border border-ap-cobalt/30 dark:border-ap-edge bg-stone-50 dark:bg-ap-carbon p-4 space-y-4"
+                className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Gauge className="w-4 h-4 text-ap-cobalt dark:text-ap-volt" />
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <Gauge className="w-4 h-4 ap-text-brand" />
+                    <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Track Speed-Reserve &amp; Date-Pace Calibration
                     </h2>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-lg font-mono text-2xs font-bold ${
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ${
                       trackSpeedReserveState.isCalibratingEstimate
-                        ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
-                        : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                        ? 'ap-status-caution'
+                        : 'ap-status-prime'
                     }`}
                   >
                     {trackSpeedReserveState.isCalibratingEstimate
@@ -125,7 +125,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-track-phase`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Season Phase
                     </label>
@@ -136,7 +136,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                         setTrackStartingPhase(e.target.value as TrackStartingPhaseOption);
                         setSelectedPreviewWeekIdx(0);
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="FULL_PROGRESSION">Full Periodized Arc</option>
                       <option value="BASE">Base Building &amp; Sub-T</option>
@@ -149,7 +149,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-track-phenotype`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       ASR Phenotype
                     </label>
@@ -159,7 +159,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                       onChange={(e) =>
                         setTrackPhenotypeOverride(e.target.value as SpeedReservePhenotype | 'AUTO')
                       }
-                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="AUTO">Auto (From CS + D&apos;)</option>
                       <option value="ENDURANCE">Endurance (Lower D&apos; · Aerobic)</option>
@@ -171,7 +171,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-track-seed`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Recent Seed Mark
                     </label>
@@ -182,19 +182,20 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                       value={trackSeedInput}
                       onChange={(e) => setTrackSeedInput(e.target.value)}
                       placeholder={eventPresetSpec.seedPlaceholder}
-                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
-                    <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                       {eventPresetSpec.presets.map((preset) => (
                         <button
                           key={preset}
                           type="button"
+                          aria-pressed={trackSeedInput.trim() === preset}
                           data-testid={`track-seed-preset-${preset}`}
                           onClick={() => setTrackSeedInput(preset)}
-                          className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-0.5 rounded font-mono text-2xs border cursor-pointer ${
+                          className={`!min-h-[44px] sm:!min-h-[32px] !px-3 !py-0.5 font-mono text-2xs cursor-pointer ${
                             trackSeedInput.trim() === preset
-                              ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-volt-ink font-bold'
-                              : 'bg-white dark:bg-ap-turf text-slate-700 dark:text-slate-300 border-stone-300 dark:border-ap-edge-dark'
+                              ? 'ap-btn-primary'
+                              : 'ap-btn-secondary !bg-[var(--mr-wb-surface)]'
                           }`}
                         >
                           {preset}
@@ -206,7 +207,7 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-track-goal`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Goal Mark (Optional)
                     </label>
@@ -217,33 +218,33 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                       value={trackGoalInput}
                       onChange={(e) => setTrackGoalInput(e.target.value)}
                       placeholder={eventPresetSpec.goalPlaceholder}
-                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums text-xs">
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-stone-200 dark:border-ap-edge px-3 py-2">
-                    <div className="text-2xs text-slate-500">Aerobic VDOT</div>
-                    <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Aerobic VDOT</div>
+                    <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                       {trackSpeedReserveState.profile.vdotAer.toFixed(1)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-stone-200 dark:border-ap-edge px-3 py-2">
-                    <div className="text-2xs text-slate-500">Critical Speed (CV)</div>
-                    <div className="text-sm font-extrabold text-ap-cobalt dark:text-ap-volt">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Critical Speed (CV)</div>
+                    <div className="text-sm font-extrabold ap-text-brand">
                       {formatPace(trackSpeedReserveState.profile.criticalPaceSecsPerKm, distanceUnit)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-stone-200 dark:border-ap-edge px-3 py-2">
-                    <div className="text-2xs text-slate-500">Anaerobic D&apos;</div>
-                    <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Anaerobic D&apos;</div>
+                    <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                       {Math.round(trackSpeedReserveState.profile.dPrimeMeters)} m
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-stone-200 dark:border-ap-edge px-3 py-2">
-                    <div className="text-2xs text-slate-500">Speed Reserve (ASR)</div>
-                    <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Speed Reserve (ASR)</div>
+                    <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                       +{trackSpeedReserveState.profile.asrMps.toFixed(2)} m/s ·{' '}
                       {trackPlanBundle?.phenotype || trackSpeedReserveState.profile.phenotype}
                     </div>
@@ -251,16 +252,16 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                 </div>
 
                 {trackPlanBundle?.ambitiousGoalWarning && (
-                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 font-mono">
+                  <div className="rounded-xl ap-status-caution px-3 py-2 text-xs font-mono">
                     Goal exceeds +{trackPlanBundle.deltaMaxPct.toFixed(1)}% 16-week cap (
                     {trackPlanBundle.rawGoalGapPct.toFixed(1)}% gap). Weekly split targets safely clamped.
                   </div>
                 )}
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] p-2">
                   <table className="w-full text-left font-mono tabular-nums text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-stone-200 dark:border-ap-edge text-2xs text-slate-500">
+                      <tr className="border-b border-[var(--mr-wb-hairline)] text-2xs text-ap-muted dark:text-ap-muted-dark">
                         <th className="py-1.5 pr-3">Zone</th>
                         <th className="py-1.5 px-2">Pace</th>
                         <th className="py-1.5 px-2">200m</th>
@@ -270,34 +271,34 @@ export const TrackSpeedReservePanel: React.FC<TrackSpeedReservePanelProps> = ({
                         <th className="py-1.5 pl-2">1600m</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-200/70 dark:divide-ap-edge/70">
+                    <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
                       {(['E', 'SUB_T', 'T', 'CV', 'I', 'R', 'FR'] as TrackTrainingZoneCode[]).map(
                         (code) => {
                           const row = trackSpeedReserveState.profile.zones[code];
                           return (
                             <tr key={code} data-testid={`track-zone-row-${code}`}>
-                              <td className="py-1.5 pr-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                              <td className="py-1.5 pr-3 font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
                                 {row.code} ·{' '}
-                                <span className="font-normal text-slate-600 dark:text-slate-300">
+                                <span className="font-normal text-ap-muted dark:text-ap-muted-dark">
                                   {row.name}
                                 </span>
                               </td>
-                              <td className="py-1.5 px-2 text-ap-cobalt dark:text-ap-volt font-bold">
+                              <td className="py-1.5 px-2 ap-text-brand font-bold">
                                 {formatPace(row.paceSecsPerKm, distanceUnit)}
                               </td>
-                              <td className="py-1.5 px-2 text-slate-800 dark:text-slate-200">
+                              <td className="py-1.5 px-2 text-ap-ink dark:text-ap-chalk">
                                 {formatTrackSplitToken(row.splitsSecs.m200)}
                               </td>
-                              <td className="py-1.5 px-2 font-bold text-slate-900 dark:text-white">
+                              <td className="py-1.5 px-2 font-bold text-ap-ink dark:text-ap-chalk">
                                 {formatTrackSplitToken(row.splitsSecs.m400)}
                               </td>
-                              <td className="py-1.5 px-2 text-slate-800 dark:text-slate-200">
+                              <td className="py-1.5 px-2 text-ap-ink dark:text-ap-chalk">
                                 {formatTrackSplitToken(row.splitsSecs.m800)}
                               </td>
-                              <td className="py-1.5 px-2 text-slate-800 dark:text-slate-200">
+                              <td className="py-1.5 px-2 text-ap-ink dark:text-ap-chalk">
                                 {formatTrackSplitToken(row.splitsSecs.m1000)}
                               </td>
-                              <td className="py-1.5 pl-2 text-slate-800 dark:text-slate-200">
+                              <td className="py-1.5 pl-2 text-ap-ink dark:text-ap-chalk">
                                 {formatTrackSplitToken(row.splitsSecs.m1600)}
                               </td>
                             </tr>

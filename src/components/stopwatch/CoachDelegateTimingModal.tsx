@@ -499,23 +499,23 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
             type="button"
             aria-label="Close delegated timing modal"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="mr-action-quiet min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" weight="bold" />
           </button>
         </div>
 
         {/* Two Clean Modal Tabs */}
-        <div role="tablist" className="grid grid-cols-2 gap-1.5 p-1 rounded-xl liquid-capsule-track">
+        <div role="tablist" className="mr-pill-group w-full grid grid-cols-2">
           <button
             type="button"
             role="tab"
             aria-selected={activeModalTab === 'CREATE'}
             data-testid="delegate-tab-create"
             onClick={() => setActiveModalTab('CREATE')}
-            className={`min-h-[44px] rounded-lg px-3 text-xs font-bold cursor-pointer ${
+            className={`mr-pill-btn min-h-[44px] px-3 text-xs font-semibold cursor-pointer ${
               activeModalTab === 'CREATE'
-                ? 'liquid-capsule-active'
+                ? 'is-active'
                 : 'text-ap-muted dark:text-ap-muted-dark'
             }`}
           >
@@ -527,9 +527,9 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
             aria-selected={activeModalTab === 'REVIEW'}
             data-testid="delegate-tab-review"
             onClick={() => setActiveModalTab('REVIEW')}
-            className={`min-h-[44px] rounded-lg px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`mr-pill-btn min-h-[44px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
               activeModalTab === 'REVIEW'
-                ? 'liquid-capsule-active'
+                ? 'is-active'
                 : 'text-ap-muted dark:text-ap-muted-dark'
             }`}
           >
@@ -561,7 +561,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     type="text"
                     value={meetTitle}
                     onChange={(e) => setMeetTitle(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                   />
                 </label>
                 <label className="space-y-1">
@@ -572,7 +572,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     type="date"
                     value={meetDate}
                     onChange={(e) => setMeetDate(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-mono font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
                   />
                 </label>
               </div>
@@ -586,7 +586,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     aria-label="Delegated Event"
                     value={eventCode}
                     onChange={(e) => setEventCode(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                   >
                     {DELEGATABLE_EVENTS.map((ev) => (
                       <option key={ev.code} value={ev.code}>
@@ -605,7 +605,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     value={heatLabel}
                     onChange={(e) => setHeatLabel(e.target.value)}
                     placeholder="e.g. Heat 1 · Varsity"
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                   />
                 </label>
 
@@ -617,7 +617,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     aria-label="Timing Station"
                     value={stationType}
                     onChange={(e) => setStationType(e.target.value as DelegatedTimingStation)}
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                   >
                     {STATION_CHOICES.map((st) => (
                       <option key={st.value} value={st.value}>
@@ -629,14 +629,15 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
               </div>
 
               {/* Delegate Method */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="mr-pill-group w-full grid grid-cols-1 sm:grid-cols-2">
                 <button
                   type="button"
+                  aria-pressed={delegateMode === 'QR_LINK'}
                   onClick={() => setDelegateMode('QR_LINK')}
-                  className={`min-h-[44px] rounded-xl px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 border cursor-pointer ${
+                  className={`mr-pill-btn min-h-[44px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     delegateMode === 'QR_LINK'
-                      ? 'ap-status-info border-[#121413]/30 dark:border-ap-volt/50'
-                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark border-transparent'
+                      ? 'is-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   <Link2 className="w-4 h-4" weight="bold" />
@@ -644,11 +645,12 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                 </button>
                 <button
                   type="button"
+                  aria-pressed={delegateMode === 'TEAMMATE'}
                   onClick={() => setDelegateMode('TEAMMATE')}
-                  className={`min-h-[44px] rounded-xl px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 border cursor-pointer ${
+                  className={`mr-pill-btn min-h-[44px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     delegateMode === 'TEAMMATE'
-                      ? 'ap-status-info border-[#121413]/30 dark:border-ap-volt/50'
-                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark border-transparent'
+                      ? 'is-active'
+                      : 'text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   <UserCheck className="w-4 h-4" weight="bold" />
@@ -665,7 +667,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     aria-label="Assign Roster Teammate"
                     value={assignedMembershipId}
                     onChange={(e) => setAssignedMembershipId(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-semibold"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="">Select athlete / teammate timer…</option>
                     {activeAthletes.map((m) => (
@@ -688,7 +690,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="Leave blank for 1-scan QR entry, or enter 4 digits"
-                    className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs font-mono"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                 </label>
               )}
@@ -708,7 +710,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                         value={runnerSearch}
                         onChange={(e) => setRunnerSearch(e.target.value)}
                         placeholder="Search athlete..."
-                        className="min-h-[36px] w-36 sm:w-44 rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs text-ap-ink dark:text-ap-chalk"
+                        className="min-h-[44px] sm:min-h-[36px] w-36 sm:w-44 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                       />
                       <select
                         data-testid="delegate-runner-group-filter"
@@ -717,7 +719,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                         onChange={(e) =>
                           setRunnerGroupFilter(e.target.value as 'ALL' | CoachEventGroup)
                         }
-                        className="min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-2xs font-mono font-semibold"
+                        className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="ALL">All Groups</option>
                         {COACH_EVENT_GROUP_OPTIONS.map((grp) => (
@@ -769,7 +771,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                               }
                               placeholder="Hip/Ln"
                               aria-label={`Hip or lane for ${m.invitedName}`}
-                              className="w-20 min-h-[40px] rounded-lg ap-card px-2 font-mono text-2xs"
+                              className="w-20 min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs text-ap-ink dark:text-ap-chalk"
                             />
                           )}
                         </div>
@@ -783,7 +785,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                 type="submit"
                 disabled={isCreating}
                 data-testid="create-delegated-pass-btn"
-                className="ap-btn-primary w-full min-h-[44px] cursor-pointer"
+                className="ap-btn-primary rounded-full w-full min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4" weight="bold" />
                 <span>
@@ -814,7 +816,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className="bg-white p-1.5 rounded-lg border border-[#121413]/15 shrink-0"
+                            className="bg-white p-1.5 rounded-xl shrink-0"
                             dangerouslySetInnerHTML={{ __html: qrSvg }}
                           />
                           <div className="min-w-0 space-y-0.5">
@@ -834,7 +836,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                           <button
                             type="button"
                             onClick={() => void handleCopyPassLink(sess.passCode)}
-                            className="ap-btn-secondary min-h-[44px] px-3 text-xs cursor-pointer"
+                            className="ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs cursor-pointer"
                           >
                             {copiedPassCode === sess.passCode ? (
                               <Check className="w-3.5 h-3.5" weight="bold" />
@@ -847,7 +849,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                             type="button"
                             data-testid={`revoke-pass-btn-${sess.passCode}`}
                             onClick={() => void handleRevokeSession(sess)}
-                            className="ap-btn-secondary min-h-[44px] px-3 text-xs text-rose-700 dark:text-rose-300 cursor-pointer"
+                            className="mr-action-quiet rounded-full min-h-[44px] px-3.5 text-xs text-rose-700 dark:text-rose-300 cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <Trash2 className="w-3.5 h-3.5" weight="bold" />
                             <span>Revoke</span>
@@ -863,7 +865,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
         ) : (
           <div className="space-y-4">
             {/* Import Offline Split Code */}
-            <div className="rounded-xl ap-card-inset p-3 space-y-2">
+            <div className="rounded-2xl ap-card-inset p-3.5 space-y-2">
               <div className="text-xs font-extrabold">Import Offline Split Code</div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -873,14 +875,14 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                   placeholder="Paste MRDS1:... offline split handoff code…"
                   aria-label="Import Offline Split Code"
                   data-testid="import-offline-split-input"
-                  className="flex-1 min-h-[44px] rounded-xl ap-card px-3 font-mono text-xs"
+                  className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 />
                 <button
                   type="button"
                   data-testid="import-offline-split-btn"
                   disabled={!decodedOfflinePreview}
                   onClick={() => void handleImportOfflineCode()}
-                  className="ap-btn-primary min-h-[44px] px-4 text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="ap-btn-primary rounded-full min-h-[44px] px-4 text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   Import to Queue
                 </button>
@@ -920,7 +922,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="px-2 py-0.5 rounded ap-status-info font-mono text-2xs font-bold">
+                              <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold">
                                 {stationDisplayLabel(sub.stationType)}
                               </span>
                               <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
@@ -932,7 +934,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                               {sub.entries.map((entry) => (
                                 <div
                                   key={entry.entryKey}
-                                  className="rounded-lg bg-white dark:bg-[#121413] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
+                                  className="rounded-xl bg-white dark:bg-[#121413] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
                                 >
                                   <div className="min-w-0">
                                     <div className="font-bold truncate">
@@ -957,7 +959,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                               disabled={isReviewingId === sub.submissionId}
                               data-testid={`approve-submission-btn-${sub.submissionId}`}
                               onClick={() => void handleReviewAction(sub.submissionId, 'APPROVE')}
-                              className="ap-btn-primary flex-1 min-h-[44px] px-3 text-xs cursor-pointer"
+                              className="ap-btn-primary rounded-full flex-1 min-h-[44px] px-3.5 text-xs cursor-pointer"
                             >
                               Approve &amp; Attach
                             </button>
@@ -967,7 +969,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                               onClick={() =>
                                 void handleReviewAction(sub.submissionId, 'ARCHIVE_BACKUP')
                               }
-                              className="ap-btn-secondary min-h-[44px] px-3 text-xs cursor-pointer"
+                              className="ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs cursor-pointer"
                             >
                               Archive Backup
                             </button>
@@ -975,7 +977,7 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
                               type="button"
                               disabled={isReviewingId === sub.submissionId}
                               onClick={() => void handleReviewAction(sub.submissionId, 'DISCARD')}
-                              className="ap-btn-secondary min-h-[44px] px-3 text-xs text-rose-700 dark:text-rose-300 cursor-pointer"
+                              className="mr-action-quiet rounded-full min-h-[44px] px-3.5 text-xs text-rose-700 dark:text-rose-300 cursor-pointer"
                             >
                               Discard
                             </button>
@@ -989,21 +991,21 @@ export const CoachDelegateTimingModal: React.FC<CoachDelegateTimingModalProps> =
             )}
 
             {reviewedSubmissions.length > 0 && (
-              <div className="space-y-1.5 pt-2 border-t border-[#121413]/15 dark:border-white/15">
+              <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
                 <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
                   Recent Reviewed Captures
                 </div>
                 {reviewedSubmissions.map((sub) => (
                   <div
                     key={sub.submissionId}
-                    className="rounded-lg ap-card-inset px-3 py-2 flex items-center justify-between gap-2 text-2xs font-mono"
+                    className="rounded-xl ap-card-inset px-3 py-2 flex items-center justify-between gap-2 text-2xs font-mono"
                   >
                     <span className="truncate">
                       {sub.eventLabel} · {stationDisplayLabel(sub.stationType)} · By{' '}
                       {sub.capturedByName}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-bold ${
+                      className={`px-2 py-0.5 rounded-full font-bold ${
                         sub.reviewStatus === 'APPROVED'
                           ? 'ap-status-prime'
                           : sub.reviewStatus === 'BACKUP_ARCHIVED'

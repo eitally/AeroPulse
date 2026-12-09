@@ -109,13 +109,13 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
   }, [compareActivityA, compareActivityB, compareXMode, smoothStreams]);
 
   return (
-        <section className="rounded-xl bg-white dark:bg-ap-carbon border-2 border-blue-500/40 shadow-lg p-5 space-y-6">
+        <section className="mr-open-surface p-5 space-y-6">
           {/* Top Bar: Title, Alignment Controls, Smoothing Toggle & Close */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--mr-wb-hairline)]">
             <div>
               <div className="flex items-center gap-2">
-                <Columns2 className="w-4 h-4 text-blue-500" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <Columns2 className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                   Split-View Workout Comparator — Overlaid Power &amp; Heart Rate Telemetry
                 </h2>
                 <ChartInfoTooltip
@@ -139,7 +139,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   coachingAction="Use 'Auto-Match Repeat' to pair two workouts of similar duration or route, then inspect the late-workout Heart Rate trace for divergence (cardiac drift)."
                 />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                 Select any two workouts from the dropdowns below or click the <strong>A</strong> / <strong>B</strong> buttons on any row in the activity table below
               </p>
             </div>
@@ -149,7 +149,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                 value={compareXMode}
                 aria-label="Comparison alignment axis"
                 onChange={(e) => setCompareXMode(e.target.value as 'PERCENT' | 'TIME')}
-                className="min-h-[44px] sm:min-h-[34px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                className="mr-input !w-auto min-h-[44px] sm:min-h-[34px] !px-3 !py-1 !text-xs font-semibold cursor-pointer"
               >
                 <option value="PERCENT">Align by % Completion (0–100%)</option>
                 <option value="TIME">Align by Elapsed Time (mm:ss)</option>
@@ -159,11 +159,9 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
               <button
                 type="button"
                 onClick={() => setSmoothStreams((prev) => !prev)}
-                className={`min-h-[34px] px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
-                  smoothStreams
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                }`}
+                className={`${
+                  smoothStreams ? 'ap-btn-pine' : 'ap-btn-secondary'
+                } !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 !text-xs font-semibold`}
               >
                 {smoothStreams ? 'Smoothed Rolling Trace' : 'Raw 1s Stream'}
               </button>
@@ -171,7 +169,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onCloseCompare()}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !text-xs font-medium"
               >
                 Back to Activity Log
               </button>
@@ -181,14 +179,14 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
           {/* Side-by-Side Workout A & Workout B Selector Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Workout A Card (Blue) */}
-            <div className="lg:col-span-5 rounded-xl bg-blue-500/5 border border-blue-500/30 p-4 space-y-3">
+            <div className="lg:col-span-5 rounded-2xl bg-blue-500/8 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA] uppercase tracking-wider">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
                   Workout A (Baseline · Blue)
                 </span>
                 {compareActivityA && (
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     {compareActivityA.startDateLocal.slice(0, 10)} · {compareActivityA.sportCategory}
                   </span>
                 )}
@@ -201,7 +199,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   const found = activities.find((a) => a.id === e.target.value);
                   if (found) handleAssignToCompareSlot(found, 'A');
                 }}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-blue-500/30 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                className="mr-input w-full min-h-[44px] sm:min-h-[38px] !px-3 !py-1.5 !text-xs font-mono"
               >
                 <option value="">Select Workout A...</option>
                 {filteredActivities.slice(0, 250).map((act) => (
@@ -217,44 +215,44 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
 
               {compareActivityA ? (
                 <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums">
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Distance / Time</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Distance / Time</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {compareActivityA.distanceMeters > 0
                         ? formatDistance(compareActivityA.distanceMeters, distanceUnit, 2)
                         : 'Indoor'}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       {formatDuration(compareActivityA.movingTimeSecs)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Power / Pace</div>
-                    <div className="font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Power / Pace</div>
+                    <div className="font-bold text-[#1D4ED8] dark:text-[#60A5FA] mt-0.5">
                       {compareActivityA.normalizedPower
                         ? `NP ${compareActivityA.normalizedPower}W`
                         : compareActivityA.avgPaceSecsPerKm
                           ? formatPace(compareActivityA.avgPaceSecsPerKm, distanceUnit)
                           : `${compareActivityA.trainingLoad} TSS`}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Avg {compareActivityA.avgPower ? `${compareActivityA.avgPower}W` : '—'} · EF{' '}
                       {compareActivityA.efficiencyFactor || '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Heart Rate</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Heart Rate</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {compareActivityA.avgHr > 0 ? `${compareActivityA.avgHr} bpm` : '—'}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Max {compareActivityA.maxHr || '—'} · Drift{' '}
                       {compareActivityA.aerobicDecouplingPct}%
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-500 py-4 text-center">
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark py-4 text-center">
                   Pick a workout above or click <strong>A</strong> on any row in the table.
                 </div>
               )}
@@ -269,16 +267,16 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   setCompareIdA(compareIdB);
                   setCompareIdB(temp);
                 }}
-                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                className="ap-btn-secondary w-full !min-h-[44px] sm:!min-h-[38px] inline-flex items-center justify-center gap-1.5 !px-3 !py-2 !text-xs font-semibold"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-blue-500" />
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>Swap A ↔ B</span>
               </button>
               <button
                 type="button"
                 onClick={handleAutoMatchRepeatForA}
                 disabled={!compareActivityA}
-                className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-40 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-colors"
+                className="ap-btn-pine w-full !min-h-[44px] sm:!min-h-[38px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 !px-3 !py-2 !text-xs font-semibold"
                 title="Automatically find a similar distance/duration repeat workout for Slot B"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -287,14 +285,14 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
             </div>
 
             {/* Workout B Card (Amber) */}
-            <div className="lg:col-span-5 rounded-xl bg-amber-500/5 border border-amber-500/30 p-4 space-y-3">
+            <div className="lg:col-span-5 rounded-2xl bg-amber-500/8 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
                   Workout B (Comparison · Amber)
                 </span>
                 {compareActivityB && (
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     {compareActivityB.startDateLocal.slice(0, 10)} · {compareActivityB.sportCategory}
                   </span>
                 )}
@@ -307,7 +305,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   const found = activities.find((a) => a.id === e.target.value);
                   if (found) handleAssignToCompareSlot(found, 'B');
                 }}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-amber-500/30 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                className="mr-input w-full min-h-[44px] sm:min-h-[38px] !px-3 !py-1.5 !text-xs font-mono"
               >
                 <option value="">Select Workout B...</option>
                 {filteredActivities.slice(0, 250).map((act) => (
@@ -323,44 +321,44 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
 
               {compareActivityB ? (
                 <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums">
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Distance / Time</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Distance / Time</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {compareActivityB.distanceMeters > 0
                         ? formatDistance(compareActivityB.distanceMeters, distanceUnit, 2)
                         : 'Indoor'}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       {formatDuration(compareActivityB.movingTimeSecs)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Power / Pace</div>
-                    <div className="font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Power / Pace</div>
+                    <div className="font-bold text-amber-700 dark:text-amber-300 mt-0.5">
                       {compareActivityB.normalizedPower
                         ? `NP ${compareActivityB.normalizedPower}W`
                         : compareActivityB.avgPaceSecsPerKm
                           ? formatPace(compareActivityB.avgPaceSecsPerKm, distanceUnit)
                           : `${compareActivityB.trainingLoad} TSS`}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Avg {compareActivityB.avgPower ? `${compareActivityB.avgPower}W` : '—'} · EF{' '}
                       {compareActivityB.efficiencyFactor || '—'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-2.5 border border-slate-200/70 dark:border-slate-800">
-                    <div className="text-2xs font-sans text-slate-500">Heart Rate</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Heart Rate</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {compareActivityB.avgHr > 0 ? `${compareActivityB.avgHr} bpm` : '—'}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Max {compareActivityB.maxHr || '—'} · Drift{' '}
                       {compareActivityB.aerobicDecouplingPct}%
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-500 py-4 text-center">
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark py-4 text-center">
                   Pick a second workout above or click <strong>B</strong> on any row in the table.
                 </div>
               )}
@@ -375,7 +373,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                 <WorkspaceErrorBoundary fallbackTitle="1Hz Stream Comparator" restoreTab="activities">
                   <Suspense
                     fallback={
-                      <div className="h-56 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                      <div className="h-56 rounded-2xl bg-[var(--mr-wb-inset)] flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Loading 1Hz Stream Comparator…
                       </div>
                     }
@@ -409,20 +407,20 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
               )}
 
               {/* 1. OVERLAID POWER / OUTPUT COMPARISON CHART */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Overlaid Power / Output Profile —{' '}
-                      <span className="text-blue-600 dark:text-blue-400">
+                      <span className="text-[#1D4ED8] dark:text-[#60A5FA]">
                         A: {compareActivityA.name} ({compareActivityA.startDateLocal.slice(0, 10)})
                       </span>{' '}
                       vs{' '}
-                      <span className="text-amber-600 dark:text-amber-400">
+                      <span className="text-amber-700 dark:text-amber-300">
                         B: {compareActivityB.name} ({compareActivityB.startDateLocal.slice(0, 10)})
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Y-Axis: Power / Equivalent Output (Watts) · X-Axis:{' '}
                       {compareXMode === 'PERCENT'
                         ? 'Normalized Workout Progress (0% – 100%)'
@@ -433,8 +431,8 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   {/* Synchronized Hover Readout for Power */}
                   {compareHoverStep !== null &&
                   overlaidComparisonData.alignedSteps[compareHoverStep] ? (
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5">
-                      <span className="text-slate-500 font-semibold">
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums bg-[var(--mr-wb-surface)] rounded-full px-3 py-1.5">
+                      <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
                         {compareXMode === 'PERCENT' ? 'Progress:' : 'Elapsed:'}{' '}
                         {overlaidComparisonData.alignedSteps[compareHoverStep].xLabel}
                       </span>
@@ -552,14 +550,14 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                                 x2={chartRight}
                                 y2={y}
                                 stroke="currentColor"
-                                className="text-slate-200 dark:text-slate-800"
+                                className="text-[var(--mr-wb-hairline)]"
                                 strokeDasharray="3 3"
                               />
                               <text
                                 x={chartLeft - 6}
                                 y={y + 4}
                                 textAnchor="end"
-                                className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                                className="fill-ap-muted dark:fill-ap-muted-dark text-xs font-mono"
                               >
                                 {wVal}W
                               </text>
@@ -603,7 +601,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                               x={x}
                               y={chartBottom + 15}
                               textAnchor="middle"
-                              className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                              className="fill-ap-muted dark:fill-ap-muted-dark text-xs font-mono"
                             >
                               {label}
                             </text>
@@ -613,7 +611,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                           x={chartLeft + chartW / 2}
                           y={svgH - 6}
                           textAnchor="middle"
-                          className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                          className="fill-ap-ink dark:fill-ap-chalk text-xs font-sans font-bold"
                         >
                           {compareXMode === 'PERCENT'
                             ? 'Progress (% Total Duration)'
@@ -696,12 +694,12 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
               </div>
 
               {/* 2. OVERLAID HEART RATE COMPARISON CHART (Synchronized Crosshair) */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Overlaid Heart Rate Response —{' '}
-                      <span className="text-blue-600 dark:text-blue-400">
+                      <span className="text-[#1D4ED8] dark:text-[#60A5FA]">
                         A: {compareActivityA.name} (Avg {compareActivityA.avgHr || '—'} bpm)
                       </span>{' '}
                       vs{' '}
@@ -709,7 +707,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                         B: {compareActivityB.name} (Avg {compareActivityB.avgHr || '—'} bpm)
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Y-Axis: Heart Rate (bpm) · X-Axis:{' '}
                       {compareXMode === 'PERCENT'
                         ? 'Normalized Workout Progress (0% – 100%)'
@@ -720,8 +718,8 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                   {/* Synchronized Hover Readout for Heart Rate */}
                   {compareHoverStep !== null &&
                   overlaidComparisonData.alignedSteps[compareHoverStep] ? (
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5">
-                      <span className="text-slate-500 font-semibold">
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums bg-[var(--mr-wb-surface)] rounded-full px-3 py-1.5">
+                      <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">
                         {compareXMode === 'PERCENT' ? 'Progress:' : 'Elapsed:'}{' '}
                         {overlaidComparisonData.alignedSteps[compareHoverStep].xLabel}
                       </span>
@@ -839,14 +837,14 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                                 x2={chartRight}
                                 y2={y}
                                 stroke="currentColor"
-                                className="text-slate-200 dark:text-slate-800"
+                                className="text-[var(--mr-wb-hairline)]"
                                 strokeDasharray="3 3"
                               />
                               <text
                                 x={chartLeft - 6}
                                 y={y + 4}
                                 textAnchor="end"
-                                className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                                className="fill-ap-muted dark:fill-ap-muted-dark text-xs font-mono"
                               >
                                 {hrVal}
                               </text>
@@ -890,7 +888,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                               x={x}
                               y={chartBottom + 15}
                               textAnchor="middle"
-                              className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                              className="fill-ap-muted dark:fill-ap-muted-dark text-xs font-mono"
                             >
                               {label}
                             </text>
@@ -900,7 +898,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                           x={chartLeft + chartW / 2}
                           y={svgH - 6}
                           textAnchor="middle"
-                          className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                          className="fill-ap-ink dark:fill-ap-chalk text-xs font-sans font-bold"
                         >
                           {compareXMode === 'PERCENT'
                             ? 'Progress (% Total Duration)'
@@ -991,30 +989,30 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
               {/* 3. SIDE-BY-SIDE METRIC DELTA TABLE & DUAL HEART RATE ZONE COMPARISON */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Left: Head-to-Head Physiological Metrics Table */}
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="lg:col-span-7 rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Head-to-Head Physiological Telemetry Deltas (A vs B)
                     </h3>
-                    <span className="text-xs font-mono text-slate-500">
+                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       Δ = Workout A − Workout B
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs sm:text-sm border-collapse font-mono tabular-nums">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-sans text-slate-500">
+                        <tr className="border-b border-[var(--mr-wb-hairline)] text-xs font-sans text-ap-muted dark:text-ap-muted-dark">
                           <th className="py-2 pr-3">Metric</th>
-                          <th className="py-2 px-3 text-right text-blue-600 dark:text-blue-400">
+                          <th className="py-2 px-3 text-right text-[#1D4ED8] dark:text-[#60A5FA]">
                             Workout A ({compareActivityA.startDateLocal.slice(0, 10)})
                           </th>
-                          <th className="py-2 px-3 text-right text-amber-600 dark:text-amber-400">
+                          <th className="py-2 px-3 text-right text-amber-700 dark:text-amber-300">
                             Workout B ({compareActivityB.startDateLocal.slice(0, 10)})
                           </th>
                           <th className="py-2 pl-3 text-right">Delta (A − B)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
                         {(() => {
                           const npA = compareActivityA.normalizedPower || compareActivityA.avgPower || 0;
                           const npB = compareActivityB.normalizedPower || compareActivityB.avgPower || 0;
@@ -1135,22 +1133,22 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
 
                           return rows.map((r, i) => (
                             <tr key={i}>
-                              <td className="py-2 pr-3 font-sans font-medium text-slate-700 dark:text-slate-300">
+                              <td className="py-2 pr-3 font-sans font-medium text-ap-muted dark:text-ap-muted-dark">
                                 {r.label}
                               </td>
-                              <td className="py-2 px-3 text-right font-semibold text-slate-900 dark:text-slate-100">
+                              <td className="py-2 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                                 {r.valA}
                               </td>
-                              <td className="py-2 px-3 text-right font-semibold text-slate-900 dark:text-slate-100">
+                              <td className="py-2 px-3 text-right font-semibold text-ap-ink dark:text-ap-chalk">
                                 {r.valB}
                               </td>
                               <td
                                 className={`py-2 pl-3 text-right font-bold ${
                                   r.delta === '—'
-                                    ? 'text-slate-600 dark:text-slate-400'
+                                    ? 'text-ap-muted dark:text-ap-muted-dark'
                                     : r.good
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-amber-600 dark:text-amber-400'
+                                      ? 'text-[#1E4D36] dark:text-[#34D399]'
+                                      : 'text-amber-700 dark:text-amber-300'
                                 }`}
                               >
                                 {r.delta}
@@ -1164,12 +1162,12 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                 </div>
 
                 {/* Right: Side-by-Side Time in Heart Rate Zones (Workout A vs Workout B) */}
-                <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="lg:col-span-5 rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Side-by-Side HR Zone Distribution (Z1–Z6)
                     </h3>
-                    <span className="text-xs font-mono text-slate-500">
+                    <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       Blue: A · Amber: B
                     </span>
                   </div>
@@ -1192,27 +1190,27 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                         return (
                           <div key={idx} className="space-y-1 text-xs">
                             <div className="flex items-center justify-between font-mono">
-                              <span className="font-sans font-semibold text-slate-700 dark:text-slate-300">
+                              <span className="font-sans font-semibold text-ap-ink dark:text-ap-chalk">
                                 {zLabel}
                               </span>
                               <span className="tabular-nums">
-                                <strong className="text-blue-600 dark:text-blue-400">
+                                <strong className="text-[#1D4ED8] dark:text-[#60A5FA]">
                                   A: {Math.round(secsA / 60)}m ({pctA}%)
                                 </strong>
                                 {' · '}
-                                <strong className="text-amber-600 dark:text-amber-400">
+                                <strong className="text-amber-700 dark:text-amber-300">
                                   B: {Math.round(secsB / 60)}m ({pctB}%)
                                 </strong>
                               </span>
                             </div>
                             <div className="space-y-1">
-                              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                              <div className="h-2 rounded-full bg-[var(--mr-wb-surface)] overflow-hidden">
                                 <div
                                   style={{ width: `${pctA}%` }}
                                   className="h-full bg-blue-500"
                                 />
                               </div>
-                              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                              <div className="h-2 rounded-full bg-[var(--mr-wb-surface)] overflow-hidden">
                                 <div
                                   style={{ width: `${pctB}%` }}
                                   className="h-full bg-amber-500"
@@ -1223,7 +1221,7 @@ export const ActivitiesComparePanel: React.FC<ActivitiesComparePanelProps> = ({
                         );
                       }
                     )}
-                    <div className="text-center text-2xs font-semibold text-slate-500 pt-1">
+                    <div className="text-center text-xs font-semibold text-ap-muted dark:text-ap-muted-dark pt-1">
                       Y-Axis: Physiological HR Zone · X-Axis: Share of Workout Time (0% – 100%)
                     </div>
                   </div>

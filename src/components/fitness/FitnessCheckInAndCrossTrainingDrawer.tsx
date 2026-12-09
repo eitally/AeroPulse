@@ -88,17 +88,17 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
 }) => {
   const effectiveShowGrowthPlatePhv = showGrowthPlatePhv ?? isStudentContext;
   return (
-            <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-2.5">
+            <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1 text-xs">
                 {/* Left 6 Cols: 5-Second Readiness & Soreness Check-In */}
-                <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-ap-turf/70 p-3.5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white">
+                <div className="lg:col-span-6 rounded-2xl ap-card-inset p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
                       {isStudentContext
                         ? '5-Second Student-Athlete Check-In'
                         : '5-Second Soreness & Life-Stress Check-In'}
                     </span>
-                    <span className="px-2 py-0.5 rounded ap-status-info font-mono text-2xs font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold">
                       Intensity Cap: {studentGuardrail.intensityScalePct}%
                     </span>
                   </div>
@@ -107,7 +107,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-academic-stress`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         {isStudentContext ? 'School / Exam Stress' : 'Life / Work Stress'}
                       </label>
@@ -117,7 +117,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setAcademicStress(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value={1}>
                           {isStudentContext ? '1 — Normal Classes' : '1 — Low / Routine'}
@@ -140,7 +140,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-shin-pain`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Shin / Foot Bone Pain
                       </label>
@@ -150,7 +150,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setShinBoneSoreness(Number(e.target.value) as 0 | 1 | 2 | 3)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value={0}>0 — Zero Pain</option>
                         <option value={1}>1 — Mild Diffuse Tightness</option>
@@ -162,7 +162,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-achilles-soreness`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Achilles / Calf Tendon
                       </label>
@@ -172,7 +172,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setAchillesSoreness(Number(e.target.value) as 0 | 1 | 2 | 3)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value={0}>0 — Springy / Clear</option>
                         <option value={1}>1 — Morning Stiffness</option>
@@ -186,7 +186,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-phv-knee`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         {effectiveShowGrowthPlatePhv ? 'Knee Growth-Plate' : 'Front Knee Tendon'}
                       </label>
@@ -197,7 +197,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setKneeGrowthPlateSoreness(Number(e.target.value) as 0 | 1 | 2 | 3)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value={0}>0 — Pain-Free</option>
                         <option value={1}>1 — Post-Jump Tightness</option>
@@ -209,7 +209,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-phv-heel`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         {effectiveShowGrowthPlatePhv ? 'Heel Growth-Plate' : 'Heel / Plantar Soreness'}
                       </label>
@@ -220,7 +220,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setHeelApophysisSoreness(Number(e.target.value) as 0 | 1 | 2 | 3)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value={0}>0 — Pain-Free</option>
                         <option value={1}>1 — Warmup Soreness</option>
@@ -230,18 +230,18 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     </div>
                   </div>
 
-                  <p className="text-2xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                     {studentGuardrail.recommendation}
                   </p>
                 </div>
 
                 {/* Right 6 Cols: Training Room Cross-Training -> Virtual Running Miles Converter */}
-                <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-ap-turf/70 p-3.5 space-y-3">
+                <div className="lg:col-span-6 rounded-2xl ap-card-inset p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
                       Training Room Cross-Training → Virtual Miles
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-2xs font-bold tabular-nums">
+                    <span className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold tabular-nums">
                       ≈{' '}
                       {distanceUnit === 'km'
                         ? `${crossTrainEquiv.equivalentRunKm} virtual km`
@@ -254,7 +254,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-crosstrain-modality`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Modality
                       </label>
@@ -264,7 +264,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setCrossTrainModality(e.target.value as CrossTrainingModality)
                         }
-                        className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       >
                         <option value="AQUA_JOGGING">Aqua Jogging</option>
                         <option value="ALTER_G">AlterG (75% BW)</option>
@@ -277,7 +277,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                     <div>
                       <label
                         htmlFor={`${formId}-crosstrain-mins`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Duration (min)
                       </label>
@@ -289,14 +289,14 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         step={5}
                         value={crossTrainMins}
                         onChange={(e) => setCrossTrainMins(Math.max(10, Number(e.target.value) || 30))}
-                        className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor={`${formId}-crosstrain-rpe`}
-                        className="block text-2xs font-mono text-slate-500 mb-1"
+                        className="block text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Effort RPE (1–10)
                       </label>
@@ -309,13 +309,13 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                         onChange={(e) =>
                           setCrossTrainRpe(Math.max(1, Math.min(10, Number(e.target.value) || 6)))
                         }
-                        className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 font-mono text-xs"
+                        className="mr-input w-full min-h-[44px] sm:min-h-[40px] px-2 py-1 font-mono text-xs"
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-2xs text-slate-500 flex-1 min-w-[180px]">
+                    <span className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-[180px]">
                       {crossTrainEquiv.coachingNote}
                       {showNcaaCara ? ` (${crossTrainEquiv.caraCountableHours}h NCAA CARA)` : ''}
                     </span>
@@ -343,7 +343,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                           );
                           window.setTimeout(() => setCrossTrainToast(null), 4000);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink font-semibold text-xs whitespace-nowrap"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] text-xs whitespace-nowrap cursor-pointer"
                       >
                         Schedule Cross-Training Swap
                       </button>
@@ -351,7 +351,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                   </div>
 
                   {crossTrainToast && (
-                    <div className="rounded-lg ap-status-prime px-2.5 py-1.5 text-2xs font-medium">
+                    <div className="rounded-full ap-status-prime px-3 py-1.5 text-2xs font-medium">
                       {crossTrainToast}
                     </div>
                   )}
@@ -361,12 +361,12 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
               {/* Zero-Weight Longitudinal Energy, Iron & Growth-Plate Watch (TRK-12) */}
               <div
                 data-testid="safesport-pattern-watch-card"
-                className="rounded-xl ap-card-inset p-3.5 space-y-2.5 text-xs"
+                className="rounded-2xl ap-card-inset p-3.5 space-y-2.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 rounded font-mono text-2xs font-bold uppercase ${
+                      className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase ${
                         safeSportWatchReport.trafficLight === 'RED_MEDICAL_REVIEW'
                           ? 'ap-status-strained'
                           : safeSportWatchReport.trafficLight === 'AMBER_WATCH'
@@ -380,47 +380,47 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                           ? 'Pattern Watch'
                           : 'Zero-Weight Clear'}
                     </span>
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="font-bold text-ap-ink dark:text-ap-chalk">
                       {effectiveShowGrowthPlatePhv
                         ? `Longitudinal Energy, Iron & Growth-Plate Watch (${safeSportWatchReport.windowRecentDays}d vs ${safeSportWatchReport.windowBaselineDays}d)`
                         : `Longitudinal Energy & Iron Watch (${safeSportWatchReport.windowRecentDays}d vs ${safeSportWatchReport.windowBaselineDays}d)`}
                     </span>
                   </div>
-                  <span className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+                  <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                     {safeSportWatchReport.medicalRoutingSummary}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-2xs tabular-nums">
-                  <div className="rounded-lg bg-white/80 dark:bg-ap-carbon/80 px-2.5 py-2 border border-slate-200/80 dark:border-white/10">
-                    <div className="text-slate-500 dark:text-slate-400">Easy HR Drift</div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2">
+                    <div className="text-ap-muted dark:text-ap-muted-dark">Easy HR Drift</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {safeSportWatchReport.deltaEasyHrBpm !== null
                         ? `${safeSportWatchReport.deltaEasyHrBpm >= 0 ? '+' : ''}${safeSportWatchReport.deltaEasyHrBpm} bpm`
                         : 'Calibrating'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-ap-carbon/80 px-2.5 py-2 border border-slate-200/80 dark:border-white/10">
-                    <div className="text-slate-500 dark:text-slate-400">Efficiency (EF)</div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2">
+                    <div className="text-ap-muted dark:text-ap-muted-dark">Efficiency (EF)</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {safeSportWatchReport.deltaEfficiencyFactorPct !== null
                         ? `${safeSportWatchReport.deltaEfficiencyFactorPct >= 0 ? '+' : ''}${safeSportWatchReport.deltaEfficiencyFactorPct}%`
                         : 'Calibrating'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-ap-carbon/80 px-2.5 py-2 border border-slate-200/80 dark:border-white/10">
-                    <div className="text-slate-500 dark:text-slate-400">60s HR Recovery</div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2">
+                    <div className="text-ap-muted dark:text-ap-muted-dark">60s HR Recovery</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {safeSportWatchReport.deltaHrr60Bpm !== null
                         ? `${safeSportWatchReport.deltaHrr60Bpm >= 0 ? '+' : ''}${safeSportWatchReport.deltaHrr60Bpm} bpm`
                         : 'Calibrating'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/80 dark:bg-ap-carbon/80 px-2.5 py-2 border border-slate-200/80 dark:border-white/10">
-                    <div className="text-slate-500 dark:text-slate-400">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-2">
+                    <div className="text-ap-muted dark:text-ap-muted-dark">
                       {effectiveShowGrowthPlatePhv ? 'Ferritin / PHV' : 'Iron / Ferritin'}
                     </div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {effectiveShowGrowthPlatePhv && safeSportWatchReport.phvGrowthPlateFlag
                         ? 'PHV Protection'
                         : safeSportWatchReport.ferritinStatus === 'DEPLETED_UNDER_30'
@@ -434,7 +434,7 @@ export const FitnessCheckInAndCrossTrainingDrawer: React.FC<
                   </div>
                 </div>
 
-                <p className="text-2xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                   {safeSportWatchReport.athleteGuidance}
                 </p>
               </div>

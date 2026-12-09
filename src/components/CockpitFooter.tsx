@@ -27,30 +27,30 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
             Zero Ads · Not medical advice
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-0.5 font-medium">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
           <button
             type="button"
             onClick={onOpenProfile}
-            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
           >
             Settings
           </button>
           <button
             type="button"
             onClick={onOpenGuide}
-            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
           >
             Guide
           </button>
           <a
             href="/privacy"
-            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
           >
             Privacy
           </a>
           <a
             href="/terms"
-            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-muted hover:text-ap-ink dark:text-ap-muted-dark dark:hover:text-ap-chalk transition-colors"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
           >
             Terms
           </a>

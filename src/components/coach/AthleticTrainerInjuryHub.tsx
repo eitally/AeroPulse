@@ -617,26 +617,26 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
     <div
       className={
         inline
-          ? 'w-full rounded-2xl liquid-glass border border-ap-frame/25 dark:border-ap-edge p-4 sm:p-5 space-y-4 text-ap-ink dark:text-ap-chalk'
-          : 'w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl liquid-glass bg-white dark:bg-ap-obsidian border border-ap-frame/25 dark:border-ap-edge p-4 sm:p-6 space-y-4 shadow-2xl text-ap-ink dark:text-ap-chalk'
+          ? 'w-full rounded-2xl mr-open-surface p-4 sm:p-5 space-y-4 text-ap-ink dark:text-ap-chalk'
+          : 'w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl liquid-glass bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] p-4 sm:p-6 space-y-4 shadow-2xl text-ap-ink dark:text-ap-chalk'
       }
     >
         {/* Top Bar */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ap-frame/15 dark:border-ap-edge pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono text-2xs font-bold uppercase tracking-wider bg-ap-clay text-white">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase tracking-wider bg-ap-clay text-white">
                 <HeartPulse className="w-3.5 h-3.5" />
                 <span>Athletic Trainer Injury Hub</span>
               </span>
               {activeTeam && (
-                <span className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold ap-status-info">
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-info">
                   {activeTeam.brand.shortName || activeTeam.brand.name}
                 </span>
               )}
               <span
                 data-testid="injury-hub-role-badge"
-                className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold inline-flex items-center gap-1 ${
+                className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold inline-flex items-center gap-1 ${
                   isAthleticTrainer ? 'ap-status-prime' : 'ap-card-inset'
                 }`}
               >
@@ -664,7 +664,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               onChange={(e) =>
                 setClearanceExportDays(Number(e.target.value) as 1 | 7 | 14 | 30)
               }
-              className="min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value={1}>Today (1d)</option>
               <option value={7}>7-Day Log</option>
@@ -675,7 +675,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               type="button"
               data-testid="injury-hub-export-clearance-btn"
               onClick={handleExportDailyClearance}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>
@@ -688,7 +688,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               type="button"
               data-testid="injury-hub-new-case-btn"
               onClick={() => openNewCaseForm()}
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Log Injury / RTP Case</span>
@@ -698,7 +698,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               data-testid="injury-hub-close-btn"
               aria-label="Close Injury Hub"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -767,7 +767,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
           <form
             onSubmit={(e) => void handleSaveCase(e)}
             data-testid="injury-case-form"
-            className="rounded-2xl border border-ap-clay/35 dark:border-ap-volt/35 bg-ap-chalk/70 dark:bg-ap-carbon p-4 space-y-3"
+            className="rounded-2xl ap-card-inset p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold">
@@ -776,7 +776,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               <button
                 type="button"
                 onClick={() => setShowCaseForm(false)}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-xs font-mono text-ap-muted dark:text-ap-muted-dark hover:underline cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 text-xs text-ap-muted dark:text-ap-muted-dark cursor-pointer"
               >
                 Cancel
               </button>
@@ -796,7 +796,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   value={formMembershipId}
                   onChange={(e) => setFormMembershipId(e.target.value)}
                   disabled={Boolean(editingCaseId)}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2.5 text-xs font-semibold"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
                 >
                   {rosterAthletes.length === 0 ? (
                     <option value="">No roster athletes yet</option>
@@ -828,7 +828,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                       setFormRestrictions(INJURY_REGION_METADATA[next].defaultRestrictionHint);
                     }
                   }}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2.5 text-xs font-semibold"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
                 >
                   {ALL_INJURY_BODY_REGIONS.map((reg) => (
                     <option key={reg} value={reg}>
@@ -850,7 +850,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   data-testid="injury-form-stage-select"
                   value={formRtpStage}
                   onChange={(e) => setFormRtpStage(e.target.value as TeamInjuryRtpStage)}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2.5 text-xs font-semibold"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
                 >
                   {RTP_STAGE_ORDER.map((stage) => (
                     <option key={stage} value={stage}>
@@ -872,7 +872,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   data-testid="injury-form-source-select"
                   value={formReportedBySource}
                   onChange={(e) => setFormReportedBySource(e.target.value as TeamInjurySourceRole)}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2.5 text-xs font-semibold"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold"
                 >
                   {(Object.entries(INJURY_SOURCE_LABELS) as Array<[TeamInjurySourceRole, string]>).map(
                     ([val, lbl]) => (
@@ -898,7 +898,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     onChange={(e) =>
                       setFormSeverity(e.target.value as TeamInjuryCaseRecord['severity'])
                     }
-                    className="w-1/2 min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2 text-xs font-semibold"
+                    className="w-1/2 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-semibold"
                   >
                     {SEVERITY_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -911,7 +911,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     aria-label="Target return date"
                     value={formTargetReturnDate}
                     onChange={(e) => setFormTargetReturnDate(e.target.value)}
-                    className="w-1/2 min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-2 text-xs font-mono"
+                    className="w-1/2 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono"
                   />
                 </div>
               </div>
@@ -932,7 +932,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   value={formRestrictions}
                   onChange={(e) => setFormRestrictions(e.target.value)}
                   placeholder="e.g. No spikes or hard track turns; turf only."
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-3 text-xs"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                 />
               </div>
 
@@ -950,7 +950,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   value={formCoachGuidance}
                   onChange={(e) => setFormCoachGuidance(e.target.value)}
                   placeholder="e.g. Swap threshold intervals for 35m pool run."
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-obsidian px-3 text-xs"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs"
                 />
               </div>
             </div>
@@ -970,11 +970,11 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   value={formClinicalNotes}
                   onChange={(e) => setFormClinicalNotes(e.target.value)}
                   placeholder="Clinical evaluation, palpation findings, modality notes..."
-                  className="w-full rounded-xl border border-emerald-500/40 bg-white dark:bg-ap-obsidian p-2.5 text-xs"
+                  className="w-full rounded-[10px] border border-emerald-500/40 bg-[var(--mr-wb-surface)] p-2.5 text-xs"
                 />
               </div>
             ) : (
-              <div className="rounded-xl ap-card-inset px-3 py-2 text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-2">
+              <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Private clinical evaluation notes are restricted to the team&apos;s Athletic Trainer role. Coaches manage RTP stages, restrictions, and practice modifications only.
@@ -1014,18 +1014,14 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
             <div
               role="group"
               aria-label="Pain heatmap window"
-              className="inline-flex items-center gap-1 p-0.5 rounded-lg liquid-capsule-track text-2xs font-mono font-bold"
+              className="mr-pill-group text-2xs font-mono font-bold"
             >
               <button
                 type="button"
                 data-testid="heatmap-window-7d"
                 aria-pressed={heatmapWindow === 7}
                 onClick={() => setHeatmapWindow(7)}
-                className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md cursor-pointer ${
-                  heatmapWindow === 7
-                    ? 'ap-nav-volt-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
               >
                 7d ({dashboard.totalPainFlags7d})
               </button>
@@ -1034,11 +1030,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                 data-testid="heatmap-window-30d"
                 aria-pressed={heatmapWindow === 30}
                 onClick={() => setHeatmapWindow(30)}
-                className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-md cursor-pointer ${
-                  heatmapWindow === 30
-                    ? 'ap-nav-volt-active'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
               >
                 30d ({dashboard.totalPainFlags30d})
               </button>
@@ -1052,7 +1044,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                 <div
                   key={reg.region}
                   data-testid={`heatmap-region-${reg.region}`}
-                  className={`rounded-xl p-2.5 space-y-1.5 border border-ap-frame/15 dark:border-ap-edge transition-colors ${heatTileClass(
+                  className={`rounded-xl p-2.5 space-y-1.5 transition-colors ${heatTileClass(
                     reg.heatLevel,
                     isSelected
                   )}`}
@@ -1065,7 +1057,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                           prev === reg.region ? 'ALL' : reg.region
                         )
                       }
-                      className="text-left text-xs font-bold hover:underline cursor-pointer truncate"
+                      className="mr-action-quiet rounded-full px-2 py-0.5 text-left text-xs font-bold cursor-pointer truncate"
                     >
                       {reg.shortLabel}
                     </button>
@@ -1081,7 +1073,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                       type="button"
                       aria-label={`Log ${reg.label} case`}
                       onClick={() => openNewCaseForm({ bodyRegion: reg.region })}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 font-bold inline-flex items-center justify-center cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10 font-bold inline-flex items-center justify-center cursor-pointer"
                     >
                       +
                     </button>
@@ -1103,7 +1095,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
               <h3 className="text-sm font-bold">
                 Active Return-to-Play Board ({visibleCases.length})
               </h3>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', ...RTP_STAGE_ORDER] as const).map((stage) => {
                   const active = stageFilter === stage;
                   return (
@@ -1112,10 +1104,10 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                       type="button"
                       data-testid={`rtp-filter-${stage}`}
                       onClick={() => setStageFilter(stage)}
-                      className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-mono font-bold cursor-pointer ${
                         active
-                          ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                          : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
+                          ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                       }`}
                     >
                       {stage}
@@ -1126,7 +1118,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   <button
                     type="button"
                     onClick={() => setSelectedRegionFilter('ALL')}
-                    className="min-h-[44px] sm:min-h-[36px] px-2 rounded-lg ap-status-info text-2xs font-mono font-bold cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-3 rounded-full ap-status-info text-2xs font-mono font-bold cursor-pointer"
                   >
                     Region: {selectedRegionFilter} ×
                   </button>
@@ -1148,29 +1140,29 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                   <article
                     key={c.id}
                     data-testid={`injury-case-card-${c.id}`}
-                    className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/60 dark:bg-ap-carbon p-3.5 space-y-2.5"
+                    className="rounded-xl ap-card-inset p-3.5 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-extrabold">{c.athleteName}</span>
                           <span
-                            className={`px-2 py-0.5 rounded font-mono text-2xs font-bold ${rtpStageStatusClass(
+                            className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${rtpStageStatusClass(
                               c.rtpStage
                             )}`}
                           >
                             {c.rtpStage}
                           </span>
-                          <span className="px-2 py-0.5 rounded font-mono text-2xs font-bold ap-card-inset">
+                          <span className="px-2 py-0.5 rounded-full font-mono text-2xs font-bold bg-[var(--mr-wb-surface)]">
                             {INJURY_REGION_METADATA[c.bodyRegion]?.label || c.bodyRegion}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded font-mono text-2xs text-ap-muted dark:text-ap-muted-dark border border-ap-frame/20 dark:border-ap-edge">
+                          <span className="px-2 py-0.5 rounded-full font-mono text-2xs text-ap-muted dark:text-ap-muted-dark bg-[var(--mr-wb-surface)]">
                             {c.severity}
                           </span>
                           {c.reportedBySource && (
                             <span
                               data-testid={`injury-source-badge-${c.id}`}
-                              className="px-1.5 py-0.5 rounded font-mono text-2xs font-semibold ap-card-inset text-ap-ink dark:text-ap-chalk"
+                              className="px-2 py-0.5 rounded-full font-mono text-2xs font-semibold bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk"
                             >
                               {INJURY_SOURCE_LABELS[c.reportedBySource] || c.reportedBySource}
                             </span>
@@ -1187,7 +1179,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                         <button
                           type="button"
                           onClick={() => openEditCaseForm(c)}
-                          className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 text-2xs font-semibold cursor-pointer"
                         >
                           Edit
                         </button>
@@ -1195,7 +1187,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                           type="button"
                           aria-label={`Delete injury case for ${c.athleteName}`}
                           onClick={() => void handleDeleteCase(c)}
-                          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset text-rose-600 dark:text-rose-400 inline-flex items-center justify-center cursor-pointer"
+                          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] text-rose-600 dark:text-rose-400 inline-flex items-center justify-center cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1203,13 +1195,13 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-white dark:bg-ap-obsidian border border-ap-frame/15 dark:border-ap-edge px-2.5 py-2">
+                      <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
                         <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
                           Restrictions
                         </div>
                         <p className="mt-0.5 leading-snug">{c.restrictions || 'None specified'}</p>
                       </div>
-                      <div className="rounded-lg bg-white dark:bg-ap-obsidian border border-ap-frame/15 dark:border-ap-edge px-2.5 py-2">
+                      <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
                         <div className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
                           Coach Practice Guidance
                         </div>
@@ -1220,7 +1212,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     {isAthleticTrainer && c.privateClinicalNotes && (
                       <div
                         data-testid={`injury-clinical-notes-${c.id}`}
-                        className="rounded-lg px-2.5 py-2 text-xs ap-status-prime space-y-0.5"
+                        className="rounded-xl px-2.5 py-2 text-xs ap-status-prime space-y-0.5"
                       >
                         <div className="text-2xs font-mono font-bold uppercase flex items-center gap-1">
                           <Lock className="w-3 h-3" />
@@ -1231,11 +1223,11 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     )}
 
                     {/* Quick 1-Tap RTP Progression */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-ap-frame/15 dark:border-ap-edge">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                       <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Move RTP Stage:
                       </span>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {RTP_STAGE_ORDER.map((stage) => {
                           const active = c.rtpStage === stage;
                           return (
@@ -1245,10 +1237,10 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                               disabled={isSaving || active}
                               data-testid={`rtp-move-${c.id}-${stage}`}
                               onClick={() => void handleQuickStageUpdate(c, stage)}
-                              className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-2xs font-mono font-bold cursor-pointer disabled:cursor-default ${
+                              className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-mono font-bold cursor-pointer disabled:cursor-default ${
                                 active
-                                  ? 'bg-ap-obsidian text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                  : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-clay'
+                                  ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                                  : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                               }`}
                             >
                               {stage}
@@ -1286,7 +1278,7 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold truncate">{item.athleteName}</span>
-                        <span className="px-1.5 py-0.5 rounded ap-status-caution font-mono text-2xs font-bold">
+                        <span className="px-2 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
                           {item.bodyRegion}
                         </span>
                       </div>
@@ -1305,9 +1297,9 @@ export const AthleticTrainerInjuryHub: React.FC<AthleticTrainerInjuryHubProps> =
                               : undefined,
                           })
                         }
-                        className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer"
+                        className="ap-btn-secondary w-full !min-h-[44px] sm:!min-h-[36px] text-2xs font-bold cursor-pointer"
                       >
-                        Open RTP Case →
+                        Open RTP Case
                       </button>
                     </div>
                   ))}

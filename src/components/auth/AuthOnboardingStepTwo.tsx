@@ -181,19 +181,19 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   const isXcOnlyBrand = activeBrand?.programDiscipline === 'CROSS_COUNTRY';
 
   const stravaSyncSection = !status.stravaConnected ? (
-    <div className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-orange-500/25">
+    <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 sm:p-5 space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <StravaChevronMark className="w-4 h-4 text-[#FC4C02]" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
               Link Strava Workouts (Optional)
             </h2>
-            <span className="px-2 py-0.5 rounded text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+            <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
               Optional
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
             Automatically pull your workouts, GPS routes, and gear mileage into MeetReady.
           </p>
         </div>
@@ -209,7 +209,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
           </button>
         </div>
       </div>
-      <p className="text-2xs text-slate-500 dark:text-slate-400">
+      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
         Not using Strava? No problem. You can link Garmin Connect, Wahoo, Polar, or Intervals.icu anytime from Data Sources.
       </p>
     </div>
@@ -226,7 +226,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
           <button
             type="button"
             onClick={() => void handleStravaLaunchClick('cloud', true)}
-            className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 rounded-lg font-bold text-xs cursor-pointer shrink-0"
+            className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 rounded-full font-bold text-xs cursor-pointer shrink-0"
           >
             Re-Authorize Activities
           </button>
@@ -234,7 +234,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
       )}
 
       <div className="space-y-2">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
           Choose What Syncs From Strava
         </h1>
         <SyncScopeTimelineBar days={syncWindow === 'all' || syncWindow === '180d' ? 365 : 90} />
@@ -282,29 +282,29 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
               disabled={opt.disabled}
               aria-pressed={selected}
               onClick={() => setSyncWindow(opt.id)}
-              className={`text-left rounded-xl p-3.5 border-2 transition-all ${
+              className={`text-left rounded-xl p-3.5 transition-all ${
                 opt.disabled
-                  ? 'opacity-45 cursor-not-allowed border-slate-300/50 dark:border-white/10'
+                  ? 'opacity-45 cursor-not-allowed bg-[var(--mr-wb-inset)]/60'
                   : selected
-                    ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/8 dark:bg-ap-volt/10 cursor-pointer'
-                    : 'liquid-glass hover:border-ap-clay/60 dark:hover:border-ap-volt/60 cursor-pointer'
+                    ? 'ring-2 ring-ap-clay dark:ring-ap-volt bg-ap-clay/8 dark:bg-ap-volt/10 cursor-pointer'
+                    : 'bg-[var(--mr-wb-inset)] hover:bg-[var(--mr-wb-surface)] cursor-pointer'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   {opt.title}
                 </span>
                 <span
-                  className={`text-2xs font-mono px-2 py-0.5 rounded-md font-bold ${
+                  className={`text-2xs font-mono px-2.5 py-0.5 rounded-full font-bold ${
                     selected
                       ? 'ap-badge-volt'
-                      : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                      : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   {opt.badge}
                 </span>
               </div>
-              <p className="text-2xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-1 leading-relaxed">
                 {opt.desc}
               </p>
             </button>
@@ -312,7 +312,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
         })}
       </div>
 
-      <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none px-1">
+      <label className="flex items-center gap-2.5 text-xs text-ap-ink/85 dark:text-ap-chalk/85 cursor-pointer select-none px-1">
         <input
           type="checkbox"
           checked={importProfileAndGear}
@@ -327,19 +327,19 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
   );
 
   const sportAndZonesSection = (
-    <div className="liquid-glass rounded-2xl p-4 space-y-4">
+    <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div
             id={`${formId}-primary-sport`}
-            className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
           >
             Primary Focus
           </div>
           <div
             role="group"
             aria-labelledby={`${formId}-primary-sport`}
-            className="inline-flex flex-wrap gap-0.5 rounded-xl p-0.5 liquid-capsule-track text-xs"
+            className="mr-pill-group flex-wrap text-xs"
           >
             {(['Running', 'Cycling', 'Swimming', 'Triathlon', 'Hybrid'] as const).map((sp) => (
               <button
@@ -353,11 +353,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     setSelectedSeedEventId('5k');
                   }
                 }}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                  primarySport === sp
-                    ? 'ap-nav-volt-active'
-                    : 'text-slate-700 dark:text-slate-300'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px]"
               >
                 {sp}
               </button>
@@ -368,14 +364,14 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
         <div className="space-y-1">
           <div
             id={`${formId}-display-units`}
-            className="text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
           >
             Display Units
           </div>
           <div
             role="group"
             aria-labelledby={`${formId}-display-units`}
-            className="inline-flex rounded-xl p-0.5 liquid-capsule-track text-xs font-mono"
+            className="mr-pill-group text-xs font-mono"
           >
             {(['mi', 'km'] as const).map((u) => (
               <button
@@ -386,11 +382,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   setDistanceUnit(u);
                   setHasEditedUnits(true);
                 }}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
-                  distanceUnit === u
-                    ? 'ap-nav-volt-active'
-                    : 'text-slate-700 dark:text-slate-300'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px]"
               >
                 {u === 'mi' ? 'mi / lbs' : 'km / kg'}
               </button>
@@ -402,14 +394,14 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
       {/* Optional Seed Mark Calibrator — Progressive Disclosure (Auto-open for Identity Only) */}
       <details
         open={(!isSchoolTeamJoin && syncWindow === 'none') || Boolean(rawSeedValue.trim())}
-        className="pt-3 border-t border-slate-200/80 dark:border-white/10 group"
+        className="pt-3 border-t border-[var(--mr-wb-hairline)] group"
       >
         <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 py-1 select-none">
-          <span className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
             <span>Optional: Seed Zones From a Recent Race Time or FTP</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500 transition-transform group-open:rotate-180" />
+            <ChevronDown className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark transition-transform group-open:rotate-180" />
           </span>
-          <span className="text-2xs text-slate-500 dark:text-slate-400">
+          <span className="text-2xs text-ap-muted dark:text-ap-muted-dark">
             {syncWindow === 'none'
               ? 'Recommended when importing 0 workouts'
               : 'Skip to auto-calibrate from Strava'}
@@ -419,7 +411,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
         <div className="pt-2.5 space-y-2.5">
           <label
             htmlFor={`${formId}-seed-mark`}
-            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
+            className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark"
           >
             Recent Race Mark or Threshold Power
           </label>
@@ -437,11 +429,9 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 type="button"
                 aria-pressed={selectedSeedEventId === pill.id}
                 onClick={() => setSelectedSeedEventId(pill.id)}
-                className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-mono font-semibold transition-colors cursor-pointer ${
-                  selectedSeedEventId === pill.id
-                    ? 'ap-nav-volt-active'
-                    : 'liquid-capsule-track text-slate-700 dark:text-slate-300'
-                }`}
+                className={`${
+                  selectedSeedEventId === pill.id ? 'ap-btn-primary' : 'ap-btn-secondary'
+                } !min-h-[44px] sm:!min-h-[32px] !px-3 text-2xs font-mono font-semibold cursor-pointer`}
               >
                 {pill.label}
               </button>
@@ -454,7 +444,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
             value={rawSeedValue}
             onChange={(e) => setRawSeedValue(e.target.value)}
             placeholder={selectedSeedPill.placeholder}
-            className="w-full min-h-[44px] sm:min-h-[42px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs sm:text-sm font-mono text-ap-ink dark:text-ap-chalk"
           />
 
           {composedSeedMark.trim() && (
@@ -492,7 +482,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
     <div>
       <label
         htmlFor={`${formId}-sharing-tier`}
-        className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+        className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
       >
         Coach Data Sharing Level
       </label>
@@ -500,7 +490,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
         id={`${formId}-sharing-tier`}
         value={sharingTier}
         onChange={(e) => setSharingTier(e.target.value as CoachDataSharingTier)}
-        className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
+        className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
       >
         <option value="SUMMARY_ONLY">
           Workout Summaries &amp; Readiness (Recommended)
@@ -541,7 +531,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleSwitchStravaAccount()}
-                  className="text-2xs font-mono underline opacity-90 hover:opacity-100 cursor-pointer shrink-0"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs font-mono cursor-pointer shrink-0"
                 >
                   Switch account
                 </button>
@@ -551,7 +541,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
               {!activeBrand && autoMatchedTeams.length > 0 && (
                 <div
                   data-testid="step2-automatch-team-card"
-                  className="rounded-2xl border-2 border-[#B83A24] dark:border-[#E05238] bg-[#B83A24]/8 dark:bg-[#B83A24]/15 p-4 space-y-3"
+                  className="rounded-2xl ring-2 ring-[#B83A24]/60 dark:ring-[#E05238]/60 bg-[#B83A24]/8 dark:bg-[#B83A24]/15 p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
@@ -568,7 +558,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         data-testid="step2-enter-automatched-team-btn"
                         disabled={busy}
                         onClick={() => void onEnterAutoMatchedTeam(autoMatchedTeams[0])}
-                        className="min-h-[44px] px-4 py-2 rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] text-[#F6F3EC] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="ap-btn-primary !min-h-[44px] !px-4 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>
                           Enter {autoMatchedTeams[0].brand.shortName || autoMatchedTeams[0].brand.name}
@@ -584,16 +574,16 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
               {!activeBrand && autoMatchedTeams.length === 0 && onboardingRole !== 'COACH' && !isMinorAthlete && (
                 <div
                   data-testid="step2-team-choice-card"
-                  className="liquid-glass rounded-2xl p-4 space-y-2.5 border border-ap-frame/15 dark:border-white/15"
+                  className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
-                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      <h2 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                         {isWalkOnParent
                           ? 'Enter Your School or Club Team Code'
                           : 'Joining a school or club team?'}
                       </h2>
-                      <p className="text-2xs text-slate-600 dark:text-slate-300">
+                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {isWalkOnParent
                           ? 'Ask your coach for the 6-character Team Join Code (e.g. WGXC-26) to connect to meet schedules, bus times, weather alerts, and SafeSport CC — no student DOB or watch required.'
                           : 'Invited athletes and parents match automatically by email or coach QR link. Have a walk-on team code? Enter it here, or continue solo below.'}
@@ -605,7 +595,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         data-testid="step2-toggle-team-code-btn"
                         onClick={() => setShowTeamCodeDrawer((prev) => !prev)}
                         aria-expanded={showTeamCodeDrawer}
-                        className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                       >
                         <Users className="w-3.5 h-3.5" />
                         <span>{showTeamCodeDrawer ? 'Hide team code' : 'Enter team code'}</span>
@@ -628,13 +618,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                           setInviteToken('');
                         }}
                         placeholder="e.g. WGXC-26"
-                        className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100"
+                        className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk"
                       />
                       <button
                         type="button"
                         disabled={isLoadingPreview || !joinCodeInput.trim()}
                         onClick={() => void lookupTeamPreview(joinCodeInput, inviteToken)}
-                        className="ap-btn-primary !min-h-[44px] px-4 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+                        className="ap-btn-primary !min-h-[44px] !px-4 text-xs font-semibold shrink-0 cursor-pointer"
                       >
                         {isLoadingPreview ? 'Checking…' : 'Apply Code'}
                       </button>
@@ -647,7 +637,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         type="button"
                         data-testid="step2-parent-switch-athlete-btn"
                         onClick={() => setTeamJoinRole('ATHLETE')}
-                        className="text-2xs underline text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs cursor-pointer"
                       >
                         Continue as an individual athlete instead
                       </button>
@@ -659,13 +649,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
               {onboardingRole === 'COACH' && !activeBrand && (
                 <div
                   data-testid="coach-quickstart-card"
-                  className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-ap-cobalt/25 dark:border-ap-volt/25"
+                  className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 sm:p-5 space-y-3.5"
                 >
                   <div className="space-y-1">
-                    <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    <h2 className="text-base sm:text-lg font-bold text-ap-ink dark:text-ap-chalk">
                       Coach Workspace Quick-Start
                     </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Skip personal wearable calibration and go straight to creating your team, importing a CSV roster, or timing track workouts.
                     </p>
                   </div>
@@ -676,14 +666,14 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       value={athleteName}
                       onChange={(e) => setAthleteName(e.target.value)}
                       placeholder="Coach Name (e.g. Coach Vega)"
-                      className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
+                      className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="button"
                       data-testid="enter-coach-mode-btn"
                       disabled={busy}
                       onClick={() => void handleFinalizeOnboarding('COACH_MODE')}
-                      className="ap-btn-primary !min-h-[44px] px-4 py-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="ap-btn-primary !min-h-[44px] !px-4 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <span>Enter Coach Workspace</span>
                       <ArrowRight className="w-4 h-4" />
@@ -692,7 +682,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   <button
                     type="button"
                     onClick={() => selectOnboardingRole('ATHLETE')}
-                    className="text-2xs underline text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs cursor-pointer"
                   >
                     Switch to personal Athlete setup instead
                   </button>
@@ -704,7 +694,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   {activeBrand && setTeamJoinRole && (
                     <div
                       data-testid="step2-team-join-role-switcher"
-                      className="rounded-2xl liquid-glass p-3.5 space-y-2 border border-ap-frame/15 dark:border-white/15"
+                      className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -717,18 +707,14 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       <div
                         role="group"
                         aria-label="Team join role"
-                        className="grid grid-cols-2 gap-1.5 p-1 rounded-xl liquid-capsule-track text-xs font-bold"
+                        className="mr-pill-group grid grid-cols-2 w-full text-xs font-bold"
                       >
                         <button
                           type="button"
                           data-testid="step2-join-role-athlete"
                           aria-pressed={teamJoinRole === 'ATHLETE'}
                           onClick={() => setTeamJoinRole('ATHLETE')}
-                          className={`min-h-[44px] sm:min-h-9 px-3 rounded-lg cursor-pointer transition-colors ${
-                            teamJoinRole === 'ATHLETE'
-                              ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
+                          className="mr-pill-btn !min-h-[44px] sm:!min-h-[36px] justify-center"
                         >
                           I&apos;m a Student-Athlete
                         </button>
@@ -737,11 +723,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                           data-testid="step2-join-role-parent"
                           aria-pressed={teamJoinRole === 'PARENT_FOLLOWER'}
                           onClick={() => setTeamJoinRole('PARENT_FOLLOWER')}
-                          className={`min-h-[44px] sm:min-h-9 px-3 rounded-lg cursor-pointer transition-colors ${
-                            teamJoinRole === 'PARENT_FOLLOWER'
-                              ? 'liquid-capsule-active text-ap-ink dark:text-white'
-                              : 'text-ap-muted dark:text-ap-muted-dark'
-                          }`}
+                          className="mr-pill-btn !min-h-[44px] sm:!min-h-[36px] justify-center"
                         >
                           I&apos;m a Parent / Guardian
                         </button>
@@ -752,7 +734,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   {isWalkOnParent ? null : isParentTeamJoin ? (
                     <div
                       data-testid="step2-parent-join-card"
-                      className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3.5 border border-ap-frame/15 dark:border-white/15"
+                      className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 sm:p-5 space-y-3.5"
                     >
                       <div className="space-y-0.5">
                         <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -767,7 +749,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         <div>
                           <label
                             htmlFor={`${formId}-parent-display-name`}
-                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                            className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                           >
                             Your Name (Parent / Guardian)
                           </label>
@@ -777,13 +759,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                             value={athleteName}
                             onChange={(e) => setAthleteName(e.target.value)}
                             placeholder="e.g. Sarah Chen"
-                            className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                            className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                           />
                         </div>
                         <div className="space-y-2">
                           <label
                             htmlFor={`${formId}-parent-student-name`}
-                            className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
+                            className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark"
                           >
                             {parentStudentNames.length > 1
                               ? "Your Student-Athletes' Names"
@@ -803,7 +785,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                                   );
                                 }}
                                 placeholder={idx === 0 ? 'e.g. Maya Chen' : `Sibling ${idx + 1} name`}
-                                className="w-full min-h-[44px] sm:min-h-10 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                                className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                               />
                               {idx > 0 && (
                                 <button
@@ -814,7 +796,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                                       prev.filter((_, i) => i !== idx)
                                     )
                                   }
-                                  className="min-h-[44px] sm:min-h-10 px-2.5 rounded-lg border border-slate-300 dark:border-ap-edge-dark text-2xs font-semibold text-ap-muted hover:text-rose-600 cursor-pointer shrink-0"
+                                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-2.5 text-2xs font-semibold hover:!text-rose-600 cursor-pointer shrink-0"
                                 >
                                   Remove
                                 </button>
@@ -830,7 +812,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                                   prev.length < 5 ? [...prev, ''] : prev
                                 )
                               }
-                              className="text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                              className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs font-bold ap-text-brand cursor-pointer"
                             >
                               + Add another student (siblings)
                             </button>
@@ -838,7 +820,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         </div>
                       </div>
 
-                      <div className="rounded-xl ap-card-inset p-3 flex items-start gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      <div className="rounded-xl bg-[var(--mr-wb-surface)] p-3 flex items-start gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
                         <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0 mt-0.5" />
                         <span>
                           <strong>FERPA Family Privacy:</strong> If your sign-in email already matches the Parent/Guardian email on your student&apos;s profile, you&apos;ll link automatically. Otherwise, your coach can confirm the link in 1 click to unlock personalized {isXcOnlyBrand ? 'race sheets' : 'heat sheets'} and SafeSport CC notes.
@@ -850,13 +832,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   {!isSchoolTeamJoin && stravaSyncSection}
 
               {/* Athlete Profile & Youth Protection */}
-              <div className="liquid-glass rounded-2xl p-4 space-y-3.5">
+              <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     Athlete Profile &amp; Eligibility
                   </h2>
                   {isMinorAthlete && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold ap-status-prime">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold ap-status-prime">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>Safe-Sport Minor Protection</span>
                     </span>
@@ -867,7 +849,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-profile-name`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Athlete Display Name
                     </label>
@@ -877,23 +859,23 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       value={athleteName}
                       onChange={(e) => setAthleteName(e.target.value)}
                       placeholder="e.g. Maya Lin"
-                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor={`${formId}-birth-year`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
-                      Birth Month &amp; Year <span className="text-slate-600 dark:text-slate-400 font-normal">(Age verification)</span>
+                      Birth Month &amp; Year <span className="font-normal opacity-80">(Age verification)</span>
                     </label>
                     <div className="flex gap-2">
                       <select
                         aria-label="Birth month (optional)"
                         value={birthMonth}
                         onChange={(e) => setBirthMonth(e.target.value)}
-                        className="w-28 min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                        className="w-28 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Month</option>
                         <option value="01">Jan</option>
@@ -917,11 +899,11 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         value={birthYear}
                         onChange={(e) => setBirthYear(e.target.value)}
                         placeholder={`e.g. ${currentYear - 17}`}
-                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                       />
                     </div>
                     {birthYear && !birthMonth && (
-                      <p className="mt-1 text-2xs text-slate-600 dark:text-slate-400">
+                      <p className="mt-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
                         Year-only age verification defaults conservatively to December ({birthYear}-12) for COPPA &amp; U18 safety.
                       </p>
                     )}
@@ -933,7 +915,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                     <div>
                       <label
                         htmlFor={`${formId}-grad-year`}
-                        className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                        className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Class Year <span className="font-normal opacity-75">(optional)</span>
                       </label>
@@ -942,7 +924,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         data-testid="step2-athlete-grad-year"
                         value={joinGradYear}
                         onChange={(e) => setJoinGradYear(e.target.value)}
-                        className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                        className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Select grad year…</option>
                         {[0, 1, 2, 3, 4].map((offset) => {
@@ -959,7 +941,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       <div>
                         <label
                           htmlFor={`${formId}-event-group`}
-                          className="block text-2xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                          className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark mb-1"
                         >
                           Primary Event Group <span className="font-normal opacity-75">(optional)</span>
                         </label>
@@ -968,7 +950,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                           data-testid="step2-athlete-event-group"
                           value={joinEventGroup}
                           onChange={(e) => setJoinEventGroup(e.target.value)}
-                          className="w-full min-h-[44px] sm:min-h-10 rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                          className="w-full min-h-[44px] sm:min-h-10 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                         >
                           <option value="">Not sure yet</option>
                           <option value="SPRINTS">Sprints</option>
@@ -995,7 +977,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>13+ Minimum Age Required (COPPA)</span>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 text-2xs leading-relaxed">
+                    <p className="text-ap-muted dark:text-ap-muted-dark text-2xs leading-relaxed">
                       MeetReady self-serve accounts require athletes to be 13 or older (COPPA). Coaches can still time under-13 athletes watchlessly using Trackside Stopwatch without an athlete login.
                     </p>
                   </div>
@@ -1008,7 +990,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>Scholastic Youth Protection Gate</span>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 text-2xs leading-relaxed">
+                    <p className="text-ap-ink/85 dark:text-ap-chalk/85 text-2xs leading-relaxed">
                       Under our U18 Safe-Sport youth privacy policy (with COPPA &lt;13 enforcement), athletes aged 13–17 join through an authorized school or club athletic team roster with parent/guardian consent.
                     </p>
                     {!showTeamCodeDrawer ? (
@@ -1017,7 +999,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                           type="button"
                           data-testid="youth-open-join-code-btn"
                           onClick={() => setShowTeamCodeDrawer(true)}
-                          className="ap-btn-primary !min-h-[40px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Users className="w-3.5 h-3.5" />
                           <span>Enter Coach / Team Join Code</span>
@@ -1038,13 +1020,13 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                             setInviteToken('');
                           }}
                           placeholder="Enter 6-char Team Code (e.g. PAXC-26)"
-                          className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100"
+                          className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk"
                         />
                         <button
                           type="button"
                           disabled={isLoadingPreview || !joinCodeInput.trim()}
                           onClick={() => void lookupTeamPreview(joinCodeInput, inviteToken)}
-                          className="ap-btn-secondary !min-h-[44px] px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold shrink-0 cursor-pointer"
                         >
                           {isLoadingPreview ? 'Checking…' : 'Apply Code'}
                         </button>
@@ -1055,10 +1037,10 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
                 {/* Parent / Guardian Email Requirement for Minor Athletes (13-17) */}
                 {!isUnder13 && isMinorAthlete && (
-                  <div className="space-y-2 pt-1 border-t border-slate-200/80 dark:border-white/10">
+                  <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
                     <label
                       htmlFor={`${formId}-parent-email`}
-                      className="block text-2xs font-semibold text-slate-600 dark:text-slate-300"
+                      className="block text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark"
                     >
                       Parent or Guardian Email{' '}
                       <span className="text-amber-700 dark:text-amber-400 font-bold">
@@ -1072,9 +1054,9 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                       value={parentGuardianEmail}
                       onChange={(e) => setParentGuardianEmail(e.target.value)}
                       placeholder="parent.guardian@example.com"
-                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 disabled:opacity-50"
+                      className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk disabled:opacity-50"
                     />
-                    <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none min-h-[44px] sm:min-h-[28px] py-1">
+                    <label className="flex items-start gap-2.5 text-xs text-ap-ink/85 dark:text-ap-chalk/85 cursor-pointer select-none min-h-[44px] sm:min-h-[28px] py-1">
                       <input
                         type="checkbox"
                         data-testid="step2-defer-parent-email-checkbox"
@@ -1086,7 +1068,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                         I&apos;ll add my parent&apos;s email later (coach can share the link)
                       </span>
                     </label>
-                    <p className="text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       {deferParentEmail
                         ? 'Summary telemetry stays paused (Load Only + Safe-Sport Weight Shield ON) until a parent or guardian approves via your coach link.'
                         : 'We will dispatch an automated parent notification with full transparency on data safeguards and a 1-click consent link.'}
@@ -1111,10 +1093,10 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
 
               {/* 3. Team Roster Consent & Safe-Sport Privacy (Only when joining a team) */}
               {activeBrand && (
-                <div className="liquid-glass rounded-2xl p-4 space-y-3 border-2 border-ap-clay dark:border-ap-volt">
+                <div className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 space-y-3 ring-2 ring-ap-clay/45 dark:ring-ap-volt/45">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                         Joining {activeBrand.name} ({activeBrand.joinCode})
                       </h2>
                     </div>
@@ -1128,7 +1110,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   <label
                     className={`flex items-start gap-2.5 text-xs select-none ${
                       isMinorAthlete ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
-                    } text-slate-700 dark:text-slate-300`}
+                    } text-ap-ink/85 dark:text-ap-chalk/85`}
                   >
                     <input
                       type="checkbox"
@@ -1158,19 +1140,19 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
               {isSchoolTeamJoin && (
                 <details
                   data-testid="step2-optional-watch-accordion"
-                  className="liquid-glass rounded-2xl p-4 group"
+                  className="bg-[var(--mr-wb-inset)] rounded-2xl p-4 group"
                 >
                   <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[32px] select-none">
-                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Have a GPS watch? Optional sync &amp; zone settings
                     </span>
-                    <ChevronDown className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark transition-transform group-open:rotate-180 shrink-0" />
                   </summary>
                   <div className="pt-3.5 space-y-4">
                     {!status.stravaConnected && stravaSyncSection}
                     {sportAndZonesSection}
                     {sharingTierControl && (
-                      <div className="liquid-glass rounded-2xl p-4">{sharingTierControl}</div>
+                      <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-4">{sharingTierControl}</div>
                     )}
                   </div>
                 </details>
@@ -1178,12 +1160,12 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   </>
                   )}
 
-              <div className="text-center text-2xs text-slate-500 dark:text-slate-400 pt-1 flex flex-wrap items-center justify-center gap-3">
+              <div className="text-center text-2xs text-ap-muted dark:text-ap-muted-dark pt-1 flex flex-wrap items-center justify-center gap-3">
                 <a
                   href="/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline hover:text-ap-clay dark:hover:text-ap-volt inline-flex items-center gap-1"
+                  className="hover:text-ap-clay dark:hover:text-ap-volt inline-flex items-center gap-1"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 inline" />
                   <span>Privacy Policy, COPPA &amp; Safe-Sport Shield</span>
@@ -1192,7 +1174,7 @@ export const AuthOnboardingStepTwo: React.FC<AuthOnboardingStepTwoProps> = ({
                   href="/procurement"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline hover:text-ap-clay dark:hover:text-ap-volt"
+                  className="hover:text-ap-clay dark:hover:text-ap-volt"
                 >
                   District NDPA &amp; Terms
                 </a>

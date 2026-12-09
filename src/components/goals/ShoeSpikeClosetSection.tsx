@@ -200,19 +200,19 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
   return (
     <section
       data-testid="shoe-spike-closet-section"
-      className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-4"
+      className="mr-open-surface p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
+            <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
               <Footprints className="w-4 h-4 ap-text-brand" />
               <span>Shoe &amp; Spike Closet</span>
             </h2>
             {wearAlertsCount > 0 && (
               <span
                 data-testid="gear-wear-alert-badge"
-                className="px-2 py-0.5 rounded-full ap-status-caution text-2xs font-mono font-bold inline-flex items-center gap-1"
+                className="px-2.5 py-0.5 rounded-full ap-status-caution text-2xs font-mono font-bold inline-flex items-center gap-1"
               >
                 <AlertTriangle className="w-3 h-3" />
                 <span>
@@ -221,7 +221,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
             Track odometer wear across daily trainers, super trainers, carbon racers, and track spikes.
           </p>
         </div>
@@ -230,7 +230,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
           <div
             role="tablist"
             aria-label="Shoe and spike closet filter"
-            className="inline-flex items-center gap-1 p-1 rounded-xl liquid-capsule-track"
+            className="mr-pill-group"
           >
             <button
               type="button"
@@ -238,11 +238,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
               data-testid="gear-tab-active"
               aria-selected={closetTab === 'ACTIVE'}
               onClick={() => setClosetTab('ACTIVE')}
-              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                closetTab === 'ACTIVE'
-                  ? 'liquid-capsule-active text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3"
             >
               Active ({activeSummaries.length})
             </button>
@@ -252,11 +248,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
               data-testid="gear-tab-retired"
               aria-selected={closetTab === 'RETIRED'}
               onClick={() => setClosetTab('RETIRED')}
-              className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                closetTab === 'RETIRED'
-                  ? 'liquid-capsule-active text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3"
             >
               Retired ({retiredSummaries.length})
             </button>
@@ -278,17 +270,17 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
         <form
           onSubmit={(e) => void handleSaveForm(e)}
           data-testid="gear-closet-form"
-          className="rounded-xl border border-ap-clay/30 dark:border-ap-volt/35 bg-ap-surface-warm dark:bg-ap-turf p-4 space-y-3"
+          className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
               {formState.editingId ? 'Edit Shoe / Track Spike' : 'Add Shoe or Track Spike'}
             </h3>
             <button
               type="button"
               onClick={() => setIsFormOpen(false)}
               aria-label="Close footwear form"
-              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -296,7 +288,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-4">
-              <label htmlFor={`${formId}-name`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-name`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Model Name
               </label>
               <input
@@ -306,13 +298,13 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 value={formState.name}
                 onChange={(e) => setFormState((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder="e.g. Dragonfly 2 Elite"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                 required
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor={`${formId}-brand`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-brand`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Brand (Optional)
               </label>
               <input
@@ -322,12 +314,12 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 value={formState.brand}
                 onChange={(e) => setFormState((prev) => ({ ...prev, brand: e.target.value }))}
                 placeholder="e.g. Nike, Saucony, Hoka"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
             <div className="sm:col-span-5">
-              <label htmlFor={`${formId}-class`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-class`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Footwear Class
               </label>
               <select
@@ -335,7 +327,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 data-testid="gear-input-class"
                 value={formState.footwearClass}
                 onChange={(e) => handleClassChange(e.target.value as TrackFootwearClass)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
               >
                 {TRACK_FOOTWEAR_CLASS_LIST.map((cls) => (
                   <option key={cls.id} value={cls.id}>
@@ -346,7 +338,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor={`${formId}-baseline`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-baseline`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Baseline Odometer ({unitLabel})
               </label>
               <input
@@ -359,12 +351,12 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, baselineInput: e.target.value }))
                 }
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor={`${formId}-max`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-max`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Retire Limit ({unitLabel})
               </label>
               <input
@@ -381,12 +373,12 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                     maxTouched: true,
                   }))
                 }
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor={`${formId}-date`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-date`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 In Service Date
               </label>
               <input
@@ -396,12 +388,12 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, purchaseDate: e.target.value }))
                 }
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
             <div className="sm:col-span-3 flex items-end pb-1">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer min-h-[44px] sm:min-h-[38px]">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer min-h-[44px] sm:min-h-[38px]">
                 <input
                   type="checkbox"
                   data-testid="gear-input-primary"
@@ -416,7 +408,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
             </div>
 
             <div className="sm:col-span-12">
-              <label htmlFor={`${formId}-notes`} className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor={`${formId}-notes`} className="block text-xs text-ap-muted dark:text-ap-muted-dark mb-1">
                 Spike Pin / Cushion Notes (Optional)
               </label>
               <input
@@ -425,7 +417,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 value={formState.notes}
                 onChange={(e) => setFormState((prev) => ({ ...prev, notes: e.target.value }))}
                 placeholder="e.g. 6mm pyramid pins, track workouts + 5K meets"
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </div>
           </div>
@@ -467,7 +459,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 : status === 'APPROACHING_RETIREMENT'
                   ? 'ap-status-caution'
                   : status === 'RETIRED'
-                    ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    ? 'ap-status-info'
                     : 'ap-status-prime';
             const barColorClass =
               status === 'REPLACE_SOON'
@@ -475,7 +467,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                 : status === 'APPROACHING_RETIREMENT'
                   ? 'bg-amber-600 dark:bg-amber-400'
                   : status === 'RETIRED'
-                    ? 'bg-slate-400 dark:bg-slate-500'
+                    ? 'bg-ap-muted dark:bg-ap-muted-dark'
                     : 'bg-ap-clay dark:bg-ap-volt';
             const clsLabel =
               item.type === 'BIKE'
@@ -491,13 +483,13 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
               <div
                 key={item.id}
                 data-testid={`gear-card-${item.id}`}
-                className="rounded-xl border border-slate-200/90 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-turf/60 p-3.5 space-y-2.5 flex flex-col justify-between"
+                className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-3.5 space-y-2.5 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                        <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {displayTitle}
                         </h3>
                         {item.primary && !item.retired && (
@@ -507,11 +499,11 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-2xs font-mono text-slate-600 dark:text-slate-300">
-                        <span className="px-1.5 py-0.5 rounded bg-ap-inset dark:bg-ap-carbon font-semibold">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-semibold">
                           {clsLabel}
                         </span>
-                        <span className={`px-1.5 py-0.5 rounded font-bold ${statusClass}`}>
+                        <span className={`px-2 py-0.5 font-bold ${statusClass}`}>
                           {statusLabel}
                         </span>
                         {item.retired && item.retiredAt && (
@@ -521,10 +513,10 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                     </div>
 
                     <div className="text-right font-mono tabular-nums shrink-0">
-                      <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                         {formatGearDistanceValue(totalMeters, distanceUnit, 1)}
                       </div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                         / {formatGearDistanceValue(maxRecommendedMeters, distanceUnit, 0)} ({wearPct}%)
                       </div>
                     </div>
@@ -532,7 +524,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
 
                   {/* Wear Progress Bar */}
                   <div
-                    className="h-2 w-full rounded-full bg-ap-inset dark:bg-ap-carbon overflow-hidden"
+                    className="h-2 w-full rounded-full bg-[var(--mr-wb-surface)] overflow-hidden"
                     role="progressbar"
                     aria-valuenow={Math.min(100, wearPct)}
                     aria-valuemin={0}
@@ -545,7 +537,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>
                       Base {formatGearDistanceValue(summary.baselineMeters, distanceUnit, 1)}
                       {summary.matchedActivityCount > 0
@@ -558,21 +550,21 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                   </div>
 
                   {item.notes && (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
                       {item.notes}
                     </p>
                   )}
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-slate-200/80 dark:border-ap-edge-dark">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {!item.retired && !item.primary && (
                       <button
                         type="button"
                         data-testid={`gear-primary-btn-${item.id}`}
                         onClick={() => handleSetPrimary(item.id)}
-                        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-semibold text-slate-800 dark:text-slate-100 hover:border-ap-clay dark:hover:border-ap-volt cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs cursor-pointer"
                       >
                         Set Primary
                       </button>
@@ -581,7 +573,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                       type="button"
                       data-testid={`gear-edit-btn-${item.id}`}
                       onClick={() => openEditForm(item)}
-                      className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs cursor-pointer"
                     >
                       Edit
                     </button>
@@ -589,7 +581,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                       type="button"
                       data-testid={`gear-retire-btn-${item.id}`}
                       onClick={() => handleToggleRetire(item.id)}
-                      className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs cursor-pointer"
                     >
                       {item.retired ? (
                         <>
@@ -608,14 +600,14 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                         type="button"
                         data-testid={`gear-delete-confirm-${item.id}`}
                         onClick={() => handleConfirmDelete(item.id)}
-                        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-2xs font-bold cursor-pointer"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                       >
                         Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setPendingDeleteId(null)}
-                        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-2xs font-semibold cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                       >
                         Keep
                       </button>
@@ -626,7 +618,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
                       data-testid={`gear-delete-btn-${item.id}`}
                       onClick={() => setPendingDeleteId(item.id)}
                       aria-label={`Delete ${displayTitle}`}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-600 cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-[32px] !p-0 hover:text-rose-600 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -637,7 +629,7 @@ export const ShoeSpikeClosetSection: React.FC<ShoeSpikeClosetSectionProps> = ({
           })}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-ap-edge-dark p-6 text-center text-xs text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-6 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
           {closetTab === 'ACTIVE'
             ? 'No active shoes or track spikes logged yet. Add your daily trainers or meet spikes to monitor retirement mileage.'
             : 'No retired shoes or spikes yet.'}

@@ -666,12 +666,12 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
       const summary = computeSummaryFromSkyline(parsedSteps);
       const badgeTone =
         effectiveMode === 'BONE_STRESS_STOP' || effectiveMode === 'RECOVERY_FLUSH'
-          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
+          ? 'ap-status-strained'
           : effectiveMode === 'CAUTION_PIVOT'
-            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
+            ? 'ap-status-caution'
             : effectiveMode === 'SUPERCOMPENSATION'
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
-              : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35';
+              ? 'ap-status-prime'
+              : 'ap-status-info';
 
       const projTomorrowTsbBaseline = Number(
         (
@@ -712,8 +712,7 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
     if (effectiveMode === 'SUPERCOMPENSATION') {
       morphedTitle = `${baselineWorkout.title} (+Supercompensation Surge)`;
       badgeLabel = 'Optimal Readiness · +5% Progressive Overload';
-      badgeTone =
-        'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
+      badgeTone = 'ap-status-prime';
       const decouplingNote =
         lastDecouplingPct !== null
           ? `and last workout decoupling was ${lastDecouplingPct}% (<5%)`
@@ -737,7 +736,7 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
     } else if (effectiveMode === 'BALANCED') {
       morphedTitle = `${baselineWorkout.title} (Zone-Calibrated)`;
       badgeLabel = 'Balanced Readiness · 100% Target Prescription';
-      badgeTone = 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35';
+      badgeTone = 'ap-status-info';
       rationale = `Autonomic markers are stable within your 7-day corridor (HRV ${recentHrvDay.hrvRMSSD} ms, RHR ${recentHrvDay.restingHR} bpm) and Form is ${latestWellness.tsb.toFixed(0)}. Execute the full baseline interval progression calibrated to your ${envMode === 'INDOOR' ? 'Indoor/Virtual' : 'Outdoor'} FTP (${activeFtp}W) and LTHR (${athleteProfile.lthr} bpm).`;
 
       morphedLines = baselineWorkout.steps.map((s) => ({
@@ -753,7 +752,7 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
           ? `3x10m Sweet Spot Pivot (${ssMidPct}% FTP)`
           : `3x8m Sub-Threshold Tempo Cruise`;
       badgeLabel = 'Autonomic Caution · Morphed Z5/Z4 → Z3 Sweet Spot';
-      badgeTone = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35';
+      badgeTone = 'ap-status-caution';
       rationale = `Physiological caution detected (Sleep Score ${recentSleepDay.sleepScore} / HRV ${recentHrvDay.hrvRMSSD} ms). High-strain Z5 VO2max & suprathreshold blocks have been morphed into controlled Z3 Sweet Spot intervals (${Math.round((ssMidPct / 100) * activeFtp)}W, HR capped ≤${athleteProfile.hrZones[2]?.maxBpm || athleteProfile.lthr - 6} bpm) to stimulate aerobic enzyme density without sympathetic overreaching.`;
 
       morphedLines = [
@@ -781,7 +780,7 @@ export const ReadinessMorphingCard: React.FC<ReadinessMorphingCardProps> = ({
           ? '45m Z1/Z2 Autonomic Parasympathetic Flush'
           : '35m Z1/Z2 Easy Parasympathetic Recovery Jog';
       badgeLabel = 'Autonomic Strain · Morphed to Z1/Z2 Recovery Flush';
-      badgeTone = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35';
+      badgeTone = 'ap-status-strained';
       rationale = `Autonomic strain protection triggered: high-intensity intervals are replaced with a strictly capped Z1/Z2 parasympathetic flush (≤65% FTP / ${Math.round(activeFtp * 0.65)}W, HR ≤${athleteProfile.hrZones[1]?.maxBpm || Math.round(athleteProfile.lthr * 0.84)} bpm) to accelerate vagal rebound while preserving aerobic volume.`;
 
       morphedLines = [
@@ -1003,7 +1002,7 @@ ${dataLines.join('\n')}
             data-testid="collapse-today-workout-btn"
             aria-expanded={isExpanded}
             onClick={handleToggleExpand}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 !rounded-xl text-2xs font-bold tracking-wide uppercase cursor-pointer"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 text-2xs font-bold tracking-wide uppercase cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isExpanded ? `${placementLabel} · Compact` : placementLabel}</span>
@@ -1018,10 +1017,10 @@ ${dataLines.join('\n')}
             <button
               type="button"
               onClick={handleToggleExpand}
-              className="min-h-[44px] sm:min-h-0 inline-flex flex-wrap items-center gap-1.5 text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:opacity-80 transition-opacity"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk"
             >
-              {morphedWorkout.title}{' '}
-              <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+              <span>{morphedWorkout.title}</span>
+              <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                 · {morphedWorkout.totalMins}m · {morphedWorkout.tss} TSS
               </span>
             </button>
@@ -1066,7 +1065,7 @@ ${dataLines.join('\n')}
             <button
               type="button"
               onClick={onOpenAthleteProfileModal}
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl liquid-glass-subtle hover:border-emerald-500/50 text-2xs font-mono text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs font-mono cursor-pointer"
               title="Inspect or edit Athlete Profile, Thresholds & 7-Zone Tables"
             >
               <Sliders className="w-3 h-3 ap-text-brand" />
@@ -1107,7 +1106,7 @@ ${dataLines.join('\n')}
             </button>
 
             {/* Sport & Modality Toggle */}
-            <div className="flex items-center gap-0.5 p-0.5 rounded-xl liquid-capsule-track text-2xs">
+            <div className="mr-pill-group">
               <button
                 type="button"
                 aria-pressed={sportMode === 'Cycling' && envMode === 'INDOOR'}
@@ -1116,11 +1115,7 @@ ${dataLines.join('\n')}
                   setHasManualEnv(true);
                   setEnvMode('INDOOR');
                 }}
-                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-all cursor-pointer ${
-                  sportMode === 'Cycling' && envMode === 'INDOOR'
-                    ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
               >
                 <Bike className="w-3 h-3" />
                 <span>Virtual Bike</span>
@@ -1133,11 +1128,7 @@ ${dataLines.join('\n')}
                   setHasManualEnv(true);
                   setEnvMode('OUTDOOR');
                 }}
-                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-all cursor-pointer ${
-                  sportMode === 'Cycling' && envMode === 'OUTDOOR'
-                    ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
               >
                 <Bike className="w-3 h-3" />
                 <span>Outdoor Bike</span>
@@ -1150,11 +1141,7 @@ ${dataLines.join('\n')}
                   setHasManualEnv(true);
                   setEnvMode('OUTDOOR');
                 }}
-                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-all cursor-pointer ${
-                  sportMode === 'Running'
-                    ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
               >
                 <Footprints className="w-3 h-3" />
                 <span>Run</span>
@@ -1168,23 +1155,23 @@ ${dataLines.join('\n')}
       {isExpanded && (
         <div className="space-y-4 pb-5">
           {/* Explainable Physiological Triggers Strip */}
-          <div className="px-4 sm:px-5 py-2.5 bg-white/40 dark:bg-ap-turf/40 border-b border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-5 py-2.5 bg-[var(--mr-wb-inset)]/40 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <span className="text-2xs font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                 Why It Adapted:
               </span>
               {triggers.items.map((t) => {
                 const pillClass =
                   t.state === 'optimal'
-                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                    ? 'ap-status-prime'
                     : t.state === 'caution'
-                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
-                      : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25';
+                      ? 'ap-status-caution'
+                      : 'ap-status-strained';
                 return (
                   <div
                     key={t.id}
                     data-testid={t.id === 'spike' ? 'readiness-spike-trigger' : undefined}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-2xs ${pillClass}`}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs ${pillClass}`}
                     title={`${t.label}: ${t.value} (${t.detail})`}
                   >
                     <span className="font-semibold">{t.label.split(' ')[0]}:</span>
@@ -1196,11 +1183,11 @@ ${dataLines.join('\n')}
             </div>
 
             {/* Readiness State Simulator Switcher */}
-            <div className="flex flex-wrap items-center gap-1 text-2xs">
-              <span className="text-2xs text-slate-600 dark:text-slate-400 font-medium hidden xl:inline">
+            <div className="flex flex-wrap items-center gap-1.5 text-2xs">
+              <span className="text-2xs text-ap-muted dark:text-ap-muted-dark font-medium hidden xl:inline">
                 Mode:
               </span>
-              <div className="flex flex-wrap items-center gap-0.5 p-0.5 rounded-xl liquid-capsule-track text-2xs">
+              <div className="mr-pill-group flex-wrap">
                 {(sportMode === 'Running'
                   ? ([
                       { id: 'AUTO', label: 'Auto' },
@@ -1221,13 +1208,10 @@ ${dataLines.join('\n')}
                   <button
                     key={m.id}
                     type="button"
+                    aria-pressed={selectedMode === m.id}
                     data-testid={`readiness-mode-${m.id.toLowerCase()}`}
                     onClick={() => setSelectedMode(m.id)}
-                    className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                      selectedMode === m.id
-                        ? 'liquid-capsule-active ap-text-brand font-bold'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                   >
                     {m.label}
                   </button>
@@ -1240,22 +1224,22 @@ ${dataLines.join('\n')}
           {/* Side-by-Side Comparison Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* LEFT PANEL: ORIGINAL / SCHEDULED WORKOUT SKYLINE */}
-            <div className="hidden lg:flex rounded-xl bg-slate-50/85 dark:bg-slate-900/75 border border-slate-200/90 dark:border-slate-800 p-4 flex-col justify-between space-y-3">
+            <div className="hidden lg:flex rounded-2xl bg-[var(--mr-wb-inset)]/70 p-4 flex-col justify-between space-y-3">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       {baselineWorkout.title}
                     </h3>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-2xs font-mono text-slate-700 dark:text-slate-300">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       {baselineWorkout.sourceLabel}
                     </span>
                   </div>
                   <div className="text-right font-mono tabular-nums text-xs shrink-0">
-                    <div className="font-bold text-slate-900 dark:text-slate-100">
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk">
                       {baselineWorkout.totalMins}m · {baselineWorkout.tss} TSS
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       IF {baselineWorkout.ifVal} · Next TSB{' '}
                       {morphedWorkout.projTomorrowTsbBaseline > 0
                         ? `+${morphedWorkout.projTomorrowTsbBaseline}`
@@ -1265,8 +1249,8 @@ ${dataLines.join('\n')}
                 </div>
 
                 {/* Original Effort Zone Skyline */}
-                <div className="rounded-lg bg-white dark:bg-ap-turf/90 border border-slate-200/80 dark:border-slate-800 p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-2xs font-mono text-slate-600 dark:text-slate-400">
+                <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Baseline Effort Zone Skyline</span>
                     <span>
                       {sportMode === 'Running'
@@ -1300,21 +1284,21 @@ ${dataLines.join('\n')}
                   {baselineWorkout.steps.map((s, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-2 text-2xs px-2 py-1 rounded bg-white/70 dark:bg-ap-turf/50 border border-slate-200/60 dark:border-slate-800/70"
+                      className="flex items-center justify-between gap-2 text-2xs px-2.5 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]/80"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="w-2 h-2 rounded-xs shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: s.zoneColor }}
                         />
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                        <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                           {s.zoneCode}
                         </span>
-                        <span className="truncate text-slate-600 dark:text-slate-300">
+                        <span className="truncate text-ap-muted dark:text-ap-muted-dark">
                           {s.label}
                         </span>
                       </div>
-                      <span className="font-mono tabular-nums text-slate-500 shrink-0">
+                      <span className="font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
                         {sportMode === 'Running' ? s.targetPaceDisplay : `${s.targetWatts}W`} · ≤
                         {s.hrCeilingBpm}bpm
                       </span>
@@ -1325,22 +1309,22 @@ ${dataLines.join('\n')}
             </div>
 
             {/* RIGHT PANEL: READINESS-MORPHED WORKOUT SKYLINE */}
-            <div className="rounded-xl bg-emerald-500/[0.05] dark:bg-emerald-500/[0.08] border border-emerald-500/35 p-4 flex flex-col justify-between space-y-3">
+            <div className="rounded-2xl bg-emerald-500/[0.06] dark:bg-emerald-500/[0.09] p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-emerald-950 dark:text-emerald-50">
                       {morphedWorkout.title}
                     </h3>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-2xs font-mono font-semibold text-emerald-800 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-semibold">
                       <Zap className="w-3 h-3" />
                       <span>Adapted Prescription</span>
                     </span>
                   </div>
                   <div className="text-right font-mono tabular-nums text-xs shrink-0">
-                    <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                    <div className="font-bold ap-ink-emerald">
                       {morphedWorkout.totalMins}m · {morphedWorkout.tss} TSS{' '}
-                      <span className="text-2xs px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-900 dark:text-emerald-200">
+                      <span className="text-2xs px-2 py-0.5 rounded-full ap-status-prime">
                         {morphedWorkout.tssDelta >= 0
                           ? `+${morphedWorkout.tssDelta}`
                           : morphedWorkout.tssDelta}{' '}
@@ -1349,7 +1333,7 @@ ${dataLines.join('\n')}
                     </div>
                     <div className="text-2xs text-emerald-900/75 dark:text-emerald-200/80">
                       IF {morphedWorkout.ifVal} · Next TSB{' '}
-                      <strong className="text-emerald-800 dark:text-emerald-300">
+                      <strong className="ap-ink-emerald">
                         {morphedWorkout.projTomorrowTsbMorphed > 0
                           ? `+${morphedWorkout.projTomorrowTsbMorphed}`
                           : morphedWorkout.projTomorrowTsbMorphed}
@@ -1359,8 +1343,8 @@ ${dataLines.join('\n')}
                 </div>
 
                 {/* Mobile/Tablet Unified Ghost-Overlay Diff Skyline (dashed scheduled vs adapted fill) */}
-                <div className="lg:hidden rounded-lg bg-white dark:bg-ap-turf/90 border border-emerald-500/30 p-2.5 space-y-1">
-                  <div className="flex items-center justify-between text-2xs font-mono text-emerald-800 dark:text-emerald-300">
+                <div className="lg:hidden rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1">
+                  <div className="flex items-center justify-between text-2xs font-mono ap-ink-emerald">
                     <span>Baseline (Dashed) vs Adapted (Z1–Z6+)</span>
                     <span>
                       {baselineWorkout.tss} → {morphedWorkout.tss} TSS
@@ -1379,8 +1363,8 @@ ${dataLines.join('\n')}
                 </div>
 
                 {/* Morphed Effort Zone Skyline */}
-                <div className="rounded-lg bg-white dark:bg-ap-turf/90 border border-emerald-500/30 p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-2xs font-mono text-emerald-800 dark:text-emerald-300">
+                <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-2xs font-mono ap-ink-emerald">
                     <span>Adapted Effort Zone Skyline (Z1–Z6+)</span>
                     <span>
                       {sportMode === 'Running'
@@ -1418,30 +1402,30 @@ ${dataLines.join('\n')}
                   {morphedWorkout.steps.map((s, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-2 text-2xs px-2 py-1 rounded bg-white/90 dark:bg-ap-turf/80 border border-emerald-500/25"
+                      className="flex items-center justify-between gap-2 text-2xs px-2.5 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]/90"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="w-2 h-2 rounded-xs shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: s.zoneColor }}
                         />
-                        <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                           {s.zoneCode}
                         </span>
-                        <span className="truncate text-slate-700 dark:text-slate-200 font-medium">
+                        <span className="truncate text-ap-ink dark:text-ap-chalk font-medium">
                           {s.label}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
                         {s.diffBadge && (
-                          <span className="text-2xs px-1.5 py-0.5 rounded ap-status-info font-semibold">
+                          <span className="text-2xs px-2 py-0.5 rounded-full ap-status-info font-semibold">
                             {s.diffBadge}
                           </span>
                         )}
-                        <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="font-bold ap-ink-emerald">
                           {sportMode === 'Running' ? s.targetPaceDisplay : `${s.targetWatts}W`}
                         </span>
-                        <span className="text-rose-600 dark:text-rose-400 text-2xs">
+                        <span className="ap-ink-rose text-2xs">
                           ≤{s.hrCeilingBpm}bpm
                         </span>
                       </div>
@@ -1457,7 +1441,7 @@ ${dataLines.join('\n')}
             <div
               role="status"
               data-testid="readiness-synced-banner"
-              className={`rounded-xl px-3.5 py-2 text-xs font-medium flex items-center gap-2 ${
+              className={`rounded-full px-3.5 py-2 text-xs font-medium flex items-center gap-2 ${
                 syncedBanner.tone === 'warn' ? 'ap-status-caution' : 'ap-status-prime'
               }`}
             >
@@ -1469,13 +1453,13 @@ ${dataLines.join('\n')}
               <span>{syncedBanner.text}</span>
             </div>
           )}
-          <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleSyncToIntervalsCalendar}
                 disabled={isSyncingCalendar}
-                className="ap-btn-primary disabled:opacity-60 px-5 text-xs sm:text-sm"
+                className="ap-btn-primary disabled:opacity-60 px-5 text-xs sm:text-sm cursor-pointer"
               >
                 <CalendarCheck className="w-4 h-4" />
                 <span>
@@ -1491,7 +1475,7 @@ ${dataLines.join('\n')}
                   onClick={() => setIsExportMenuOpen((prev) => !prev)}
                   aria-expanded={isExportMenuOpen}
                   aria-haspopup="menu"
-                  className="ap-btn-secondary px-3.5 text-xs sm:text-sm"
+                  className="ap-btn-secondary px-3.5 text-xs sm:text-sm cursor-pointer"
                 >
                   <Download className="w-4 h-4 ap-text-brand" />
                   <span>Export &amp; Device Push</span>
@@ -1501,7 +1485,7 @@ ${dataLines.join('\n')}
                 {isExportMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 bottom-full mb-2 w-64 rounded-xl liquid-glass p-1.5 shadow-xl z-40 space-y-0.5"
+                    className="absolute left-0 bottom-full mb-2 w-64 rounded-2xl liquid-glass border border-[var(--mr-wb-hairline)] p-1.5 shadow-xl z-40 space-y-0.5"
                   >
                     <button
                       type="button"
@@ -1510,7 +1494,7 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         void handlePushToWatch('garmin');
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
                         <Zap className="w-3.5 h-3.5 ap-text-brand" />
@@ -1525,10 +1509,10 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         void handlePushToWatch('wahoo');
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Zap className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />
+                        <Zap className="w-3.5 h-3.5 ap-ink-sky" />
                         Push to Wahoo ELEMNT
                       </span>
                     </button>
@@ -1539,10 +1523,10 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         void handlePushToWatch('coros');
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Zap className="w-3.5 h-3.5 text-orange-600 dark:text-orange-300" />
+                        <Zap className="w-3.5 h-3.5 ap-ink-vermilion" />
                         Push to COROS Watch
                       </span>
                     </button>
@@ -1553,10 +1537,10 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         void handlePushToWatch('intervals');
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Zap className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
+                        <Zap className="w-3.5 h-3.5 ap-ink-emerald" />
                         Push via Intervals.icu Bridge
                       </span>
                     </button>
@@ -1567,13 +1551,13 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         handleDownloadFit();
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
                         <Download className="w-3.5 h-3.5 text-[#0D9488]" />
                         Download Garmin .FIT Binary
                       </span>
-                      <span className="text-2xs font-mono text-slate-500">.FIT</span>
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">.FIT</span>
                     </button>
                     <button
                       type="button"
@@ -1582,13 +1566,13 @@ ${dataLines.join('\n')}
                         setIsExportMenuOpen(false);
                         handleDownloadZwo();
                       }}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                      className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2">
                         <Download className="w-3.5 h-3.5 text-[#EA580C]" />
                         Download Structured Workout
                       </span>
-                      <span className="text-2xs font-mono text-slate-500">.ZWO</span>
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">.ZWO</span>
                     </button>
                     {sportMode === 'Cycling' && (
                       <button
@@ -1598,13 +1582,13 @@ ${dataLines.join('\n')}
                           setIsExportMenuOpen(false);
                           handleDownloadErg();
                         }}
-                        className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-lg text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-stone-100 dark:hover:bg-white/10 flex items-center justify-between gap-2"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-full text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
                           <Download className="w-3.5 h-3.5 text-[#7C3AED]" />
                           Download Smart Trainer ERG
                         </span>
-                        <span className="text-2xs font-mono text-slate-500">{activeFtp}W</span>
+                        <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">{activeFtp}W</span>
                       </button>
                     )}
                   </div>
@@ -1621,7 +1605,7 @@ ${dataLines.join('\n')}
                     : `Explain today's readiness-morphed workout ("${morphedWorkout.title}", ${morphedWorkout.tss} TSS) given my 30d Ln rMSSD (${lnReadiness.hrvDetail}), Sleep Score (${recentSleepDay.sleepScore || 'uncalibrated'}), Form (TSB ${latestWellness.tsb.toFixed(1)}), and synced FTP (${activeFtp}W) / LTHR (${athleteProfile.lthr} bpm).`
                 )
               }
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-2 text-xs font-semibold ap-text-brand hover:underline"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] ap-text-brand font-semibold"
             >
               <span>Ask MeetReady Coach</span>
               <ArrowRight className="w-3.5 h-3.5" />

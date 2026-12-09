@@ -422,9 +422,9 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
                   type="button"
                   data-testid="circadian-link-wearable-btn"
                   onClick={onOpenDataSources || onOpenProfile}
-                  className="text-left text-xs font-medium text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
+                  className="mr-action-quiet !justify-start !px-2.5 text-left text-xs font-medium"
                 >
-                  Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV →
+                  Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV
                 </button>
               )}
             </div>

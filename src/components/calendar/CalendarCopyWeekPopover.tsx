@@ -45,7 +45,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
       role="dialog"
       aria-label={`Copy Week ${isoWeekNum} planned sessions`}
       data-testid={`copy-week-popover-w${isoWeekNum}`}
-      className="rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-3 shadow-xl space-y-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+      className="rounded-2xl border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-3 shadow-xl space-y-2.5 text-xs text-ap-ink dark:text-ap-chalk"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-bold inline-flex items-center gap-1.5">
@@ -56,7 +56,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
           type="button"
           onClick={onClose}
           aria-label="Close copy week popover"
-          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-[30px] !p-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -68,28 +68,22 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
         </p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="mr-pill-group flex-wrap">
             <button
               type="button"
               data-testid="copy-week-next-preset"
+              aria-pressed={normalizedTarget === defaultNextMonday}
               onClick={() => setTargetMondayIso(defaultNextMonday)}
-              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer border ${
-                normalizedTarget === defaultNextMonday
-                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
-                  : 'ap-card-inset border-slate-300 dark:border-ap-edge-dark'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[30px] px-2.5"
             >
               Next Week (+7d)
             </button>
             <button
               type="button"
               data-testid="copy-week-two-weeks-preset"
+              aria-pressed={normalizedTarget === shiftIsoDate(sourceMondayIso, 14)}
               onClick={() => setTargetMondayIso(shiftIsoDate(sourceMondayIso, 14))}
-              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer border ${
-                normalizedTarget === shiftIsoDate(sourceMondayIso, 14)
-                  ? 'bg-ap-clay text-white border-ap-clay dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
-                  : 'ap-card-inset border-slate-300 dark:border-ap-edge-dark'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[30px] px-2.5"
             >
               +2 Weeks
             </button>
@@ -109,7 +103,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
                   setTargetMondayIso(normalizeToMondayIso(e.target.value));
                 }
               }}
-              className="w-full min-h-[36px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-ap-surface-warm dark:bg-ap-turf px-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-mono text-ap-ink dark:text-ap-chalk"
             />
             <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Target: {normalizedTarget} → {targetSunday}
@@ -125,7 +119,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[34px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-2xs"
             >
               Cancel
             </button>
@@ -134,7 +128,7 @@ export const CalendarCopyWeekPopover: React.FC<CalendarCopyWeekPopoverProps> = (
               data-testid="copy-week-confirm-btn"
               disabled={isSameWeek || copying}
               onClick={() => void handleConfirm()}
-              className="min-h-[34px] px-3 py-1 rounded-lg ap-btn-primary text-2xs font-bold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-2xs disabled:opacity-50"
             >
               {copying ? 'Copying…' : `Copy ${plannedCount} Session${plannedCount === 1 ? '' : 's'}`}
             </button>

@@ -29,7 +29,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto ap-card rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto mr-open-surface border border-[var(--mr-wb-hairline-strong)] rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-ap-emerald shrink-0" weight="fill" />
@@ -45,14 +45,14 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
             data-testid="coppa-explainer-close"
             aria-label="Close COPPA explanation"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] -m-1.5 rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] -m-1.5 inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-ap-ink/90 dark:text-ap-chalk/90">
-          <div className="rounded-xl ap-card-inset p-3.5 space-y-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
             <div className="font-bold text-ap-ink dark:text-ap-chalk">
               1. Accounts require athletes to be 13 or older (Federal COPPA)
             </div>
@@ -62,7 +62,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl ap-card-inset p-3.5 space-y-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
             <div className="font-bold text-ap-ink dark:text-ap-chalk">
               2. Under-13 athletes can still be timed trackside
             </div>
@@ -73,7 +73,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl ap-card-inset p-3.5 space-y-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
             <div className="font-bold text-ap-ink dark:text-ap-chalk">
               3. Ages 13–17 enforce Parent / Guardian visibility (SafeSport MAAPP)
             </div>
@@ -84,7 +84,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl ap-card-inset p-3.5 space-y-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1">
             <div className="font-bold text-ap-ink dark:text-ap-chalk">
               4. SafeSport Weight Shield &amp; No Advertising. Ever.
             </div>
@@ -99,7 +99,7 @@ export const CoppaExplainerModal: React.FC<CoppaExplainerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-xl bg-ap-volt hover:brightness-95 text-ap-volt-ink font-extrabold text-xs cursor-pointer"
+            className="ap-btn-primary !min-h-[44px] !px-5 text-xs font-bold cursor-pointer"
           >
             Got It
           </button>

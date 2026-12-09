@@ -396,11 +396,11 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="thresh-athlete-profile-title"
-        className="w-full max-w-5xl rounded-2xl liquid-glass border border-slate-200/80 dark:border-slate-700/80 p-5 sm:p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-5xl rounded-2xl mr-open-surface border border-[var(--mr-wb-hairline-strong)] p-5 sm:p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header — × pinned top-right, zero stacked eyebrow */}
-        <div className="space-y-3 border-b border-[var(--ap-card-border)] pb-4">
+        <div className="space-y-3 border-b border-[var(--mr-wb-hairline)] pb-4">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -410,7 +410,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 >
                   {athleteProfile.name} · Pace, FTP &amp; Sport Zones
                 </h2>
-                <span className="px-2 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold">
+                <span className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
                   {athleteProfile.source === 'CUSTOM_OVERRIDE'
                     ? 'Custom Calibrated'
                     : athleteProfile.source === 'INTERVALS_GARMIN'
@@ -425,7 +425,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-ap-muted dark:text-ap-muted-dark hover:bg-[#EDE9DF] dark:hover:bg-ap-turf transition-colors cursor-pointer shrink-0"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] inline-flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Close Athlete Profile modal"
             >
               <X className="w-4 h-4" />
@@ -450,7 +450,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                   setZoneTableTab(next === 'Cycling' ? 'CYCLING_POWER' : 'RUNNING_PACE');
                   setHrTab(next === 'Cycling' ? 'CYCLING' : next === 'Swimming' ? 'SWIMMING' : 'RUNNING');
                 }}
-                className="min-h-[36px] rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <option value="Running">Running (Road / Track / XC)</option>
                 <option value="Cycling">Cycling (Road / Gravel / Trainer)</option>
@@ -469,7 +469,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     type="button"
                     data-testid="profile-import-tfrrs-prs-btn"
                     onClick={onOpenOfficialRaceModal}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg ap-btn-secondary px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
                     <Trophy className="w-3.5 h-3.5 text-amber-500" />
                     <span>Import TFRRS / Athletic.net PRs</span>
@@ -479,7 +479,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 type="button"
                 onClick={handlePullFromRemote}
                 disabled={isSyncingProfile}
-                className="min-h-[36px] inline-flex items-center gap-2 rounded-lg ap-btn-primary disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-2 disabled:opacity-60 !px-4 text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncingProfile ? 'animate-spin' : ''}`} />
                 <span>
@@ -505,64 +505,64 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
 
         {/* Top Summary KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="rounded-xl liquid-glass-subtle p-3 space-y-0.5">
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Zap className="w-3 h-3 text-amber-500" />
               <span>Outdoor FTP</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
               {ftp}W{' '}
               {!effectiveSafeSportHideWeight && safeWeightForWkg > 0 && (
                 <span className="text-xs font-semibold text-ap-clay dark:text-ap-volt whitespace-nowrap">({outdoorWkg} W/kg)</span>
               )}
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               eFTP {athleteProfile.eFtp}W · W&apos; {(wPrime / 1000).toFixed(1)}kJ
             </div>
           </div>
 
-          <div className="rounded-xl liquid-glass-subtle p-3 space-y-0.5">
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Bike className="w-3 h-3 text-indigo-500" />
               <span>Indoor Trainer FTP</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
               {indoorFtp}W{' '}
               {!effectiveSafeSportHideWeight && safeWeightForWkg > 0 && (
                 <span className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">({indoorWkg} W/kg)</span>
               )}
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Sweet Spot {athleteProfile.sweetSpotMinPct}–{athleteProfile.sweetSpotMaxPct}%
             </div>
           </div>
 
-          <div className="rounded-xl liquid-glass-subtle p-3 space-y-0.5">
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Heart className="w-3 h-3 text-rose-500" />
               <span>Cycling LTHR / Max</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
-              {lthr} <span className="text-xs font-normal text-slate-600 dark:text-slate-400">/ {maxHr} bpm</span>
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
+              {lthr} <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">/ {maxHr} bpm</span>
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Resting HR {restingHr} bpm
             </div>
           </div>
 
-          <div className={`rounded-xl liquid-glass-subtle p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-2' : ''}`}>
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className={`rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-2' : ''}`}>
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Scale className="w-3 h-3 text-emerald-500" />
               <span>Body Weight</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
               {effectiveSafeSportHideWeight
                 ? 'Hidden'
                 : distanceUnit === 'mi'
                   ? `${weightLbs} lbs`
                   : `${weightKg.toFixed(1)} kg`}
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               {effectiveSafeSportHideWeight
                 ? 'Safe-Sport Shield ON'
                 : distanceUnit === 'mi'
@@ -571,38 +571,38 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             </div>
           </div>
 
-          <div className={`rounded-xl liquid-glass-subtle p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-first' : ''}`}>
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className={`rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-first' : ''}`}>
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Footprints className="w-3 h-3 text-emerald-500" />
               <span>Run LT Pace &amp; FTP</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
               {formatPace(thresholdPaceSecsPerKm)}
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Run FTP {runFtp}W · LTHR {runLthr} bpm
             </div>
           </div>
 
-          <div className={`rounded-xl liquid-glass-subtle p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-1' : ''}`}>
-            <div className="text-2xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <div className={`rounded-xl bg-[var(--mr-wb-inset)] p-3 space-y-0.5 ${primarySport === 'Running' ? 'order-1' : ''}`}>
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
               <Activity className="w-3 h-3 text-sky-500" />
               <span>VO2max</span>
             </div>
-            <div className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+            <div className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
               {primarySport === 'Running' ? (
                 <>
                   {vo2MaxRunning}{' '}
-                  <span className="text-xs font-normal text-slate-600 dark:text-slate-400">/ {vo2MaxCycling}</span>
+                  <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">/ {vo2MaxCycling}</span>
                 </>
               ) : (
                 <>
                   {vo2MaxCycling}{' '}
-                  <span className="text-xs font-normal text-slate-600 dark:text-slate-400">/ {vo2MaxRunning}</span>
+                  <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">/ {vo2MaxRunning}</span>
                 </>
               )}
             </div>
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
               {primarySport === 'Running' ? 'Run / Bike mL/kg/min' : 'Bike / Run mL/kg/min'}
             </div>
           </div>
@@ -611,11 +611,11 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
         {/* Editable Thresholds Form */}
         <form
           onSubmit={handleSaveManual}
-          className="rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-4 space-y-4"
+          className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <Sliders className="w-3.5 h-3.5 text-blue-500" />
+            <div className="flex items-center gap-2 text-xs font-bold text-ap-ink dark:text-ap-chalk">
+              <Sliders className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt" />
               <span>Fine-Tune Thresholds &amp; Biometrics</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -623,7 +623,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 data-testid="profile-sport-filter"
                 role="group"
                 aria-label="Filter threshold inputs by sport"
-                className="flex items-center gap-0.5 p-0.5 rounded-xl liquid-capsule-track text-2xs font-semibold"
+                className="mr-pill-group text-2xs font-semibold"
               >
                 {(
                   [
@@ -636,18 +636,15 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={sportFieldsFilter === tab.id}
                     onClick={() => setSportFieldsFilter(tab.id)}
-                    className={`min-h-[34px] px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                      sportFieldsFilter === tab.id
-                        ? 'ap-nav-volt-active'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
+                    className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
-              <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 {intervalsConnected ? 'Connected to Intervals.icu' : 'Local Calibration'}
               </span>
             </div>
@@ -657,7 +654,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div>
               <label
                 htmlFor={`${fieldId}-weight`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 {effectiveSafeSportHideWeight
                   ? 'Weight (Protected)'
@@ -686,7 +683,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     const val = Number(e.target.value);
                     setWeightKg(distanceUnit === 'mi' ? Number((val / 2.20462).toFixed(2)) : val);
                   }}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                  className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                 />
               )}
             </div>
@@ -694,7 +691,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div>
               <label
                 htmlFor={`${fieldId}-rhr`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 Resting HR (bpm)
               </label>
@@ -705,7 +702,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 max={100}
                 value={restingHr}
                 onChange={(e) => setRestingHr(Number(e.target.value))}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               />
             </div>
 
@@ -714,7 +711,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${fieldId}-ftp`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Outdoor FTP (W)
                   </label>
@@ -725,14 +722,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={550}
                     value={ftp}
                     onChange={(e) => setFtp(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-indoor-ftp`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Indoor Trainer FTP (W)
                   </label>
@@ -743,14 +740,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={550}
                     value={indoorFtp}
                     onChange={(e) => setIndoorFtp(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-lthr`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Bike LTHR (bpm)
                   </label>
@@ -761,14 +758,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={210}
                     value={lthr}
                     onChange={(e) => setLthr(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-max-hr`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Bike Max HR (bpm)
                   </label>
@@ -779,14 +776,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={230}
                     value={maxHr}
                     onChange={(e) => setMaxHr(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-wprime`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     W&apos; Anaerobic (J)
                   </label>
@@ -798,7 +795,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={45000}
                     value={wPrime}
                     onChange={(e) => setWPrime(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
               </>
@@ -809,7 +806,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${fieldId}-run-ftp`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Run FTP (W)
                   </label>
@@ -820,14 +817,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={550}
                     value={runFtp}
                     onChange={(e) => setRunFtp(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-lt-pace`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Run LT Pace (/{distanceUnit})
                   </label>
@@ -840,7 +837,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                         setThresholdPaceSecsPerKm(next);
                         setLtPaceInput(formatPaceSecsForInput(next, distanceUnit));
                       }}
-                      className="min-h-[44px] sm:min-h-[40px] px-2 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon font-mono text-xs cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-2.5 font-mono text-xs cursor-pointer"
                     >
                       -5s
                     </button>
@@ -864,7 +861,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                         setThresholdPaceSecsPerKm(finalSecs);
                         setLtPaceInput(formatPaceSecsForInput(finalSecs, distanceUnit));
                       }}
-                      className="w-full min-w-[64px] min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 py-1.5 font-mono text-xs text-center"
+                      className="w-full min-w-[64px] min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1.5 font-mono text-xs text-center text-ap-ink dark:text-ap-chalk"
                       title="Enter Lactate Threshold pace in mm:ss (supports 3:30–16:00/mi)"
                     />
                     <button
@@ -875,7 +872,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                         setThresholdPaceSecsPerKm(next);
                         setLtPaceInput(formatPaceSecsForInput(next, distanceUnit));
                       }}
-                      className="min-h-[44px] sm:min-h-[40px] px-2 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon font-mono text-xs cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-2.5 font-mono text-xs cursor-pointer"
                     >
                       +5s
                     </button>
@@ -885,7 +882,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${fieldId}-run-lthr`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Run LTHR (bpm)
                   </label>
@@ -896,14 +893,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={215}
                     value={runLthr}
                     onChange={(e) => setRunLthr(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${fieldId}-run-max-hr`}
-                    className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                    className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Run Max HR (bpm)
                   </label>
@@ -914,7 +911,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     max={230}
                     value={runMaxHr}
                     onChange={(e) => setRunMaxHr(Number(e.target.value))}
-                    className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
               </>
@@ -924,7 +921,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               <div>
                 <label
                   htmlFor={`${fieldId}-swim-css`}
-                  className="flex items-center gap-1 text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  className="flex items-center gap-1 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
                 >
                   <Waves className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                   <span>Swim CSS (/{distanceUnit === 'mi' ? '100yd' : '100m'})</span>
@@ -938,7 +935,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                       setSwimCssSecsPer100m(next);
                       setSwimCssInput(formatSwimClockInput(next, distanceUnit));
                     }}
-                    className="min-h-[44px] sm:min-h-[40px] px-2 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon font-mono text-xs cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-2.5 font-mono text-xs cursor-pointer"
                   >
                     -2s
                   </button>
@@ -962,7 +959,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                       setSwimCssSecsPer100m(finalSecs);
                       setSwimCssInput(formatSwimClockInput(finalSecs, distanceUnit));
                     }}
-                    className="w-full min-w-[60px] min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 py-1.5 font-mono text-xs text-center"
+                    className="w-full min-w-[60px] min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1.5 font-mono text-xs text-center text-ap-ink dark:text-ap-chalk"
                     title="Critical Swim Speed pace in mm:ss (e.g. 1:50)"
                   />
                   <button
@@ -973,7 +970,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                       setSwimCssSecsPer100m(next);
                       setSwimCssInput(formatSwimClockInput(next, distanceUnit));
                     }}
-                    className="min-h-[44px] sm:min-h-[40px] px-2 rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon font-mono text-xs cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-2.5 font-mono text-xs cursor-pointer"
                   >
                     +2s
                   </button>
@@ -984,7 +981,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="col-span-full flex justify-end pt-1">
               <button
                 type="submit"
-                className="min-h-[40px] px-5 rounded-lg ap-btn-primary font-semibold text-xs whitespace-nowrap cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-5 font-semibold text-xs whitespace-nowrap cursor-pointer"
               >
                 Save &amp; Apply Zones
               </button>
@@ -994,24 +991,24 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
           {/* Safe-Sport / RED-S Protection & Scholastic / Collegiate Settings (Collapsed by Default Unless Configured) */}
           <details
             open={effectiveSafeSportHideWeight || Boolean(ferritinInput)}
-            className="pt-3 border-t border-slate-200 dark:border-slate-800 group"
+            className="pt-3 border-t border-[var(--mr-wb-hairline)] group"
           >
-            <summary className="cursor-pointer list-none select-none flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <summary className="cursor-pointer list-none select-none flex items-center justify-between text-xs font-semibold text-ap-ink dark:text-ap-chalk">
               <span>Advanced, Team &amp; Medical Settings (Safe-Sport, Division, Ferritin)</span>
-              <span className="text-2xs font-mono text-slate-500">Toggle</span>
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Toggle</span>
             </summary>
             <div className="pt-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center text-xs">
             <label
-              className={`md:col-span-5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-500/10 px-3 py-2.5 flex items-start justify-between gap-3 ${
+              className={`md:col-span-5 rounded-xl bg-emerald-500/8 dark:bg-emerald-500/12 px-3 py-2.5 flex items-start justify-between gap-3 ${
                 isMinorAgeLocked ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
               }`}
             >
               <div className="space-y-0.5">
-                <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <div className="font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
                   <Shield className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span>Safe-Sport / RED-S Protection (Hide Weight &amp; W/kg)</span>
                 </div>
-                <p className="text-2xs text-slate-600 dark:text-slate-300">
+                <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                   {isMinorAgeLocked
                     ? 'Locked ON for U18 athletes (Safe-Sport) while keeping pace, HR, and absolute watts active.'
                     : 'Masks body weight and W/kg across student-athlete views while keeping pace, HR, and absolute watts active.'}
@@ -1029,7 +1026,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="md:col-span-3">
               <label
                 htmlFor={`${fieldId}-birth-month`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 Birth Month &amp; Year
               </label>
@@ -1043,14 +1040,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                   if (isPersistedMinorDobLocked) return;
                   setBirthMonthYear(e.target.value);
                 }}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
             <div className="md:col-span-3">
               <label
                 htmlFor={`${fieldId}-division`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 Scholastic / Collegiate Division
               </label>
@@ -1058,7 +1055,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 id={`${fieldId}-division`}
                 value={academicDivision}
                 onChange={(e) => setAcademicDivision(e.target.value as ScholasticDivision)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               >
                 <option value="HS_VARSITY">High School Varsity / Prep</option>
                 <option value="NCAA_D1">NCAA Division I</option>
@@ -1071,7 +1068,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="md:col-span-2">
               <label
                 htmlFor={`${fieldId}-gender`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 Standards Category
               </label>
@@ -1079,7 +1076,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 id={`${fieldId}-gender`}
                 value={competitionGender}
                 onChange={(e) => setCompetitionGender(e.target.value as 'MEN' | 'WOMEN')}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               >
                 <option value="MEN">Men&apos;s Standards</option>
                 <option value="WOMEN">Women&apos;s Standards</option>
@@ -1089,7 +1086,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="md:col-span-2">
               <label
                 htmlFor={`${fieldId}-ferritin`}
-                className="block text-2xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                className="block text-2xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
               >
                 Serum Ferritin (ng/mL)
               </label>
@@ -1102,9 +1099,9 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 placeholder="Optional (e.g. 42)"
                 value={ferritinInput}
                 onChange={(e) => setFerritinInput(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 py-1.5 font-mono text-xs"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               />
-              <p className="text-2xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-1">
                 Coaching readiness reference only — not a medical diagnosis.
               </p>
             </div>
@@ -1115,7 +1112,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
         {/* Side-by-Side 7-Zone Power & 7-Zone Heart Rate Tables */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Left: Sport-Adaptive 7-Zone Table (Running Pace + 400m/1K Oval Splits OR Cycling 7-Zone Power) */}
-          <div className="rounded-xl border border-[var(--ap-card-border)] bg-white dark:bg-ap-carbon p-4 space-y-3">
+          <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
@@ -1129,26 +1126,20 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     : `Calibrated for Outdoor (${ftp}W) & Virtual/Indoor (${indoorFtp}W)`}
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold">
+              <div className="mr-pill-group text-2xs font-semibold">
                 <button
                   type="button"
+                  aria-pressed={zoneTableTab === 'RUNNING_PACE'}
                   onClick={() => setZoneTableTab('RUNNING_PACE')}
-                  className={`px-2 py-1 rounded-md cursor-pointer ${
-                    zoneTableTab === 'RUNNING_PACE'
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                 >
                   Run Pace
                 </button>
                 <button
                   type="button"
+                  aria-pressed={zoneTableTab === 'CYCLING_POWER'}
                   onClick={() => setZoneTableTab('CYCLING_POWER')}
-                  className={`px-2 py-1 rounded-md cursor-pointer ${
-                    zoneTableTab === 'CYCLING_POWER'
-                      ? 'ap-nav-volt-active'
-                      : 'text-ap-muted dark:text-ap-muted-dark'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                 >
                   Bike Power
                 </button>
@@ -1227,7 +1218,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <tr className="border-b border-[var(--mr-wb-hairline)] text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     <th className="py-1.5 pr-2">Zone</th>
                     <th className="py-1.5 px-2 text-right">% FTP</th>
                     <th className="py-1.5 px-2 text-right">Outdoor (W)</th>
@@ -1235,32 +1226,32 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                     <th className="py-1.5 pl-2 text-right">W/kg</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/70 font-mono tabular-nums text-2xs">
+                <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-2xs">
                   {previewPowerZones.map((pz) => {
                     const minWkg =
                       safeWeightForWkg > 0 ? (pz.minWatts / safeWeightForWkg).toFixed(1) : '—';
                     const maxWkg =
                       safeWeightForWkg > 0 ? (pz.maxWatts / safeWeightForWkg).toFixed(1) : '—';
                     return (
-                      <tr key={pz.code} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                      <tr key={pz.code} className="hover:bg-[var(--mr-wb-surface)]/70">
                         <td className="py-2 pr-2 font-sans">
                           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start">
                             <span
                               className="w-2.5 h-2.5 rounded-xs shrink-0"
                               style={{ backgroundColor: pz.color }}
                             />
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                               {pz.code}
                             </span>
-                            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[125px]">
+                            <span className="text-ap-muted dark:text-ap-muted-dark truncate max-w-[125px]">
                               {pz.name}
                             </span>
                           </div>
                         </td>
-                        <td className="py-2 px-2 text-right text-slate-500 dark:text-slate-400">
+                        <td className="py-2 px-2 text-right text-ap-muted dark:text-ap-muted-dark">
                           {pz.zone === 7 ? `>${pz.minPct - 1}%` : `${pz.minPct}–${pz.maxPct}%`}
                         </td>
-                        <td className="py-2 px-2 text-right font-bold text-slate-900 dark:text-slate-100">
+                        <td className="py-2 px-2 text-right font-bold text-ap-ink dark:text-ap-chalk">
                           {pz.zone === 7 ? `>${pz.minWatts}W` : `${pz.minWatts}–${pz.maxWatts}W`}
                         </td>
                         <td className="py-2 px-2 text-right font-semibold text-indigo-600 dark:text-indigo-300">
@@ -1268,7 +1259,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                             ? `>${pz.minIndoorWatts}W`
                             : `${pz.minIndoorWatts}–${pz.maxIndoorWatts}W`}
                         </td>
-                        <td className="py-2 pl-2 text-right text-slate-500 dark:text-slate-400">
+                        <td className="py-2 pl-2 text-right text-ap-muted dark:text-ap-muted-dark">
                           {effectiveSafeSportHideWeight || safeWeightForWkg <= 0
                             ? '—'
                             : pz.zone === 7
@@ -1285,15 +1276,15 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
           </div>
 
           {/* Right: Sport Heart Rate & Swim CSS Table */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 p-4 space-y-3">
+          <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                   {hrTab === 'SWIMMING'
                     ? `${previewSwimZones.length}-Zone Swim CSS Table`
                     : `${(hrTab === 'CYCLING' ? previewBikeHrZones : previewRunHrZones).length}-Zone Heart Rate Table (${hrTab === 'CYCLING' ? 'Cycling' : 'Running'})`}
                 </h3>
-                <p className="text-2xs text-slate-500 dark:text-slate-400">
+                <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                   {hrTab === 'SWIMMING'
                     ? `CSS ${formatSwimPacePer100(swimCssSecsPer100m, 'km')} · ${formatSwimPacePer100(swimCssSecsPer100m, 'mi')}`
                     : hrTab === 'CYCLING'
@@ -1305,17 +1296,13 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               <div
                 role="group"
                 aria-label="Zone table sport"
-                className="flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs"
+                className="mr-pill-group flex-wrap text-2xs"
               >
                 <button
                   type="button"
                   aria-pressed={hrTab === 'CYCLING'}
                   onClick={() => setHrTab('CYCLING')}
-                  className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    hrTab === 'CYCLING'
-                      ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                 >
                   Cycling HR
                 </button>
@@ -1323,11 +1310,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                   type="button"
                   aria-pressed={hrTab === 'RUNNING'}
                   onClick={() => setHrTab('RUNNING')}
-                  className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    hrTab === 'RUNNING'
-                      ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                 >
                   Running HR
                 </button>
@@ -1336,11 +1319,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                   data-testid="zone-tab-swim-css"
                   aria-pressed={hrTab === 'SWIMMING'}
                   onClick={() => setHrTab('SWIMMING')}
-                  className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    hrTab === 'SWIMMING'
-                      ? 'liquid-capsule-active text-slate-900 dark:text-white font-semibold'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                 >
                   Swim CSS
                 </button>
@@ -1351,37 +1330,37 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               {hrTab === 'SWIMMING' ? (
                 <table className="w-full text-left border-collapse text-xs" data-testid="swim-css-zone-table">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <tr className="border-b border-[var(--mr-wb-hairline)] text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       <th className="py-1.5 pr-2">Zone</th>
                       <th className="py-1.5 px-2 text-right">% CSS</th>
                       <th className="py-1.5 px-2 text-right">/100m</th>
                       <th className="py-1.5 pl-2 text-right">/100yd</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/70 font-mono tabular-nums text-2xs">
+                  <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-2xs">
                     {previewSwimZones.map((sz) => (
-                      <tr key={sz.code} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                      <tr key={sz.code} className="hover:bg-[var(--mr-wb-surface)]/70">
                         <td className="py-2 pr-2 font-sans">
                           <div className="flex items-center gap-2">
                             <span
                               className="w-2.5 h-2.5 rounded-xs shrink-0"
                               style={{ backgroundColor: sz.color }}
                             />
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                               {sz.code}
                             </span>
-                            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[140px]">
+                            <span className="text-ap-muted dark:text-ap-muted-dark truncate max-w-[140px]">
                               {sz.name}
                             </span>
                           </div>
                         </td>
-                        <td className="py-2 px-2 text-right text-slate-500 dark:text-slate-400">
+                        <td className="py-2 px-2 text-right text-ap-muted dark:text-ap-muted-dark">
                           {sz.minPctCss}–{sz.maxPctCss}%
                         </td>
                         <td className="py-2 px-2 text-right font-bold text-teal-700 dark:text-teal-400">
                           {formatSwimClockInput(sz.minPaceSecsPer100m, 'km')}–{formatSwimClockInput(sz.maxPaceSecsPer100m, 'km')}
                         </td>
-                        <td className="py-2 pl-2 text-right text-slate-700 dark:text-slate-200">
+                        <td className="py-2 pl-2 text-right text-ap-ink/85 dark:text-ap-chalk/85">
                           {formatSwimClockInput(sz.minPaceSecsPer100m, 'mi')}–{formatSwimClockInput(sz.maxPaceSecsPer100m, 'mi')}
                         </td>
                       </tr>
@@ -1391,30 +1370,30 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
               ) : (
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-2xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <tr className="border-b border-[var(--mr-wb-hairline)] text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       <th className="py-1.5 pr-2">Zone</th>
                       <th className="py-1.5 px-2 text-right">% LTHR</th>
                       <th className="py-1.5 pl-2 text-right">Target Heart Rate (BPM)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/70 font-mono tabular-nums text-2xs">
+                  <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-2xs">
                     {(hrTab === 'CYCLING' ? previewBikeHrZones : previewRunHrZones).map((hz) => (
-                      <tr key={hz.code} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                      <tr key={hz.code} className="hover:bg-[var(--mr-wb-surface)]/70">
                         <td className="py-2 pr-2 font-sans">
                           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start">
                             <span
                               className="w-2.5 h-2.5 rounded-xs shrink-0"
                               style={{ backgroundColor: hz.color }}
                             />
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                               {hz.code}
                             </span>
-                            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[165px]">
+                            <span className="text-ap-muted dark:text-ap-muted-dark truncate max-w-[165px]">
                               {hz.name}
                             </span>
                           </div>
                         </td>
-                        <td className="py-2 px-2 text-right text-slate-500 dark:text-slate-400">
+                        <td className="py-2 px-2 text-right text-ap-muted dark:text-ap-muted-dark">
                           {hz.minPctLthr}–{hz.maxPctLthr}%
                         </td>
                         <td className="py-2 pl-2 text-right font-bold text-rose-600 dark:text-rose-400">
@@ -1430,29 +1409,29 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
         </div>
 
         {/* Time-Versioned Threshold History Ledger (Historical TSS Protection) */}
-        <div className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 p-4 space-y-3">
+        <div className="mt-4 rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 Effective-Dated Threshold Ledger
               </h3>
-              <p className="text-2xs text-slate-500 dark:text-slate-400">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                 Version FTP, LTHR, and LT Pace by date so raising your FTP today never retroactively distorts historical TSS or CTL.
               </p>
             </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+            <label className="flex items-center gap-2 text-xs font-medium text-ap-ink dark:text-ap-chalk">
               <span>Effective Date for Next Save:</span>
               <input
                 type="date"
                 value={effectiveDate}
                 onChange={(e) => setEffectiveDate(e.target.value)}
-                className="min-h-[36px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1 text-xs font-mono text-slate-900 dark:text-white"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </label>
           </div>
 
           {thresholdHistory.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 text-xs text-ap-muted dark:text-ap-muted-dark">
               No dated threshold snapshots recorded yet. Saving thresholds above will stamp your first effective-date baseline ({effectiveDate}).
             </div>
           ) : (
@@ -1462,13 +1441,13 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                 .map((entry) => (
                   <div
                     key={entry.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-ap-turf/60 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="font-mono tabular-nums space-y-0.5">
                       <div className="font-bold text-[#0284C7] dark:text-sky-300">
                         From {entry.effectiveDate}
                       </div>
-                      <div className="text-2xs text-slate-600 dark:text-slate-300">
+                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {entry.ftp}W FTP · {entry.lthr} bpm · {formatPace(entry.thresholdPaceSecsPerKm)}
                       </div>
                     </div>
@@ -1480,14 +1459,14 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                             handleDeleteHistoryEntry(entry.id);
                             setPendingDeleteHistoryId(null);
                           }}
-                          className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-2xs font-mono font-bold"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !bg-rose-600 !text-white text-2xs font-mono font-bold cursor-pointer"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDeleteHistoryId(null)}
-                          className="min-h-[44px] sm:min-h-[32px] px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-2xs font-mono"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-2.5 text-2xs font-mono cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1497,7 +1476,7 @@ export const AthleteProfileModal: React.FC<AthleteProfileModalProps> = ({
                         type="button"
                         onClick={() => setPendingDeleteHistoryId(entry.id)}
                         aria-label={`Remove threshold history entry from ${entry.effectiveDate}`}
-                        className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-2xs font-mono text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] !px-2.5 text-2xs font-mono hover:!text-rose-600 dark:hover:!text-rose-400 cursor-pointer"
                         title="Remove threshold history entry"
                       >
                         Remove

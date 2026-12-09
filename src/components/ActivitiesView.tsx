@@ -867,7 +867,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 onSelectSport(e.target.value as SportCategory | 'ALL');
                 setVisibleLimit(60);
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+              className="mr-input !w-auto min-h-[44px] sm:min-h-[36px] !px-3 !py-1 !text-xs font-semibold cursor-pointer"
             >
               <option value="ALL">All Sports</option>
               <option value="Cycling">Cycling</option>
@@ -884,7 +884,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 onSelectEnvFilter(e.target.value as EnvironmentFilter);
                 setVisibleLimit(60);
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+              className="mr-input !w-auto min-h-[44px] sm:min-h-[36px] !px-3 !py-1 !text-xs font-semibold cursor-pointer"
             >
               <option value="COMBINED">All Env ({modalityCounts.all})</option>
               <option value="OUTDOOR">Outdoor ({modalityCounts.outdoor})</option>
@@ -898,7 +898,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 setYearFilter(e.target.value);
                 setVisibleLimit(60);
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-mono text-slate-900 dark:text-slate-100"
+              className="mr-input !w-auto min-h-[44px] sm:min-h-[36px] !px-3 !py-1 !text-xs font-mono cursor-pointer"
             >
               <option value="ALL">All Years ({activities.length})</option>
               {availableYears.map((y) => (
@@ -916,7 +916,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 aria-label="Search workouts or routes"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search workouts, routes..."
-                className="w-full min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] pl-8 pr-3 py-1 text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
+                className="mr-input w-full min-h-[44px] sm:min-h-[36px] !pl-8 !pr-3 !py-1 !text-xs"
               />
             </div>
 
@@ -925,11 +925,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               data-testid="archive-toggle-metric-filters"
               aria-expanded={showMetricFilters || hasActiveMetricFilters}
               onClick={() => setShowMetricFilters((prev) => !prev)}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                showMetricFilters || hasActiveMetricFilters
-                  ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                  : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
-              }`}
+              className={`${
+                showMetricFilters || hasActiveMetricFilters ? 'ap-btn-primary' : 'ap-btn-secondary'
+              } !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 !text-xs font-semibold`}
             >
               {hasActiveMetricFilters ? 'Filters •' : 'More Filters'}
             </button>
@@ -939,7 +937,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 type="button"
                 data-testid="log-open-stopwatch-btn"
                 onClick={onOpenTracksideStopwatch}
-                className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl liquid-glass-subtle hover:border-[#28573B] dark:hover:border-[#2E6B47] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 !py-1.5 !text-xs font-semibold whitespace-nowrap"
                 title="Open 0.01s Trackside Split Stopwatch"
               >
                 <Timer className="w-3.5 h-3.5 ap-text-brand" />
@@ -959,22 +957,22 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             {/* Consolidated + Import & Actions Dropdown Menu */}
             <div className="relative">
               <details ref={importMenuDetailsRef} className="group">
-                <summary className="list-none cursor-pointer min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-bold transition-colors whitespace-nowrap select-none">
+                <summary className="list-none cursor-pointer ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 !py-1.5 !text-xs font-bold whitespace-nowrap select-none">
                   <Upload className="w-3.5 h-3.5 text-ap-clay dark:text-ap-volt" />
                   <span>{isWorkerProcessing ? 'Parsing...' : 'Import ▾'}</span>
                 </summary>
-                <div className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-2xl liquid-glass border border-slate-300/80 dark:border-white/15 shadow-2xl p-2 z-40 space-y-1 text-xs">
-                  <div className="px-2.5 py-1 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <div className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-2xl p-2 z-40 space-y-1 text-xs">
+                  <div className="px-2.5 py-1 text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     Import &amp; Telemetry Actions
                   </div>
 
-                  <label className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-slate-800 dark:text-slate-100 font-medium cursor-pointer transition-colors">
-                    <Upload className="w-4 h-4 text-cyan-500 shrink-0" />
+                  <label className="w-full min-h-[44px] sm:min-h-0 flex items-center gap-2.5 px-3 py-2 rounded-full hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-medium cursor-pointer transition-colors">
+                    <Upload className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
                     <div className="flex-1">
                       <div className="font-semibold">
                         Import .FIT / .GPX / .TCX or Bulk .ZIP Archive
                       </div>
-                      <div className="text-2xs text-slate-500">
+                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                         Multi-file, Garmin/Strava .ZIP, and .FIT.GZ supported
                       </div>
                     </div>
@@ -997,12 +995,12 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         importMenuDetailsRef.current?.removeAttribute('open');
                         onOpenOfficialRaceModal();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-left text-slate-800 dark:text-slate-100 font-medium transition-colors"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center gap-2.5 px-3 py-2 rounded-full hover:bg-[var(--mr-wb-inset)] text-left text-ap-ink dark:text-ap-chalk font-medium transition-colors cursor-pointer"
                     >
                       <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
                       <div>
                         <div className="font-semibold">Log Official Race Result</div>
-                        <div className="text-2xs text-slate-500">Track, XC, or road chip times</div>
+                        <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Track, XC, or road chip times</div>
                       </div>
                     </button>
                   )}
@@ -1015,14 +1013,14 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         onScanMoreSegments();
                       }}
                       disabled={isScanningSegments}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-left text-slate-800 dark:text-slate-100 font-medium transition-colors disabled:opacity-50"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center gap-2.5 px-3 py-2 rounded-full hover:bg-[var(--mr-wb-inset)] text-left text-ap-ink dark:text-ap-chalk font-medium transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <Sparkles className="w-4 h-4 text-[#1E4D36] dark:text-[#34D399] shrink-0" />
                       <div>
                         <div className="font-semibold">
                           {isScanningSegments ? 'Scanning Segments...' : 'Scan Route Segments'}
                         </div>
-                        <div className="text-2xs text-slate-500">Index PRs &amp; repeated climbs</div>
+                        <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Index PRs &amp; repeated climbs</div>
                       </div>
                     </button>
                   )}
@@ -1035,19 +1033,19 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         onHydrateMoreRoutes();
                       }}
                       disabled={isHydratingRoutes}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-left text-slate-800 dark:text-slate-100 font-medium transition-colors disabled:opacity-50"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center gap-2.5 px-3 py-2 rounded-full hover:bg-[var(--mr-wb-inset)] text-left text-ap-ink dark:text-ap-chalk font-medium transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+                      <MapPin className="w-4 h-4 text-[#B83A24] shrink-0" />
                       <div>
                         <div className="font-semibold">
                           {isHydratingRoutes ? 'Hydrating GPS...' : 'Hydrate Missing GPS Routes'}
                         </div>
-                        <div className="text-2xs text-slate-500">Backfill outdoor route polylines</div>
+                        <div className="text-xs text-ap-muted dark:text-ap-muted-dark">Backfill outdoor route polylines</div>
                       </div>
                     </button>
                   )}
 
-                  <div className="border-t border-slate-200/70 dark:border-white/10 pt-1 mt-1">
+                  <div className="border-t border-[var(--mr-wb-hairline)] pt-1 mt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1055,10 +1053,10 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         handleSimulate1HzGpxInWorker();
                       }}
                       disabled={isWorkerProcessing}
-                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-left text-slate-600 dark:text-slate-300 font-medium transition-colors disabled:opacity-50"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center gap-2.5 px-3 py-1.5 rounded-full hover:bg-[var(--mr-wb-inset)] text-left text-ap-muted dark:text-ap-muted-dark font-medium transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      <Cpu className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      <span className="text-2xs">Load Sample 1Hz Workout</span>
+                      <Cpu className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#34D399] shrink-0" />
+                      <span className="text-xs">Load Sample 1Hz Workout</span>
                     </button>
                   </div>
                 </div>
@@ -1069,8 +1067,8 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
 
         {/* Live Bulk .ZIP / .FIT.GZ Archive Import Progress & Result Banner */}
         {archiveImportProgress && (
-          <div className="rounded-xl border border-blue-500/35 bg-blue-500/10 px-4 py-3 space-y-2 text-xs font-mono">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-blue-700 dark:text-sky-300 font-semibold">
+          <div className="rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3 space-y-2 text-xs font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
               <span>
                 Extracting &amp; parsing archive ({archiveImportProgress.processed} /{' '}
                 {archiveImportProgress.total}): {archiveImportProgress.currentFileName}
@@ -1082,7 +1080,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </div>
             <div className="h-1.5 w-full rounded-full bg-emerald-950/15 dark:bg-emerald-400/20 overflow-hidden">
               <div
-                className="h-full bg-ap-cobalt dark:bg-ap-volt transition-all duration-150"
+                className="h-full bg-[#B83A24] dark:bg-ap-volt transition-all duration-150"
                 style={{
                   width: `${Math.min(
                     100,
@@ -1097,12 +1095,12 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           </div>
         )}
         {!archiveImportProgress && archiveImportBanner && (
-          <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+          <div className="rounded-2xl ap-status-prime px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-medium">
             <span>{archiveImportBanner}</span>
             <button
               type="button"
               onClick={() => setArchiveImportBanner(null)}
-              className="text-emerald-700 dark:text-emerald-300 hover:underline font-mono text-2xs"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-mono"
             >
               Dismiss ×
             </button>
@@ -1125,7 +1123,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               value={minDistFilter}
               onChange={(e) => setMinDistFilter(e.target.value)}
               placeholder={`0 ${distanceUnit}`}
-              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+              className="mr-input !w-16 !px-2 !py-1"
             />
           </label>
           <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
@@ -1136,7 +1134,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               value={maxPaceMinsFilter}
               onChange={(e) => setMaxPaceMinsFilter(e.target.value)}
               placeholder="6:30"
-              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+              className="mr-input !w-16 !px-2 !py-1"
             />
           </label>
           <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
@@ -1149,7 +1147,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               value={minSpeedFilter}
               onChange={(e) => setMinSpeedFilter(e.target.value)}
               placeholder={distanceUnit === 'mi' ? 'mph' : 'km/h'}
-              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+              className="mr-input !w-16 !px-2 !py-1"
             />
           </label>
           <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
@@ -1162,7 +1160,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               value={minMaxHrFilter}
               onChange={(e) => setMinMaxHrFilter(e.target.value)}
               placeholder="bpm"
-              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+              className="mr-input !w-16 !px-2 !py-1"
             />
           </label>
           <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
@@ -1175,7 +1173,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               value={minLoadFilter}
               onChange={(e) => setMinLoadFilter(e.target.value)}
               placeholder="TSS"
-              className="w-16 px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk"
+              className="mr-input !w-16 !px-2 !py-1"
             />
           </label>
           <select
@@ -1183,7 +1181,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             data-testid="archive-filter-rpe"
             value={rpeStatusFilter}
             onChange={(e) => setRpeStatusFilter(e.target.value as 'ALL' | 'LOGGED' | 'UNLOGGED')}
-            className="px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="mr-input !w-auto !px-2 !py-1 cursor-pointer"
           >
             <option value="ALL">All RPE</option>
             <option value="LOGGED">Logged RPE/Notes</option>
@@ -1195,7 +1193,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
               data-testid="archive-filter-gear"
               value={gearFilter}
               onChange={(e) => setGearFilter(e.target.value)}
-              className="px-2 py-1 rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk cursor-pointer max-w-[160px]"
+              className="mr-input !w-auto !px-2 !py-1 cursor-pointer max-w-[160px]"
             >
               <option value="ALL">All Gear</option>
               {(wsCtx?.effectiveGearItems || []).map((g) => (
@@ -1217,7 +1215,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 setRpeStatusFilter('ALL');
                 setGearFilter('ALL');
               }}
-              className="ml-auto text-[#B83A24] dark:text-[#E05238] font-bold hover:underline cursor-pointer"
+              className="ml-auto mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-semibold ap-text-brand"
             >
               Reset filters
             </button>
@@ -1380,23 +1378,23 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             const latestAttempt = activeCluster.attempts[0];
 
             return (
-              <details className="group rounded-2xl liquid-glass border border-stone-200/80 dark:border-slate-800">
+              <details className="group rounded-2xl bg-[var(--mr-wb-surface)]">
                 <summary className="list-none cursor-pointer px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 select-none">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-[#D9480F] dark:text-[#FB6514]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#E05238]">
                       <Trophy className="w-3.5 h-3.5" />
                       <span>Matched Runs &amp; Rides</span>
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <span className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Repeated Course Efficiency ({clusters.length} Matched Loops)
                     </span>
                   </div>
-                  <span className="text-xs font-mono font-semibold text-[#0284C7] dark:text-[#60A5FA]">
+                  <span className="text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
                     <span className="group-open:hidden">Expand Matched Loops ▾</span>
                     <span className="hidden group-open:inline">Hide Matched Loops ▴</span>
                   </span>
                 </summary>
-                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-stone-200/70 dark:border-slate-800 space-y-3.5">
+                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[var(--mr-wb-hairline)] space-y-3.5">
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {bestEfAttempt &&
                     latestAttempt &&
@@ -1408,7 +1406,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           setCompareIdB(bestEfAttempt.id);
                           setActiveWorkspace('COMPARE');
                         }}
-                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-ap-cobalt hover:bg-ap-clay-dark text-white dark:bg-ap-volt dark:hover:bg-ap-clay-dark dark:text-ap-volt-ink text-xs font-semibold transition-colors"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 !py-1 !text-xs font-semibold"
                       >
                         <Columns2 className="w-3.5 h-3.5" />
                         <span>Compare Latest vs. Best Attempt in Split-View</span>
@@ -1425,18 +1423,16 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         key={cl.key}
                         type="button"
                         onClick={() => setSelectedMatchedClusterKey(cl.key)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1.5 ${
-                          isAct
-                            ? 'bg-[#C23800] text-white font-semibold shadow-2xs'
-                            : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
-                        }`}
+                        className={`${
+                          isAct ? 'ap-btn-primary' : 'ap-btn-secondary'
+                        } !min-h-[44px] sm:!min-h-[30px] !px-3 !py-1 !text-xs font-medium inline-flex items-center gap-1.5`}
                       >
                         <span className="truncate max-w-[180px]">{cl.title}</span>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-2xs font-mono ${
+                          className={`px-1.5 py-0.5 rounded-full text-xs font-mono ${
                             isAct
                               ? 'bg-white/20 text-white'
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                              : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark'
                           }`}
                         >
                           {cl.attempts.length}x
@@ -1461,24 +1457,24 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         key={att.id}
                         type="button"
                         onClick={() => onSelectActivity(att)}
-                        className={`text-left rounded-xl p-2.5 border transition-all flex flex-col justify-between space-y-1 ${
+                        className={`text-left rounded-xl p-2.5 transition-all flex flex-col justify-between space-y-1 cursor-pointer ${
                           isBest
-                            ? 'border-amber-500/60 bg-amber-500/10'
-                            : 'border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-ap-turf/60 hover:border-blue-500/50'
+                            ? 'bg-amber-500/12 ring-1 ring-amber-500/40'
+                            : 'bg-[var(--mr-wb-inset)] hover:bg-[var(--mr-wb-surface)]'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-2xs text-slate-500">
+                        <div className="flex items-center justify-between text-xs text-ap-muted dark:text-ap-muted-dark">
                           <span>#{idx + 1}</span>
                           <span>{att.startDateLocal.slice(5, 10)}</span>
                         </div>
-                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {outStr}
                         </div>
-                        <div className="flex items-center justify-between text-2xs">
+                        <div className="flex items-center justify-between text-xs">
                           <span className="text-rose-500">
                             {att.avgHr > 0 ? `${att.avgHr}bpm` : '—'}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
+                          <span className="inline-flex items-center gap-1 text-[#1E4D36] dark:text-[#34D399] font-bold">
                             {isBest ? (
                               <>
                                 <Trophy className="w-3 h-3 text-amber-500" />
@@ -1501,7 +1497,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
         <section className="mr-open-surface overflow-hidden">
         {filteredActivities.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-ap-muted dark:text-ap-muted-dark">
               No workouts match your current Sport ({selectedSport}), Year ({yearFilter}), and Environment ({envFilter}) filters.
             </p>
             <button
@@ -1511,7 +1507,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                 setYearFilter('ALL');
                 setSearchQuery('');
               }}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink text-xs font-medium"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-2 !text-xs font-medium"
             >
               Reset All Filters
             </button>
@@ -1521,7 +1517,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             {/* Mobile Stacked Cards (RT-23 / UX-09: zero 8-column horizontal clipping on phones) */}
             <div
               data-testid="activities-mobile-cards"
-              className="md:hidden divide-y divide-slate-200 dark:divide-slate-800"
+              className="md:hidden divide-y divide-[var(--mr-wb-hairline)]"
             >
               {filteredActivities.slice(0, visibleLimit).map((act) => {
                 const isCompareA = compareIdA === act.id;
@@ -1559,14 +1555,14 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                         setActiveWorkspace('STUDIO');
                         onSelectActivity(act);
                       }}
-                      className="w-full text-left min-h-[44px] space-y-1.5 cursor-pointer rounded-lg"
+                      className="w-full text-left min-h-[44px] space-y-1.5 cursor-pointer rounded-xl"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 leading-snug">
+                          <div className="font-semibold text-sm text-ap-ink dark:text-ap-chalk leading-snug">
                             {act.name}
                           </div>
-                          <div className="text-2xs font-mono text-slate-600 dark:text-slate-300 mt-0.5">
+                          <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
                             {act.startDateLocal.slice(0, 10)} · {act.sportCategory} ·{' '}
                             {act.environment === 'INDOOR' ? 'Indoor' : 'Outdoor'}
                           </div>
@@ -1575,9 +1571,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           {act.trainingLoad} TSS
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 pt-1 text-2xs font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                      <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
                         <div>
-                          <span className="block text-slate-500 dark:text-slate-400">Dist / Time</span>
+                          <span className="block text-ap-muted dark:text-ap-muted-dark">Dist / Time</span>
                           <span className="font-semibold">
                             {act.distanceMeters > 0
                               ? formatDistance(act.distanceMeters, distanceUnit, 1)
@@ -1585,19 +1581,19 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           </span>
                         </div>
                         <div>
-                          <span className="block text-slate-500 dark:text-slate-400">Output</span>
+                          <span className="block text-ap-muted dark:text-ap-muted-dark">Output</span>
                           <span className="font-semibold">{outputSummary}</span>
                         </div>
                         <div className="text-right">
-                          <span className="block text-slate-500 dark:text-slate-400">Avg HR</span>
+                          <span className="block text-ap-muted dark:text-ap-muted-dark">Avg HR</span>
                           <span className="font-semibold">
                             {act.avgHr > 0 ? `${act.avgHr} bpm` : '—'}
                           </span>
                         </div>
                       </div>
                     </button>
-                    <div className="flex items-center justify-between gap-2 pt-1 text-2xs font-mono">
-                      <span className="text-slate-500 dark:text-slate-400 truncate">
+                    <div className="flex items-center justify-between gap-2 pt-1 text-xs font-mono">
+                      <span className="text-ap-muted dark:text-ap-muted-dark truncate">
                         {act.sourceBadges.join(' + ')}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1605,11 +1601,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           type="button"
                           onClick={() => handleAssignToCompareSlot(act, 'A')}
                           aria-label={`Set ${act.name} as Workout A`}
-                          className={`ap-touch px-2.5 rounded text-xs font-mono font-bold cursor-pointer ${
-                            isCompareA
-                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                              : 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                          }`}
+                          className={`${
+                            isCompareA ? 'ap-btn-primary' : 'ap-btn-secondary'
+                          } !min-h-[44px] !min-w-[44px] !px-3 font-mono !text-xs font-bold`}
                         >
                           A
                         </button>
@@ -1617,11 +1611,11 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           type="button"
                           onClick={() => handleAssignToCompareSlot(act, 'B')}
                           aria-label={`Set ${act.name} as Workout B`}
-                          className={`ap-touch px-2.5 rounded text-xs font-mono font-bold cursor-pointer ${
+                          className={`${
                             isCompareB
-                              ? 'bg-amber-500 text-ap-obsidian'
-                              : 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                          }`}
+                              ? 'ap-btn-primary !bg-amber-500 !text-ap-obsidian'
+                              : 'ap-btn-secondary'
+                          } !min-h-[44px] !min-w-[44px] !px-3 font-mono !text-xs font-bold`}
                         >
                           B
                         </button>
@@ -1823,7 +1817,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                           const exec = evaluateActivityExecution(act, matchedPlan);
                           return (
                             <span
-                              className={`inline-block mt-0.5 px-2 py-0.5 rounded-md whitespace-nowrap font-sans text-[11px] font-semibold ${
+                              className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full whitespace-nowrap font-sans text-xs font-semibold ${
                                 exec.tone === 'PRIME'
                                   ? 'bg-[#1E4D36]/10 text-[#1E4D36] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]'
                                   : exec.tone === 'CAUTION'
@@ -1846,11 +1840,9 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                             type="button"
                             onClick={() => handleAssignToCompareSlot(act, 'A')}
                             title="Set as Workout A in Split-View Comparison"
-                            className={`min-h-[28px] min-w-[28px] px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
-                              isCompareA
-                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-blue-500 hover:text-blue-500'
-                            }`}
+                            className={`${
+                              isCompareA ? 'ap-btn-primary' : 'ap-btn-secondary'
+                            } !min-h-[28px] !min-w-[28px] !px-2 !py-0.5 font-mono !text-xs font-bold`}
                           >
                             A
                           </button>
@@ -1858,17 +1850,17 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                             type="button"
                             onClick={() => handleAssignToCompareSlot(act, 'B')}
                             title="Set as Workout B in Split-View Comparison"
-                            className={`min-h-[28px] min-w-[28px] px-2 py-0.5 rounded text-xs font-mono font-bold transition-colors ${
+                            className={`${
                               isCompareB
-                                ? 'bg-amber-500 text-ap-obsidian'
-                                : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-amber-500 hover:text-amber-500'
-                            }`}
+                                ? 'ap-btn-primary !bg-amber-500 !text-ap-obsidian'
+                                : 'ap-btn-secondary'
+                            } !min-h-[28px] !min-w-[28px] !px-2 !py-0.5 font-mono !text-xs font-bold`}
                           >
                             B
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs text-slate-500">
+                      <td className="py-3 px-4 text-right font-mono text-xs text-ap-muted dark:text-ap-muted-dark">
                         {act.sourceBadges.join(' + ')}
                       </td>
                     </tr>
@@ -1879,10 +1871,10 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             </div>
 
             {filteredActivities.length > visibleLimit && (
-              <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center">
+              <div className="p-4 border-t border-[var(--mr-wb-hairline)] flex items-center justify-center">
                 <button
                   onClick={() => setVisibleLimit((prev) => prev + 100)}
-                  className="min-h-[38px] px-5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-5 !py-2 !text-xs font-semibold"
                 >
                   Load More Workouts ({visibleLimit} of {filteredActivities.length.toLocaleString()} shown)
                 </button>

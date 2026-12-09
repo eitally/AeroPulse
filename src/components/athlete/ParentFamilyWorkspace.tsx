@@ -285,7 +285,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
             </span>
           )}
           {linkedChildren.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="mr-pill-group">
               {linkedChildren.map((child) => (
                 <button
                   key={child.membershipId}
@@ -293,11 +293,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                   data-testid={`parent-linked-child-${child.membershipId}`}
                   aria-pressed={activeChild?.membershipId === child.membershipId}
                   onClick={() => setSelectedChildId(child.membershipId)}
-                  className={`min-h-[44px] sm:min-h-8 px-3 rounded-lg font-mono text-2xs font-bold cursor-pointer transition-colors ${
-                    activeChild?.membershipId === child.membershipId
-                      ? 'bg-[#1E4D36] text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
-                      : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] sm:!min-h-[32px]"
                 >
                   {child.invitedName}
                 </button>
@@ -311,7 +307,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               setShowAddChildForm((prev) => !prev);
               setAddChildFeedback(null);
             }}
-            className="min-h-[44px] sm:min-h-8 px-3 rounded-full bg-black/[0.045] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-2xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 transition-colors cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3.5 text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-3 h-3 ap-text-brand shrink-0" />
             <span>Link Another Child</span>
@@ -329,7 +325,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                   activeChild?.membershipId
                 )
               }
-              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0" />
               <span>Message Coach</span>
@@ -344,7 +340,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
                 navigateSpaPath(fanStopwatchFromHubHref);
               }
             }}
-            className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
             <span>Fan Stopwatch</span>
@@ -357,7 +353,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         <form
           data-testid="parent-link-child-form"
           onSubmit={(e) => void handleRequestAdditionalChild(e)}
-          className="rounded-xl liquid-glass px-4 py-3 flex flex-wrap items-end gap-2.5 border border-ap-frame/15 dark:border-white/15"
+          className="rounded-2xl mr-open-surface px-4 py-3 flex flex-wrap items-end gap-2.5"
         >
           <div className="flex-1 min-w-[200px]">
             <label
@@ -373,7 +369,7 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               value={addChildInput}
               onChange={(e) => setAddChildInput(e.target.value)}
               placeholder="e.g. Noah Chen"
-              className="w-full min-h-[44px] sm:min-h-9 rounded-lg border border-ap-frame/25 dark:border-white/15 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+              className="mr-input w-full min-h-[44px] sm:min-h-9 px-3 py-1.5 text-xs"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -381,14 +377,14 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
               type="submit"
               data-testid="parent-link-child-submit"
               disabled={isSubmittingChildLink}
-              className="ap-btn-primary min-h-[44px] sm:!min-h-9 px-3.5 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-9 px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {isSubmittingChildLink ? 'Sending…' : 'Request Link'}
             </button>
             <button
               type="button"
               onClick={() => setShowAddChildForm(false)}
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-9 px-3 rounded-lg text-xs font-semibold cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-9 text-xs font-semibold"
             >
               Cancel
             </button>
@@ -400,10 +396,8 @@ export const ParentFamilyWorkspace: React.FC<ParentFamilyWorkspaceProps> = ({
         <div
           role={addChildFeedback.kind === 'err' ? 'alert' : 'status'}
           data-testid="parent-link-child-feedback"
-          className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
-            addChildFeedback.kind === 'err'
-              ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50'
-              : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/50'
+          className={`rounded-full px-4 py-2 text-xs font-semibold ${
+            addChildFeedback.kind === 'err' ? 'ap-status-strained' : 'ap-status-prime'
           }`}
         >
           {addChildFeedback.text}

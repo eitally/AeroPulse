@@ -498,19 +498,19 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
         aria-labelledby="thresh-official-race-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[92vh] rounded-2xl liquid-glass border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto focus:outline-none"
+        className="w-full max-w-4xl max-h-[92vh] rounded-2xl mr-open-surface border border-[var(--mr-wb-hairline-strong)] shadow-2xl overflow-y-auto focus:outline-none"
       >
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[var(--mr-wb-hairline)]">
           <div>
             <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 font-semibold">
               <Trophy className="w-3.5 h-3.5" />
               <span>Official Race &amp; Track Result Importer</span>
             </div>
-            <h2 id="thresh-official-race-title" className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+            <h2 id="thresh-official-race-title" className="text-lg font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
               Log Official Race Results
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
               Import official timing (<span className="font-mono">0.01s</span>) race marks when racing without a GPS watch (e.g., 800m, 1500m, 1600m/Mile, 3200m, XC, road races) to update your Training Load, Lap Splits, VDOT, and Personal Records.
             </p>
           </div>
@@ -518,7 +518,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Official Race Importer"
-            className="min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
             title="Close Official Race Importer"
           >
             <X className="w-4 h-4" />
@@ -531,18 +531,14 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
             <div
               role="tablist"
               aria-label="Official race logging mode"
-              className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto rounded-xl p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 gap-1 sm:gap-0"
+              className="mr-pill-group grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1 sm:gap-0"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'IMPORT_PARSE'}
                 onClick={() => setActiveTab('IMPORT_PARSE')}
-                className={`min-h-[44px] px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center sm:justify-start gap-2 ${
-                  activeTab === 'IMPORT_PARSE'
-                    ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
+                className="mr-pill-btn !min-h-[44px] flex items-center justify-center sm:justify-start gap-2"
               >
                 <Globe className="w-3.5 h-3.5 shrink-0" />
                 <span>Import from URL or Table</span>
@@ -552,18 +548,14 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 role="tab"
                 aria-selected={activeTab === 'QUICK_FAT_LOGGER'}
                 onClick={() => setActiveTab('QUICK_FAT_LOGGER')}
-                className={`min-h-[44px] px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center sm:justify-start gap-2 ${
-                  activeTab === 'QUICK_FAT_LOGGER'
-                    ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
+                className="mr-pill-btn !min-h-[44px] flex items-center justify-center sm:justify-start gap-2"
               >
                 <Timer className="w-3.5 h-3.5 shrink-0" />
                 <span>Log Track / Road Race (Splits)</span>
               </button>
             </div>
 
-            <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark font-mono tabular-nums">
               {existingOfficialRaces.length} Official Race{existingOfficialRaces.length === 1 ? '' : 's'} in Archive
             </div>
           </div>
@@ -572,16 +564,16 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 flex items-center justify-between gap-3"
+              className="rounded-xl ap-status-prime px-4 py-3 flex items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{importSuccessBanner}</span>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                className="ap-btn-primary !min-h-[44px] !px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 Done &amp; View Results
               </button>
@@ -591,9 +583,9 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
           {/* TAB 1: URL FETCHER + TABLE PASTE PARSER */}
           {activeTab === 'IMPORT_PARSE' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                     1. Paste Public Profile / Meet URL or Copy-Paste Result Rows
                   </div>
                   <button
@@ -609,7 +601,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         'Loaded format example (none selected by default — check only races you personally ran).'
                       );
                     }}
-                    className="min-h-[32px] px-3 py-1 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 text-xs font-semibold transition-colors whitespace-nowrap"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
                     Load Sample Track Season
                   </button>
@@ -619,7 +611,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                   <div className="sm:col-span-2">
                     <label
                       htmlFor={`${formId}-meet-url`}
-                      className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Athletic.net, TFRRS, MileSplit, or RunSignup URL (Optional)
                     </label>
@@ -629,7 +621,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       value={profileOrMeetUrl}
                       onChange={(e) => setProfileOrMeetUrl(e.target.value)}
                       placeholder="https://www.athletic.net/TrackAndField/Athlete.aspx?AID=... or https://www.tfrrs.org/athletes/..."
-                      className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
                   <div className="flex items-end">
@@ -637,7 +629,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       type="button"
                       onClick={handleParseUrlOrText}
                       disabled={isParsingRemote}
-                      className="w-full min-h-[44px] px-4 py-2 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark disabled:opacity-50 text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="ap-btn-primary w-full !min-h-[44px] !px-4 disabled:opacity-50 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <ClipboardPaste className="w-3.5 h-3.5" />
                       <span>{isParsingRemote ? 'Parsing Official Marks...' : 'Fetch & Parse Official Results'}</span>
@@ -648,7 +640,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${formId}-paste-rows`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Paste Copied Table Rows or Meet Results Text (Works even when TFRRS / MileSplit blocks bots)
                   </label>
@@ -658,32 +650,32 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     value={rawPasteText}
                     onChange={(e) => setRawPasteText(e.target.value)}
                     placeholder="Paste rows from Athletic.net, TFRRS, MileSplit, or FinishLynx results (e.g. 2026-10-24 | Twilight Meet | 800m | 1:56.38a | Splits: 56.92, 59.46)"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf p-3 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-3 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 {parseStatusNote && (
-                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                     {parseStatusNote}
                   </div>
                 )}
               </div>
 
               {/* Parsed Results Verification Table */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl border border-[var(--mr-wb-hairline-strong)] overflow-hidden">
+                <div className="px-4 py-3 bg-[var(--mr-wb-inset)] border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                       2. Verify Extracted Watchless Races &amp; Synthesized Physiological Load ({selectedCandidateIds.length} of {parsedCandidates.length} selected)
                     </div>
                     {onSaveProfileOverride && athleteProfile && (
-                      <label className="inline-flex items-center gap-2 text-2xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-2xs text-ap-muted dark:text-ap-muted-dark cursor-pointer">
                         <input
                           type="checkbox"
                           data-testid="official-race-autocalibrate-toggle"
                           checked={autoCalibrateZones}
                           onChange={(e) => setAutoCalibrateZones(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                          className="h-3.5 w-3.5 rounded accent-[#B83A24] dark:accent-[#D8FF2A]"
                         />
                         <span>Auto-calibrate Run LT Pace &amp; VDOT from PRs</span>
                       </label>
@@ -693,7 +685,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     type="button"
                     onClick={handleImportSelectedCandidates}
                     disabled={selectedCandidateIds.length === 0}
-                    className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-ap-obsidian text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-4 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <Trophy className="w-3.5 h-3.5" />
                     <span>Import {selectedCandidateIds.length} Official Race{selectedCandidateIds.length === 1 ? '' : 's'} to MeetReady</span>
@@ -703,7 +695,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                      <tr className="border-b border-[var(--mr-wb-hairline)] text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                         <th className="py-2.5 px-3">Import</th>
                         <th className="py-2.5 px-3">Date &amp; Source</th>
                         <th className="py-2.5 px-3">Meet &amp; Place</th>
@@ -714,7 +706,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         <th className="py-2.5 px-3 text-right">Synthesized TSS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-xs">
+                    <tbody className="divide-y divide-[var(--mr-wb-hairline)] text-xs">
                       {parsedCandidates.map((cand) => {
                         const isChecked = selectedCandidateIds.includes(cand.id);
                         const vdot = computeJackDanielsVdot(
@@ -738,7 +730,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                                 handleToggleCandidate(cand.id);
                               }
                             }}
-                            className="hover:bg-slate-50/80 dark:hover:bg-slate-900/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 cursor-pointer transition-colors"
+                            className="hover:bg-[var(--mr-wb-inset)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 cursor-pointer transition-colors"
                           >
                             <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                               <input
@@ -746,11 +738,11 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                                 checked={isChecked}
                                 aria-label={`Import ${cand.eventLabel} (${cand.displayFatTime}) at ${cand.meetName}`}
                                 onChange={() => handleToggleCandidate(cand.id)}
-                                className="h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                                className="h-4 w-4 rounded accent-[#B83A24] dark:accent-[#D8FF2A]"
                               />
                             </td>
                             <td className="py-2.5 px-3 font-mono tabular-nums whitespace-nowrap">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                                 {cand.date}
                               </div>
                               <div className="text-2xs text-amber-600 dark:text-amber-400">
@@ -758,10 +750,10 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                               </div>
                             </td>
                             <td className="py-2.5 px-3">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                                 {cand.meetName}
                               </div>
-                              <div className="text-2xs text-slate-500">
+                              <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                                 {cand.placeFinish || 'Official Finisher'} ·{' '}
                                 {cand.trackType === 'INDOOR_BANKED_200M'
                                   ? '200m Banked Indoor'
@@ -770,13 +762,13 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                                     : '400m Outdoor Track'}
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                            <td className="py-2.5 px-3 font-mono font-bold text-ap-ink dark:text-ap-chalk whitespace-nowrap">
                               {cand.eventLabel}
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">
                               {cand.displayFatTime}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-2xs text-slate-600 dark:text-slate-400 tabular-nums">
+                            <td className="py-2.5 px-3 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
                               {cand.lapSplitsSecs.map((s) => formatFatTime(s)).join(' · ')}
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -802,7 +794,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
               <div className="space-y-1.5">
                 <div
                   id={`${formId}-event-distance-label`}
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   Select Official Track, XC, or Road Event Distance
                 </div>
@@ -819,11 +811,9 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleSelectQuickEvent(ev.label)}
-                        className={`min-h-[44px] sm:min-h-[38px] px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-amber-500 text-ap-obsidian font-bold'
-                            : 'border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-500/50'
-                        }`}
+                        className={`${
+                          active ? 'ap-btn-primary font-bold' : 'ap-btn-secondary'
+                        } !min-h-[44px] sm:!min-h-[36px] !px-3 text-xs font-mono whitespace-nowrap cursor-pointer`}
                       >
                         {ev.label}
                       </button>
@@ -836,7 +826,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${formId}-fat-time`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Official FAT Finish Time (<span className="font-mono">MM:SS.xx</span> or <span className="font-mono">SS.xx</span>)
                   </label>
@@ -846,14 +836,14 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     value={quickFatTimeInput}
                     onChange={(e) => setQuickFatTimeInput(e.target.value)}
                     placeholder="1:55.84"
-                    className="w-full min-h-[44px] rounded-lg border border-amber-500/50 bg-white dark:bg-ap-turf px-3 py-1.5 text-sm font-mono font-bold text-amber-600 dark:text-amber-400"
+                    className="w-full min-h-[44px] rounded-[10px] border border-amber-500/60 bg-[var(--mr-wb-surface)] px-3 py-1.5 text-sm font-mono font-bold text-amber-600 dark:text-amber-400"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${formId}-meet-name`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Meet Name
                   </label>
@@ -863,14 +853,14 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     value={quickMeetName}
                     onChange={(e) => setQuickMeetName(e.target.value)}
                     placeholder="Stanford Invitational / State Finals"
-                    className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${formId}-race-date`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Race Date
                   </label>
@@ -879,14 +869,14 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     type="date"
                     value={quickDate}
                     onChange={(e) => setQuickDate(e.target.value)}
-                    className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`${formId}-platform`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Timing Source / Platform
                   </label>
@@ -894,7 +884,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     id={`${formId}-platform`}
                     value={quickPlatform}
                     onChange={(e) => setQuickPlatform(e.target.value as OfficialRacePlatform)}
-                    className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="Athletic.net">Athletic.net</option>
                     <option value="TFRRS">TFRRS (Collegiate)</option>
@@ -907,7 +897,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 <div>
                   <label
                     htmlFor={`${formId}-track-surface`}
-                    className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                   >
                     Track Surface / Environment
                   </label>
@@ -915,7 +905,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     id={`${formId}-track-surface`}
                     value={quickTrackType}
                     onChange={(e) => setQuickTrackType(e.target.value as OfficialTrackSurface)}
-                    className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="OUTDOOR_400M">400m Outdoor Track</option>
                     <option value="INDOOR_BANKED_200M">200m Banked Indoor Track</option>
@@ -929,7 +919,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                   <div>
                     <label
                       htmlFor={`${formId}-place-finish`}
-                      className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Place / Heat
                     </label>
@@ -939,13 +929,13 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       value={quickPlaceFinish}
                       onChange={(e) => setQuickPlaceFinish(e.target.value)}
                       placeholder="1st (Final)"
-                      className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                      className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor={`${formId}-wind-reading`}
-                      className="block text-2xs text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-2xs text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Wind (Optional)
                     </label>
@@ -955,38 +945,34 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       value={quickWindReading}
                       onChange={(e) => setQuickWindReading(e.target.value)}
                       placeholder="+0.8 m/s"
-                      className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Lap Splits Input + Live Pacing Skyline */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <label
                       htmlFor={`${formId}-lap-splits`}
-                      className="block text-xs font-semibold text-slate-900 dark:text-slate-100"
+                      className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                     >
                       Lap Splits Analyzer ({quickSplitDistance}m Intervals)
                     </label>
-                    <div className="text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Enter comma-separated lap splits (e.g., <span className="font-mono">56.82, 59.02</span> for 800m or <span className="font-mono">63.1, 64.8, 65.2, 63.3</span> for 1600m) to synthesize your race velocity curve.
                     </div>
                   </div>
-                  <div className="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-800">
+                  <div className="mr-pill-group">
                     {([200, 400, 1000] as const).map((dist) => (
                       <button
                         key={dist}
                         type="button"
                         aria-pressed={quickSplitDistance === dist}
                         onClick={() => setQuickSplitDistance(dist)}
-                        className={`min-h-[38px] px-2.5 py-1 rounded-md text-2xs font-mono font-semibold transition-colors ${
-                          quickSplitDistance === dist
-                            ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400'
-                        }`}
+                        className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] font-mono"
                       >
                         {dist}m Splits
                       </button>
@@ -1000,7 +986,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                   value={quickSplitsInput}
                   onChange={(e) => setQuickSplitsInput(e.target.value)}
                   placeholder="56.82, 59.02"
-                  className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                 />
 
                 {/* Visual Lap Split Skyline Bars */}
@@ -1015,12 +1001,12 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       return (
                         <div
                           key={idx}
-                          className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-turf p-2.5"
+                          className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5"
                         >
-                          <div className="text-2xs text-slate-500 font-mono">
+                          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-mono">
                             Lap {idx + 1} ({quickSplitDistance}m)
                           </div>
-                          <div className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                          <div className="text-sm font-mono font-bold text-ap-ink dark:text-ap-chalk tabular-nums mt-0.5">
                             {formatFatTime(lapSecs)}
                           </div>
                           <div
@@ -1029,7 +1015,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                                 ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
                                 : deltaVsAvg > 0.6
                                   ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-slate-500'
+                                  : 'text-ap-muted dark:text-ap-muted-dark'
                             }`}
                           >
                             {deltaVsAvg > 0 ? `+${deltaVsAvg.toFixed(2)}s` : `${deltaVsAvg.toFixed(2)}s`} vs avg
@@ -1041,31 +1027,31 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 )}
 
                 {/* Synthesized Physiological Summary Strip */}
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums">
                     <span>
-                      <strong className="text-slate-700 dark:text-slate-300">Avg 400m:</strong>{' '}
+                      <strong className="text-ap-ink dark:text-ap-chalk">Avg 400m:</strong>{' '}
                       <span className="text-amber-600 dark:text-amber-400 font-bold">
                         {quickRaceAnalytics.avg400mSecs}s
                       </span>
                     </span>
                     <span>·</span>
                     <span>
-                      <strong className="text-slate-700 dark:text-slate-300">Race VDOT:</strong>{' '}
+                      <strong className="text-ap-ink dark:text-ap-chalk">Race VDOT:</strong>{' '}
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                         {quickRaceAnalytics.vdot.toFixed(1)}
                       </span>
                     </span>
                     <span>·</span>
                     <span>
-                      <strong className="text-slate-700 dark:text-slate-300">Implied T-Pace:</strong>{' '}
+                      <strong className="text-ap-ink dark:text-ap-chalk">Implied T-Pace:</strong>{' '}
                       <span className="text-blue-600 dark:text-sky-400 font-bold">
                         {formatPace(quickRaceAnalytics.derivedThresholdPaceSecsKm, distanceUnit)}
                       </span>
                     </span>
                     <span>·</span>
                     <span>
-                      <strong className="text-slate-700 dark:text-slate-300">Pacing Split:</strong>{' '}
+                      <strong className="text-ap-ink dark:text-ap-chalk">Pacing Split:</strong>{' '}
                       <span
                         className={
                           quickRaceAnalytics.splitDiffSecs <= 0
@@ -1080,12 +1066,12 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     </span>
                   </div>
 
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs text-ap-ink dark:text-ap-chalk cursor-pointer">
                     <input
                       type="checkbox"
                       checked={quickIncludeWarmup}
                       onChange={(e) => setQuickIncludeWarmup(e.target.checked)}
-                      className="rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                      className="rounded accent-[#B83A24] dark:accent-[#D8FF2A]"
                     />
                     <span>Include Race-Day Warmup &amp; Cooldown (+32 TSS / 3.5 mi)</span>
                   </label>
@@ -1093,18 +1079,18 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
               </div>
 
               {/* GPS-to-Official Chip/FAT Rubber-Bander & Shareable MeetReady Verified Race Passport */}
-              <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/80 p-4 space-y-3 text-xs">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="ap-status-prime px-2 py-0.5 rounded-md font-mono text-2xs font-bold uppercase">
+                      <span className="ap-status-prime px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase">
                         Verified Race Passport
                       </span>
-                      <span className="font-mono text-2xs font-bold text-slate-600 dark:text-slate-300">
+                      <span className="font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark">
                         ID: {verifiedPassport.verificationHash}
                       </span>
                     </div>
-                    <p className="text-2xs text-slate-500 mt-0.5">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Rubber-bands raw GPS watch drift to certified USATF/World Athletics course markers &amp; official FAT mats.
                     </p>
                   </div>
@@ -1112,7 +1098,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <label
                       htmlFor={`${formId}-raw-gps-dist`}
-                      className="text-2xs font-mono text-slate-500"
+                      className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark"
                     >
                       Watch GPS Dist (m):
                     </label>
@@ -1123,7 +1109,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       max={100000}
                       value={rawGpsDistanceInput}
                       onChange={(e) => setRawGpsDistanceInput(e.target.value)}
-                      className="w-24 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1 font-mono text-xs text-slate-900 dark:text-slate-100"
+                      className="w-24 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="button"
@@ -1133,7 +1119,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         setCopiedPassport(true);
                         window.setTimeout(() => setCopiedPassport(false), 2500);
                       }}
-                      className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink font-semibold transition-colors whitespace-nowrap"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >
                       {copiedPassport ? '✓ Copied Passport' : 'Copy Shareable Passport'}
                     </button>
@@ -1141,9 +1127,9 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono tabular-nums">
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 p-2.5">
-                    <div className="text-2xs text-slate-500">Certified vs. GPS Drift</div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Certified vs. GPS Drift</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {verifiedPassport.certifiedDistanceMeters}m / {verifiedPassport.rawGpsDistanceMeters}m
                     </div>
                     <div className="text-2xs text-amber-600 dark:text-amber-400">
@@ -1152,45 +1138,45 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         : `${verifiedPassport.gpsDriftPct}% GPS under-read`}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 p-2.5">
-                    <div className="text-2xs text-slate-500">Certified Official Pace</div>
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Certified Official Pace</div>
                     <div className="font-bold text-blue-600 dark:text-sky-400 mt-0.5">
                       {formatPace(Math.round(verifiedPassport.certifiedPaceSecsPerKm), distanceUnit)}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       {verifiedPassport.displayOfficialTime} ({verifiedPassport.platform})
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 p-2.5">
-                    <div className="text-2xs text-slate-500">Verified VDOT</div>
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Verified VDOT</div>
                     <div className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                       {verifiedPassport.vdotScore.toFixed(1)} VDOT
                     </div>
-                    <div className="text-2xs text-slate-500">Jack Daniels O2 Index</div>
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Jack Daniels O2 Index</div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200 dark:border-slate-800 p-2.5">
-                    <div className="text-2xs text-slate-500">Equiv. Marathon Potential</div>
-                    <div className="font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">Equiv. Marathon Potential</div>
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
                       {formatDuration(verifiedPassport.equivalentMarathonSecs)}
                     </div>
-                    <div className="text-2xs text-slate-500">42.195 km Riegel projection</div>
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">42.195 km Riegel projection</div>
                   </div>
                 </div>
               </div>
 
               {/* High School & Collegiate NCAA Track Facility / Altitude Indexer + Recruiting Standards */}
-              <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/80 p-4 space-y-3.5 text-xs">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-4 space-y-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="ap-status-caution px-2 py-0.5 rounded-md font-mono text-2xs font-bold uppercase">
+                      <span className="ap-status-caution px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase">
                         NCAA Facility &amp; Recruiting Index
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-white">
+                      <span className="font-bold text-ap-ink dark:text-ap-chalk">
                         {scholasticEventKey} Championship Conversion &amp; HS / NCAA D1·D2·D3 Standards
                       </span>
                     </div>
-                    <p className="text-2xs text-slate-500 mt-0.5">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       {ncaaConversion.ncaaRuleSummary}
                     </p>
                   </div>
@@ -1200,7 +1186,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       value={standardsGender}
                       onChange={(e) => setStandardsGender(e.target.value as 'MEN' | 'WOMEN')}
                       aria-label="Recruiting Standards Category"
-                      className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1 text-xs"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="MEN">Men&apos;s Standards</option>
                       <option value="WOMEN">Women&apos;s Standards</option>
@@ -1212,7 +1198,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         setNcaaTargetFacility(e.target.value as NcaaTrackFacilityType)
                       }
                       aria-label="Target NCAA Facility"
-                      className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1 text-xs"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="OUTDOOR_400M">Index → 400m Outdoor</option>
                       <option value="INDOOR_BANKED_200M">Index → 200m Banked Indoor</option>
@@ -1222,7 +1208,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                     <div className="flex items-center gap-1">
                       <label
                         htmlFor={`${formId}-ncaa-alt`}
-                        className="text-2xs text-slate-500"
+                        className="text-2xs text-ap-muted dark:text-ap-muted-dark"
                       >
                         Alt (ft):
                       </label>
@@ -1234,11 +1220,11 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                         max={10000}
                         value={ncaaAltitudeFeetInput}
                         onChange={(e) => setNcaaAltitudeFeetInput(e.target.value)}
-                        className="w-20 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2 py-1 text-xs"
+                        className="w-20 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                       />
                     </div>
 
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 font-bold tabular-nums">
+                    <span className="px-2.5 py-1 rounded-full ap-status-caution font-bold tabular-nums">
                       Indexed: {ncaaConversion.displayConvertedTime}{' '}
                       ({ncaaConversion.deltaSecs <= 0 ? ncaaConversion.deltaSecs.toFixed(2) : `+${ncaaConversion.deltaSecs.toFixed(2)}`}s)
                     </span>
@@ -1250,21 +1236,21 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                   {recruitingStandards.map((std) => (
                     <div
                       key={std.tierId}
-                      className={`rounded-lg border p-2.5 space-y-1.5 ${
+                      className={`rounded-xl p-2.5 space-y-1.5 ${
                         std.achieved
-                          ? 'border-emerald-500/45 bg-emerald-500/10'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-turf'
+                          ? 'bg-emerald-500/10'
+                          : 'bg-[var(--mr-wb-surface)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-sans text-2xs font-bold text-slate-900 dark:text-white truncate">
+                        <span className="font-sans text-2xs font-bold text-ap-ink dark:text-ap-chalk truncate">
                           {std.tierLabel}
                         </span>
                         <span
-                          className={`text-2xs font-bold px-1.5 py-0.5 rounded ${
+                          className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                             std.achieved
                               ? 'ap-status-prime'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
                           }`}
                         >
                           {std.achieved ? '✓ QUALIFIED' : `Need −${std.gapSecs.toFixed(2)}s`}
@@ -1272,13 +1258,13 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                       </div>
 
                       <div className="flex items-baseline justify-between text-xs">
-                        <span className="text-slate-500">Standard: {std.displayStandard}</span>
+                        <span className="text-ap-muted dark:text-ap-muted-dark">Standard: {std.displayStandard}</span>
                         <span className="font-bold text-blue-600 dark:text-sky-400">
                           {std.progressPct}%
                         </span>
                       </div>
 
-                      <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
                         <div
                           style={{ width: `${std.progressPct}%` }}
                           className={`h-full rounded-full ${
@@ -1295,7 +1281,7 @@ export const OfficialRaceModal: React.FC<OfficialRaceModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveQuickFatRace}
-                  className="min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-ap-obsidian text-xs font-bold transition-colors flex items-center gap-2"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-5 text-xs font-bold flex items-center gap-2 cursor-pointer"
                 >
                   <Trophy className="w-4 h-4" />
                   <span>

@@ -123,7 +123,7 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
                 aria-label="Filter by district"
                 value={districtFilter}
                 onChange={(e) => setDistrictFilter(e.target.value)}
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
               >
                 <option value="">All Districts</option>
                 {report.availableDistrictNames.map((name) => (
@@ -155,7 +155,7 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
               type="button"
               aria-label="Close district overview"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -175,7 +175,7 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
             <button
               type="button"
               onClick={() => setPrintNotice(null)}
-              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-white/80 dark:bg-ap-carbon text-2xs font-bold cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 bg-white/80 dark:bg-ap-carbon text-2xs font-bold cursor-pointer"
             >
               Dismiss
             </button>
@@ -377,7 +377,7 @@ export const DistrictAdOverviewModal: React.FC<DistrictAdOverviewModalProps> = (
                             onSelectActiveTeam(school.teamId);
                             onClose();
                           }}
-                          className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-2xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          className={`!min-h-[44px] sm:!min-h-[36px] px-3 py-1 rounded-full text-2xs font-bold inline-flex items-center gap-1 cursor-pointer ${
                             isCurrent
                               ? 'ap-status-prime'
                               : 'ap-btn-secondary'

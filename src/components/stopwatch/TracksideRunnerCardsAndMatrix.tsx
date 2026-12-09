@@ -71,14 +71,14 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
             return (
               <div
                 key={telemetry.runnerId}
-                className={`rounded-xl border transition-all flex items-stretch ${
+                className={`rounded-2xl transition-all flex items-stretch ${
                   isJustTapped ? 'ring-2 ring-ap-clay dark:ring-ap-volt' : ''
                 } ${
                   telemetry.isFinishedLocked
-                    ? 'bg-[#F0F7F3] dark:bg-[#13231A] border-[#1E4D36]/45'
+                    ? 'bg-[#F0F7F3] dark:bg-[#13231A]'
                     : telemetry.isBellLap
-                      ? 'ap-card border-[#D97706]/60 ring-1 ring-[#D97706]/50'
-                      : 'ap-card hover:border-[#121413]/45 dark:hover:border-ap-volt/60'
+                      ? 'ap-card ring-1 ring-[#D97706]/50'
+                      : 'ap-card'
                 }`}
               >
                 <button
@@ -112,43 +112,43 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
 
                       <div className="shrink-0 flex items-center gap-1">
                         {nextChuteTs !== undefined && !telemetry.isFinishedLocked ? (
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#121413] text-ap-volt font-mono text-2xs font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#121413] text-ap-volt font-mono text-2xs font-bold">
                             +{formatTrackMark(nextChuteTs, 2)}
                           </span>
                         ) : sessionType === 'RACE' ? (
                           <div className="flex items-center gap-1">
                             {telemetry.placeLabel && (
-                              <span className="px-1.5 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold">
+                              <span className="px-2 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold">
                                 {telemetry.placeLabel}
                               </span>
                             )}
                             {telemetry.isFinishedLocked ? (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold">
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
                                 <Lock className="w-3 h-3" weight="bold" />
                                 <span>Fin</span>
                               </span>
                             ) : telemetry.isBellLap ? (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md ap-status-caution font-mono text-2xs font-bold">
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
                                 <BellRinging className="w-3 h-3" weight="bold" />
                                 <span>Bell</span>
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                              <span className="px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                                 L{telemetry.lapCount}
                                 {targetRaceLaps ? `/${targetRaceLaps}` : ''}
                               </span>
                             )}
                           </div>
                         ) : telemetry.restState.status === 'RESTING' ? (
-                          <span className="px-1.5 py-0.5 rounded-md ap-status-caution font-mono text-2xs font-bold tabular-nums">
+                          <span className="px-2 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold tabular-nums">
                             {telemetry.restState.remainingRestSecs}s
                           </span>
                         ) : telemetry.restState.status === 'GO_NOW' ? (
-                          <span className="px-1.5 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold tabular-nums">
+                          <span className="px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold tabular-nums">
                             GO +{telemetry.restState.overdueSecs}s
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+                          <span className="px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                             {telemetry.lapCount}L
                           </span>
                         )}
@@ -232,7 +232,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                 </button>
 
                 {canUndoRunner && (
-                  <div className="flex items-center pr-2 sm:pr-2.5 border-l border-[#121413]/10 dark:border-white/10 pl-1.5">
+                  <div className="flex items-center pr-2 sm:pr-2.5 border-l border-[var(--mr-wb-hairline)] pl-1.5">
                     <button
                       type="button"
                       data-testid={`runner-undo-${idx}`}
@@ -243,7 +243,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           : `Undo last split for ${telemetry.runnerName}`
                       }
                       onClick={() => onUndoRunnerLastSplit?.(telemetry.runnerId)}
-                      className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset hover:border-ap-clay/50 dark:hover:border-ap-volt/60 inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk font-mono text-sm font-bold cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] rounded-full bg-[var(--mr-wb-inset)] inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk font-mono text-sm font-bold cursor-pointer hover:opacity-85 transition-opacity"
                     >
                       <ArrowCounterClockwise className="w-4 h-4" weight="bold" />
                     </button>
@@ -294,7 +294,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                             type="button"
                             data-testid={`matrix-split-btn-${idx}`}
                             onClick={() => handleRunnerAction(telemetry)}
-                            className="min-h-[44px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl ap-card-inset hover:border-ap-frame/45 dark:hover:border-ap-volt/60 font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-85 transition-opacity font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                           >
                             <span className="font-mono text-2xs ap-text-brand font-bold">
                               {badgeText}
@@ -302,7 +302,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                             <span className="truncate max-w-[140px]">
                               {telemetry.runnerName}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded bg-[#121413] text-ap-volt font-mono text-2xs font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#121413] text-ap-volt font-mono text-2xs font-bold">
                               {telemetry.isFinishedLocked
                                 ? 'Locked'
                                 : chuteQueueSecs.length > 0
@@ -316,7 +316,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                               data-testid={`matrix-undo-btn-${idx}`}
                               aria-label={`Undo last split for ${telemetry.runnerName}`}
                               onClick={() => onUndoRunnerLastSplit(telemetry.runnerId)}
-                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl ap-card-inset inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-[var(--mr-wb-inset)] hover:opacity-85 transition-opacity inline-flex items-center justify-center text-ap-ink dark:text-ap-chalk cursor-pointer"
                             >
                               <ArrowCounterClockwise className="w-3.5 h-3.5" weight="bold" />
                             </button>
@@ -324,13 +324,13 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                         </div>
                       </td>
                       {sessionType === 'WORKOUT' && (
-                        <td className="py-2 px-2.5 font-mono text-2xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <td className="py-2 px-2.5 font-mono text-2xs text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
                           {telemetry.podKey}
                         </td>
                       )}
                       <td className="py-2 px-2.5 whitespace-nowrap">
                         {sessionType === 'RACE' ? (
-                          <span className="font-mono text-2xs font-bold text-slate-800 dark:text-slate-200">
+                          <span className="font-mono text-2xs font-bold text-ap-ink dark:text-ap-chalk">
                             {telemetry.placeLabel || '—'}{' '}
                             {telemetry.isFinishedLocked
                               ? '· Fin'
@@ -339,15 +339,15 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                                 : ''}
                           </span>
                         ) : telemetry.restState.status === 'RESTING' ? (
-                          <span className="px-2 py-0.5 rounded ap-status-caution font-mono text-2xs font-bold">
+                          <span className="px-2 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
                             {telemetry.restState.remainingRestSecs}s
                           </span>
                         ) : telemetry.restState.status === 'GO_NOW' ? (
-                          <span className="px-2 py-0.5 rounded ap-status-prime font-mono text-2xs font-bold">
+                          <span className="px-2 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
                             GO
                           </span>
                         ) : (
-                          <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                          <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                             —
                           </span>
                         )}
@@ -364,7 +364,7 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                             className={`py-2 px-2.5 text-right font-mono tabular-nums ${
                               isBest
                                 ? 'font-bold text-emerald-700 dark:text-emerald-400'
-                                : 'text-slate-700 dark:text-slate-300'
+                                : 'text-ap-ink dark:text-ap-chalk'
                             }`}
                           >
                             {splitVal !== undefined ? formatTrackSplitTime(splitVal) : '—'}
@@ -376,12 +376,12 @@ export const TracksideRunnerCardsAndMatrix: React.FC<TracksideRunnerCardsAndMatr
                           ? formatTrackSplitTime(telemetry.bestLapSecs)
                           : '—'}
                       </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
                         {telemetry.avgLapSecs !== null
                           ? formatTrackSplitTime(telemetry.avgLapSecs)
                           : '—'}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                      <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk">
                         {telemetry.netTotalSecs !== null
                           ? formatFatTime(telemetry.netTotalSecs)
                           : '—'}

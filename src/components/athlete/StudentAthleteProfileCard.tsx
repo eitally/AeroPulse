@@ -145,7 +145,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
           type="button"
           onClick={onClose}
           aria-label="Close Athlete Profile modal"
-          className="min-h-10 min-w-10 rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+          className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-[36px] !p-0 inline-flex items-center justify-center cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -164,14 +164,14 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
       {/* Parents / Guardians Multi-Contact Editor */}
       <section
         data-testid="school-home-guardian-card"
-        className="rounded-xl border border-ap-frame/15 dark:border-white/10 p-3.5 space-y-3"
+        className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-3.5 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-extrabold text-ap-ink dark:text-ap-chalk">
             <Users className="w-4 h-4 ap-text-brand shrink-0" />
             <span>Parents / Guardians</span>
           </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ap-status-prime font-mono text-2xs font-bold">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>SafeSport CC</span>
           </span>
@@ -180,7 +180,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
         {savedMsg && (
           <div
             role="status"
-            className="rounded-lg ap-status-prime px-3 py-1.5 text-2xs font-semibold flex items-center gap-1.5"
+            className="rounded-full ap-status-prime px-3 py-1.5 text-2xs font-semibold flex items-center gap-1.5"
           >
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{savedMsg}</span>
@@ -190,7 +190,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
           <div
             role="alert"
             data-testid="school-home-guardian-error"
-            className="rounded-lg ap-status-strained px-3 py-1.5 text-2xs font-semibold flex items-center gap-1.5"
+            className="rounded-full ap-status-strained px-3 py-1.5 text-2xs font-semibold flex items-center gap-1.5"
           >
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             <span>{errorMsg}</span>
@@ -202,7 +202,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
             <div
               key={idx}
               data-testid={`school-home-guardian-row-${idx}`}
-              className="rounded-xl ap-card-inset p-2.5 space-y-2"
+              className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
@@ -213,7 +213,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                     type="button"
                     data-testid={`school-home-remove-guardian-${idx}`}
                     onClick={() => setGuardianRows((prev) => prev.filter((_, i) => i !== idx))}
-                    className="min-h-8 px-1.5 inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] text-2xs font-semibold text-rose-600 dark:text-rose-400"
                   >
                     <Trash className="w-3 h-3" />
                     <span>Remove</span>
@@ -233,7 +233,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                     )
                   }
                   placeholder="Parent / Guardian Full Name"
-                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                  className="mr-input w-full min-h-[44px] sm:min-h-[38px] px-2.5"
                 />
               </label>
               <label className="block space-y-1">
@@ -249,7 +249,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                     )
                   }
                   placeholder="parent@example.com"
-                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                  className="mr-input w-full min-h-[44px] sm:min-h-[38px] px-2.5"
                 />
               </label>
               <label className="block space-y-1">
@@ -265,7 +265,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
                     )
                   }
                   placeholder="(408) 555-0199"
-                  className="w-full min-h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 bg-white dark:bg-[#141715] px-2.5"
+                  className="mr-input w-full min-h-[44px] sm:min-h-[38px] px-2.5"
                 />
               </label>
             </div>
@@ -278,7 +278,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
               onClick={() =>
                 setGuardianRows((prev) => [...prev, { name: '', email: '', phone: '' }])
               }
-              className="ap-btn-secondary min-h-10 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Parent / Guardian</span>
@@ -287,7 +287,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
               type="submit"
               disabled={saving}
               data-testid="school-home-save-guardian-btn"
-              className="ap-btn-primary min-h-10 px-4 rounded-lg text-xs font-bold cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-4 text-xs font-bold cursor-pointer"
             >
               {saving ? 'Saving…' : 'Save Contacts'}
             </button>
@@ -296,7 +296,7 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
       </section>
 
       {/* Optional GPS Watch Connection & Advanced Zones */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-ap-frame/15 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
         {onOpenDataSources && (
           <button
             type="button"
@@ -305,16 +305,16 @@ export const StudentAthleteProfileCard: React.FC<StudentAthleteProfileCardProps>
               onClose();
               onOpenDataSources();
             }}
-            className="ap-btn-secondary min-h-10 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] text-xs font-bold cursor-pointer"
           >
-            <Timer className="w-3.5 h-3.5 text-[#1E4D36] dark:text-[#86efac]" />
+            <Timer className="w-3.5 h-3.5 ap-ink-emerald" />
             <span>Connect GPS Watch (Strava / Garmin)</span>
           </button>
         )}
         <button
           type="button"
           onClick={onSwitchToAdvancedZones}
-          className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline inline-flex items-center gap-1 cursor-pointer ml-auto"
+          className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] text-xs font-semibold ml-auto"
         >
           <Sliders className="w-3.5 h-3.5" />
           <span>Advanced Pace &amp; HR Zones</span>

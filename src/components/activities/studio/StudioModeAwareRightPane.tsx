@@ -143,7 +143,7 @@ export const StudioModeAwareRightPane: React.FC<StudioModeAwareRightPaneProps> =
         <div
           role="tablist"
           aria-label="Right pane mode"
-          className="inline-flex items-center rounded border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] p-0.5"
+          className="mr-pill-group"
         >
           <button
             type="button"
@@ -151,11 +151,7 @@ export const StudioModeAwareRightPane: React.FC<StudioModeAwareRightPaneProps> =
             data-testid="studio-right-mode-splits"
             aria-selected={paneMode === 'SPLITS'}
             onClick={() => setPaneMode('SPLITS')}
-            className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer ${
-              paneMode === 'SPLITS'
-                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-            }`}
+            className="mr-pill-btn !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-mono font-bold"
           >
             Splits
           </button>
@@ -165,11 +161,7 @@ export const StudioModeAwareRightPane: React.FC<StudioModeAwareRightPaneProps> =
             data-testid="studio-right-mode-oval"
             aria-selected={paneMode === 'OVAL'}
             onClick={() => setPaneMode('OVAL')}
-            className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer ${
-              paneMode === 'OVAL'
-                ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-            }`}
+            className="mr-pill-btn !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-mono font-bold"
           >
             Oval
           </button>
@@ -180,11 +172,7 @@ export const StudioModeAwareRightPane: React.FC<StudioModeAwareRightPaneProps> =
               data-testid="studio-right-mode-map"
               aria-selected={paneMode === 'MAP'}
               onClick={() => setPaneMode('MAP')}
-              className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer ${
-                paneMode === 'MAP'
-                  ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                  : 'text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk'
-              }`}
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-mono font-bold"
             >
               Map
             </button>
@@ -290,7 +278,7 @@ export const StudioModeAwareRightPane: React.FC<StudioModeAwareRightPaneProps> =
                 })}
               </svg>
             ) : (
-              <div className="text-[11px] font-mono text-ap-muted py-6 text-center border border-dashed border-[var(--mr-wb-hairline)] rounded">
+              <div className="text-xs font-mono text-ap-muted py-6 text-center rounded-xl bg-[var(--mr-wb-inset)]/60">
                 No discrete splits available for this activity
               </div>
             )}

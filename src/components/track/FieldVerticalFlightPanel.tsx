@@ -47,10 +47,10 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
         : '+2" Bar ↑';
 
   return (
-    <div className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-3">
+    <div className="rounded-2xl bg-ap-carbon p-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2 py-0.5 rounded bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
+          <span className="px-2.5 py-0.5 rounded-full bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
             UP NOW
           </span>
           <span className="text-xs sm:text-sm font-extrabold text-ap-chalk">
@@ -59,13 +59,13 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           {activeEval.isEliminated && (
             <span
               data-testid="field-vertical-eliminated-pill"
-              className="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-mono text-2xs font-extrabold"
+              className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-mono text-2xs font-extrabold"
             >
               {activeEval.isNoHeight ? 'ELIMINATED · NH' : 'ELIMINATED (3X)'}
             </span>
           )}
           {!activeEval.isEliminated && activeEval.consecutiveMisses > 0 && (
-            <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono text-2xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-2xs font-bold">
               {activeEval.consecutiveMisses}/3 Consecutive Misses
             </span>
           )}
@@ -97,7 +97,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
                   ? "12' 6\" or 3.81m"
                   : "5' 10\" or 1.78m"
             }
-            className="w-full min-h-[44px] rounded-xl bg-ap-obsidian border border-ap-edge px-3 font-mono text-base font-extrabold text-ap-volt"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-ap-obsidian px-3 font-mono text-base font-extrabold text-ap-volt"
           />
         </label>
         <button
@@ -105,7 +105,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           data-testid="field-vertical-clear-btn"
           disabled={activeEval.isEliminated}
           onClick={() => onLogAttempt('CLEAR')}
-          className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-ap-obsidian font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+          className="min-h-[44px] px-4 rounded-full bg-emerald-500 text-ap-obsidian font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
         >
           <Check className="w-4 h-4" /> O Clear
         </button>
@@ -114,7 +114,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           data-testid="field-vertical-miss-btn"
           disabled={activeEval.isEliminated}
           onClick={() => onLogAttempt('MISS')}
-          className="min-h-[44px] px-4 rounded-xl bg-rose-600 text-white font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+          className="min-h-[44px] px-4 rounded-full bg-rose-600 text-white font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
         >
           <X className="w-4 h-4" /> X Miss
         </button>
@@ -123,7 +123,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           data-testid="field-vertical-pass-btn"
           disabled={activeEval.isEliminated}
           onClick={() => onLogAttempt('PASS')}
-          className="min-h-[44px] px-3 rounded-xl bg-ap-turf border border-ap-edge text-ap-chalk font-mono font-bold text-xs cursor-pointer disabled:opacity-40"
+          className="min-h-[44px] px-4 rounded-full bg-ap-turf text-ap-chalk font-mono font-bold text-xs cursor-pointer disabled:opacity-40"
         >
           - Pass
         </button>
@@ -131,7 +131,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           type="button"
           data-testid="field-vertical-raise-btn"
           onClick={onRaiseBar}
-          className="min-h-[44px] px-3 rounded-xl bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs cursor-pointer"
+          className="min-h-[44px] px-4 rounded-full bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs cursor-pointer"
         >
           {raiseButtonLabel}
         </button>
@@ -139,7 +139,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
 
       {/* Active Athlete O / X / - Series */}
       {activeAttempts.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-ap-obsidian border border-ap-edge rounded-xl px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-ap-obsidian rounded-2xl px-3 py-2">
           <span
             data-testid="field-vertical-series-text"
             className="text-ap-chalk tabular-nums"
@@ -149,7 +149,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
           <button
             type="button"
             onClick={onResetActiveAttempts}
-            className="min-h-[36px] text-rose-400 inline-flex items-center gap-1 cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-rose-400 inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" /> Reset
           </button>
@@ -160,7 +160,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
       {standings.some((s) => s.heightMarks.length > 0) && (
         <div
           data-testid="field-vertical-countback-standings"
-          className="pt-2 border-t border-ap-edge space-y-1.5"
+          className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5"
         >
           <div className="flex items-center gap-1.5 text-2xs font-mono uppercase tracking-wider text-ap-muted-dark">
             <Award className="w-3.5 h-3.5 text-ap-volt" />
@@ -174,7 +174,7 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
                   key={s.athleteId}
                   type="button"
                   onClick={() => onSelectAthlete(s.athleteId)}
-                  className="w-full text-left rounded-lg bg-ap-obsidian border border-ap-edge px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono hover:border-ap-volt/60 cursor-pointer"
+                  className="w-full text-left rounded-2xl bg-ap-obsidian px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono hover:bg-ap-turf/60 transition-colors cursor-pointer"
                 >
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="font-extrabold text-ap-volt tabular-nums">
@@ -186,12 +186,12 @@ export const FieldVerticalFlightPanel: React.FC<FieldVerticalFlightPanelProps> =
                       {s.athleteName}
                     </span>
                     {s.isEliminated && (
-                      <span className="px-1.5 py-0.5 rounded bg-rose-600/20 text-rose-300 border border-rose-500/40 text-2xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-600/20 text-rose-300 text-2xs font-bold">
                         {s.isNoHeight ? 'NH' : 'ELIMINATED'}
                       </span>
                     )}
                     {s.needsJumpOff && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-2xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-2xs font-bold">
                         JUMP-OFF
                       </span>
                     )}

@@ -214,7 +214,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
             type="button"
             disabled={busyMethod === 'export'}
             onClick={() => void handleExportJson()}
-            className="min-h-[34px] px-3 py-1 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{busyMethod === 'export' ? 'Exporting…' : 'Export Data'}</span>
@@ -233,7 +233,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
         >
           <span>{feedback.text}</span>
           {devMagicLinkUrl && (
-            <a href={devMagicLinkUrl} className="ml-2 underline font-semibold">
+            <a href={devMagicLinkUrl} className="mr-action-quiet ml-2 !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs font-semibold">
               Open dev link →
             </a>
           )}
@@ -262,7 +262,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
               data-testid="settings-link-google-btn"
               disabled={isSampleDemoMode || busyMethod === 'google'}
               onClick={() => void handleLinkOAuth('google')}
-              className="min-h-[34px] px-3.5 py-1 rounded-xl bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] hover:opacity-90 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-4 !py-1 text-xs cursor-pointer disabled:opacity-50"
             >
               {busyMethod === 'google' ? 'Redirecting…' : 'Link Google'}
             </button>
@@ -291,7 +291,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
                 data-testid="settings-link-apple-btn"
                 disabled={isSampleDemoMode || busyMethod === 'apple'}
                 onClick={() => void handleLinkOAuth('apple')}
-                className="min-h-[34px] px-3.5 py-1 rounded-xl bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] hover:opacity-90 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-4 !py-1 text-xs cursor-pointer disabled:opacity-50"
               >
                 {busyMethod === 'apple' ? 'Redirecting…' : 'Link Apple'}
               </button>
@@ -321,7 +321,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
                 data-testid="settings-link-email-toggle"
                 disabled={isSampleDemoMode}
                 onClick={() => setShowEmailForm((prev) => !prev)}
-                className="min-h-[34px] px-3.5 py-1 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-xs cursor-pointer disabled:opacity-50"
               >
                 {showEmailForm ? 'Cancel' : 'Add Email Sign-In'}
               </button>
@@ -340,12 +340,12 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="you@example.com"
                 aria-label="Email address for magic link sign-in"
-                className="flex-1 min-w-[200px] min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1a1d1b] text-xs text-ap-ink dark:text-ap-chalk"
+                className="flex-1 min-w-[200px] min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk"
               />
               <button
                 type="submit"
                 disabled={busyMethod === 'email'}
-                className="ap-btn-primary min-h-[36px] px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-4 text-xs cursor-pointer disabled:opacity-50"
               >
                 {busyMethod === 'email' ? 'Sending…' : 'Send Sign-In Link'}
               </button>
@@ -371,7 +371,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
               data-testid="settings-add-passkey-btn"
               disabled={isSampleDemoMode || busyMethod === 'passkey'}
               onClick={() => void handleAddPasskey()}
-              className="min-h-[34px] px-3.5 py-1 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-xs cursor-pointer disabled:opacity-50"
             >
               {busyMethod === 'passkey'
                 ? 'Waiting…'
@@ -401,7 +401,7 @@ export const SettingsAccountSecuritySection: React.FC<SettingsAccountSecuritySec
             <button
               type="button"
               onClick={onOpenWatchesTab}
-              className="min-h-[34px] px-3 py-1 rounded-xl bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-xs cursor-pointer"
             >
               Connect in Watches &amp; Sync →
             </button>

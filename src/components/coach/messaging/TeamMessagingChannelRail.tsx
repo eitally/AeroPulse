@@ -173,7 +173,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
         className="relative px-4 py-1.5 bg-white dark:bg-[#1A1D1B] border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center gap-2 min-w-0"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#57544D] dark:text-[#A39E93] shrink-0">
+          <span className="text-2xs font-mono font-semibold uppercase tracking-wider text-[#57544D] dark:text-[#A39E93] shrink-0">
             To:
           </span>
           <button
@@ -182,7 +182,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             aria-expanded={audienceOpen}
             aria-haspopup="listbox"
             onClick={() => setAudienceOpen((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-[#F6F3EC] dark:bg-[#151816] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-xs font-bold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer min-w-0 max-w-full"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer min-w-0 max-w-full"
           >
             <span className="truncate">{activeOption.label}</span>
             <ChevronDown
@@ -199,7 +199,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             aria-label="Select Event Group Channel"
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value as CoachEventGroup)}
-            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#151816] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] max-w-full"
+            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] max-w-full"
           >
             {COACH_EVENT_GROUP_OPTIONS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -216,7 +216,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
                 aria-label="Select Custom Sub-Group"
                 value={resolvedSubgroupId}
                 onChange={(e) => setSelectedSubgroupId(e.target.value)}
-                className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#151816] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-[190px] truncate"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-[190px] truncate"
               >
                 {subgroups.map((sg) => (
                   <option key={sg.id} value={sg.id}>
@@ -230,7 +230,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
                 type="button"
                 aria-label={`Delete sub-group ${activeSubgroup.name}`}
                 onClick={() => onDeleteSubgroup(activeSubgroup.id)}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg border border-[var(--mr-wb-hairline)] text-[#B83A24] dark:text-[#F07A65] hover:bg-[#FDF0ED] dark:hover:bg-[#B83A24]/15 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] text-[#B83A24] dark:text-[#F07A65] hover:bg-[#FDF0ED] dark:hover:bg-[#B83A24]/15 inline-flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -240,7 +240,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
                 type="button"
                 data-testid="comms-subgroup-create-btn"
                 onClick={() => setSubgroupComposerOpen(true)}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-[#F6F3EC] dark:bg-[#151816] hover:bg-[#EDE9DF] dark:hover:bg-[#242826] text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>
@@ -257,7 +257,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
             data-testid="msg-direct-athlete-select"
             value={resolvedDirectAthlete?.membershipId || ''}
             onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
-            className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#151816] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-full flex-1 sm:flex-initial"
+            className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-[#121413] dark:text-[#F6F3EC] min-w-0 max-w-full flex-1 sm:flex-initial"
           >
             {(isStaff
               ? athleteMembers
@@ -280,7 +280,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
           aria-hidden={!audienceOpen}
           className={
             audienceOpen
-              ? 'absolute left-4 right-4 sm:right-auto sm:w-80 top-full mt-1 z-30 rounded-xl border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] shadow-xl py-1 divide-y divide-[var(--mr-wb-hairline)]'
+              ? 'absolute left-4 right-4 sm:right-auto sm:w-80 top-full mt-1 z-30 rounded-2xl border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] shadow-xl py-1 divide-y divide-[var(--mr-wb-hairline)]'
               : 'hidden'
           }
         >
@@ -309,7 +309,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
                   <div className="text-xs font-bold text-[#121413] dark:text-[#F6F3EC]">
                     {ch.label}
                   </div>
-                  <div className="text-[11px] text-[#57544D] dark:text-[#A39E93] truncate">
+                  <div className="text-2xs text-[#57544D] dark:text-[#A39E93] truncate">
                     {ch.hint}
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       {activeScope === 'PARENTS_ONLY' && (
         <div
           data-testid="msg-parents-only-banner"
-          className="px-4 py-1.5 bg-[#F6F3EC] dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] text-[11px] text-[#57544D] dark:text-[#A39E93] flex items-center gap-1.5"
+          className="px-4 py-1.5 bg-[#F6F3EC] dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] text-2xs text-[#57544D] dark:text-[#A39E93] flex items-center gap-1.5"
         >
           <Users className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#F07A65] shrink-0" />
           <span className="truncate">
@@ -341,7 +341,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       {activeScope === 'CUSTOM_SUBGROUP' && (subgroups.length === 0 || subgroupComposerOpen) && (
         <div className="px-4 py-2 bg-[#F6F3EC] dark:bg-[#151816] border-b border-[var(--mr-wb-hairline)] text-xs space-y-2">
           {subgroups.length === 0 && !subgroupComposerOpen && (
-            <p className="text-[11px] text-[#57544D] dark:text-[#A39E93]">
+            <p className="text-2xs text-[#57544D] dark:text-[#A39E93]">
               No sub-groups yet — tap New to create one (e.g. Travel Bus #1, Carpool).
             </p>
           )}
@@ -366,7 +366,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       {activeScope === 'DIRECT_TRANSPARENT' && (
         <div
           data-testid="msg-safesport-cc-banner"
-          className="px-4 py-1.5 bg-[#E7F3EC]/70 dark:bg-[#1E4D36]/20 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11px]"
+          className="px-4 py-1.5 bg-[#E7F3EC]/70 dark:bg-[#1E4D36]/20 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-2xs"
         >
           <span className="font-semibold text-[#1E4D36] dark:text-[#86EFAC] inline-flex items-center gap-1.5 min-w-0 truncate">
             <Lock className="w-3 h-3 shrink-0" />
@@ -380,7 +380,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
               aria-label="Recent SafeSport direct threads"
               value={resolvedDirectAthlete?.membershipId || ''}
               onChange={(e) => setSelectedAthleteMembershipId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[32px] rounded-md border border-[var(--mr-wb-hairline-strong)] bg-white dark:bg-[#1A1D1B] px-2 text-[11px] font-medium text-[#121413] dark:text-[#F6F3EC] max-w-[200px] truncate"
+              className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-medium text-[#121413] dark:text-[#F6F3EC] max-w-[200px] truncate"
             >
               {directThreads.map((thr) => (
                 <option key={thr.membershipId} value={thr.membershipId}>
@@ -393,7 +393,7 @@ export const TeamMessagingChannelRail: React.FC<TeamMessagingChannelRailProps> =
       )}
 
       {isQuietHours && (
-        <div className="px-4 py-1.5 bg-[#FFFBEB] dark:bg-[#D97706]/15 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#92400E] dark:text-[#FCD34D]">
+        <div className="px-4 py-1.5 bg-[#FFFBEB] dark:bg-[#D97706]/15 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-2xs text-[#92400E] dark:text-[#FCD34D]">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             <span>

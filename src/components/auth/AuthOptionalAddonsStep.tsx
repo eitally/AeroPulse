@@ -130,10 +130,10 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                     </span>
                   </div>
                 )}
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-ap-ink dark:text-ap-chalk">
                   Add Overnight Sleep &amp; HRV (Optional)
                 </h1>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                   {status.stravaConnected ? (
                     <>
                       Strava is already handling your sign-in{syncWindow !== 'none' ? ' and workout sync' : ''}. Optionally link <strong>Garmin Connect</strong> or <strong>Intervals.icu</strong> for overnight HRV, Sleep Score, and Resting HR—or enter MeetReady right now.
@@ -145,7 +145,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                   )}
                 </p>
                 {addonNotice && (
-                  <p role="status" className="text-xs rounded-lg ap-status-caution px-3 py-2">
+                  <p role="status" className="text-xs rounded-xl ap-status-caution px-3 py-2">
                     {addonNotice}
                   </p>
                 )}
@@ -153,24 +153,24 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
 
               <div className="space-y-3">
                 {/* Optional Card 1: Garmin Connect */}
-                <div className="liquid-glass rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--mr-wb-inset)] liquid-glass rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           Garmin Connect
                         </h2>
                         {isGarminConnected ? (
-                          <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                          <span className="ap-status-prime px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
                             Connected ✓
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                             Optional
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         Adds overnight HRV (rMSSD), Sleep Score, Resting HR, and 1-click watch workout pushes.
                       </p>
                     </div>
@@ -185,7 +185,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                   </div>
 
                   {expandGarmin && (
-                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3">
+                    <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
                       <button
                         type="button"
                         onClick={() =>
@@ -194,7 +194,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                             : void launchFallbackOAuth('/api/garmin/auth/url', 'Garmin Connect')
                         }
                         disabled={busy}
-                        className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                        className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
                       >
                         <Lightning className="w-4 h-4 shrink-0" />
                         <span>1-Click Connect with Garmin Partner (OAuth 2.0 PKCE)</span>
@@ -205,14 +205,14 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                         className="space-y-2.5"
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-600 dark:text-slate-300">
+                          <span className="text-ap-muted dark:text-ap-muted-dark">
                             Or paste a read-only Garmin Personal API Key (<code className="font-mono">GCDC_...</code>):
                           </span>
                           <a
                             href="https://connect.garmin.com/app/settings/personalApiToken"
                             target="_blank"
                             rel="noreferrer"
-                            className="font-semibold ap-text-brand hover:underline inline-flex items-center gap-1"
+                            className="font-semibold ap-text-brand hover:opacity-80 inline-flex items-center gap-1"
                           >
                             <span>Get Key from Garmin</span>
                             <ExternalLink className="w-3 h-3" />
@@ -226,7 +226,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                             value={garminPersonalKey}
                             onChange={(e) => setGarminPersonalKey(e.target.value)}
                             placeholder="GCDC_00000000-0000-..."
-                            className="flex-1 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1210] px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                            className="flex-1 min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                           />
                           <button
                             type="submit"
@@ -242,24 +242,24 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                 </div>
 
                 {/* Optional Card 2: Intervals.icu */}
-                <div className="liquid-glass rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--mr-wb-inset)] liquid-glass rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           Intervals.icu
                         </h2>
                         {status.intervalsConnected ? (
-                          <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                          <span className="ap-status-prime px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
                             Connected ✓
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                             Optional
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         Syncs Intervals.icu connected devices (Garmin, COROS, Suunto, Polar, Wahoo), eFTP curves, and planned calendar workouts.
                       </p>
                     </div>
@@ -274,20 +274,20 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                   </div>
 
                   {expandIntervals && (
-                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3">
+                    <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
                       {onLaunchIntervalsOAuth && (
                         <button
                           type="button"
                           onClick={() => onLaunchIntervalsOAuth?.()}
-                          className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                          className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
                         >
                           <Lightning className="w-4 h-4 shrink-0" />
                           <span>1-Click Connect with Intervals.icu (OAuth 2.0)</span>
                         </button>
                       )}
 
-                      <details className="text-2xs text-slate-500 dark:text-slate-400 group/api">
-                        <summary className="cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 select-none py-1">
+                      <details className="text-2xs text-ap-muted dark:text-ap-muted-dark group/api">
+                        <summary className="cursor-pointer hover:text-ap-ink dark:hover:text-ap-chalk select-none py-1">
                           Power-User Option: Connect via Personal API Key
                         </summary>
                         <form
@@ -295,14 +295,14 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                           className="pt-2 space-y-2.5"
                         >
                           <div className="flex items-center justify-between text-2xs">
-                            <span className="text-slate-600 dark:text-slate-300">
+                            <span className="text-ap-muted dark:text-ap-muted-dark">
                               Enter Athlete ID (<code className="font-mono">0</code> for self) &amp; API Key:
                             </span>
                             <a
                               href="https://intervals.icu/settings"
                               target="_blank"
                               rel="noreferrer"
-                              className="font-semibold ap-text-brand hover:underline inline-flex items-center gap-1"
+                              className="font-semibold ap-text-brand hover:opacity-80 inline-flex items-center gap-1"
                             >
                               <span>Intervals.icu Settings</span>
                               <ExternalLink className="w-3 h-3" />
@@ -315,7 +315,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                               value={intervalsAthleteId}
                               onChange={(e) => setIntervalsAthleteId(e.target.value)}
                               placeholder="0 or i12345"
-                              className="sm:col-span-3 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1210] px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                              className="sm:col-span-3 min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                             />
                             <input
                               type="password"
@@ -324,7 +324,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                               value={intervalsApiKey}
                               onChange={(e) => setIntervalsApiKey(e.target.value)}
                               placeholder="Intervals.icu API Key"
-                              className="sm:col-span-6 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1210] px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                              className="sm:col-span-6 min-h-[44px] sm:min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                             />
                             <button
                               type="submit"
@@ -340,24 +340,24 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                   )}
                 </div>
                 {/* Optional Card 3: Wahoo Cloud API */}
-                <div className="liquid-glass rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--mr-wb-inset)] liquid-glass rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           Wahoo Cloud API
                         </h2>
                         {status.wahooConnected ? (
-                          <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                          <span className="ap-status-prime px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
                             Connected ({status.wahooAthleteName || 'Wahoo'}) ✓
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                             Optional
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         ELEMNT bike computer rides, KICKR sessions &amp; FIT files.
                       </p>
                     </div>
@@ -375,24 +375,24 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                 </div>
 
                 {/* Optional Card 4: Polar AccessLink */}
-                <div className="liquid-glass rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--mr-wb-inset)] liquid-glass rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           Polar AccessLink
                         </h2>
                         {status.polarConnected ? (
-                          <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                          <span className="ap-status-prime px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
                             Connected ({status.polarAthleteName || 'Polar'}) ✓
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                             Optional
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         Grit X, Vantage, Pacer, H10 &amp; running load telemetry.
                       </p>
                     </div>
@@ -410,24 +410,24 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                 </div>
 
                 {/* Optional Card 5: COROS Open API */}
-                <div className="liquid-glass rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--mr-wb-inset)] liquid-glass rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                           COROS Open API
                         </h2>
                         {status.corosConnected ? (
-                          <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                          <span className="ap-status-prime px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold">
                             Connected ({status.corosAthleteName || 'COROS'}) ✓
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-2xs font-mono uppercase bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                             Optional
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         PACE, APEX, VERTIX, DURA 2-way workout sync &amp; track push.
                       </p>
                     </div>
@@ -449,7 +449,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5 text-2xs text-slate-600 dark:text-slate-300 flex items-center justify-between flex-wrap gap-2">
+              <div className="rounded-2xl bg-[var(--mr-wb-inset)] liquid-glass px-3.5 py-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark flex items-center justify-between flex-wrap gap-2">
                 <span>
                   <strong>Smart Deduplication:</strong> Connecting Garmin, COROS, Intervals.icu, Wahoo, or Polar alongside Strava merges matching workouts automatically—never duplicates.
                 </span>
@@ -458,7 +458,7 @@ export const AuthOptionalAddonsStep: React.FC<AuthOptionalAddonsStepProps> = ({
                     type="button"
                     onClick={() => void handleFinalizeOnboarding('CREATE_TEAM')}
                     disabled={busy}
-                    className="font-semibold ap-text-brand hover:underline cursor-pointer shrink-0"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 font-semibold ap-text-brand cursor-pointer shrink-0"
                   >
                     Coach? Set up a Team Workspace →
                   </button>

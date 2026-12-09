@@ -240,43 +240,39 @@ export const TodayShareRunCardModal: React.FC<TodayShareRunCardModalProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="inline-flex rounded-lg p-0.5 ap-card-inset font-mono font-semibold">
+          <div className="mr-pill-group">
             <button
               type="button"
+              aria-pressed={aspect === 'SQUARE'}
               onClick={() => setAspect('SQUARE')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                aspect === 'SQUARE' ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink' : ''
-              }`}
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
             >
               Square 1:1
             </button>
             <button
               type="button"
+              aria-pressed={aspect === 'STORY'}
               onClick={() => setAspect('STORY')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                aspect === 'STORY' ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink' : ''
-              }`}
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
             >
               Story 9:16
             </button>
           </div>
 
-          <div className="inline-flex rounded-lg p-0.5 ap-card-inset font-mono font-semibold">
+          <div className="mr-pill-group">
             <button
               type="button"
+              aria-pressed={themeVariant === 'ASPHALT'}
               onClick={() => setThemeVariant('ASPHALT')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                themeVariant === 'ASPHALT' ? 'bg-[#121413] text-[#D8FF2A]' : ''
-              }`}
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
             >
               Asphalt
             </button>
             <button
               type="button"
+              aria-pressed={themeVariant === 'CLAY'}
               onClick={() => setThemeVariant('CLAY')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                themeVariant === 'CLAY' ? 'bg-[#B83A24] text-white' : ''
-              }`}
+              className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
             >
               Mondo Clay
             </button>

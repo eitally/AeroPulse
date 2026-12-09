@@ -203,7 +203,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
           {isVerifiedToday && todayRecord ? (
             <span
               data-testid="gps-practice-checkin-receipt"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ap-status-prime text-2xs font-mono font-bold"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ap-status-prime text-2xs font-mono font-bold"
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" weight="fill" />
               <span>
@@ -218,7 +218,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
               data-testid="gps-practice-checkin-btn"
               disabled={checkingIn}
               onClick={() => void handleCheckIn()}
-              className="ap-btn-secondary min-h-9 px-3 rounded-lg text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <MapPin className="w-3.5 h-3.5 ap-text-brand" weight="bold" />
               <span>{checkingIn ? 'Checking…' : 'On-Site Check-In'}</span>
@@ -229,7 +229,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
           <div
             role="alert"
             data-testid="gps-practice-checkin-error"
-            className="rounded-lg ap-status-strained px-2.5 py-1.5 text-2xs font-semibold"
+            className="rounded-full ap-status-strained px-3 py-1.5 text-2xs font-semibold"
           >
             {errorMsg}
           </div>
@@ -241,7 +241,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
   return (
     <section
       data-testid="practice-attendance-checkin-card"
-      className="mr-telemetry-sheet border border-[var(--ap-card-border)] px-3.5 py-3 sm:px-4 space-y-2"
+      className="mr-telemetry-sheet px-3.5 py-3 sm:px-4 space-y-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0 space-y-0.5">
@@ -262,7 +262,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
               aria-label="Select practice venue"
               value={targetVenue.id}
               onChange={(e) => setSelectedVenueId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              className="mr-input min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-semibold"
             >
               {enabledVenues.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -275,7 +275,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
           {isVerifiedToday && todayRecord ? (
             <div
               data-testid="gps-practice-checkin-receipt"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl ap-status-prime text-xs font-mono font-bold"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full ap-status-prime text-xs font-mono font-bold"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" weight="fill" />
               <span>
@@ -309,7 +309,7 @@ export const PracticeAttendanceCheckInCard: React.FC<PracticeAttendanceCheckInCa
         <div
           role="alert"
           data-testid="gps-practice-checkin-error"
-          className="rounded-xl ap-status-strained px-3 py-2 text-xs font-semibold"
+          className="rounded-full ap-status-strained px-3 py-2 text-xs font-semibold"
         >
           {errorMsg}
         </div>

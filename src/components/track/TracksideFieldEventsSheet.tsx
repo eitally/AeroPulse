@@ -1302,9 +1302,9 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
   return (
     <section
       data-testid="trackside-field-events-sheet"
-      className="rounded-2xl bg-ap-obsidian text-ap-chalk border border-ap-edge p-3.5 sm:p-5 space-y-4 shadow-xl"
+      className="rounded-2xl bg-ap-obsidian text-ap-chalk p-3.5 sm:p-5 space-y-4 shadow-xl"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ap-edge pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-3">
         <div className="flex items-center gap-2 min-w-0">
           <Target className="w-5 h-5 text-ap-volt shrink-0" />
           <div className="min-w-0">
@@ -1320,7 +1320,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
           {pendingOutboxCount > 0 && (
             <span
               data-testid="field-outbox-pending-pill"
-              className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1 text-2xs font-bold"
+              className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 inline-flex items-center gap-1 text-2xs font-bold"
             >
               <WifiOff className="w-3.5 h-3.5" />
               {pendingOutboxCount} Pending Sync
@@ -1329,7 +1329,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
           <div
             role="group"
             aria-label="Measurement unit"
-            className="inline-flex rounded-xl bg-ap-turf border border-ap-edge p-0.5"
+            className="mr-pill-group inline-flex"
           >
             <ActionTooltip tip="Enter and display jumps and throws in feet and inches (NFHS / high school format).">
               <button
@@ -1337,8 +1337,8 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 data-testid="field-unit-mi"
                 aria-pressed={unit === 'mi'}
                 onClick={() => handleToggleUnit('mi')}
-                className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                  unit === 'mi' ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-muted-dark'
+                className={`mr-pill-btn min-h-[44px] sm:min-h-[32px] px-3 font-bold cursor-pointer ${
+                  unit === 'mi' ? 'is-active' : 'text-ap-muted-dark'
                 }`}
               >
                 Imperial (ft-in)
@@ -1350,8 +1350,8 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 data-testid="field-unit-km"
                 aria-pressed={unit === 'km'}
                 onClick={() => handleToggleUnit('km')}
-                className={`min-h-[40px] sm:min-h-[32px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                  unit === 'km' ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-muted-dark'
+                className={`mr-pill-btn min-h-[44px] sm:min-h-[32px] px-3 font-bold cursor-pointer ${
+                  unit === 'km' ? 'is-active' : 'text-ap-muted-dark'
                 }`}
               >
                 Metric (m)
@@ -1363,10 +1363,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               type="button"
               onClick={() => setIsCompetition(true)}
               aria-pressed={isCompetition}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-full font-bold cursor-pointer ${
                 isCompetition
                   ? 'bg-ap-volt text-ap-volt-ink'
-                  : 'bg-ap-turf text-ap-chalk border border-ap-edge'
+                  : 'bg-ap-turf text-ap-chalk'
               }`}
             >
               Meet Marks
@@ -1377,10 +1377,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               type="button"
               onClick={() => setIsCompetition(false)}
               aria-pressed={!isCompetition}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl font-bold cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-full font-bold cursor-pointer ${
                 !isCompetition
                   ? 'bg-ap-volt text-ap-volt-ink'
-                  : 'bg-ap-turf text-ap-chalk border border-ap-edge'
+                  : 'bg-ap-turf text-ap-chalk'
               }`}
             >
               Practice Contacts
@@ -1404,10 +1404,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               data-testid={`field-event-btn-${ev.code}`}
               aria-pressed={active}
               onClick={() => handleSelectEvent(ev.code)}
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1 rounded-full text-xs font-mono font-bold cursor-pointer transition-colors ${
                 active
                   ? 'bg-ap-volt text-ap-volt-ink shadow-sm'
-                  : 'bg-ap-carbon text-ap-chalk border border-ap-edge hover:border-ap-volt/60'
+                  : 'bg-ap-carbon text-ap-chalk hover:bg-ap-turf'
               }`}
             >
               {ev.shortLabel}
@@ -1427,14 +1427,14 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               type="date"
               value={sessionDate}
               onChange={(e) => setSessionDate(e.target.value)}
-              className="w-[135px] min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-2 py-1.5 font-mono text-ap-chalk"
+              className="w-[135px] min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-2 py-1.5 font-mono text-ap-chalk"
             />
             <input
               type="text"
               value={meetTitle}
               onChange={(e) => setMeetTitle(e.target.value)}
               placeholder="Dual Meet / Practice Sheet"
-              className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-2.5 py-1.5 text-ap-chalk"
+              className="flex-1 min-w-0 min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-2.5 py-1.5 text-ap-chalk"
             />
           </div>
         </label>
@@ -1447,7 +1447,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             <select
               value={implementSpec || spec.implementPresets?.[0] || ''}
               onChange={(e) => setImplementSpec(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-3 py-2 font-mono text-ap-chalk"
+              className="w-full min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-3 py-2 font-mono text-ap-chalk"
             >
               {(spec.implementPresets || [spec.defaultImplementSpec || 'Standard']).map((p) => (
                 <option key={p} value={p}>
@@ -1467,7 +1467,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 value={poleSpec}
                 onChange={(e) => setPoleSpec(e.target.value)}
                 placeholder="14'0 155lb"
-                className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-2.5 font-mono text-ap-chalk"
+                className="flex-1 min-w-0 min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-2.5 font-mono text-ap-chalk"
               />
               <input
                 type="number"
@@ -1477,7 +1477,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 onChange={(e) => setApproachSteps(e.target.value)}
                 placeholder="7"
                 aria-label="Approach steps"
-                className="w-20 min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-2 font-mono text-ap-chalk"
+                className="w-20 min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-2 font-mono text-ap-chalk"
               />
             </div>
           </label>
@@ -1493,7 +1493,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               value={approachSteps}
               onChange={(e) => setApproachSteps(e.target.value)}
               placeholder="7"
-              className="w-full min-h-[44px] rounded-xl bg-ap-carbon border border-ap-edge px-3 font-mono text-ap-chalk"
+              className="w-full min-h-[44px] rounded-[10px] bg-ap-carbon border border-[var(--mr-wb-hairline-strong)] px-3 font-mono text-ap-chalk"
             />
           </label>
         )}
@@ -1521,11 +1521,11 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
               ? 'meet-day-vertical-crossbar-svg'
               : 'meet-day-pit-sector-svg'
           }
-          className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-2"
+          className="rounded-2xl bg-ap-carbon p-3.5 space-y-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ap-muted-dark">
+              <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted-dark">
                 {spec.mode === 'VERTICAL'
                   ? `Crossbar & Standards · Active: ${resolvedActiveAthlete.name}`
                   : `Flight Runway & Live Marks · Active: ${resolvedActiveAthlete.name}`}
@@ -1541,7 +1541,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 <button
                   type="button"
                   onClick={handleRaiseBar}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg bg-ap-volt text-ap-volt-ink font-mono text-xs font-extrabold cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-ap-volt text-ap-volt-ink font-mono text-xs font-extrabold cursor-pointer"
                 >
                   Raise Bar ↑
                 </button>
@@ -1557,10 +1557,10 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                   type="button"
                   data-testid="field-voice-dictate-btn"
                   onClick={handleVoiceDictate}
-                  className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg font-mono text-xs font-bold border cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full font-mono text-xs font-bold cursor-pointer ${
                     listeningVoice
-                      ? 'bg-ap-volt text-ap-volt-ink border-ap-volt'
-                      : 'bg-ap-obsidian text-ap-chalk border-ap-edge hover:border-ap-volt/60'
+                      ? 'bg-ap-volt text-ap-volt-ink'
+                      : 'bg-ap-obsidian text-ap-chalk hover:bg-ap-turf'
                   }`}
                 >
                   {listeningVoice ? 'Listening…' : 'Dictate Mark'}
@@ -1763,22 +1763,23 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
 
       {/* Mode 3: Multi-Event WA Calculator */}
       {spec.mode === 'MULTI' && (
-        <div className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-3">
+        <div className="rounded-2xl bg-ap-carbon p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-ap-chalk">
               World Athletics {spec.label} Scorer · {resolvedActiveAthlete.name}
             </span>
             {eventCode === 'PENT' && (
-              <div className="flex gap-1.5 font-mono text-xs">
+              <div className="mr-pill-group flex gap-1 font-mono text-xs">
                 {(['F', 'M'] as const).map((g) => (
                   <button
                     key={g}
                     type="button"
+                    aria-pressed={multiGender === g}
                     onClick={() => setMultiGender(g)}
-                    className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg font-bold cursor-pointer ${
+                    className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3.5 font-bold cursor-pointer ${
                       multiGender === g
-                        ? 'bg-ap-volt text-ap-volt-ink'
-                        : 'bg-ap-turf text-ap-chalk border border-ap-edge'
+                        ? 'is-active'
+                        : 'text-ap-chalk'
                     }`}
                   >
                     {g === 'F' ? 'Girls / Women (Indoor)' : 'Boys / Men'}
@@ -1811,7 +1812,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                     }));
                   }}
                   placeholder={d.placeholder}
-                  className="w-full min-h-[44px] rounded-lg bg-ap-obsidian border border-ap-edge px-2.5 font-mono text-xs font-bold text-ap-chalk"
+                  className="w-full min-h-[44px] rounded-[10px] bg-ap-obsidian border border-[var(--mr-wb-hairline-strong)] px-2.5 font-mono text-xs font-bold text-ap-chalk"
                 />
               </label>
             ))}
@@ -1820,7 +1821,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       )}
 
       {/* Live Series Summary + Save Flight Sheet CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ap-turf border border-ap-edge px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ap-turf px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-4 text-xs font-mono tabular-nums">
           {spec.mode === 'MULTI' ? (
             <span className="inline-flex items-center gap-1.5 font-extrabold text-ap-volt text-sm">
@@ -1859,7 +1860,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             type="button"
             data-testid="field-sheet-export-csv-btn"
             onClick={handleExportFieldCsv}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-ap-carbon text-ap-chalk border border-ap-edge font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:border-ap-volt/60"
+            className="min-h-[44px] px-3.5 py-2 rounded-full bg-ap-carbon text-ap-chalk font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:bg-ap-obsidian transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-ap-volt" />
             <span>Export CSV</span>
@@ -1868,7 +1869,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             type="button"
             data-testid="field-sheet-print-btn"
             onClick={handlePrintFieldSheet}
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-ap-carbon text-ap-chalk border border-ap-edge font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:border-ap-volt/60"
+            className="min-h-[44px] px-3.5 py-2 rounded-full bg-ap-carbon text-ap-chalk font-mono font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:bg-ap-obsidian transition-colors"
           >
             <ClipboardText className="w-3.5 h-3.5 text-ap-volt" />
             <span>Print</span>
@@ -1878,7 +1879,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             data-testid="field-sheet-save-btn"
             disabled={saving}
             onClick={() => void handleSaveFlightSheet()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2 rounded-full bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
@@ -1900,14 +1901,14 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
       {saveMessage && (
         <div
           data-testid="field-sheet-saved-banner"
-          className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs font-mono font-bold text-emerald-300"
+          className="rounded-2xl bg-emerald-500/15 px-3.5 py-2 text-xs font-mono font-bold text-emerald-300"
         >
           {saveMessage}
         </div>
       )}
 
       {recentLogs.length > 0 && (
-        <div className="pt-2 border-t border-ap-edge space-y-1.5">
+        <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted-dark">
               Recent Team Field &amp; Multi Logs
@@ -1920,7 +1921,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
                 type="button"
                 onClick={() => void handleLoadFullArchive()}
                 disabled={archiveLoading}
-                className="text-2xs font-mono text-ap-volt hover:underline cursor-pointer disabled:opacity-50"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-3 text-2xs font-mono text-ap-volt cursor-pointer disabled:opacity-50"
               >
                 {archiveLoading ? 'Loading archive…' : 'Refresh Full Archive'}
               </button>
@@ -1930,7 +1931,7 @@ export const TracksideFieldEventsSheet: React.FC<TracksideFieldEventsSheetProps>
             {recentLogs.slice(0, 6).map((log) => (
               <div
                 key={log.id}
-                className="rounded-xl bg-ap-carbon border border-ap-edge px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono"
+                className="rounded-2xl bg-ap-carbon px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-mono"
               >
                 <div className="min-w-0">
                   <div className="font-bold text-ap-chalk truncate">

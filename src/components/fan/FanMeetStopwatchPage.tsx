@@ -808,11 +808,11 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
       className="min-h-screen bg-[var(--ap-outer-bg)] text-ap-ink dark:text-ap-chalk flex flex-col"
     >
       {/* Clean Fan Header */}
-      <header className="sticky top-0 z-30 liquid-glass-header border-b border-ap-frame/15 dark:border-white/15">
+      <header className="sticky top-0 z-30 liquid-glass-header border-b border-[var(--mr-wb-hairline)]">
         <div className="max-w-[1040px] mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <AeroPulseLogo size="sm" mode="horizontal" teamBrand={null} />
-            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark">
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full ap-card-inset font-mono text-2xs font-bold text-ap-muted dark:text-ap-muted-dark">
               Public Fan View · No Login
             </span>
           </div>
@@ -824,7 +824,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   type="button"
                   onClick={onToggleDark}
                   aria-label="Toggle color theme"
-                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+                  className="mr-action-quiet min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-full inline-flex items-center justify-center cursor-pointer"
                 >
                   {effectiveDark ? (
                     <Sun className="w-4 h-4 text-[#F6F3EC] dark:text-[#D8FF2A]" weight="fill" />
@@ -852,7 +852,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 }
                 onBackToSignIn();
               }}
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>
@@ -873,15 +873,15 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
         {loadedMeetPreset && (
           <section
             data-testid="fan-loaded-heat-banner"
-            className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-clay/35 dark:border-ap-volt/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/15 dark:text-ap-volt font-mono text-2xs font-bold uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/15 dark:text-ap-volt font-mono text-2xs font-bold uppercase tracking-wider">
                   Heat Pre-Loaded
                 </span>
                 {loadedMeetPreset.schoolFilter && (
-                  <span className="px-2 py-0.5 rounded-md ap-card-inset font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-mono text-2xs font-semibold text-ap-ink dark:text-ap-chalk">
                     School: {loadedMeetPreset.schoolFilter}
                   </span>
                 )}
@@ -895,25 +895,27 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               <a
                 href={`/meet/${encodeURIComponent(backMeetSlug)}`}
                 data-testid="fan-back-to-meet-btn"
-                className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
               >
-                <span>← Back to Meet</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Meet</span>
               </a>
             )}
           </section>
         )}
 
         {!loadedMeetPreset && backMeetSlug && (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/20 dark:border-white/15 px-3.5 py-2 text-xs">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--mr-wb-inset)] px-3.5 py-2 text-xs">
             <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
               Timing from Universal Meet Companion
             </span>
             <a
               href={`/meet/${encodeURIComponent(backMeetSlug)}`}
               data-testid="fan-back-to-meet-btn"
-              className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
             >
-              <span>← Back to Meet</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Meet</span>
             </a>
           </div>
         )}
@@ -928,18 +930,18 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
           return (
             <section
               data-testid="fan-linked-team-banner"
-              className="rounded-2xl liquid-glass border border-ap-cobalt/25 dark:border-ap-volt/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              className="rounded-2xl liquid-glass px-4 py-3 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold uppercase">
                     {linkedTeamHub.brand.shortName || linkedTeamHub.brand.name}
                   </span>
                   {typeof nextTeamMeet?.meetDelayMinutes === 'number' &&
                     nextTeamMeet.meetDelayMinutes > 0 && (
                       <span
                         data-testid="fan-team-meet-delay-badge"
-                        className="px-2 py-0.5 rounded-md ap-status-caution font-mono text-2xs font-bold"
+                        className="px-2.5 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold"
                       >
                         +{nextTeamMeet.meetDelayMinutes}m Meet Delay
                       </span>
@@ -965,7 +967,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="fan-team-live-timing-link"
-                    className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5"
+                    className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <span>
                       {formatLiveTimingDisplayLabel(safeLiveUrl, nextTeamMeet?.liveResultsLabel)}
@@ -975,7 +977,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 )}
                 <a
                   href={`/team/${encodeURIComponent(linkedTeamHub.brand.slug)}`}
-                  className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <span>Team Hub</span>
                 </a>
@@ -985,18 +987,18 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
         })()}
 
         {/* Clean Editorial Sub-Tabs + Privacy Notice */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ap-frame/15 dark:border-white/15 pb-0.5">
-          <div role="tablist" aria-label="Fan View modes" className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+          <div role="tablist" aria-label="Fan View modes" className="mr-pill-group inline-flex items-center gap-1">
             <button
               type="button"
               role="tab"
               data-testid="fan-tab-stopwatch"
               aria-selected={fanTab === 'STOPWATCH'}
               onClick={() => setFanTab('STOPWATCH')}
-              className={`min-h-[44px] sm:min-h-[40px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] px-3.5 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                 fanTab === 'STOPWATCH'
-                  ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
-                  : 'border-transparent text-ap-muted dark:text-ap-muted-dark'
+                  ? 'is-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <Timer className="w-4 h-4" />
@@ -1008,10 +1010,10 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               data-testid="fan-tab-schedule"
               aria-selected={fanTab === 'SCHEDULE'}
               onClick={() => setFanTab('SCHEDULE')}
-              className={`min-h-[44px] sm:min-h-[40px] px-1 text-sm font-bold border-b-2 inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] px-3.5 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                 fanTab === 'SCHEDULE'
-                  ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
-                  : 'border-transparent text-ap-muted dark:text-ap-muted-dark'
+                  ? 'is-active'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <Trophy className="w-4 h-4" />
@@ -1037,7 +1039,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     data-testid="fan-event-select"
                     value={selectedEventCode}
                     onChange={(e) => handleSelectEvent(e.target.value)}
-                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] rounded-xl ap-card-inset px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     {STANDARD_TRACK_EVENT_CONFIGS.map((ev) => (
                       <option key={ev.eventCode} value={ev.eventCode}>
@@ -1055,7 +1057,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           type="button"
                           data-testid="fan-save-unofficial-btn"
                           onClick={handleSaveUnofficialToDevice}
-                          className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save Unofficial Splits (My Device)</span>
@@ -1066,7 +1068,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           type="button"
                           data-testid="fan-copy-results-btn"
                           onClick={() => void handleCopySummary()}
-                          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           {copiedSummary ? (
                             <>
@@ -1102,7 +1104,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                               loadedMeetPreset?.heatLabel
                             );
                           }}
-                          className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                          className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>
@@ -1158,12 +1160,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                       value={newRunnerName}
                       onChange={(e) => setNewRunnerName(e.target.value)}
                       placeholder="Add athlete name…"
-                      className="min-h-[44px] sm:min-h-[34px] flex-1 min-w-0 sm:flex-none sm:w-44 rounded-lg border border-black/[0.12] dark:border-ap-edge bg-white dark:bg-ap-turf px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
+                      className="min-h-[44px] sm:min-h-[34px] flex-1 min-w-0 sm:flex-none sm:w-44 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
                       data-testid="fan-add-runner-btn"
-                      className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-2.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add</span>
@@ -1188,12 +1190,12 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     Assign each queued finish time to the matching athlete lane.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-ap-frame/10 dark:border-white/10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
                   {chuteQueue.map((entry) => (
                     <div
                       key={entry.id}
                       data-testid={`fan-chute-entry-${entry.place}`}
-                      className="rounded-xl ap-card-inset p-2.5 flex items-center justify-between gap-2 text-xs"
+                      className="rounded-2xl ap-card-inset p-2.5 flex items-center justify-between gap-2 text-xs"
                     >
                       <div>
                         <span className="font-mono text-2xs font-bold ap-text-brand mr-1.5">
@@ -1209,7 +1211,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                         onChange={(e) => {
                           handleAssignChuteToRunner(entry.id, e.target.value);
                         }}
-                        className="min-h-[44px] sm:!min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 text-2xs font-semibold"
+                        className="min-h-[44px] sm:!min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-semibold text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Assign runner…</option>
                         {runners.map((r) => (
@@ -1251,11 +1253,11 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           <span className="font-extrabold text-ap-ink dark:text-ap-chalk">
                             {heat.eventLabel}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded font-mono text-2xs font-bold ap-status-info">
+                          <span className="px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-info">
                             Unofficial · Private
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -1264,7 +1266,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                                 buildHeatSummaryText(heat.eventLabel, heat.runners, heat.meetTitle)
                               );
                             }}
-                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-bold ap-text-brand hover:underline cursor-pointer"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-bold ap-text-brand cursor-pointer"
                           >
                             Copy
                           </button>
@@ -1281,7 +1283,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                                 heat.heatLabel
                               )
                             }
-                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-bold ap-text-brand hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-bold ap-text-brand inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                           >
                             <Download className="w-3 h-3 shrink-0" />
                             <span>
@@ -1291,7 +1293,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteSavedHeat(heat.id)}
-                            className="min-h-[44px] sm:!min-h-[36px] px-2 text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-semibold text-rose-600 dark:text-rose-400 cursor-pointer"
                           >
                             Delete
                           </button>
@@ -1328,7 +1330,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 Boolean(loadedMeetPreset?.schoolFilter)) && (
               <section
                 data-testid="fan-visiting-coach-cta"
-                className="rounded-2xl bg-ap-chalk dark:bg-ap-carbon border border-ap-frame/25 dark:border-white/20 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
               >
                 <p className="text-xs sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk leading-relaxed min-w-0 flex-1">
                   Coaching{' '}
@@ -1337,15 +1339,15 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   </strong>
                   ? Turn Saturday splits into Monday&apos;s pace pods, clipboards &amp; SafeSport
                   parent hubs — <span className="font-mono font-bold">$0</span> Founding Season
-                  Pilot →
+                  Pilot
                 </p>
                 <button
                   type="button"
                   data-testid="fan-visiting-coach-cta-btn"
                   onClick={onBackToSignIn}
-                  className="ap-btn-primary min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[38px] px-4 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
-                  <span>Start Free Pilot →</span>
+                  <span>Start Free Pilot</span>
                 </button>
               </section>
             )}
@@ -1358,7 +1360,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                 data-testid="fan-team-upcoming-meets"
                 className="rounded-2xl liquid-glass overflow-hidden"
               >
-                <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-white/15 flex flex-wrap items-center justify-between gap-2">
+                <div className="px-4 py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 ap-text-brand shrink-0" />
                     <div>
@@ -1376,7 +1378,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                     No upcoming meets published on this team hub yet.
                   </p>
                 ) : (
-                  <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+                  <div className="divide-y divide-[var(--mr-wb-hairline)]">
                     {linkedTeamHub.upcomingMeets.map((meet) => {
                       const liveUrl =
                         meet.liveResultsUrl && /^https:\/\//i.test(meet.liveResultsUrl.trim())
@@ -1394,7 +1396,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                               </span>
                               {typeof meet.meetDelayMinutes === 'number' &&
                                 meet.meetDelayMinutes > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded ap-status-caution font-mono text-2xs font-bold">
+                                  <span className="px-2 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
                                     +{meet.meetDelayMinutes}m Delay
                                   </span>
                                 )}
@@ -1409,7 +1411,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                               href={liveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                              className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                             >
                               <span>
                                 {formatLiveTimingDisplayLabel(liveUrl, meet.liveResultsLabel)}
@@ -1429,7 +1431,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
               data-testid="fan-meet-schedule"
               className="rounded-2xl liquid-glass overflow-hidden"
             >
-              <div className="px-4 py-3 border-b border-ap-frame/15 dark:border-white/15 flex items-center justify-between gap-2">
+              <div className="px-4 py-3 border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                     Standard Track Order of Events — Tap to Load Splits
@@ -1439,7 +1441,7 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                   </p>
                 </div>
               </div>
-              <div className="divide-y divide-ap-frame/10 dark:divide-white/10">
+              <div className="divide-y divide-[var(--mr-wb-hairline)]">
                 {STANDARD_ORDER_OF_EVENTS.map((row, idx) => (
                   <div
                     key={row.eventCode}
@@ -1464,9 +1466,9 @@ export const FanMeetStopwatchPage: React.FC<FanMeetStopwatchPageProps> = ({
                         handleSelectEvent(row.eventCode);
                         setFanTab('STOPWATCH');
                       }}
-                      className="ap-btn-primary min-h-[44px] sm:!min-h-[36px] px-3 text-xs font-bold cursor-pointer"
+                      className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-bold cursor-pointer"
                     >
-                      Time Event →
+                      Time Event
                     </button>
                   </div>
                 ))}

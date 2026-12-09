@@ -386,7 +386,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
       {activeDelegatedAssignments.length > 0 && (
         <section
           data-testid="athlete-delegated-timing-card"
-          className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5 border border-ap-cobalt/25 dark:border-ap-volt/35"
+          className="rounded-2xl liquid-glass px-3.5 py-3 sm:px-4 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -395,7 +395,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                 Assigned to Time ({activeDelegatedAssignments.length})
               </span>
             </div>
-            <span className="px-2 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold uppercase">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold uppercase">
               Pocket Timing Ready
             </span>
           </div>
@@ -426,7 +426,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                       {session.runners.slice(0, 6).map((runner) => (
                         <span
                           key={runner.entryKey}
-                          className="px-1.5 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark text-2xs font-mono text-ap-ink dark:text-ap-chalk"
+                          className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-2xs font-mono text-ap-ink dark:text-ap-chalk"
                         >
                           {runner.hipOrLane ? `${runner.hipOrLane} · ` : ''}
                           {runner.displayName}
@@ -502,20 +502,20 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                         </span>
                       )}
                       {item.relayTeamCode && (
-                        <span className="px-1.5 py-0.5 rounded ap-status-info font-mono text-2xs font-bold">
+                        <span className="px-2 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold">
                           Relay {item.relayTeamCode}
                           {item.relayLegOrder ? ` · Leg ${item.relayLegOrder}` : ''}
                           {item.isAlternate ? ' (Alt)' : ''}
                         </span>
                       )}
                       {item.scratched && (
-                        <span className="px-2 py-0.5 rounded ap-status-strained font-mono text-2xs font-bold uppercase">
+                        <span className="px-2.5 py-0.5 rounded-full ap-status-strained font-mono text-2xs font-bold uppercase">
                           SCRATCHED
                         </span>
                       )}
                       {typeof item.meetDelayMinutes === 'number' &&
                         item.meetDelayMinutes !== 0 && (
-                          <span className="px-2 py-0.5 rounded ap-status-caution font-mono text-2xs font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
                             Meet Delay {item.meetDelayMinutes > 0 ? `+${item.meetDelayMinutes}m` : `${item.meetDelayMinutes}m`}
                           </span>
                         )}
@@ -528,12 +528,12 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
 
                   <div className="flex flex-wrap items-center gap-1.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk">
                     {typeof item.officialHeat === 'number' && (
-                      <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-bold">
                         Heat {item.officialHeat}
                       </span>
                     )}
                     {item.officialLaneOrHip && (
-                      <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-bold">
                         {/^box\b/i.test(item.officialLaneOrHip)
                           ? item.officialLaneOrHip
                           : isXcOnlyTeam
@@ -542,13 +542,13 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                       </span>
                     )}
                     {typeof item.officialFlight === 'number' && (
-                      <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] font-bold">
                         Flight {item.officialFlight}
                         {typeof item.officialOrder === 'number' ? ` #${item.officialOrder}` : ''}
                       </span>
                     )}
                     {item.bibNumber && (
-                      <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)]">
                         Bib #{item.bibNumber}
                       </span>
                     )}
@@ -583,7 +583,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                           href={safeLiveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-bold text-ap-cobalt dark:text-ap-volt hover:underline min-h-[32px]"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] font-bold ap-text-brand"
                         >
                           <span>
                             {formatLiveTimingDisplayLabel(safeLiveUrl, item.liveResultsLabel)}
@@ -656,7 +656,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                         href={safeLiveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-2xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] font-mono text-2xs font-bold ap-text-brand"
                       >
                         <span>{ev.liveResultsLabel || 'Live Results'}</span>
                         <ExternalLink className="w-3 h-3" />
@@ -675,7 +675,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                               href={album.url.trim()}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark text-ap-cobalt dark:text-ap-volt font-mono text-2xs font-bold hover:underline"
+                              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-0.5 font-mono text-2xs font-bold"
                             >
                               <span>{album.label || 'Meet Photos'}</span>
                               <ExternalLink className="w-3 h-3 shrink-0" />
@@ -708,14 +708,14 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                               travelMode: myRsvp?.travelMode,
                             })
                           }
-                          className={`min-h-[32px] px-2.5 py-1 rounded-lg font-mono text-2xs font-bold cursor-pointer ${
+                          className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full font-mono text-2xs font-bold cursor-pointer transition-colors ${
                             active
                               ? btn.status === 'GOING'
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-[#1E4D36] text-white'
                                 : btn.status === 'OUT' || btn.status === 'MEET_CONFLICT'
-                                  ? 'bg-rose-600 text-white'
-                                  : 'bg-amber-500 text-ap-obsidian'
-                              : 'bg-white dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge text-ap-ink dark:text-ap-chalk'
+                                  ? 'bg-[#B83A24] text-white'
+                                  : 'bg-amber-500 text-[#121413]'
+                              : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk hover:opacity-85'
                           }`}
                         >
                           {btn.label}
@@ -734,7 +734,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                             travelMode: e.target.value as TeamEventTravelMode,
                           })
                         }
-                        className="min-h-[32px] rounded-lg border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2 font-mono text-2xs"
+                        className="mr-input min-h-[44px] sm:min-h-[32px] px-2.5 font-mono text-2xs"
                       >
                         <option value="TEAM_BUS">Team Bus</option>
                         <option value="PARENT_PICKUP">Parent Pickup</option>
@@ -783,10 +783,10 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded font-mono text-2xs font-bold shrink-0 ${
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold shrink-0 ${
                       handTimed
-                        ? 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                        ? 'ap-status-info'
+                        : 'ap-status-caution'
                     }`}
                   >
                     {meta
@@ -859,13 +859,13 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
               placeholder="Reply to coach..."
               aria-label="Reply to coach note"
               data-testid="athlete-coach-note-reply-input"
-              className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[var(--mr-wb-inset)]/70 px-3.5 text-xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
+              className="mr-input flex-1 min-h-[44px] sm:min-h-[38px] px-3.5 text-xs focus:outline-none"
             />
             <button
               type="submit"
               disabled={isSending || !replyText.trim()}
               data-testid="athlete-coach-note-reply-submit"
-              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>{isSending ? 'Sending…' : 'Send Reply'}</span>
@@ -875,7 +875,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
           {statusMessage && (
             <div
               role="status"
-              className="rounded-lg px-2.5 py-1.5 text-2xs font-semibold ap-status-prime flex items-center gap-1.5"
+              className="rounded-full px-3 py-1.5 text-2xs font-semibold ap-status-prime flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{statusMessage}</span>
@@ -885,7 +885,7 @@ export const AthleteTeamStatusAndNotesCard: React.FC<
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-lg px-2.5 py-1.5 text-2xs font-semibold ap-status-caution flex items-center gap-1.5"
+              className="rounded-full px-3 py-1.5 text-2xs font-semibold ap-status-caution flex items-center gap-1.5"
             >
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>{errorMessage}</span>

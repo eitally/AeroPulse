@@ -329,7 +329,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
           data-testid="settings-sync-now-btn"
           disabled={isSyncing}
           onClick={() => void runAction('sync-now', () => onSyncNow(true), 'Telemetry sync complete.')}
-          className="ap-btn-primary min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-1.5 text-xs cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
           <span>{isSyncing ? 'Syncing…' : 'Sync Now'}</span>
@@ -372,7 +372,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
             type="button"
             data-testid="settings-add-backup-signin-btn"
             onClick={onOpenSignInMethods}
-            className="text-[11px] font-semibold ap-text-brand hover:underline cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-[11px] font-semibold ap-text-brand -ml-2.5"
           >
             {hasStandaloneAccount
               ? 'Manage sign-in methods (Google, Apple, Email, Passkey) →'
@@ -439,7 +439,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                           `${provider.name} disconnected.`
                         );
                       }}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-rose-500/12 hover:text-rose-700 dark:hover:text-rose-300 text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer disabled:opacity-50"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1.5 text-xs hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer disabled:opacity-50"
                     >
                       {isBusy ? 'Working…' : provider.disconnectLabel || 'Disconnect'}
                     </button>
@@ -449,7 +449,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                       data-testid={`settings-connect-${provider.id}-btn`}
                       disabled={isBusy}
                       onClick={() => void runAction(provider.id, provider.onConnect!)}
-                      className="min-h-[36px] px-4 py-1.5 rounded-xl bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-4 !py-1.5 text-xs cursor-pointer disabled:opacity-50"
                     >
                       {isBusy ? 'Connecting…' : `Connect ${provider.name}`}
                     </button>
@@ -458,7 +458,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                       type="button"
                       data-testid="settings-intervals-apikey-toggle"
                       onClick={() => setShowIntervalsApiKey((prev) => !prev)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1.5 text-xs cursor-pointer"
                     >
                       {showIntervalsApiKey ? 'Hide API Key' : 'Connect via API Key'}
                     </button>
@@ -490,7 +490,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                   <div
                     role="group"
                     aria-label="Strava history sync window"
-                    className="inline-flex flex-wrap rounded-xl p-1 bg-black/[0.045] dark:bg-white/[0.06]"
+                    className="mr-pill-group flex-wrap"
                   >
                     {STRAVA_WINDOW_OPTIONS.map((opt) => (
                       <button
@@ -500,11 +500,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                         disabled={isSavingPolicy || isSyncing}
                         aria-pressed={stravaWindow === opt.id}
                         onClick={() => void handleChangeStravaWindow(opt.id)}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50 ${
-                          stravaWindow === opt.id
-                            ? 'bg-white dark:bg-[#232725] text-ap-ink dark:text-ap-chalk shadow-xs'
-                            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[30px] disabled:opacity-50"
                       >
                         {opt.label}
                       </button>
@@ -520,7 +516,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                     <button
                       type="button"
                       onClick={() => setShowIntervalsApiKey((prev) => !prev)}
-                      className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-[11px] -ml-2.5"
                     >
                       {showIntervalsApiKey ? 'Hide manual API key option' : 'Or connect with a personal Intervals.icu API key'}
                     </button>
@@ -554,7 +550,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                           value={intervalsAthleteIdInput}
                           onChange={(e) => setIntervalsAthleteIdInput(e.target.value)}
                           placeholder="0 (auto)"
-                          className="w-full min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1a1d1b] font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                          className="w-full min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-xs text-ap-ink dark:text-ap-chalk"
                         />
                       </label>
                       <label className="space-y-1 flex-[2] min-w-[180px]">
@@ -566,13 +562,13 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                           value={intervalsApiKeyInput}
                           onChange={(e) => setIntervalsApiKeyInput(e.target.value)}
                           placeholder="Paste from Intervals.icu Developer Settings"
-                          className="w-full min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1a1d1b] font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                          className="w-full min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-xs text-ap-ink dark:text-ap-chalk"
                         />
                       </label>
                       <button
                         type="submit"
                         disabled={busyProvider === 'intervals-key' || !intervalsApiKeyInput.trim()}
-                        className="ap-btn-primary min-h-[36px] px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-4 text-xs cursor-pointer disabled:opacity-50"
                       >
                         {busyProvider === 'intervals-key' ? 'Saving…' : 'Connect'}
                       </button>
@@ -614,7 +610,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
           data-testid="settings-upload-workout-files-btn"
           disabled={isImportingFiles}
           onClick={() => fileInputRef.current?.click()}
-          className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white dark:bg-[#232725] shadow-xs hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-1.5 !bg-[var(--mr-wb-surface)] text-xs cursor-pointer disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5" />
           <span>{isImportingFiles ? 'Importing…' : 'Choose Files'}</span>
@@ -627,7 +623,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
           type="button"
           aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced((p) => !p)}
-          className="w-full py-2 flex items-center justify-between gap-2 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+          className="w-full min-h-[44px] sm:min-h-[34px] py-2 flex items-center justify-between gap-2 text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5" />
@@ -646,7 +642,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                   aria-label="Map tile provider"
                   value={mapProvider}
                   onChange={(e) => setMapProvider(e.target.value as MapTileProvider)}
-                  className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1a1d1b] text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   <option value="OSM_KEYLESS">OpenStreetMap / Carto (Free Default)</option>
                   <option value="MAPBOX">Mapbox Outdoor</option>
@@ -658,7 +654,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                     value={mapApiKey}
                     onChange={(e) => setMapApiKey(e.target.value)}
                     placeholder="Provider API Key"
-                    className="flex-1 min-w-[160px] min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1a1d1b] font-mono text-xs text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-w-[160px] min-h-[44px] sm:min-h-[36px] px-3 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] font-mono text-xs text-ap-ink dark:text-ap-chalk"
                   />
                 )}
                 <button
@@ -672,7 +668,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                       'Route map tile settings saved.'
                     ).finally(() => setIsSavingMap(false));
                   }}
-                  className="min-h-[36px] px-3.5 rounded-xl bg-white dark:bg-[#232725] shadow-xs text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !bg-[var(--mr-wb-surface)] text-xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{isSavingMap ? 'Saving…' : 'Save'}</span>
@@ -692,7 +688,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                     'Local browser workout cache rebuilt cleanly.'
                   )
                 }
-                className="min-h-[34px] px-3 rounded-xl bg-white dark:bg-[#232725] shadow-xs text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !bg-[var(--mr-wb-surface)] text-xs cursor-pointer"
               >
                 {busyProvider === 'rebuild' ? 'Rebuilding…' : 'Rebuild Local Workout Cache'}
               </button>
@@ -701,7 +697,7 @@ export const SettingsConnectionsSection: React.FC<SettingsConnectionsSectionProp
                 type="button"
                 data-testid="settings-open-data-sources-btn"
                 onClick={handleOpenDataSourcesModal || handleOpenDataSources}
-                className="text-[11px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-3 text-[11px]"
               >
                 Open Developer &amp; Backup Bundle Tools
               </button>

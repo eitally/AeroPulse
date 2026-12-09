@@ -203,14 +203,14 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
   };
 
   return (
-    <div className="rounded-2xl liquid-glass border border-stone-200/90 dark:border-white/10 p-4 sm:p-5 space-y-3">
+    <div className="mr-open-surface p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h4 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             Invite or Import Athletes (CSV, Email or SMS)
           </h4>
           <span
-            className={`px-2 py-0.5 rounded text-2xs font-mono font-bold ${
+            className={`px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold ${
               resendConfigured ? 'ap-status-prime' : 'ap-status-info'
             }`}
           >
@@ -225,7 +225,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
             <button
               type="button"
               onClick={onOpenExternalSync}
-              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-ap-carbon border border-stone-300 dark:border-ap-edge text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />
               <span>Athletic.net / TFRRS Sync</span>
@@ -248,7 +248,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           <button
             type="button"
             onClick={() => csvFileInputRef.current?.click()}
-            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-stone-200/70 dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Upload .CSV</span>
@@ -266,7 +266,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
                 ].join('\n')
               )
             }
-            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-stone-200/70 dark:bg-slate-800 text-xs font-mono cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-mono cursor-pointer"
           >
             Sample CSV
           </button>
@@ -285,13 +285,13 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           onChange={(e) => setQuickAddName(e.target.value)}
           placeholder="Quick Add 1 Athlete (e.g. Jordan Hayes)"
           aria-label="Quick add single athlete name"
-          className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
+          className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
         />
         <select
           aria-label="Quick add athlete event group"
           value={quickAddGroup}
           onChange={(e) => setQuickAddGroup(e.target.value as CoachEventGroup | '')}
-          className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+          className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
         >
           <option value="">Any Group</option>
           {COACH_EVENT_GROUP_OPTIONS.map((opt) => (
@@ -304,14 +304,14 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           type="submit"
           data-testid="roster-quick-add-submit-btn"
           disabled={isSendingBulk || !quickAddName.trim()}
-          className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="ap-btn-primary rounded-full min-h-[44px] sm:!min-h-[36px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add</span>
         </button>
       </form>
 
-      <p className="text-2xs text-slate-600 dark:text-slate-300">
+      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
         Or paste a whole list below — <strong>just names (one per line)</strong> works! Emails, phone numbers, and seed times are all optional.
       </p>
 
@@ -321,14 +321,14 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
         aria-label="Paste spreadsheet rows or athlete email list for roster import"
         onChange={(e) => setRawRosterInput(e.target.value)}
         placeholder={`Name, Email, Phone, Squad, GradYear, ParentEmail, SeedMark\nMaya Chen, maya@school.edu, 650-555-0119, Varsity, 2027, parent@family.com, 18:05 5K`}
-        className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-ap-turf p-3 text-xs font-mono text-slate-900 dark:text-slate-100"
+        className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-3 text-xs font-mono text-ap-ink dark:text-ap-chalk"
       />
 
       {parsedRosterPreview.length > 0 && (
         <div className="space-y-3">
-          <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-[var(--mr-wb-hairline)]">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-stone-100 dark:bg-ap-carbon text-2xs font-mono uppercase text-slate-500">
+              <thead className="bg-[var(--mr-wb-inset)] text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
                 <tr>
                   <th className="py-2 px-3">Athlete</th>
                   <th className="py-2 px-3">Email</th>
@@ -338,7 +338,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
                   <th className="py-2 px-3">Safeguarding</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200/70 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--mr-wb-hairline)]">
                 {parsedRosterPreview.slice(0, 12).map((row, idx) => (
                   <tr key={`${row.invitedName}-${idx}`}>
                     <td className="py-2 px-3 font-semibold">{row.invitedName}</td>
@@ -355,12 +355,12 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
                     <td className="py-2 px-3">
                       <div className="flex flex-wrap gap-1">
                         {row.isMinorU18 && (
-                          <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-prime">
+                          <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-prime">
                             Safe-Sport Shield
                           </span>
                         )}
                         {row.parentGuardianEmail && (
-                          <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-status-info">
+                          <span className="px-2 py-0.5 rounded-full text-2xs font-mono ap-status-info">
                             CC: {row.parentGuardianEmail}
                           </span>
                         )}
@@ -373,7 +373,7 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
               {parsedRosterPreview.length > 12
                 ? `Showing 12 of ${parsedRosterPreview.length} preview rows · `
                 : ''}

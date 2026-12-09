@@ -21,9 +21,9 @@ export const TracksideChuteQueueBar: React.FC<TracksideChuteQueueBarProps> = ({
         <span
           key={`${ts}-${idx}`}
           data-testid={`chute-pill-${idx}`}
-          className={`px-2 py-0.5 rounded-lg font-mono text-xs font-bold tabular-nums ${
+          className={`px-2.5 py-0.5 rounded-full font-mono text-xs font-bold tabular-nums ${
             idx === 0
-              ? 'bg-[#121413] text-ap-volt border border-ap-clay dark:border-ap-volt'
+              ? 'bg-[#121413] text-ap-volt'
               : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
           }`}
         >
@@ -33,7 +33,7 @@ export const TracksideChuteQueueBar: React.FC<TracksideChuteQueueBarProps> = ({
       <button
         type="button"
         onClick={onClearChuteQueue}
-        className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg ap-card-inset text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark cursor-pointer ml-auto"
+        className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 text-2xs font-semibold cursor-pointer ml-auto"
       >
         Clear Queue
       </button>

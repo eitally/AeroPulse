@@ -316,12 +316,12 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ap-frame/15 dark:border-ap-edge pb-3">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md font-mono text-2xs font-bold uppercase tracking-wider bg-[#121413] text-[#F6F3EC]">
+              <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold uppercase tracking-wider bg-[#121413] text-[#F6F3EC]">
                 School PO &amp; Annual Billing
               </span>
               <span
                 data-testid="billing-status-badge"
-                className={`px-2 py-0.5 rounded-md font-mono text-2xs font-bold ${badge.className}`}
+                className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ${badge.className}`}
               >
                 {badge.label}
               </span>
@@ -339,7 +339,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
             data-testid="billing-modal-close-btn"
             aria-label="Close School PO and Billing modal"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -382,7 +382,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
               <span
                 data-testid="billing-email-status-badge"
                 data-email-status={lastEmailStatus}
-                className="px-2 py-0.5 rounded font-mono text-2xs font-bold border border-current/25 shrink-0"
+                className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-info shrink-0"
               >
                 {lastEmailStatus === 'SENT_RESEND'
                   ? 'Email Sent'
@@ -405,15 +405,15 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
             data-testid="billing-plan-FREE_FOUNDING"
             aria-pressed={selectedPlan === 'FREE_FOUNDING'}
             onClick={() => setSelectedPlan('FREE_FOUNDING')}
-            className={`min-h-[44px] text-left rounded-xl p-3 border transition-all cursor-pointer space-y-1 ${
+            className={`min-h-[44px] text-left rounded-2xl p-3.5 transition-all cursor-pointer space-y-1 ${
               selectedPlan === 'FREE_FOUNDING'
-                ? 'liquid-capsule-active border-[var(--ap-school-accent)]'
-                : 'ap-card-inset border-ap-frame/20 dark:border-ap-edge'
+                ? 'liquid-capsule-active ring-2 ring-[var(--ap-school-accent)]'
+                : 'ap-card-inset'
             }`}
           >
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-bold">Founding Season</span>
-              <span className="px-1.5 py-0.5 rounded font-mono text-2xs font-bold ap-status-prime">
+              <span className="px-2 py-0.5 rounded-full font-mono text-2xs font-bold ap-status-prime">
                 Free
               </span>
             </div>
@@ -434,16 +434,16 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
                 data-testid={`billing-plan-${plan.planCode}`}
                 aria-pressed={selected}
                 onClick={() => setSelectedPlan(plan.planCode)}
-                className={`min-h-[44px] text-left rounded-xl p-3 border transition-all cursor-pointer space-y-1 ${
+                className={`min-h-[44px] text-left rounded-2xl p-3.5 transition-all cursor-pointer space-y-1 ${
                   selected
-                    ? 'liquid-capsule-active border-[var(--ap-school-accent)]'
-                    : 'ap-card-inset border-ap-frame/20 dark:border-ap-edge'
+                    ? 'liquid-capsule-active ring-2 ring-[var(--ap-school-accent)]'
+                    : 'ap-card-inset'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-bold">{plan.title}</span>
                   {plan.recommended && (
-                    <span className="px-1.5 py-0.5 rounded font-mono text-2xs font-bold bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]">
+                    <span className="px-2 py-0.5 rounded-full font-mono text-2xs font-bold bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]">
                       HS Flat
                     </span>
                   )}
@@ -628,13 +628,13 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
               {invoices.map((inv) => (
                 <div
                   key={inv.invoiceNumber}
-                  className="rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="font-mono font-bold flex flex-wrap items-center gap-2">
                       <span>{inv.invoiceNumber}</span>
                       <span
-                        className={`px-1.5 py-0.5 rounded text-2xs ${
+                        className={`px-2 py-0.5 rounded-full text-2xs ${
                           inv.status === 'PAID' ? 'ap-status-prime' : 'ap-status-info'
                         }`}
                       >
@@ -661,7 +661,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
                         });
                       }
                     }}
-                    className="min-h-[44px] sm:!min-h-[38px] px-3 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Print Net-30 Invoice &amp; Vendor Sheet</span>
@@ -678,13 +678,13 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
             <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
             <span>Includes IRS W-9, CA SDPC NDPA &amp; HECVAT Lite documentation.</span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-semibold">
+          <div className="flex flex-wrap items-center gap-2 font-semibold">
             <a
               href="/procurement"
               target="_blank"
               rel="noopener noreferrer"
               data-testid="billing-open-w9-ndpa-link"
-              className="inline-flex items-center gap-1 ap-text-brand hover:underline"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1 ap-text-brand px-3 py-1"
             >
               <span>Open W-9 &amp; NDPA Pack ↗</span>
             </a>
@@ -692,7 +692,7 @@ export const TeamBillingAndPoModal: React.FC<TeamBillingAndPoModalProps> = ({
               href="/for-athletic-directors"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 ap-text-brand hover:underline"
+              className="mr-action-quiet rounded-full inline-flex items-center gap-1 ap-text-brand px-3 py-1"
             >
               <span>For Athletic Directors</span>
               <ExternalLink className="w-3 h-3" />

@@ -116,11 +116,11 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
     return (
       <div
         data-testid="meet-day-vertical-crossbar-svg"
-        className="rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark p-3.5 space-y-2.5"
+        className="rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+            <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
               Crossbar &amp; Standards Visualizer
             </div>
             <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -132,7 +132,7 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
               <button
                 type="button"
                 onClick={() => setBarStepOffset((v) => Math.min(3, v + 1))}
-                className="ap-btn-primary !min-h-[34px] px-3 text-xs font-bold cursor-pointer"
+                className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 text-xs font-bold cursor-pointer"
               >
                 Raise Bar ↑
               </button>
@@ -141,7 +141,7 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
               <button
                 type="button"
                 onClick={() => setBarStepOffset(0)}
-                className="ap-btn-secondary !min-h-[34px] px-2.5 text-xs font-semibold cursor-pointer"
+                className="mr-action-quiet rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-semibold cursor-pointer"
               >
                 Reset
               </button>
@@ -208,11 +208,11 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
   return (
     <div
       data-testid="meet-day-pit-sector-svg"
-      className="rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/15 dark:border-ap-edge-dark p-3.5 space-y-2.5"
+      className="rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+          <div className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
             Flight Runway &amp; Seed Reference
           </div>
           <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
@@ -224,7 +224,7 @@ export const MeetDayFieldInstruments: React.FC<MeetDayFieldInstrumentsProps> = (
             type="button"
             data-testid="field-voice-dictate-btn"
             onClick={handleVoiceDictate}
-            className="ap-btn-secondary !min-h-[34px] px-3 text-xs font-semibold cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 text-xs font-semibold cursor-pointer"
           >
             {listening ? 'Listening…' : 'Dictate Mark'}
           </button>

@@ -1223,7 +1223,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           <button
             type="button"
             onClick={() => setWatchPushBanner(null)}
-            className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-full font-mono text-2xs underline cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-2.5 font-mono text-2xs"
           >
             Dismiss
           </button>
@@ -1362,7 +1362,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     prev === week.weekIndex ? null : week.weekIndex
                                   )
                                 }
-                                className="font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center gap-1 cursor-pointer"
+                                className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2 text-[11px]"
                                 title={`Copy Week ${week.isoWeekNum} planned workouts`}
                               >
                                 <Copy className="w-3 h-3" />
@@ -1376,7 +1376,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                   `Analyze Week ${week.isoWeekNum} (${week.days[0].dateStr} to ${week.days[6].dateStr}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Fatigue ${eow ? Math.round(eow.atl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                                 )
                               }
-                              className="font-medium ap-text-brand hover:underline cursor-pointer"
+                              className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2 text-[11px] ap-text-brand"
                               title="Ask AI Coach about this week"
                             >
                               Coach
@@ -1853,7 +1853,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                     type="button"
                                     onClick={() => onSelectActivity(act)}
                                     style={{ borderLeftColor: sportAccentHex }}
-                                    className="w-full text-left rounded-xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline)] border-l-[3px] hover:border-[var(--mr-wb-hairline-strong)] shadow-2xs transition-all overflow-hidden flex flex-col p-2 space-y-1.5 cursor-pointer"
+                                    className="w-full text-left rounded-xl bg-[var(--mr-wb-surface)] border-l-[3px] shadow-2xs transition-all overflow-hidden flex flex-col p-2 space-y-1.5 cursor-pointer"
                                   >
                                     {/* 1. Left-Aligned Editorial Title & Sport Icon */}
                                     <div className="flex items-start justify-between gap-1.5">
@@ -1957,7 +1957,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                       setDraggingEventId(null);
                                       setDragOverDateStr(null);
                                     }}
-                                    className={`rounded-xl border border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/85 overflow-hidden flex flex-col transition-opacity ${
+                                    className={`rounded-xl bg-[var(--mr-wb-inset)]/85 overflow-hidden flex flex-col transition-opacity ${
                                       onUpdatePlannedEvent ? 'cursor-grab active:cursor-grabbing' : ''
                                     } ${draggingEventId === ev.id ? 'opacity-50' : ''}`}
                                   >
@@ -1988,7 +1988,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
                                           <button
                                             type="button"
                                             onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
-                                            className="block w-full text-left text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk hover:underline line-clamp-2 leading-snug cursor-pointer mt-0.5"
+                                            className="block w-full text-left text-[11.5px] font-semibold text-ap-ink dark:text-ap-chalk hover:opacity-80 line-clamp-2 leading-snug cursor-pointer mt-0.5"
                                             title="Click to edit workout in place"
                                           >
                                             {ev.name}

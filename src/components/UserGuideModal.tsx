@@ -297,7 +297,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Track & field splits, VDOT pace pods, Critical Speed, spikes & shoe durability, meet operations, and SafeSport/FERPA readiness—with cycling cross-training built in.',
       icon: Sparkles,
-      accentClass: 'text-sky-500 bg-sky-500/12 border-sky-500/30',
+      accentClass: 'text-sky-700 dark:text-sky-300 bg-sky-500/12',
     },
     {
       id: 'ch2-sync',
@@ -307,7 +307,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Sign in with Google, Passkey, Email, or optional Strava; choose sync windows (90d / 6mo / All / Identity Only), add Garmin/Polar/Intervals.icu/Wahoo, or drop .FIT track files.',
       icon: Database,
-      accentClass: 'text-orange-500 bg-orange-500/12 border-orange-500/30',
+      accentClass: 'text-orange-700 dark:text-orange-300 bg-orange-500/12',
     },
     {
       id: 'ch3-pmc',
@@ -317,7 +317,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Master the Banister Performance Management Chart, Form (TSB) zones, Ramp Rate, and Daily Stacked Garmin Load Focus bars.',
       icon: HeartPulse,
-      accentClass: 'text-emerald-500 bg-emerald-500/12 border-emerald-500/30',
+      accentClass: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12',
     },
     {
       id: 'ch4-calendar',
@@ -327,7 +327,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Navigate the 8-column training calendar, Effort Zone Skylines (Z1–Z6), Track & Endurance Workout Builder, and 3:1 Periodized Block Generator.',
       icon: Calendar,
-      accentClass: 'text-indigo-500 bg-indigo-500/12 border-indigo-500/30',
+      accentClass: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/12',
     },
     {
       id: 'ch5-activities',
@@ -337,7 +337,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         "Inspect 1Hz Power/HR/Pace/Cadence/W' Balance streams, Aerobic Decoupling (Pa:Hr), GPS segments, and Side-by-Side Workout Overlays.",
       icon: Activity,
-      accentClass: 'text-cyan-500 bg-cyan-500/12 border-cyan-500/30',
+      accentClass: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/12',
     },
     {
       id: 'ch6-lab',
@@ -347,7 +347,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         "Explore Critical Speed (CS/D') & VDOT pace curves, spikes & shoe durability, 7d HRV CV, EF vs. Decoupling, and 2-Athlete Comparator—plus secondary cycling CP/W'.",
       icon: LineChart,
-      accentClass: 'text-fuchsia-500 bg-fuchsia-500/12 border-fuchsia-500/30',
+      accentClass: 'text-fuchsia-700 dark:text-fuchsia-300 bg-fuchsia-500/12',
     },
     {
       id: 'ch7-coaching',
@@ -357,7 +357,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Manage Coach-Edit vs. Friend-View connections, 6:00 AM Exception Triage, Clean-Room Privacy Shield, and the Gemini AI Coach.',
       icon: Bot,
-      accentClass: 'text-amber-500 bg-amber-500/12 border-amber-500/30',
+      accentClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/12',
     },
     {
       id: 'ch8-scholastic',
@@ -367,7 +367,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         'Auto-scaled VDOT Pacing Pods, Watchless Split Pad, NCAA Track Indexing, Recruiting Standards, Safe-Sport Shield, Shin BSI Guardrail & 20h CARA Audit.',
       icon: Trophy,
-      accentClass: 'text-emerald-500 bg-emerald-500/12 border-emerald-500/30',
+      accentClass: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12',
     },
     {
       id: 'glossary',
@@ -377,7 +377,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       subtitle:
         "Complete mathematical formulas, physiological benchmarks, and color codes for CTL, ATL, TSB, Durability, Ortho ACWR, NCAA Index, CP/W', VDOT, and HRV CV.",
       icon: HelpCircle,
-      accentClass: 'text-teal-500 bg-teal-500/12 border-teal-500/30',
+      accentClass: 'text-teal-700 dark:text-teal-300 bg-teal-500/12',
     },
   ];
 
@@ -388,7 +388,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c1-1',
         chapterId: 'ch1-quickstart',
         badge: 'PILLAR 1 · TRACK & XC PHYSIOLOGY',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: "VDOT Pace Pods, Critical Speed (CS/D') & Banister Load Physics",
         summary:
           "MeetReady computes Jack Daniels VDOT training paces, 42-day CTL, 7-day ATL, Form (TSB), Critical Speed (CS/D'), and Aerobic Decoupling (Pa:Hr)—plus secondary cycling CP/W' for cross-training.",
@@ -405,7 +405,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c1-2',
         chapterId: 'ch1-quickstart',
         badge: 'PILLAR 2 · TODAY PLAN & POST-SESSION',
-        badgeColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+        badgeColor: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10',
         title: '2-Tab Today View, Drag-and-Drop Workout Editor & Strava-Style Post-Session',
         summary:
           'Today opens straight to Post-Session after you complete a workout, and gives you an editable visual block workout + Morning Readiness dual-ring baseline before you train.',
@@ -422,7 +422,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c1-3',
         chapterId: 'ch1-quickstart',
         badge: 'PILLAR 3 · MEET OPS & OFFICIAL FAT MARKS',
-        badgeColor: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/25',
+        badgeColor: 'text-orange-700 dark:text-orange-300 bg-orange-500/10',
         title: 'Official FAT Track/XC Marks, Spikes Durability & GPS Splits',
         summary:
           'Unifies verified 0.01s Fully Automatic Timing (FAT) track, field, and XC meet results with watchless stopwatch splits, spikes & shoe durability tracking, and GPS segments.',
@@ -440,7 +440,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c2-1',
         chapterId: 'ch2-sync',
         badge: 'STEP 1 & 2 · ATHLETIC.NET + STRAVA + AUTO-SYNC',
-        badgeColor: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/25',
+        badgeColor: 'text-orange-700 dark:text-orange-300 bg-orange-500/10',
         title: 'Athletic.net PR Import, Strava Sync & Silent Background Auto-Sync',
         summary:
           'Import historical track/XC marks straight from Athletic.net or TFRRS during Step 2 onboarding, connect Strava or optional watches, and let MeetReady sync silently in the background.',
@@ -456,7 +456,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c2-2',
         chapterId: 'ch2-sync',
         badge: '1HZ BINARY PARSER & DEXIE ARCHIVE',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: 'Drag-and-Drop .FIT / .GPX / .TCX Import & Local IndexedDB Backup',
         summary:
           'Drop raw Garmin, COROS, Polar, or Wahoo files directly into the browser. A dedicated Web Worker parses 1Hz track and road streams off the main thread and stores them permanently in IndexedDB.',
@@ -472,7 +472,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c2-3',
         chapterId: 'ch2-sync',
         badge: 'PACE ZONES, SPIKES & GEAR',
-        badgeColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/25',
+        badgeColor: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10',
         title: 'Calibrating VDOT, Threshold Pace, LTHR & Optional Cross-Train FTP',
         summary:
           'Keep your running VDOT/Critical Speed pace zones, Friel LTHR heart-rate tables, and spikes/shoe mileage accurate—with optional Outdoor/Indoor cycling FTP for cross-training days.',
@@ -490,7 +490,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c3-1',
         chapterId: 'ch3-pmc',
         badge: 'BANISTER IMPULSE-RESPONSE PMC',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: 'Reading Fitness (CTL), Fatigue (ATL) & Form (TSB) Zones',
         summary:
           'The upper canvas of the PMC tracks your 42-day Fitness (cyan line), 7-day Fatigue (purple line), and Future Planned Workout projections (dashed trajectory).',
@@ -507,7 +507,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c3-2',
         chapterId: 'ch3-pmc',
         badge: 'GARMIN TRAINING LOAD FOCUS STACK',
-        badgeColor: 'text-fuchsia-600 dark:text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/25',
+        badgeColor: 'text-fuchsia-700 dark:text-fuchsia-300 bg-fuchsia-500/10',
         title: 'Daily Stacked Garmin Load Focus Bars (Low / High / Anaerobic)',
         summary:
           'Every daily load bar on the PMC is segmented by workout and color-coded by its physiological stimulus—even when you perform two or three workouts on the same day.',
@@ -525,7 +525,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c3-3',
         chapterId: 'ch3-pmc',
         badge: 'RAMP RATE & MILESTONE PINS',
-        badgeColor: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25',
+        badgeColor: 'text-amber-700 dark:text-amber-300 bg-amber-500/10',
         title: '7-Day CTL Ramp Rate Sub-Chart & Breakthrough Badges',
         summary:
           'Switch the lower sub-chart between Form (TSB) and Weekly Ramp Rate (CTL/wk), and toggle interactive breakthrough pins on the main curve.',
@@ -543,7 +543,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c4-1',
         chapterId: 'ch4-calendar',
         badge: '8-COLUMN TRAINING CALENDAR',
-        badgeColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/25',
+        badgeColor: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10',
         title: 'Effort Zone Skylines (Z1–Z6) & Weekly Load Compliance',
         summary:
           'The 8-column desktop layout displays Monday–Sunday cells alongside a dedicated Weekly Summary Ledger comparing completed vs. planned mileage, TSS, and duration.',
@@ -559,7 +559,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c4-2',
         chapterId: 'ch4-calendar',
         badge: 'TRACK & INTERVALS WORKOUT BUILDER',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: 'Plain-Text Track & Endurance Workout Parser & Auto-TSS Estimator',
         summary:
           'Write track repeats or aerobic workouts using clean plain-text shorthand and watch the visual Effort Skyline, total distance, and estimated TSS update on every keystroke.',
@@ -576,7 +576,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c4-3',
         chapterId: 'ch4-calendar',
         badge: 'MESOCYCLE BLOCK GENERATOR',
-        badgeColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+        badgeColor: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10',
         title: 'Multi-Week 3:1 Periodized Track/XC Block & Taper Builder',
         summary:
           'Generate a complete 4-to-8-week polarized, threshold, or championship track/XC training block anchored to your Championship Meet date with automatic overload and taper weeks.',
@@ -594,7 +594,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c5-1',
         chapterId: 'ch5-activities',
         badge: '4-WORKSPACE ACTIVITY LOG',
-        badgeColor: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/25',
+        badgeColor: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/10',
         title: '1Hz Telemetry Canvas, Lap Table & Aerobic Decoupling (Pa:Hr)',
         summary:
           'Inspect second-by-second Power, Heart Rate, Pace, Cadence, Grade, and Skiba W’ Balance traces with synchronized crosshair scrubbing and brush zoom.',
@@ -611,7 +611,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c5-2',
         chapterId: 'ch5-activities',
         badge: 'GPS ROUTE MAP & SEGMENT PRS',
-        badgeColor: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/25',
+        badgeColor: 'text-orange-700 dark:text-orange-300 bg-orange-500/10',
         title: 'Interactive Leaflet Route Map, Segment Leaderboard & Multi-Workout Overlay',
         summary:
           'Switch seamlessly between the Activity Log, full-bleed GPS Route Explorer, Strava Segment PR matrix, and 2-Workout Overlay Comparator.',
@@ -629,7 +629,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c6-1',
         chapterId: 'ch6-lab',
         badge: "PACE & POWER CURVES (CS/D' · CP/W')",
-        badgeColor: 'text-fuchsia-600 dark:text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/25',
+        badgeColor: 'text-fuchsia-700 dark:text-fuchsia-300 bg-fuchsia-500/10',
         title: 'Mean Maximal Pace/Power Envelope & Track/Endurance Phenotype Radar',
         summary:
           'Compare Track, Road/XC, and All-Season pace curves alongside optional cycling power envelopes from 5 seconds to 3 hours and a 6-axis physiological phenotype radar.',
@@ -645,7 +645,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c6-2',
         chapterId: 'ch6-lab',
         badge: 'BIOMETRICS, SPIKES & GOALS',
-        badgeColor: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/25',
+        badgeColor: 'text-teal-700 dark:text-teal-300 bg-teal-500/10',
         title: '7d HRV CV, Spikes/Shoe Durability, VDOT Predictor & Custom Lab',
         summary:
           'Monitor autonomic stability in Biometrics, track spikes & running shoe mileage in Goals & Totals, or build dual-metric regressions in Benchmarks.',
@@ -663,7 +663,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c7-1',
         chapterId: 'ch7-coaching',
         badge: 'STEP 1 · ONBOARD A TEAM',
-        badgeColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+        badgeColor: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10',
         title: 'Create Team Workspace, Locker-Room QR & CSV Invites in 3 Fields',
         summary:
           'Open Coach Workspace → Roster, select High School, Collegiate, or Club, enter your team name, and immediately share your Join Code or printable QR poster.',
@@ -684,7 +684,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c7-2',
         chapterId: 'ch7-coaching',
         badge: 'STEP 2 · PERFORMANCE & SAFETY',
-        badgeColor: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25',
+        badgeColor: 'text-amber-700 dark:text-amber-300 bg-amber-500/10',
         title: '2-Tap Athlete Check-Ins, Morning Squad Triage & Safe-Sport Protection',
         summary:
           'Catch shin splints, illness, and high strain early without scrolling spreadsheet logs. Any athlete flagging pain auto-swaps to low-impact recovery and surfaces in Squad Triage.',
@@ -705,7 +705,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c7-3',
         chapterId: 'ch7-coaching',
         badge: 'STEP 3 · WORKOUTS & PLANS',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: 'Clipboard Multi-Set Shorthand, VDOT Pace Pods & Cohort Plans',
         summary:
           'Type practice shorthand once to auto-generate Warm-up, Cooldown, and VDOT Pace Pods across Sprints, Mid-Distance, Distance, or Individual runners.',
@@ -727,7 +727,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c7-4',
         chapterId: 'ch7-coaching',
         badge: 'STEP 4 · POST-WORKOUT REVIEW',
-        badgeColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/25',
+        badgeColor: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10',
         title: 'Watchless 0.01s Trackside Splits, Strain (ATL/TSB) & NFHS Record Boards',
         summary:
           'Capture official spiked splits when athletes leave watches in their bag, then inspect post-workout Fitness (CTL), Strain (ATL), and Form (TSB) in one click.',
@@ -750,7 +750,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c8-0',
         chapterId: 'ch8-scholastic',
         badge: 'STEP 5 · ATHLETIC.NET & TFRRS',
-        badgeColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+        badgeColor: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10',
         title: 'Athletic.net / TFRRS Sync (.ics Feeds, Paste Import & 1-Click Bookmarklet)',
         summary:
           'Import High School XC/Track or Collegiate TFRRS rosters, non-5K XC course schedules, and whole-team meet results cleanly into MeetReady.',
@@ -771,7 +771,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c8-1',
         chapterId: 'ch8-scholastic',
         badge: 'GOOGLE GEMINI AI & CONNECTIONS',
-        badgeColor: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25',
+        badgeColor: 'text-amber-700 dark:text-amber-300 bg-amber-500/10',
         title: 'Clean-Room Parent Hub (/team/<slug>) & 1:1 Invite Connections',
         summary:
           'Share meet schedules and official FAT marks with parents while strictly hiding emails, phone numbers, GPS routes, HRV, sleep, RPE, pain flags, and weight.',
@@ -787,7 +787,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c8-2',
         chapterId: 'ch8-scholastic',
         badge: 'NCAA TRACK INDEXING & RECRUITING',
-        badgeColor: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+        badgeColor: 'text-sky-700 dark:text-sky-300 bg-sky-500/10',
         title: 'Official NCAA Flat/Banked/Altitude Track Converter & Recruiting Matrix',
         summary:
           'Converts indoor 200m flat, 200m banked, and 400m outdoor track marks with official NCAA multipliers and altitude allowances (>= 3,000 ft), plus live recruiting standard bars.',
@@ -803,7 +803,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         id: 'c8-3',
         chapterId: 'ch8-scholastic',
         badge: '1HZ NO-LAP RECOVERY & AI COACH',
-        badgeColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/25',
+        badgeColor: 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/10',
         title: '1Hz Unstructured Interval Auto-Detection & AI Coaching Drawer',
         summary:
           'Recovers crisp work and float reps from 1Hz streams even when an athlete forgot to press Lap, or ask Gemini AI Coach to explain post-session trends.',
@@ -852,7 +852,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-ap-obsidian/80 p-0 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
@@ -860,28 +860,28 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="thresh-user-guide-title"
-        className="liquid-glass w-full max-w-6xl rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/90 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] text-slate-900 dark:text-slate-100"
+        className="mr-open-surface w-full max-w-6xl rounded-t-3xl sm:rounded-3xl border border-[var(--mr-wb-hairline-strong)] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] text-ap-ink dark:text-ap-chalk"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header + Search Bar */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-ap-carbon flex flex-col gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] flex flex-col gap-3 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-volt-ink flex items-center justify-center shadow-md shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--mr-wb-inset)] text-ap-clay dark:text-ap-volt flex items-center justify-center shrink-0">
                 <HelpCircle className="w-5 h-5" weight="duotone" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-2xs font-mono uppercase tracking-widest px-2 py-0.5 rounded-full ap-status-info font-semibold">
+                  <span className="text-2xs font-mono uppercase tracking-widest px-2.5 py-0.5 ap-status-info font-semibold">
                     Interactive Manual &amp; Physiology Reference
                   </span>
-                  <span className="text-2xs font-mono text-slate-600 dark:text-slate-300 hidden sm:inline">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hidden sm:inline">
                     Press ESC to close
                   </span>
                 </div>
                 <h2
                   id="thresh-user-guide-title"
-                  className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate mt-0.5"
+                  className="text-base sm:text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk truncate mt-0.5"
                 >
                   MeetReady Stadium Track Edition — Interactive User Guide
                 </h2>
@@ -891,7 +891,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition-colors shrink-0 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] !p-0 inline-flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Close User Guide"
             >
               <X className="w-5 h-5" />
@@ -901,20 +901,20 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* Real-Time Search Input + Quick Jump Actions */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Search user guide metrics, workflows, and formulas"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search any metric, workflow, or formula (e.g., VDOT, Critical Speed, Pa:Hr, Strava, Splits)..."
-                className="w-full min-h-[44px] pl-9 pr-20 py-2 rounded-xl text-xs sm:text-sm bg-slate-100/90 dark:bg-ap-turf border border-slate-300/80 dark:border-ap-edge-dark text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
+                className="w-full min-h-[44px] pl-9 pr-20 py-2 rounded-[10px] text-xs sm:text-sm bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:ring-2 focus:ring-ap-clay dark:focus:ring-ap-volt"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-2xs font-mono px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 absolute right-1.5 top-1/2 -translate-y-1/2 text-2xs font-mono cursor-pointer"
                 >
                   Clear
                 </button>
@@ -926,7 +926,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 href="/docs/coach.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-ap-ink text-ap-volt dark:bg-ap-volt dark:text-ap-volt-ink whitespace-nowrap transition-colors"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-2xs whitespace-nowrap no-underline"
               >
                 Illustrated Coach Guide ↗
               </a>
@@ -934,7 +934,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 href="/docs/index.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-medium bg-stone-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 whitespace-nowrap transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 text-2xs whitespace-nowrap no-underline"
               >
                 Physiology Docs ↗
               </a>
@@ -944,7 +944,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   setSearchQuery('');
                   setActiveChapter('ch8-scholastic');
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs whitespace-nowrap cursor-pointer"
               >
                 HS &amp; College Pack
               </button>
@@ -954,7 +954,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   setSearchQuery('');
                   setActiveChapter('ch3-pmc');
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-medium bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/25 whitespace-nowrap transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs whitespace-nowrap cursor-pointer"
               >
                 Garmin Load Stack
               </button>
@@ -964,7 +964,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   setSearchQuery('');
                   setActiveChapter('glossary');
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-2xs font-medium bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/25 whitespace-nowrap transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs whitespace-nowrap cursor-pointer"
               >
                 Formulas &amp; Glossary ({GLOSSARY_ENTRIES.length})
               </button>
@@ -972,7 +972,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           </div>
 
           {/* Mobile Horizontal Chapter Pill Strip (< md) */}
-          <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+          <div
+            role="tablist"
+            aria-label="User Guide Chapters"
+            className="mr-pill-group !flex md:!hidden w-full overflow-x-auto no-scrollbar"
+          >
             {chapters.map((ch) => {
               const Icon = ch.icon;
               const isSelected = !normalizedQuery && activeChapter === ch.id;
@@ -980,15 +984,13 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 <button
                   key={ch.id}
                   type="button"
+                  role="tab"
+                  aria-selected={isSelected}
                   onClick={() => {
                     setSearchQuery('');
                     setActiveChapter(ch.id);
                   }}
-                  className={`min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap border transition-all ${
-                    isSelected
-                      ? 'ap-nav-volt-active shadow-sm'
-                      : 'bg-slate-100/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 border-slate-200/70 dark:border-slate-800'
-                  }`}
+                  className="mr-pill-btn !min-h-[44px] shrink-0"
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -1003,9 +1005,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         {/* Main Body: Left Chapter Rail (Desktop) + Right Scrollable Content */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
           {/* Desktop Sidebar Navigation */}
-          <aside className="hidden md:flex md:w-72 lg:w-80 shrink-0 border-r border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-ap-turf/45 flex-col justify-between p-3 overflow-y-auto">
+          <aside className="hidden md:flex md:w-72 lg:w-80 shrink-0 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/45 flex-col justify-between p-3 overflow-y-auto">
             <div className="space-y-1">
-              <div className="px-2.5 py-1.5 text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">
+              <div className="px-3 py-1.5 text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                 9 Chapters &amp; Physiology Reference
               </div>
               {chapters.map((ch) => {
@@ -1015,27 +1017,24 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   <button
                     key={ch.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       setSearchQuery('');
                       setActiveChapter(ch.id);
                     }}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start gap-2.5 border ${
-                      isSelected
-                        ? 'liquid-capsule-active text-slate-900 dark:text-white shadow-sm'
-                        : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
+                    className="mr-pill-btn !w-full !justify-start !min-h-[44px] !px-3 !py-2 !gap-2.5 text-left"
                   >
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${ch.accentClass}`}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${ch.accentClass}`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                           CH {ch.number}
                         </span>
-                        {isSelected && <ChevronRight className="w-3.5 h-3.5 text-ap-cobalt dark:text-ap-volt" />}
+                        {isSelected && <ChevronRight className="w-3.5 h-3.5 ap-text-brand" />}
                       </div>
                       <div className="text-xs font-semibold truncate">{ch.shortTitle}</div>
                     </div>
@@ -1045,40 +1044,40 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </div>
 
             {/* Sidebar Quick Launch Box */}
-            <div className="mt-4 p-3 rounded-2xl liquid-glass-subtle space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                <Zap className="w-4 h-4 text-amber-500" />
+            <div className="mt-4 p-3.5 rounded-2xl bg-[var(--mr-wb-surface)] space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                <Zap className="w-4 h-4 ap-text-brand" />
                 <span>Instant Live Shortcuts</span>
               </div>
-              <p className="text-2xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                 Jump straight from this guide to any modal or workspace:
               </p>
               <div className="grid grid-cols-2 gap-1.5 pt-1">
                 <button
                   type="button"
                   onClick={() => triggerAndClose(() => onOpenDataSources())}
-                  className="min-h-[38px] px-2 py-1.5 rounded-lg text-2xs font-medium liquid-glass-subtle hover:bg-ap-inset dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk truncate text-center transition-colors"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-2 text-2xs truncate w-full cursor-pointer"
                 >
                   Data Sync
                 </button>
                 <button
                   type="button"
                   onClick={() => triggerAndClose(() => onOpenProfileModal())}
-                  className="min-h-[38px] px-2 py-1.5 rounded-lg text-2xs font-medium liquid-glass-subtle hover:bg-ap-inset dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk truncate text-center transition-colors"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-2 text-2xs truncate w-full cursor-pointer"
                 >
                   VDOT &amp; Zones
                 </button>
                 <button
                   type="button"
                   onClick={() => triggerAndClose(() => onOpenRosterModal())}
-                  className="min-h-[38px] px-2 py-1.5 rounded-lg text-2xs font-medium liquid-glass-subtle hover:bg-ap-inset dark:hover:bg-white/10 text-ap-ink dark:text-ap-chalk truncate text-center transition-colors"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-2 text-2xs truncate w-full cursor-pointer"
                 >
                   Coach Roster
                 </button>
                 <button
                   type="button"
                   onClick={() => triggerAndClose(() => onOpenAICoach())}
-                  className="px-2 py-1.5 rounded-lg text-2xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 truncate text-center transition-colors"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-2 text-2xs truncate w-full cursor-pointer"
                 >
                   AI Coach
                 </button>
@@ -1087,16 +1086,16 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           </aside>
 
           {/* Right Scrollable Chapter Content Area */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-white/40 dark:bg-ap-turf/20">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-[var(--mr-wb-inset)]/35">
             {/* Search Results Banner when searchQuery is non-empty */}
             {normalizedQuery ? (
               <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-3">
+                <div className="flex items-center justify-between border-b border-[var(--mr-wb-hairline)] pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                       Search Results for “{searchQuery}”
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark">
                       Found {filteredFeatureCards.length} workflow guides and{' '}
                       {filteredGlossary.length} physiological glossary entries
                     </p>
@@ -1105,42 +1104,42 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 {filteredFeatureCards.length > 0 && (
                   <div className="space-y-3">
-                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       Matching Workflows & Chapters
                     </h4>
                     <div className="grid grid-cols-1 gap-4">
                       {filteredFeatureCards.map((card) => (
                         <div
                           key={card.id}
-                          className="p-4 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 space-y-3"
+                          className="p-4 sm:p-5 rounded-2xl mr-open-surface space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span
-                              className={`text-2xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border font-semibold ${card.badgeColor}`}
+                              className={`text-2xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full font-semibold ${card.badgeColor}`}
                             >
                               {card.badge}
                             </span>
                             <button
                               type="button"
                               onClick={card.onAction}
-                              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs cursor-pointer"
+                              className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs cursor-pointer"
                             >
                               <span>{card.ctaLabel}</span>
                             </button>
                           </div>
-                          <h5 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          <h5 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk">
                             {card.title}
                           </h5>
-                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             {card.summary}
                           </p>
                           <ul className="space-y-1.5">
                             {card.bullets.map((b, i) => (
                               <li
                                 key={i}
-                                className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
+                                className="flex items-start gap-2 text-xs text-ap-ink/90 dark:text-ap-chalk/90"
                               >
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
                                 <span>{b}</span>
                               </li>
                             ))}
@@ -1153,14 +1152,14 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 {filteredGlossary.length > 0 && (
                   <div className="space-y-3">
-                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       Matching Physiological Glossary & Formulas
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {filteredGlossary.map((entry) => (
                         <div
                           key={entry.code}
-                          className="p-3.5 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 space-y-2"
+                          className="p-4 rounded-2xl mr-open-surface space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -1168,24 +1167,24 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                                 className="w-3 h-3 rounded-full shrink-0"
                                 style={{ backgroundColor: entry.colorHex }}
                               />
-                              <span className="font-mono font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                              <span className="font-mono font-bold text-xs sm:text-sm text-ap-ink dark:text-ap-chalk">
                                 {entry.code}
                               </span>
                             </div>
-                            <span className="text-2xs font-mono px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <span className="text-2xs font-mono px-2.5 py-0.5 ap-status-info">
                               {entry.category}
                             </span>
                           </div>
-                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                             {entry.name}
                           </div>
-                          <div className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-sky-300 font-mono text-2xs overflow-x-auto">
+                          <div className="px-3 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-mono text-2xs overflow-x-auto">
                             {entry.formula}
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             {entry.explanation}
                           </p>
-                          <div className="text-2xs font-mono text-emerald-600 dark:text-emerald-400">
+                          <div className="text-2xs font-mono text-emerald-700 dark:text-emerald-300">
                             Target: {entry.benchmark}
                           </div>
                         </div>
@@ -1195,14 +1194,14 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 )}
 
                 {filteredFeatureCards.length === 0 && filteredGlossary.length === 0 && (
-                  <div className="p-8 text-center rounded-2xl liquid-glass-subtle">
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  <div className="p-8 text-center rounded-2xl mr-open-surface">
+                    <p className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                       No chapters or physiological terms matched “{searchQuery}”.
                     </p>
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="mt-3 ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs cursor-pointer"
+                      className="mt-3 ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 text-xs cursor-pointer"
                     >
                       Reset Search
                     </button>
@@ -1212,20 +1211,20 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             ) : (
               <>
                 {/* Chapter Hero Header */}
-                <div className="p-4 sm:p-5 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-4 sm:p-5 rounded-2xl mr-open-surface flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-2xs font-mono uppercase tracking-widest px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                      <span className="text-2xs font-mono uppercase tracking-widest px-2.5 py-0.5 ap-status-info font-semibold">
                         Chapter {activeChapterMeta.number} of 09
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                      <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                         MeetReady Telemetry & Coaching Manual
                       </span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-lg sm:text-xl font-bold text-ap-ink dark:text-ap-chalk">
                       {activeChapterMeta.fullTitle}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+                    <p className="text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark max-w-3xl leading-relaxed">
                       {activeChapterMeta.subtitle}
                     </p>
                   </div>
@@ -1233,21 +1232,21 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 {/* Chapter 1 Interactive 3-Step Onboarding Checklist */}
                 {activeChapter === 'ch1-quickstart' && (
-                  <div className="p-4 sm:p-5 rounded-2xl border border-sky-500/30 bg-sky-500/5 space-y-3.5">
+                  <div className="p-4 sm:p-5 rounded-2xl mr-open-surface space-y-3.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-sky-500" />
-                        <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider font-mono text-sky-600 dark:text-sky-400">
+                        <Sparkles className="w-4 h-4 ap-text-brand" />
+                        <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider font-mono text-ap-ink dark:text-ap-chalk">
                           Interactive 3-Step Quick Start Checklist
                         </h4>
                       </div>
-                      <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         {Object.values(completedChecklist).filter(Boolean).length} / 3 Completed
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="p-3.5 rounded-xl liquid-glass-subtle flex flex-col justify-between gap-3">
+                      <div className="p-3.5 rounded-xl bg-[var(--mr-wb-inset)] flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-2xs font-mono font-bold uppercase text-ap-clay dark:text-ap-volt">
@@ -1262,31 +1261,31 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                                   step1: e.target.checked,
                                 }))
                               }
-                              className="rounded border-slate-400 accent-[#B83A24] dark:accent-[#D8FF2A]"
+                              className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
                               aria-label="Mark Step 1 Complete"
                             />
                           </div>
-                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                             Connect Telemetry or Drop .FIT Splits
                           </div>
-                          <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             Time watchlessly on day one, pick a Strava sync window, link Garmin/Polar/Intervals.icu, or upload .FIT track splits.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => triggerAndClose(() => onOpenDataSources())}
-                          className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-orange-500/15 hover:bg-orange-500/25 text-orange-700 dark:text-orange-400 border border-orange-500/30 flex items-center justify-center gap-1 transition-colors"
+                          className="ap-btn-secondary !w-full !min-h-[44px] sm:!min-h-[36px] text-xs cursor-pointer"
                         >
                           <span>Open Data Sources</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
-                      <div className="p-3.5 rounded-xl liquid-glass-subtle flex flex-col justify-between gap-3">
+                      <div className="p-3.5 rounded-xl bg-[var(--mr-wb-inset)] flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-2xs font-mono font-bold uppercase text-sky-700 dark:text-sky-400">
+                            <span className="text-2xs font-mono font-bold uppercase text-sky-700 dark:text-sky-300">
                               Step 2 · VDOT &amp; Spikes
                             </span>
                             <input
@@ -1298,31 +1297,31 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                                   step2: e.target.checked,
                                 }))
                               }
-                              className="rounded border-slate-400 accent-[#B83A24] dark:accent-[#D8FF2A]"
+                              className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
                               aria-label="Mark Step 2 Complete"
                             />
                           </div>
-                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                             Calibrate VDOT Pace, Critical Speed &amp; Zones
                           </div>
-                          <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             Set Track &amp; XC Threshold Pace, Critical Speed (CS/D&apos;), LTHR, spikes &amp; shoe durability, and optional cross-train FTP.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => triggerAndClose(() => onOpenProfileModal())}
-                          className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-400 border border-sky-500/30 flex items-center justify-center gap-1 transition-colors"
+                          className="ap-btn-secondary !w-full !min-h-[44px] sm:!min-h-[36px] text-xs cursor-pointer"
                         >
                           <span>Calibrate Athlete Zones</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
-                      <div className="p-3.5 rounded-xl liquid-glass-subtle flex flex-col justify-between gap-3">
+                      <div className="p-3.5 rounded-xl bg-[var(--mr-wb-inset)] flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-2xs font-mono font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                            <span className="text-2xs font-mono font-bold uppercase text-emerald-700 dark:text-emerald-300">
                               Step 3 · Daily Morphing
                             </span>
                             <input
@@ -1334,21 +1333,21 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                                   step3: e.target.checked,
                                 }))
                               }
-                              className="rounded border-slate-400 accent-[#B83A24] dark:accent-[#D8FF2A]"
+                              className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
                               aria-label="Mark Step 3 Complete"
                             />
                           </div>
-                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                             Inspect Readiness &amp; Morph Today&apos;s Session
                           </div>
-                          <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             Review 14-day HRV, shin BSI guardrails, and SafeSport/FERPA status before track or cross-train workouts.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => triggerAndClose(() => onNavigateTab('fitness'))}
-                          className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center gap-1 transition-colors"
+                          className="ap-btn-secondary !w-full !min-h-[44px] sm:!min-h-[36px] text-xs cursor-pointer"
                         >
                           <span>Go to Load &amp; Readiness</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1360,18 +1359,18 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 {/* Chapter 3 Visual Legend for Garmin Load Focus & TSB Form Zones */}
                 {activeChapter === 'ch3-pmc' && (
-                  <div className="p-4 sm:p-5 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 space-y-4">
+                  <div className="p-4 sm:p-5 rounded-2xl mr-open-surface space-y-4">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <h4 className="text-xs font-mono uppercase tracking-wider font-bold text-slate-700 dark:text-slate-200">
+                      <h4 className="text-xs font-mono uppercase tracking-wider font-bold text-ap-ink dark:text-ap-chalk">
                         Visual Color Legend · Garmin Load Focus Stacked Bars & Form (TSB) Zones
                       </h4>
-                      <span className="text-2xs font-mono text-slate-500">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         Multi-workout days stack chronologically (AM → PM)
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="p-3 rounded-xl border border-teal-500/30 bg-teal-500/10 space-y-1">
+                      <div className="p-3 rounded-xl bg-teal-500/10 space-y-1">
                         <div className="flex items-center gap-2">
                           <span
                             className="w-3.5 h-3.5 rounded-sm shrink-0"
@@ -1386,7 +1385,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-xl border border-orange-500/30 bg-orange-500/10 space-y-1">
+                      <div className="p-3 rounded-xl bg-orange-500/10 space-y-1">
                         <div className="flex items-center gap-2">
                           <span
                             className="w-3.5 h-3.5 rounded-sm shrink-0"
@@ -1401,7 +1400,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-xl border border-purple-500/30 bg-purple-500/10 space-y-1">
+                      <div className="p-3 rounded-xl bg-purple-500/10 space-y-1">
                         <div className="flex items-center gap-2">
                           <span
                             className="w-3.5 h-3.5 rounded-sm shrink-0"
@@ -1425,48 +1424,48 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                     {filteredFeatureCards.map((card) => (
                       <div
                         key={card.id}
-                        className="p-4 sm:p-5 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 space-y-3.5 transition-all hover:border-sky-500/40"
+                        className="p-4 sm:p-5 rounded-2xl mr-open-surface space-y-3.5"
                       >
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span
-                            className={`text-2xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border font-semibold ${card.badgeColor}`}
+                            className={`text-2xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full font-semibold ${card.badgeColor}`}
                           >
                             {card.badge}
                           </span>
                           <button
                             type="button"
                             onClick={card.onAction}
-                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs cursor-pointer"
+                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs cursor-pointer"
                           >
                             <span>{card.ctaLabel}</span>
                           </button>
                         </div>
 
                         <div className="space-y-1.5">
-                          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          <h4 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk">
                             {card.title}
                           </h4>
-                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                             {card.summary}
                           </p>
                         </div>
 
                         {card.formulaOrSyntax && (
-                          <pre className="px-3.5 py-2.5 rounded-xl bg-slate-900 text-sky-300 font-mono text-2xs sm:text-xs overflow-x-auto border border-slate-800">
+                          <pre className="px-3.5 py-2.5 rounded-xl bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-mono text-2xs sm:text-xs overflow-x-auto">
                             {card.formulaOrSyntax}
                           </pre>
                         )}
 
                         {card.figureSrc && (
-                          <figure className="rounded-xl overflow-hidden border border-stone-200/80 dark:border-ap-edge bg-white dark:bg-ap-carbon">
+                          <figure className="rounded-xl overflow-hidden bg-[var(--mr-wb-inset)]">
                             <img
                               src={card.figureSrc}
                               alt={card.figureCaption || card.title}
                               loading="lazy"
-                              className="w-full h-auto block border-b border-stone-200/80 dark:border-ap-edge"
+                              className="w-full h-auto block border-b border-[var(--mr-wb-hairline)]"
                             />
                             {card.figureCaption && (
-                              <figcaption className="px-3 py-2 text-2xs text-slate-600 dark:text-slate-300">
+                              <figcaption className="px-3 py-2 text-2xs text-ap-muted dark:text-ap-muted-dark">
                                 {card.figureCaption}
                               </figcaption>
                             )}
@@ -1477,9 +1476,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                           {card.bullets.map((bullet, idx) => (
                             <li
                               key={idx}
-                              className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
+                              className="flex items-start gap-2 text-xs text-ap-ink/90 dark:text-ap-chalk/90"
                             >
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5" />
                               <span>{bullet}</span>
                             </li>
                           ))}
@@ -1496,34 +1495,34 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                       {GLOSSARY_ENTRIES.map((entry) => (
                         <div
                           key={entry.code}
-                          className="p-4 rounded-2xl liquid-glass-subtle border border-slate-200/80 dark:border-slate-800/80 space-y-2.5 flex flex-col justify-between"
+                          className="p-4 rounded-2xl mr-open-surface space-y-2.5 flex flex-col justify-between"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm"
+                                  className="w-3.5 h-3.5 rounded-full shrink-0"
                                   style={{ backgroundColor: entry.colorHex }}
                                 />
-                                <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                                <span className="font-mono font-bold text-sm text-ap-ink dark:text-ap-chalk">
                                   {entry.code}
                                 </span>
                               </div>
-                              <span className="text-2xs font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              <span className="text-2xs font-mono uppercase tracking-wider px-2.5 py-0.5 ap-status-info">
                                 {entry.category}
                               </span>
                             </div>
-                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                               {entry.name}
                             </div>
-                            <div className="px-3 py-1.5 rounded-lg bg-slate-900 text-sky-300 font-mono text-2xs overflow-x-auto border border-slate-800">
+                            <div className="px-3 py-1.5 rounded-xl bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk font-mono text-2xs overflow-x-auto">
                               {entry.formula}
                             </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
                               {entry.explanation}
                             </p>
                           </div>
-                          <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 text-2xs font-mono text-emerald-600 dark:text-emerald-400">
+                          <div className="pt-2 border-t border-[var(--mr-wb-hairline)] text-2xs font-mono text-emerald-700 dark:text-emerald-300">
                             Benchmark: {entry.benchmark}
                           </div>
                         </div>
@@ -1537,9 +1536,22 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         </div>
 
         {/* Bottom Footer with Chapter Prev/Next Controls */}
-        <div className="px-4 sm:px-6 py-3 border-t border-stone-200/80 dark:border-ap-edge bg-white dark:bg-ap-carbon flex items-center justify-between gap-3 shrink-0">
-          <div className="text-2xs font-mono text-slate-500 dark:text-slate-400 truncate">
-            MeetReady Documentation · <a href="/docs/coach.html" className="underline text-ap-cobalt dark:text-ap-volt">Coach Playbook</a> · <a href="/for-athletic-directors" className="underline text-ap-cobalt dark:text-ap-volt">For ADs</a>
+        <div className="px-4 sm:px-6 py-3 border-t border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-1 min-w-0">
+            <span>MeetReady Documentation ·</span>
+            <a
+              href="/docs/coach.html"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-2xs font-semibold ap-text-brand no-underline"
+            >
+              Coach Playbook
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/for-athletic-directors"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-2xs font-semibold ap-text-brand no-underline"
+            >
+              For ADs
+            </a>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -1551,14 +1563,14 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 setSearchQuery('');
                 setActiveChapter(chapters[nextIdx].id);
               }}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-colors"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs cursor-pointer"
             >
               Next Chapter →
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="ap-btn-primary min-h-[40px] px-4 py-1.5 text-xs cursor-pointer"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 text-xs cursor-pointer"
             >
               Done
             </button>

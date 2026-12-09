@@ -219,7 +219,7 @@ export const ScrollableComparisonTimeline: React.FC<ScrollableComparisonTimeline
                     <button
                       type="button"
                       onClick={() => onSelectActivity(b)}
-                      className="min-h-[44px] sm:min-h-[28px] px-1 text-[11px] font-mono font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-clay dark:hover:text-[#F07A65] hover:underline shrink-0 cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 text-xs font-mono font-semibold shrink-0"
                     >
                       Open ↗
                     </button>

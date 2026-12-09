@@ -67,35 +67,35 @@ export const PWAInstallButton: React.FC<{ variant?: 'compact' | 'full' }> = ({ v
               onClick={(e) => e.stopPropagation()}
               className="ap-modal-sheet max-w-md ap-content-stage p-5 sm:p-6 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-emerald-900/15 dark:border-[#254431] pb-3">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-3">
                 <h3
                   id="thresh-pwa-install-title"
-                  className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100"
+                  className="text-sm sm:text-base font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   Install MeetReady as a Standalone App
                 </h3>
                 <button
                   onClick={() => setShowGuideModal(false)}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 shrink-0 cursor-pointer"
+                  className="mr-action-quiet !min-h-[44px] !min-w-[44px] !p-0 shrink-0 cursor-pointer"
                   aria-label="Close install guide"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="mt-4 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              <div className="mt-4 space-y-3 text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark">
                 <p>
                   MeetReady includes a Web App Manifest and offline Service Worker so you can launch it directly from your phone or desktop home screen:
                 </p>
-                <div className="rounded-lg liquid-glass-subtle p-3.5 space-y-2">
-                  <p className="font-medium text-slate-900 dark:text-slate-100">On iPhone / iPad (Safari):</p>
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
+                  <p className="font-medium text-ap-ink dark:text-ap-chalk">On iPhone / iPad (Safari):</p>
                   <ol className="list-decimal list-inside space-y-1 text-xs">
                     <li>Open the app URL directly in Safari.</li>
                     <li>Tap the <strong>Share</strong> icon in the bottom toolbar.</li>
                     <li>Select <strong>Add to Home Screen</strong>.</li>
                   </ol>
                 </div>
-                <div className="rounded-lg liquid-glass-subtle p-3.5 space-y-2">
-                  <p className="font-medium text-slate-900 dark:text-slate-100">On Android / Desktop (Chrome or Edge):</p>
+                <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
+                  <p className="font-medium text-ap-ink dark:text-ap-chalk">On Android / Desktop (Chrome or Edge):</p>
                   <ol className="list-decimal list-inside space-y-1 text-xs">
                     <li>Open the app in a top-level browser tab.</li>
                     <li>Tap <strong>Install MeetReady</strong> (or <strong>Install App</strong>) in the browser menu or address bar.</li>

@@ -968,7 +968,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       className={compact ? 'space-y-3' : 'space-y-4'}
     >
       {/* Sport Discipline Pills */}
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Workout Sport">
+      <div className="mr-pill-group max-w-full flex-wrap" role="group" aria-label="Workout Sport">
         {(
           [
             { id: 'Running', label: 'Running', trackOval: false, Icon: Footprints },
@@ -993,11 +993,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
               onClick={() =>
                 applySportDiscipline(id === 'TrackOval' ? 'Running' : id, trackOval)
               }
-              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                active
-                  ? 'bg-ap-cobalt dark:bg-ap-volt text-white dark:text-ap-volt-ink border-ap-cobalt dark:border-ap-volt'
-                  : 'bg-white/80 dark:bg-ap-carbon text-slate-700 dark:text-slate-300 border-stone-200 dark:border-ap-edge hover:border-ap-cobalt/50'
-              }`}
+              className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 px-3"
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{label}</span>
@@ -1011,7 +1007,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         <div className="sm:col-span-6">
           <label
             htmlFor={`${formId}-title`}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
           >
             Workout Title
           </label>
@@ -1021,13 +1017,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             required
             value={builderName}
             onChange={(e) => setBuilderName(e.target.value)}
-            className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           />
         </div>
         <div className="sm:col-span-3">
           <label
             htmlFor={`${formId}-date`}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
           >
             Date
           </label>
@@ -1037,13 +1033,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             required
             value={builderDate}
             onChange={(e) => setBuilderDate(e.target.value)}
-            className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
           />
         </div>
         <div className="sm:col-span-3">
           <label
             htmlFor={`${formId}-env`}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
           >
             Environment
           </label>
@@ -1053,7 +1049,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             onChange={(e) =>
               setBuilderEnv(e.target.value as 'OUTDOOR' | 'INDOOR' | 'FLEXIBLE')
             }
-            className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           >
             <option value="FLEXIBLE">Flexible</option>
             <option value="OUTDOOR">Outdoor</option>
@@ -1063,13 +1059,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
 
         {/* Practice Time, Double Slot & Venue (Track vs XC) */}
         <div className="sm:col-span-4">
-          <span className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <span className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1">
             Session Slot (Doubles)
           </span>
           <div
             role="group"
             aria-label="Workout session slot"
-            className="inline-flex w-full items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-semibold"
+            className="mr-pill-group w-full"
           >
             {(
               [
@@ -1087,11 +1083,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                   if (opt.id === 'AM' && !scheduledTime) setScheduledTime('06:30');
                   if (opt.id === 'PM' && !scheduledTime) setScheduledTime('15:45');
                 }}
-                className={`flex-1 min-h-[44px] sm:min-h-[34px] px-2 py-1 rounded-md cursor-pointer ${
-                  sessionSlot === opt.id
-                    ? 'ap-nav-volt-active'
-                    : 'text-slate-700 dark:text-slate-300'
-                }`}
+                className="mr-pill-btn flex-1 min-h-[44px] sm:min-h-[34px] px-2"
               >
                 {opt.label}
               </button>
@@ -1102,7 +1094,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         <div className="sm:col-span-3">
           <label
             htmlFor={`${formId}-time`}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
           >
             Time {formatPracticeTime12h(scheduledTime) ? `(${formatPracticeTime12h(scheduledTime)})` : '(Optional)'}
           </label>
@@ -1111,14 +1103,14 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             type="time"
             value={scheduledTime}
             onChange={(e) => setScheduledTime(e.target.value)}
-            className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
           />
         </div>
 
         <div className="sm:col-span-5">
           <label
             htmlFor={`${formId}-location`}
-            className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
           >
             Location (Track, XC Course, or Gym)
           </label>
@@ -1128,7 +1120,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
             placeholder="e.g. School Track, Woodward XC Park"
-            className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           />
           <div className="mt-1.5 flex flex-wrap gap-1">
             {DEFAULT_PRACTICE_VENUE_PRESETS.map((v) => (
@@ -1140,7 +1132,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                   setLocationCategory(v.category);
                   if (!scheduledTime && v.defaultTime) setScheduledTime(v.defaultTime);
                 }}
-                className="px-2 py-0.5 rounded-md text-2xs liquid-capsule-track text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[28px] sm:!min-w-0 !px-2.5 !py-1 text-2xs cursor-pointer"
               >
                 {v.name}
               </button>
@@ -1150,9 +1142,9 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       </div>
 
       {/* Sport Presets + 1-Line Quick-Type Shorthand Parser */}
-      <div className="space-y-2 rounded-xl bg-stone-50/90 dark:bg-ap-carbon border border-stone-200 dark:border-ap-edge p-3">
+      <div className="space-y-2.5 rounded-2xl bg-[var(--mr-wb-inset)] p-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-2xs font-mono text-slate-500">Presets:</span>
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Presets:</span>
           {sportPresets.map((preset) => (
             <button
               key={preset.label}
@@ -1174,7 +1166,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                   setRawSyntaxOverride(preset.syntax);
                 }
               }}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-white dark:bg-ap-turf border border-stone-200 dark:border-ap-edge-dark hover:border-ap-cobalt text-2xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-0 !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-medium cursor-pointer"
             >
               {preset.label}
             </button>
@@ -1182,10 +1174,10 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         </div>
 
         {(effectiveActiveTeam?.workoutLibrary?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-stone-200/70 dark:border-white/10">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
             <label
               htmlFor={`${formId}-team-library`}
-              className="text-2xs font-mono text-slate-600 dark:text-slate-300 shrink-0"
+              className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0"
             >
               Team Library:
             </label>
@@ -1222,7 +1214,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 });
                 e.target.value = '';
               }}
-              className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[34px] rounded-lg border border-stone-200 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-2xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+              className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-2xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               <option value="">Load from Team Library…</option>
               {effectiveActiveTeam!.workoutLibrary!.map((tpl) => (
@@ -1246,13 +1238,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 ? 'e.g. 15m wu, 4x8m @ 90% FTP / 4m'
                 : 'e.g. 2mi wu, 4x800m / 90s jog, 2mi cd'
             }
-            className="flex-1 min-h-[44px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+            className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
           />
           <button
             type="button"
             data-testid="visual-builder-parse-btn"
             onClick={applyShorthandParse}
-            className="min-h-[44px] px-3.5 py-1.5 rounded-lg ap-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] !px-4 !py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Build Steps</span>
@@ -1263,8 +1255,8 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       {/* Visual Warm-Up + Working Sets + Cooldown Stack */}
       <div className="space-y-2.5">
         {/* Warm-up Block */}
-        <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-turf/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <label className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100 cursor-pointer min-h-[44px] sm:min-h-[40px]">
+        <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label className="inline-flex items-center gap-2 font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer min-h-[44px] sm:min-h-[40px]">
             <input
               type="checkbox"
               checked={warmup.enabled}
@@ -1272,7 +1264,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 setRawSyntaxOverride(null);
                 setWarmup((prev) => ({ ...prev, enabled: e.target.checked }));
               }}
-              className="rounded border-stone-300 text-ap-cobalt"
+              className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
             />
             <span>Warm-Up</span>
           </label>
@@ -1292,7 +1284,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     value: Math.max(0.5, Number(e.target.value) || 1),
                   }));
                 }}
-                className="w-16 min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs text-slate-900 dark:text-white"
+                className="w-16 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               />
               <select
                 aria-label="Warm-up unit"
@@ -1304,13 +1296,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     unit: e.target.value as 'min' | 'mi' | 'km',
                   }));
                 }}
-                className="min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs text-slate-900 dark:text-white"
+                className="min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               >
                 <option value="min">min</option>
                 <option value="mi">mi</option>
                 <option value="km">km</option>
               </select>
-              <span className="text-2xs font-mono text-slate-500">
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 @ {formatStepPreviewTarget(warmup.intensityPct, builderSport, safeFtp, safeThresholdPace, distanceUnit)}
               </span>
             </div>
@@ -1320,7 +1312,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         {/* Working Sets Header + Rows */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
               Working Sets ({sets.length})
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1344,9 +1336,9 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     },
                   ]);
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-ap-inset dark:bg-ap-turf text-ap-clay dark:text-ap-volt text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs font-semibold cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 ap-text-brand" />
                 <span>Add Repeat Set</span>
               </button>
               <button
@@ -1369,7 +1361,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     },
                   ]);
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border border-stone-300 dark:border-ap-edge-dark text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Steady Block</span>
@@ -1398,10 +1390,10 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
               <div
                 key={row.id}
                 data-testid={`visual-builder-set-row-${idx}`}
-                className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/85 dark:bg-ap-carbon p-3 space-y-2 text-xs"
+                className="rounded-2xl bg-[var(--mr-wb-inset)]/70 p-3.5 space-y-2.5 text-xs"
               >
                 <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
-                  <label className="sm:col-span-1 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                  <label className="sm:col-span-1 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Reps</span>
                     <input
                       type="number"
@@ -1416,11 +1408,11 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                           prev.map((s) => (s.id === row.id ? { ...s, reps: v } : s))
                         );
                       }}
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </label>
 
-                  <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                  <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Duration / Dist</span>
                     <input
                       type="number"
@@ -1436,11 +1428,11 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                           prev.map((s) => (s.id === row.id ? { ...s, value: v } : s))
                         );
                       }}
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     />
                   </label>
 
-                  <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                  <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Unit</span>
                     <select
                       aria-label={`Block ${idx + 1} Unit`}
@@ -1452,7 +1444,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                           prev.map((s) => (s.id === row.id ? { ...s, unit: u } : s))
                         );
                       }}
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="min">min</option>
                       <option value="sec">sec</option>
@@ -1462,7 +1454,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     </select>
                   </label>
 
-                  <label className="col-span-2 sm:col-span-3 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                  <label className="col-span-2 sm:col-span-3 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Intensity ({builderSport === 'Cycling' ? '% FTP' : '% Pace'})</span>
                     <select
                       aria-label={`Block ${idx + 1} Intensity Preset`}
@@ -1482,7 +1474,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                           )
                         );
                       }}
-                      className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-slate-900 dark:text-white"
+                      className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                     >
                       {!STEP_ZONE_PRESETS.some((z) => z.intensityPct === row.intensityPct) && (
                         <option value={row.intensityPct}>{row.intensityPct}% Custom</option>
@@ -1497,7 +1489,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
 
                   {row.reps > 1 ? (
                     <div className="col-span-2 sm:col-span-3 flex gap-1.5">
-                      <label className="flex-1 min-w-[56px] flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                      <label className="flex-1 min-w-[56px] flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         <span>Rest</span>
                         <input
                           type="number"
@@ -1515,10 +1507,10 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                               prev.map((s) => (s.id === row.id ? { ...s, restValue: v } : s))
                             );
                           }}
-                          className="min-h-[44px] sm:min-h-[38px] w-full rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 font-mono text-xs text-slate-900 dark:text-white"
+                          className="min-h-[44px] sm:min-h-[38px] w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                         />
                       </label>
-                      <label className="w-14 flex flex-col gap-0.5 text-2xs font-mono text-slate-500">
+                      <label className="w-14 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         <span>Unit</span>
                         <select
                           aria-label={`Block ${idx + 1} Rest Unit`}
@@ -1530,7 +1522,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                               prev.map((s) => (s.id === row.id ? { ...s, restUnit: u } : s))
                             );
                           }}
-                          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-1 font-mono text-xs text-slate-900 dark:text-white"
+                          className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-1 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                         >
                           <option value="sec">s</option>
                           <option value="min">m</option>
@@ -1539,7 +1531,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                       </label>
                     </div>
                   ) : (
-                    <div className="sm:col-span-3 text-2xs font-mono text-slate-500 pb-2">
+                    <div className="sm:col-span-3 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark pb-2">
                       Steady Effort
                     </div>
                   )}
@@ -1553,19 +1545,19 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                         setSets((prev) => prev.filter((s) => s.id !== row.id));
                       }}
                       aria-label={`Remove block ${idx + 1}`}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-cobalt dark:text-ap-volt">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono ap-text-brand">
                   <span>
                     Target: <strong>{liveTargetLabel}</strong>
                   </span>
                   {sets.length > 1 && idx < sets.length - 1 && (
-                    <label className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                    <label className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark">
                       <span>Break before next set:</span>
                       <select
                         aria-label={`Rest after block ${idx + 1}`}
@@ -1579,7 +1571,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                             )
                           );
                         }}
-                        className="rounded border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-1.5 py-0.5 text-2xs text-slate-900 dark:text-white"
+                        className="rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 py-0.5 text-2xs text-ap-ink dark:text-ap-chalk"
                       >
                         <option value={0}>None</option>
                         <option value={120}>2m</option>
@@ -1595,8 +1587,8 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         </div>
 
         {/* Cooldown Block */}
-        <div className="rounded-xl border border-stone-200 dark:border-ap-edge bg-white/80 dark:bg-ap-turf/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <label className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100 cursor-pointer min-h-[44px] sm:min-h-[40px]">
+        <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label className="inline-flex items-center gap-2 font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer min-h-[44px] sm:min-h-[40px]">
             <input
               type="checkbox"
               checked={cooldown.enabled}
@@ -1604,7 +1596,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 setRawSyntaxOverride(null);
                 setCooldown((prev) => ({ ...prev, enabled: e.target.checked }));
               }}
-              className="rounded border-stone-300 text-ap-cobalt"
+              className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
             />
             <span>Cooldown</span>
           </label>
@@ -1624,7 +1616,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     value: Math.max(0.5, Number(e.target.value) || 1),
                   }));
                 }}
-                className="w-16 min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs text-slate-900 dark:text-white"
+                className="w-16 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               />
               <select
                 aria-label="Cooldown unit"
@@ -1636,13 +1628,13 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                     unit: e.target.value as 'min' | 'mi' | 'km',
                   }));
                 }}
-                className="min-h-[44px] sm:min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-mono text-xs text-slate-900 dark:text-white"
+                className="min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-xs text-ap-ink dark:text-ap-chalk"
               >
                 <option value="min">min</option>
                 <option value="mi">mi</option>
                 <option value="km">km</option>
               </select>
-              <span className="text-2xs font-mono text-slate-500">
+              <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 @ {formatStepPreviewTarget(cooldown.intensityPct, builderSport, safeFtp, safeThresholdPace, distanceUnit)}
               </span>
             </div>
@@ -1652,14 +1644,14 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
 
       {/* Live Effort Skyline + Human-Readable Summary */}
       {parsedSteps.length > 0 && (
-        <div className="rounded-xl bg-stone-50 dark:bg-ap-turf border border-stone-200 dark:border-ap-edge p-3 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             <span className="font-semibold">
               Effort Skyline · {parsedSteps.length} steps
             </span>
             <div className="flex items-center gap-2">
               <BracketedIntervalTape workoutSyntax={effectiveSyntax} compact className="!w-24 shrink-0" />
-              <span className="text-ap-cobalt dark:text-ap-volt font-bold">
+              <span className="ap-text-brand font-bold">
                 Est. {Math.round(summaryStats.durationSecs / 60)}m · ~{summaryStats.load} TSS
               </span>
             </div>
@@ -1679,7 +1671,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             ))}
           </div>
           {resolvedStepLines.length > 0 && (
-            <div className="text-2xs font-mono text-slate-600 dark:text-slate-300 space-y-0.5 pt-1 border-t border-stone-200/80 dark:border-white/10">
+            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark space-y-0.5 pt-1 border-t border-[var(--mr-wb-hairline)]">
               {resolvedStepLines.slice(0, 6).map((line, i) => (
                 <div key={i} className="truncate">
                   {line}
@@ -1693,11 +1685,11 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       {/* Collapsible Advanced Raw Syntax Drawer */}
       <details
         data-testid="visual-builder-raw-syntax-drawer"
-        className="rounded-xl border border-stone-200 dark:border-ap-edge bg-stone-50/70 dark:bg-ap-carbon p-3 text-xs"
+        className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-3.5 text-xs"
       >
-        <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between list-none">
+        <summary className="cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk flex items-center justify-between list-none">
           <span>Advanced: Edit Raw Workout Syntax</span>
-          <ChevronDown className="w-4 h-4 text-slate-500" />
+          <ChevronDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
         </summary>
         <div className="mt-2.5 space-y-2">
           <textarea
@@ -1706,7 +1698,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             aria-label="Raw workout syntax"
             value={effectiveSyntax}
             onChange={(e) => setRawSyntaxOverride(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf p-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+            className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
           />
           {rawSyntaxOverride !== null && (
             <button
@@ -1728,7 +1720,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                   });
                 }
               }}
-              className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3.5 !py-1 text-2xs font-semibold cursor-pointer"
             >
               Sync Text → Visual Blocks
             </button>
@@ -1740,7 +1732,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       <div>
         <label
           htmlFor={`${formId}-notes`}
-          className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+          className="block text-xs font-medium text-ap-muted dark:text-ap-muted-dark mb-1"
         >
           Execution &amp; Pacing Notes
         </label>
@@ -1749,7 +1741,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
           type="text"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+          className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
         />
       </div>
 
@@ -1757,7 +1749,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
         <div
           role="status"
           data-testid="visual-builder-status-banner"
-          className={`rounded-lg px-3 py-2 text-xs font-medium flex items-center gap-2 ${
+          className={`rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center gap-2 ${
             statusMessage.tone === 'warn' ? 'ap-status-caution' : 'ap-status-prime'
           }`}
         >
@@ -1771,19 +1763,19 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
       )}
 
       {/* Footer Actions: Export Menu (.FIT / .ZWO / .ERG / Garmin Push / Share) + Stopwatch + Save */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--mr-wb-hairline)]">
         <div className="flex flex-wrap items-center gap-1.5">
           <details ref={exportDetailsRef} className="relative">
-            <summary className="list-none min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <summary className="list-none ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 text-2xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none">
               <Download className="w-3.5 h-3.5" />
               <span>Export / Push ▾</span>
             </summary>
-            <div className="absolute left-0 bottom-full mb-1.5 z-30 w-56 rounded-xl liquid-glass p-1.5 space-y-1 shadow-xl border border-emerald-900/15 dark:border-white/15">
+            <div className="absolute left-0 bottom-full mb-1.5 z-30 w-56 rounded-2xl liquid-glass p-1.5 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
               <button
                 type="button"
                 data-testid="visual-builder-garmin-push"
                 onClick={handlePushGarminClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Garmin Partner Push</span>
@@ -1792,7 +1784,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 type="button"
                 data-testid="visual-builder-wahoo-push"
                 onClick={handlePushWahooClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Wahoo ELEMNT Push</span>
@@ -1801,7 +1793,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 type="button"
                 data-testid="visual-builder-coros-push"
                 onClick={handlePushCorosClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>COROS Watch Push</span>
@@ -1810,17 +1802,17 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 type="button"
                 data-testid="visual-builder-intervals-push"
                 onClick={handlePushIntervalsBridgeClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Intervals.icu Bridge</span>
               </button>
-              <div className="border-t border-stone-200/70 dark:border-white/10 my-0.5" />
+              <div className="border-t border-[var(--mr-wb-hairline)] my-0.5" />
               <button
                 type="button"
                 data-testid="visual-builder-export-fit"
                 onClick={handleExportFitClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download .FIT</span>
@@ -1829,7 +1821,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 type="button"
                 data-testid="visual-builder-export-zwo"
                 onClick={handleExportZwoClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download .ZWO</span>
@@ -1839,7 +1831,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                   type="button"
                   data-testid="visual-builder-export-erg"
                   onClick={handleExportErgClick}
-                  className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download .ERG</span>
@@ -1849,7 +1841,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
                 type="button"
                 data-testid="visual-builder-share-btn"
                 onClick={handleShareWorkoutClick}
-                className="w-full min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer"
+                className="mr-action-quiet w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
               >
                 <ShareNetwork className="w-3.5 h-3.5" />
                 <span>Share / PNG</span>
@@ -1861,7 +1853,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
               type="button"
               data-testid="visual-builder-stopwatch-btn"
               onClick={handleOpenStopwatchClick}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Timer className="w-3.5 h-3.5" />
               <span>Time on Track</span>
@@ -1873,7 +1865,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
               data-testid="visual-builder-save-library-btn"
               disabled={isSavingLibrary}
               onClick={() => void handleSaveToLibraryClick()}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !py-1 text-2xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 ap-text-brand" />
               <span>{isSavingLibrary ? 'Saving…' : 'Save to Library'}</span>
@@ -1886,7 +1878,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[44px] px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !px-4 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
@@ -1895,7 +1887,7 @@ export const VisualWorkoutBuilder: React.FC<VisualWorkoutBuilderProps> = ({
             type="submit"
             disabled={isSaving}
             data-testid="visual-builder-submit-btn"
-            className="min-h-[44px] px-4 py-1.5 rounded-lg ap-btn-primary disabled:opacity-50 text-xs font-semibold cursor-pointer"
+            className="ap-btn-primary !min-h-[44px] !px-5 !py-1.5 disabled:opacity-50 text-xs font-semibold cursor-pointer"
           >
             {isSaving
               ? 'Saving...'

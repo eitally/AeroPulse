@@ -929,7 +929,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
             type="button"
             aria-pressed={showTssBars}
             onClick={() => setShowTssBars((v) => !v)}
-            className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
+            className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[28px] sm:!min-w-0 !px-2.5 !text-xs"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#0D9488]" aria-hidden="true" />
             <span>Load Bars</span>
@@ -938,7 +938,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
             type="button"
             aria-pressed={showRampSubplot}
             onClick={() => setShowRampSubplot((v) => !v)}
-            className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
+            className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[28px] sm:!min-w-0 !px-2.5 !text-xs"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#1E4D36] dark:bg-[#34D399]" aria-hidden="true" />
             <span>Ramp</span>
@@ -948,7 +948,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
               type="button"
               aria-pressed={showEftpOverlay}
               onClick={() => setShowEftpOverlay((v) => !v)}
-              className="mr-pill-btn min-h-[44px] sm:min-h-[28px] !px-2.5 !text-xs"
+              className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[28px] sm:!min-w-0 !px-2.5 !text-xs"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" aria-hidden="true" />
               <span>eFTP</span>
@@ -961,12 +961,12 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
       {isCompactChartView && mobileInspectDay && (
         <div
           data-testid="pmc-mobile-inline-readout"
-          className="mb-1.5 px-2 py-1 rounded-lg bg-[#E9EFE9] dark:bg-ap-turf border border-[#26583A]/20 dark:border-[#399663]/25 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-0.5 text-2xs font-mono tabular-nums"
+          className="mb-1.5 px-2.5 py-1 rounded-xl bg-[var(--mr-wb-inset)] flex flex-wrap items-center justify-between gap-x-2.5 gap-y-0.5 text-2xs font-mono tabular-nums"
         >
-          <span className="font-bold text-slate-900 dark:text-slate-100">
+          <span className="font-bold text-ap-ink dark:text-ap-chalk">
             {mobileInspectDay.date}
           </span>
-          <span className="text-slate-700 dark:text-slate-300">
+          <span className="text-ap-muted dark:text-ap-muted-dark">
             CTL <strong className="text-[#0F766E] dark:text-[#2DD4BF]">{mobileInspectDay.ctl.toFixed(1)}</strong> · ATL{' '}
             <strong className="text-[#BE123C] dark:text-[#FB7185]">{mobileInspectDay.atl.toFixed(1)}</strong> · TSB{' '}
             <strong className="text-[#B45309] dark:text-amber-300">
@@ -1051,7 +1051,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
         {/* Rich Floating Tooltip (Desktop Only) */}
         {activeHoverDay && hoverPos && !dragSelection && !isCompactChartView && (
           <div
-            className="pointer-events-none absolute z-30 min-w-[245px] p-3 rounded-xl border shadow-xl text-2xs font-mono transition-opacity bg-white dark:bg-ap-carbon text-slate-900 dark:text-slate-100 border-slate-300 dark:border-emerald-500/30"
+            className="pointer-events-none absolute z-30 min-w-[245px] p-3 rounded-xl border shadow-xl text-2xs font-mono transition-opacity bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border-[var(--mr-wb-hairline-strong)]"
             style={{
               left: `${Math.min(
                 hoverPos.x + 14,
@@ -1061,7 +1061,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
             }}
           >
             {/* Header: Date + Ramp Rate */}
-            <div className="flex justify-between items-center pb-1.5 mb-1.5 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between items-center pb-1.5 mb-1.5 border-b border-[var(--mr-wb-hairline)]">
               <strong className="text-xs">{activeHoverDay.date}</strong>
               <span
                 className={`font-bold ${
@@ -1105,13 +1105,13 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                 {activeHoverDay.tsb.toFixed(1)}
               </strong>
 
-              <span className="text-slate-500 dark:text-slate-400">● 7d Ramp Rate</span>
+              <span className="text-ap-muted dark:text-ap-muted-dark">● 7d Ramp Rate</span>
               <strong className="text-right">
                 {activeHoverDay.rampRate >= 0 ? '+' : ''}
                 {activeHoverDay.rampRate.toFixed(1)} /wk
               </strong>
 
-              <span className="text-slate-500 dark:text-slate-400">● Daily Load</span>
+              <span className="text-ap-muted dark:text-ap-muted-dark">● Daily Load</span>
               <strong className="text-right">
                 {activeHoverDay.segments.length > 1 ? (
                   <span>
@@ -1141,14 +1141,14 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
             </div>
 
             {/* Form Zone */}
-            <div className="mt-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-800">
+            <div className="mt-1.5 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
               Form Zone:{' '}
               {activeHoverDay.tsb > 15 ? (
                 <span className="text-amber-700 dark:text-amber-400 font-semibold">Transition (&gt; +15)</span>
               ) : activeHoverDay.tsb >= 5 ? (
                 <span className="text-sky-700 dark:text-sky-400 font-semibold">Fresh / Race Ready (+5 to +15)</span>
               ) : activeHoverDay.tsb >= -10 ? (
-                <span className="text-slate-600 dark:text-slate-400 font-semibold">Grey Zone (-10 to +5)</span>
+                <span className="text-ap-muted dark:text-ap-muted-dark font-semibold">Grey Zone (-10 to +5)</span>
               ) : activeHoverDay.tsb >= -30 ? (
                 <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Optimal Overload (-10 to -30)</span>
               ) : (
@@ -1158,7 +1158,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
 
             {/* Stacked Workouts Breakdown */}
             {activeHoverDay.segments && activeHoverDay.segments.length > 0 && activeHoverDay.activities.length > 0 && (
-              <div className="mt-2 pt-1.5 border-t border-slate-200 dark:border-slate-800">
+              <div className="mt-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                 <div className="text-sky-500 font-bold mb-1">
                   STACKED WORKOUT LOAD ({activeHoverDay.segments.length})
                 </div>
@@ -1166,7 +1166,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                   .slice()
                   .reverse()
                   .map((seg, sIdx) => (
-                    <div key={sIdx} className="flex justify-between items-center text-slate-500 dark:text-slate-400 py-0.5">
+                    <div key={sIdx} className="flex justify-between items-center text-ap-muted dark:text-ap-muted-dark py-0.5">
                       <span className="truncate max-w-[150px]">
                         <span style={{ color: seg.focus.solidColor }}>●</span> {seg.activityName}
                       </span>
@@ -1183,10 +1183,10 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
 
       {/* Selected Day Footer with Inspection Buttons */}
       {selectedDay && (
-        <div className="mt-3 pt-3 border-t border-emerald-900/15 dark:border-emerald-400/15 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <div className="mt-3 pt-3 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-slate-600 dark:text-slate-300">
-              Selected Date: <strong className="text-slate-900 dark:text-slate-100">{selectedDay.date}</strong>
+            <span className="text-ap-muted dark:text-ap-muted-dark">
+              Selected Date: <strong className="text-ap-ink dark:text-ap-chalk">{selectedDay.date}</strong>
             </span>
             <span className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
               CTL {selectedDay.ctl.toFixed(1)}
@@ -1214,8 +1214,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                     key={act.id}
                     type="button"
                     onClick={() => onSelectActivity && onSelectActivity(act)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded liquid-glass-subtle hover:bg-emerald-950/5 dark:hover:bg-emerald-400/10 border text-emerald-950 dark:text-emerald-50 text-2xs transition-colors"
-                    style={{ borderColor: `${focus.solidColor}66` }}
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 text-2xs"
                   >
                     <Zap className="w-3 h-3" style={{ color: focus.solidColor }} />
                     <span>
@@ -1226,7 +1225,7 @@ const UPlotPMCDashboardInner: React.FC<UPlotPMCDashboardProps> = ({
                 );
               })
             ) : (
-              <span className="text-slate-600 dark:text-slate-400 text-2xs">Rest / Recovery Day (0 TSS)</span>
+              <span className="text-ap-muted dark:text-ap-muted-dark text-2xs">Rest / Recovery Day (0 TSS)</span>
             )}
           </div>
         </div>

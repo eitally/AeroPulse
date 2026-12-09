@@ -143,11 +143,7 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
           type="button"
           data-testid="quick-log-run-btn"
           onClick={() => setIsOpen(true)}
-          className={
-            compact
-              ? 'ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer'
-              : 'min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl liquid-glass-subtle hover:border-ap-clay dark:hover:border-ap-volt text-slate-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer'
-          }
+          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5 ap-text-brand" />
           <span>Log Run</span>
@@ -166,17 +162,17 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
     <form
       onSubmit={handleSubmit}
       data-testid="quick-log-run-form"
-      className="rounded-xl border border-stone-300/80 dark:border-ap-edge-dark bg-ap-inset dark:bg-ap-turf p-3.5 space-y-3 text-xs"
+      className="rounded-2xl ap-card-inset p-3.5 space-y-3 text-xs"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+        <div className="flex items-center gap-1.5 font-bold text-ap-ink dark:text-ap-chalk">
           <Timer className="w-4 h-4 ap-text-brand" />
           <span>Log Today&apos;s Run (Watchless Entry)</span>
         </div>
         <button
           type="button"
           onClick={() => setIsOpen(false)}
-          className="min-h-[36px] px-2 text-2xs font-mono text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+          className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px]"
         >
           Cancel
         </button>
@@ -184,18 +180,18 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
         <label className="flex flex-col gap-1 lg:col-span-2">
-          <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">Title</span>
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">Title</span>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Easy Run / Shakeout"
-            className="min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs text-slate-900 dark:text-white"
+            className="mr-input min-h-[44px] sm:min-h-[38px] px-2.5 text-xs"
           />
         </label>
 
         <label className="flex flex-col gap-1" htmlFor={`${formId}-dist`}>
-          <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Distance ({distanceUnit})
           </span>
           <input
@@ -205,12 +201,12 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
             min="0.1"
             value={distanceInput}
             onChange={(e) => setDistanceInput(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono text-slate-900 dark:text-white"
+            className="mr-input min-h-[44px] sm:min-h-[38px] px-2.5 text-xs font-mono"
           />
         </label>
 
         <label className="flex flex-col gap-1" htmlFor={`${formId}-mins`}>
-          <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Duration (mins)
           </span>
           <input
@@ -219,12 +215,12 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
             min="2"
             value={durationMinsInput}
             onChange={(e) => setDurationMinsInput(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono text-slate-900 dark:text-white"
+            className="mr-input min-h-[44px] sm:min-h-[38px] px-2.5 text-xs font-mono"
           />
         </label>
 
         <label className="flex flex-col gap-1" htmlFor={`${formId}-rpe`}>
-          <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
             Effort (RPE {rpe}/10)
           </span>
           <input
@@ -240,7 +236,7 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {activeShoes.length > 0 && (
             <select
               data-testid="quick-log-shoe-select"
@@ -254,7 +250,7 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
                   setFootwearClass(chosen.footwearClass);
                 }
               }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-2xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+              className="mr-input min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-medium cursor-pointer"
             >
               <option value="">Shoe Closet (Optional)</option>
               {activeShoes.map((shoe) => (
@@ -265,26 +261,25 @@ export const QuickRunLoggerCard: React.FC<QuickRunLoggerCardProps> = ({
               ))}
             </select>
           )}
-          {FOOTWEAR_OPTIONS.map((fw) => (
-            <button
-              key={fw.id}
-              type="button"
-              onClick={() => setFootwearClass(fw.id)}
-              className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer ${
-                footwearClass === fw.id
-                  ? 'ap-nav-volt-active'
-                  : 'bg-white dark:bg-ap-carbon border border-stone-300 dark:border-ap-edge-dark text-slate-700 dark:text-slate-300'
-              }`}
-            >
-              {fw.label}
-            </button>
-          ))}
+          <div className="mr-pill-group">
+            {FOOTWEAR_OPTIONS.map((fw) => (
+              <button
+                key={fw.id}
+                type="button"
+                aria-pressed={footwearClass === fw.id}
+                onClick={() => setFootwearClass(fw.id)}
+                className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
+              >
+                {fw.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
           type="submit"
           data-testid="quick-log-run-submit"
-          className="ap-btn-primary !min-h-[40px] px-4 py-1.5 text-xs font-bold cursor-pointer"
+          className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-4 py-1.5 text-xs font-bold cursor-pointer"
         >
           Save Run
         </button>

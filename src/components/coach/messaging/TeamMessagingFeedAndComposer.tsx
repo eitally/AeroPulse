@@ -115,7 +115,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
             data-testid="comms-outbox-retry-btn"
             disabled={flushingOutbox}
             onClick={onFlushAllOutbox}
-            className="shrink-0 min-h-[44px] sm:min-h-[34px] px-3 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="shrink-0 min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-amber-700 hover:bg-amber-800 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className="w-3 h-3" />
             <span>{flushingOutbox ? 'Syncing…' : 'Sync All'}</span>
@@ -124,9 +124,9 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
       )}
 
       {/* Messages Feed */}
-      <div className="flex-1 min-h-[180px] overflow-y-auto px-4 py-3.5 space-y-2.5 bg-stone-50/40 dark:bg-ap-deep-asphalt/30">
+      <div className="flex-1 min-h-[180px] overflow-y-auto px-4 py-3.5 space-y-2.5 bg-[var(--mr-wb-inset)]/40">
         {visibleMessages.length === 0 && visibleQueuedMessages.length === 0 ? (
-          <div className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="rounded-xl bg-[var(--mr-wb-surface)] p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
             No messages in this channel yet. Post a reminder or update below.
           </div>
         ) : (
@@ -147,10 +147,10 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
               <article
                 key={msg.id}
                 data-testid={`team-msg-item-${msg.id}`}
-                className={`rounded-xl border px-3.5 py-3 space-y-2 transition-colors ${
+                className={`rounded-xl px-3.5 py-3 space-y-2 transition-colors ${
                   msg.flaggedForAdminReview
-                    ? 'border-rose-500/40 bg-rose-500/5 dark:bg-rose-500/10'
-                    : 'border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon'
+                    ? 'bg-rose-500/8 dark:bg-rose-500/12'
+                    : 'bg-[var(--mr-wb-surface)]'
                 }`}
               >
                 <header className="flex items-baseline justify-between gap-3">
@@ -187,28 +187,28 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                       </span>
                     )}
                     {msg.isEmergencyOverride && (
-                      <span className="px-1.5 py-0.5 rounded-md ap-status-caution font-semibold">
+                      <span className="px-2 py-0.5 rounded-full ap-status-caution font-semibold">
                         Emergency
                       </span>
                     )}
                     {msg.flaggedForAdminReview && (
-                      <span className="px-1.5 py-0.5 rounded-md ap-status-strained font-semibold">
+                      <span className="px-2 py-0.5 rounded-full ap-status-strained font-semibold">
                         Flagged
                       </span>
                     )}
                   </div>
                 )}
 
-                <footer className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-ap-frame/10 dark:border-ap-edge-dark/60">
+                <footer className="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                   <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       data-testid={`msg-ack-btn-${msg.id}`}
                       onClick={() => onAck(msg.id)}
-                      className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-semibold tabular-nums inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-mono font-semibold tabular-nums inline-flex items-center gap-1 cursor-pointer transition-colors ${
                         alreadyAcked
-                          ? 'bg-[#E7F3EC] text-[#1E4D36] border border-[#B6D9C4] dark:bg-emerald-950/50 dark:text-[#86EFAC] dark:border-emerald-800/60'
-                          : 'bg-stone-100/80 hover:bg-stone-200/70 text-ap-ink border border-ap-frame/14 dark:bg-white/5 dark:hover:bg-white/10 dark:text-ap-chalk dark:border-ap-edge-dark'
+                          ? 'ap-status-prime'
+                          : 'bg-[var(--mr-wb-inset)] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -220,10 +220,10 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                         data-testid={`msg-read-receipts-btn-${msg.id}`}
                         aria-expanded={receiptOpen}
                         onClick={() => setOpenReceiptMsgId(receiptOpen ? null : msg.id)}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        className={`mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer ${
                           receiptOpen
-                            ? 'bg-stone-200/80 text-ap-ink dark:bg-white/10 dark:text-ap-chalk'
-                            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5'
+                            ? 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
                         <Users className="w-3.5 h-3.5" />
@@ -235,10 +235,10 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                         type="button"
                         data-testid={`msg-copy-remind-btn-${msg.id}`}
                         onClick={() => onCopyRemindMessage(msg)}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        className={`mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-medium inline-flex items-center gap-1 cursor-pointer ${
                           copiedMsgId === msg.id
-                            ? 'ap-ink-emerald font-semibold bg-[#E7F3EC]/70 dark:bg-emerald-950/40'
-                            : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5'
+                            ? 'ap-status-prime font-semibold'
+                            : 'text-ap-muted dark:text-ap-muted-dark'
                         }`}
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -251,7 +251,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                       type="button"
                       data-testid={`msg-flag-btn-${msg.id}`}
                       onClick={() => onFlag(msg.id)}
-                      className="min-h-[44px] sm:min-h-[34px] px-2 rounded-lg text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-2.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Flag className="w-3.5 h-3.5" />
                       <span>Flag</span>
@@ -275,7 +275,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
           <div
             key={q.localId}
             data-testid={`team-msg-queued-${q.localId}`}
-            className="rounded-xl border border-amber-600/35 bg-amber-50/75 dark:bg-amber-950/25 px-3.5 py-3 space-y-2 text-xs"
+            className="rounded-xl ap-status-caution px-3.5 py-3 space-y-2 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono">
               <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
@@ -287,7 +287,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                 data-testid="team-msg-retry-btn"
                 disabled={retryingId === q.localId}
                 onClick={() => onRetryQueuedMessage(q)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-amber-700 hover:bg-amber-800 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>{retryingId === q.localId ? 'Retrying…' : 'Retry'}</span>
@@ -303,12 +303,12 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
       {/* Composer */}
       <form
         onSubmit={onSend}
-        className="shrink-0 px-4 py-2.5 border-t border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian space-y-2"
+        className="shrink-0 px-4 py-2.5 border-t border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] space-y-2"
       >
         {isStaff && templatesOpen && (
           <div
             data-testid="comms-templates-popover"
-            className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark ap-card-inset p-2.5 space-y-1.5"
+            className="rounded-2xl border border-[var(--mr-wb-hairline-strong)] ap-card-inset p-2.5 space-y-1.5"
           >
             <div className="flex items-center justify-between px-1">
               <span className="font-mono text-2xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
@@ -318,7 +318,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                 type="button"
                 aria-label="Close quick templates"
                 onClick={() => setTemplatesOpen(false)}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] -my-1 rounded-lg text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center justify-center cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px] -my-1 text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -333,7 +333,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
                     setTemplatesOpen(false);
                     inputRef.current?.focus();
                   }}
-                  className="w-full min-h-[44px] sm:min-h-[36px] text-left px-3 py-2 rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/12 dark:border-ap-edge-dark text-xs text-ap-ink dark:text-ap-chalk hover:border-ap-frame/30 dark:hover:border-white/25 cursor-pointer transition-colors leading-snug"
+                  className="w-full min-h-[44px] sm:min-h-[36px] text-left px-3.5 py-2 rounded-full bg-[var(--mr-wb-surface)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-xs text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors leading-snug"
                 >
                   {tpl}
                 </button>
@@ -360,10 +360,10 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
               aria-label="Quick templates"
               title="Quick templates"
               onClick={() => setTemplatesOpen((prev) => !prev)}
-              className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+              className={`ap-btn-secondary !min-h-[44px] !min-w-[44px] px-3 inline-flex items-center justify-center shrink-0 cursor-pointer ${
                 templatesOpen
-                  ? 'bg-stone-200/80 border-ap-frame/30 text-ap-ink dark:bg-white/15 dark:border-white/25 dark:text-ap-chalk'
-                  : 'ap-btn-secondary'
+                  ? 'ap-nav-volt-active'
+                  : ''
               }`}
             >
               {templatesOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -385,7 +385,7 @@ export const TeamMessagingFeedAndComposer: React.FC<TeamMessagingFeedAndComposer
               }
             }}
             placeholder={composerPlaceholder}
-            className="flex-1 min-w-0 min-h-[44px] max-h-28 resize-none rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-carbon px-3 py-2.5 text-[13px] leading-5 text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/80 dark:placeholder:text-ap-muted-dark/80"
+            className="flex-1 min-w-0 min-h-[44px] max-h-28 resize-none rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 py-2.5 text-[13px] leading-5 text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/80 dark:placeholder:text-ap-muted-dark/80"
           />
           <button
             type="submit"

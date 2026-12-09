@@ -142,7 +142,7 @@ function classifyCogganTier(scorePct: number): {
   return {
     tier: 'Moderate / Developing Base',
     cat: 'Cat 4 / Cat 5',
-    colorClass: 'text-slate-700 dark:text-slate-300 bg-slate-500/15 border-slate-500/40',
+    colorClass: 'text-ap-ink dark:text-ap-chalk bg-[var(--mr-wb-inset)]',
   };
 }
 
@@ -636,7 +636,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
 
     return (
       <div className="flex flex-col items-center">
-        <div className="w-full flex items-center justify-between text-2xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-1">
+        <div className="w-full flex items-center justify-between text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark px-2 mb-1">
           <span>{titleBadge}</span>
           <span>{subtitle}</span>
         </div>
@@ -660,10 +660,10 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                   points={pts}
                   className={
                     ringPct === 100
-                      ? 'fill-stone-100/80 dark:fill-ap-carbon/65 text-slate-300 dark:text-slate-800'
+                      ? 'fill-[var(--mr-wb-inset)]/60 text-black/[0.1] dark:text-white/[0.12]'
                       : ringPct === 75
-                        ? 'fill-none text-slate-400 dark:text-slate-700'
-                        : 'fill-none text-slate-300 dark:text-slate-800'
+                        ? 'fill-none text-black/[0.12] dark:text-white/[0.15]'
+                        : 'fill-none text-black/[0.1] dark:text-white/[0.12]'
                   }
                   stroke="currentColor"
                   strokeWidth={ringPct === 100 ? '1.4' : '1'}
@@ -672,7 +672,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 <text
                   x={cx + 4}
                   y={cy - (ringPct / 100) * maxR + 9}
-                  className="fill-slate-500 dark:fill-slate-500 text-2xs font-mono"
+                  className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                 >
                   {ringPct}%
                 </text>
@@ -704,14 +704,14 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                   x2={xEnd}
                   y2={yEnd}
                   stroke="currentColor"
-                  className="text-slate-300 dark:text-slate-800"
+                  className="text-black/[0.1] dark:text-white/[0.12]"
                   strokeWidth="1"
                 />
                 <text
                   x={xLabel}
                   y={yLabel - 2}
                   textAnchor={anchor}
-                  className="fill-slate-800 dark:fill-slate-200 text-2xs font-mono font-bold"
+                  className="fill-ap-ink dark:fill-ap-chalk text-2xs font-mono font-bold"
                 >
                   {axis.shortLabel}
                 </text>
@@ -845,7 +845,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 className="ap-touch-row bg-transparent text-sm font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer truncate rounded"
               >
                 {athletes.map((a) => (
-                  <option key={`rad-a-${a.id}`} value={a.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                  <option key={`rad-a-${a.id}`} value={a.id} className="bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                     {scaleSportMode === 'RUNNING'
                       ? a.name
                       : `${a.name} (${hideWeight ? `${a.ftp}W` : `${a.wPerKg} W/kg`})`}
@@ -867,7 +867,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
               <select
                 value={ageBracketA}
                 onChange={(e) => setAgeBracketA(e.target.value as AgeBracketCode)}
-                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline)] rounded-lg px-2 py-0.5 text-xs"
+                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2 py-0.5 text-xs"
               >
                 {AGE_BRACKETS.map((b) => (
                   <option key={`age-a-${b.code}`} value={b.code}>
@@ -910,7 +910,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
                 className="ap-touch-row bg-transparent text-sm font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer truncate rounded"
               >
                 {athletes.map((b) => (
-                  <option key={`rad-b-${b.id}`} value={b.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                  <option key={`rad-b-${b.id}`} value={b.id} className="bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                     {scaleSportMode === 'RUNNING'
                       ? b.name
                       : `${b.name} (${hideWeight ? `${b.ftp}W` : `${b.wPerKg} W/kg`})`}
@@ -932,7 +932,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
               <select
                 value={ageBracketB}
                 onChange={(e) => setAgeBracketB(e.target.value as AgeBracketCode)}
-                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline)] rounded-lg px-2 py-0.5 text-xs"
+                className="ap-touch-row bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2 py-0.5 text-xs"
               >
                 {AGE_BRACKETS.map((b) => (
                   <option key={`age-b-${b.code}`} value={b.code}>
@@ -955,25 +955,25 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
         } gap-4`}
       >
         {/* RADAR 1: 5-Dimension Dual Athlete Performance Radar */}
-        <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-slate-800/80 p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-4 flex flex-col justify-between space-y-3">
           {renderRadarSvg(
             fiveDimensions,
             '01 // 5-AXIS ATHLETE PERFORMANCE RADAR',
             'NORMALIZED 0–100'
           )}
 
-          <div className="space-y-1.5 pt-2 border-t border-stone-200/80 dark:border-slate-800/80">
+          <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
             {fiveDimensions.map((dim) => (
               <div
                 key={dim.key}
-                className="flex items-center justify-between text-2xs font-mono bg-white/80 dark:bg-ap-carbon rounded px-2.5 py-1.5 border border-stone-200/80 dark:border-slate-800/80"
+                className="flex items-center justify-between text-2xs font-mono bg-[var(--mr-wb-surface)] rounded-lg px-2.5 py-1.5"
               >
-                <span className="text-slate-800 dark:text-slate-300 font-semibold">{dim.label}</span>
+                <span className="text-ap-ink dark:text-ap-chalk font-semibold">{dim.label}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-sky-600 dark:text-[#38BDF8]" title={dim.displayA}>
                     {dim.scoreA} pts ({dim.displayA})
                   </span>
-                  <span className="text-slate-600 dark:text-slate-400">vs</span>
+                  <span className="text-ap-muted dark:text-ap-muted-dark">vs</span>
                   <span className="text-orange-600 dark:text-[#F97316]" title={dim.displayB}>
                     {dim.scoreB} pts ({dim.displayB})
                   </span>
@@ -985,15 +985,15 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
 
         {/* RADAR 2: Coggan Age-Graded Cycling Power Profile (Standardized Time Durations) */}
         {(scaleSportMode === 'BOTH' || scaleSportMode === 'CYCLING') && (
-          <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-slate-800/80 p-4 flex flex-col justify-between space-y-3">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-4 flex flex-col justify-between space-y-3">
             {renderRadarSvg(
               cogganCyclingAxes,
               `02 // COGGAN CYCLING SCALE (${ageBracketA} vs ${ageBracketB})`,
               'BY TIME DURATION'
             )}
 
-            <div className="space-y-1.5 pt-2 border-t border-stone-200/80 dark:border-slate-800/80">
-              <div className="flex items-center justify-between text-2xs font-mono text-slate-500 dark:text-slate-400 px-1">
+            <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark px-1">
                 <span className="flex items-center gap-1 text-sky-600 dark:text-sky-400">
                   <Bike className="w-3 h-3" /> {athleteA.name.split(' ')[0]}: {cogganTierA.tier}
                 </span>
@@ -1004,12 +1004,12 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
               {cogganCyclingAxes.map((ax) => (
                 <div
                   key={ax.key}
-                  className="flex items-center justify-between text-2xs font-mono bg-white/80 dark:bg-ap-carbon rounded px-2.5 py-1.5 border border-stone-200/80 dark:border-slate-800/80"
+                  className="flex items-center justify-between text-2xs font-mono bg-[var(--mr-wb-surface)] rounded-lg px-2.5 py-1.5"
                 >
-                  <span className="text-slate-800 dark:text-slate-300 font-semibold">{ax.label}</span>
+                  <span className="text-ap-ink dark:text-ap-chalk font-semibold">{ax.label}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-sky-600 dark:text-[#38BDF8]">{ax.displayA}</span>
-                    <span className="text-slate-600 dark:text-slate-400">/</span>
+                    <span className="text-ap-muted dark:text-ap-muted-dark">/</span>
                     <span className="text-orange-600 dark:text-[#F97316]">{ax.displayB}</span>
                   </div>
                 </div>
@@ -1020,15 +1020,15 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
 
         {/* RADAR 3: WMA / Daniels Age-Graded Running Scale (Standardized Distances) */}
         {(scaleSportMode === 'BOTH' || scaleSportMode === 'RUNNING') && (
-          <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-slate-800/80 p-4 flex flex-col justify-between space-y-3">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-4 flex flex-col justify-between space-y-3">
             {renderRadarSvg(
               wmaRunningAxes,
               `03 // WMA RUNNING SCALE (${ageBracketA} vs ${ageBracketB})`,
               'BY RACE DISTANCE'
             )}
 
-            <div className="space-y-1.5 pt-2 border-t border-stone-200/80 dark:border-slate-800/80">
-              <div className="flex items-center justify-between text-2xs font-mono text-slate-500 dark:text-slate-400 px-1">
+            <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+              <div className="flex items-center justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark px-1">
                 <span className="flex items-center gap-1 text-sky-600 dark:text-sky-400">
                   <Footprints className="w-3 h-3" /> {athleteA.name.split(' ')[0]}: {avgWmaRunA}% Age-Graded ({wmaTierA.cat})
                 </span>
@@ -1039,12 +1039,12 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
               {wmaRunningAxes.map((ax) => (
                 <div
                   key={ax.key}
-                  className="flex items-center justify-between text-2xs font-mono bg-white/80 dark:bg-ap-carbon rounded px-2.5 py-1.5 border border-stone-200/80 dark:border-slate-800/80"
+                  className="flex items-center justify-between text-2xs font-mono bg-[var(--mr-wb-surface)] rounded-lg px-2.5 py-1.5"
                 >
-                  <span className="text-slate-800 dark:text-slate-300 font-semibold">{ax.shortLabel}</span>
+                  <span className="text-ap-ink dark:text-ap-chalk font-semibold">{ax.shortLabel}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-sky-600 dark:text-[#38BDF8]">{ax.displayA}</span>
-                    <span className="text-slate-600 dark:text-slate-400">/</span>
+                    <span className="text-ap-muted dark:text-ap-muted-dark">/</span>
                     <span className="text-orange-600 dark:text-[#F97316]">{ax.displayB}</span>
                   </div>
                 </div>
@@ -1055,15 +1055,15 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
       </div>
 
       {/* Bottom Coaching Summary & AI Coach Synthesis Bar */}
-      <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-slate-800/80 p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-xl bg-[var(--mr-wb-inset)] p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1 max-w-3xl">
-          <div className="text-xs font-mono font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+          <div className="text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 ap-ink-violet" />
             <span>
               Age-Graded Phenotype &amp; Multi-Axis Radar Synthesis ({athleteA.name} [{ageBracketA}] vs {athleteB.name} [{ageBracketB}])
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
             {athleteA.name} scores <strong className="text-sky-600 dark:text-[#38BDF8]">{avgFiveDimA}/100</strong> on the 5-Axis Performance Radar, grading at{' '}
             <strong className="text-sky-600 dark:text-[#38BDF8]">{avgCogganA}% ({cogganTierA.cat})</strong> on the Coggan Cycling Time Scale and{' '}
             <strong className="text-sky-600 dark:text-[#38BDF8]">{avgWmaRunA}%</strong> on the WMA Running Distance Scale.{' '}
@@ -1080,7 +1080,7 @@ const AthletePerformanceRadarInner: React.FC<AthletePerformanceRadarProps> = ({
               `Analyze our Athlete Performance & Age-Graded Radars: ${athleteA.name} (Age ${ageBracketA}) has 5-Dimension scores [${fiveDimensions.map((d) => `${d.shortLabel}: ${d.scoreA}`).join(', ')}], Coggan Cycling Age-Graded score ${avgCogganA}% (${cogganTierA.tier}), and WMA Running Age-Graded score ${avgWmaRunA}%. ${athleteB.name} (Age ${ageBracketB}) has 5-Dimension scores [${fiveDimensions.map((d) => `${d.shortLabel}: ${d.scoreB}`).join(', ')}], Coggan Cycling Age-Graded score ${avgCogganB}% (${cogganTierB.tier}), and WMA Running score ${avgWmaRunB}%. Which energy system duration (5s, 1m, 5m, 20m, 60m, 180m) or running distance (400m–Half Marathon) is each athlete's biggest limiter relative to their age group?`
             )
           }
-          className="ap-btn-pine text-xs font-semibold shrink-0 cursor-pointer"
+          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold shrink-0 cursor-pointer"
         >
           <Bot className="w-4 h-4" />
           <span>Ask AI Coach: Age-Graded Limiter Rx</span>

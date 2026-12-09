@@ -51,11 +51,11 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
           return (
             <div className="rounded-2xl liquid-glass p-4 flex flex-col justify-between space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                   Fitness &amp; Load
                 </span>
                 <span
-                  className={`px-2 py-0.5 text-xs font-bold rounded-md border ${statusBadgeColor(
+                  className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${statusBadgeColor(
                     latestDay.garminTrainingStatus
                   )}`}
                 >
@@ -64,26 +64,26 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
               </div>
               <div className="flex items-baseline justify-between font-mono tabular-nums">
                 <div>
-                  <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                  <span className="text-2xl font-extrabold text-ap-ink dark:text-ap-chalk">
                     {latestDay.ctl.toFixed(1)}
                   </span>
-                  <span className="text-xs font-sans text-slate-500 ml-1.5">CTL</span>
+                  <span className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark ml-1.5">CTL</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[#0284C7] dark:text-sky-400">
+                  <span className="text-xs font-bold ap-ink-sky">
                     ACWR {acwr.toFixed(2)}x
                   </span>
-                  <span className="block text-2xs text-slate-500">
+                  <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Ramp {latestDay.rampRate && latestDay.rampRate > 0 ? `+${latestDay.rampRate}` : latestDay.rampRate || 0}/wk
                   </span>
                 </div>
               </div>
               {/* Graphic ACWR Sweet-Spot Gauge Bar */}
               <div className="space-y-1 pt-0.5">
-                <div className="relative h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800/90 overflow-hidden">
+                <div className="relative h-2 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
                   {/* Optimal 0.80 - 1.30x Sweet Spot Band */}
                   <div
-                    className="absolute top-0 bottom-0 bg-emerald-500/25 border-x border-emerald-500/50"
+                    className="absolute top-0 bottom-0 bg-emerald-500/25"
                     style={{ left: '27%', width: '45%' }}
                   />
                   {/* High Strain Zone > 1.30x */}
@@ -93,13 +93,13 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
                   />
                   {/* Live Marker Dot */}
                   <div
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#0284C7] dark:bg-sky-400 ring-2 ring-white dark:ring-slate-950"
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#0284C7] dark:bg-sky-400 ring-2 ring-white dark:ring-[#121413]"
                     style={{ left: `${acwrMarkerPct}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-2xs font-mono text-slate-600 dark:text-slate-400">
+                <div className="flex justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                   <span>0.5x</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Optimal 0.8–1.3x</span>
+                  <span className="ap-ink-emerald font-semibold">Optimal 0.8–1.3x</span>
                   <span>1.6x</span>
                 </div>
               </div>
@@ -126,27 +126,27 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
             <div className="rounded-2xl liquid-glass p-4 flex items-center justify-between gap-3">
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     Overnight Sleep
                   </span>
-                  <span className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     {hasSleep ? `${((latestWithSleep?.sleepDebt7dSecs || 0) / 3600).toFixed(1)}h debt` : 'Unsynced'}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                  <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                  <span className="text-2xl font-extrabold text-ap-ink dark:text-ap-chalk">
                     {hasSleep && sleepHrs > 0 ? sleepHrs.toFixed(1) : '—'}
                   </span>
-                  <span className="text-xs text-slate-500">hrs</span>
+                  <span className="text-xs text-ap-muted dark:text-ap-muted-dark">hrs</span>
                 </div>
                 <div className="space-y-1">
-                  <div className="h-2 w-full rounded-full overflow-hidden flex bg-stone-200/80 dark:bg-slate-800">
+                  <div className="h-2 w-full rounded-full overflow-hidden flex bg-[var(--mr-wb-inset)]">
                     <div
                       className="bg-[#0284C7] dark:bg-[#60A5FA] transition-all"
                       style={{ width: `${targetPct}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>{hasSleep ? `${targetPct}% of 8.0h target` : 'Connect Garmin / Intervals'}</span>
                     <span>{score > 0 ? `Score ${score}` : ''}</span>
                   </div>
@@ -162,7 +162,7 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
                     r="15.5"
                     fill="none"
                     stroke="currentColor"
-                    className="text-stone-200 dark:text-slate-800"
+                    className="text-[var(--mr-wb-inset)]"
                     strokeWidth="3.4"
                   />
                   <circle
@@ -178,7 +178,7 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
                   />
                 </svg>
                 <div className="absolute text-center leading-none">
-                  <span className="text-sm font-mono font-extrabold text-slate-900 dark:text-white">
+                  <span className="text-sm font-mono font-extrabold text-ap-ink dark:text-ap-chalk">
                     {score > 0 ? score : '—'}
                   </span>
                 </div>
@@ -202,12 +202,12 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
           return (
             <div className="rounded-2xl liquid-glass p-4 flex flex-col justify-between space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                   HRV &amp; RHR
                 </span>
                 <span
-                  className={`px-2 py-0.5 text-xs font-bold rounded-md ${
-                    hasHrv ? 'ap-status-prime' : 'ap-well text-slate-600 dark:text-slate-400'
+                  className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${
+                    hasHrv ? 'ap-status-prime' : 'ap-status-info text-ap-muted dark:text-ap-muted-dark'
                   }`}
                 >
                   {hasHrv ? latestWithHrv.hrvStatus || 'Balanced' : 'Uncalibrated'}
@@ -215,36 +215,36 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
               </div>
               <div className="flex items-baseline justify-between font-mono tabular-nums">
                 <div>
-                  <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                  <span className="text-2xl font-extrabold text-ap-ink dark:text-ap-chalk">
                     {hasHrv ? hrv : '—'}
                   </span>
-                  <span className="text-xs text-slate-500 ml-1">ms</span>
+                  <span className="text-xs text-ap-muted dark:text-ap-muted-dark ml-1">ms</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+                  <span className="text-xs font-bold ap-ink-teal">
                     7d: {latestWithHrv.hrvBaseline7d > 0 ? `${latestWithHrv.hrvBaseline7d} ms` : '—'}
                   </span>
-                  <span className="block text-2xs text-slate-500">
+                  <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                     RHR {latestDay.restingHR > 0 ? `${latestDay.restingHR} bpm` : '—'}
                   </span>
                 </div>
               </div>
               <div className="space-y-1 pt-0.5">
-                <div className="relative h-2 w-full rounded-full bg-stone-200/80 dark:bg-slate-800/90">
+                <div className="relative h-2 w-full rounded-full bg-[var(--mr-wb-inset)]">
                   {hasHrv && (
                     <>
                       <div
-                        className="absolute top-0 bottom-0 rounded-full bg-[#0D9488]/30 border border-[#0D9488]/60"
+                        className="absolute top-0 bottom-0 rounded-full bg-[#0D9488]/30"
                         style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
                       />
                       <div
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#0D9488] ring-2 ring-white dark:ring-slate-950"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#0D9488] ring-2 ring-white dark:ring-[#121413]"
                         style={{ left: `${dotLeft}%` }}
                       />
                     </>
                   )}
                 </div>
-                <div className="flex justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                <div className="flex justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                   <span>{hasHrv ? `Floor ${low}ms` : 'Sync nocturnal HRV'}</span>
                   <span>{hasHrv ? `Ceiling ${high}ms` : ''}</span>
                 </div>
@@ -279,41 +279,41 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
                 className="rounded-2xl liquid-glass p-4 flex flex-col justify-between space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     Threshold · Running
                   </span>
-                  <span className="text-xs font-mono text-ap-cobalt dark:text-ap-volt font-bold">
+                  <span className="text-xs font-mono ap-text-brand font-bold">
                     {vdotRun > 0 ? `VDOT ${Math.round(vdotRun)}` : 'LT2 Zone'}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between font-mono tabular-nums">
                   <div>
-                    <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                    <span className="text-2xl font-extrabold text-ap-ink dark:text-ap-chalk">
                       {threshPaceSecs > 0
                         ? formatPace(threshPaceSecs, distanceUnit).replace(`/${distanceUnit}`, '')
                         : '—'}
                     </span>
-                    <span className="text-xs text-slate-500 ml-1">/{distanceUnit}</span>
+                    <span className="text-xs text-ap-muted dark:text-ap-muted-dark ml-1">/{distanceUnit}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-bold text-[#0284C7] dark:text-sky-400">
+                    <span className="text-xs font-bold ap-ink-sky">
                       LTHR {runLthr > 0 ? `${runLthr} bpm` : '—'}
                     </span>
-                    <span className="block text-2xs text-slate-500">
+                    <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                       {runEftp > 0 ? `Run Power ${runEftp}W` : 'Lactate Threshold'}
                     </span>
                   </div>
                 </div>
                 <div className="space-y-1 pt-0.5">
-                  <div className="h-2 w-full rounded-full bg-stone-200/80 dark:bg-slate-800 overflow-hidden flex gap-0.5">
+                  <div className="h-2 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden flex gap-0.5">
                     <div
                       className="h-full bg-[#0D9488] rounded-full transition-all"
                       style={{ width: `${vdotBarPct}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                  <div className="flex justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>Aerobic Economy (VDOT)</span>
-                    <span className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
+                    <span className="ap-ink-teal font-semibold">
                       {vdotRun > 0
                         ? `VO2 ${Math.round(vdotRun)}`
                         : threshPaceSecs > 0
@@ -335,10 +335,10 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
           return (
             <div className="rounded-2xl liquid-glass p-4 flex flex-col justify-between space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                   Threshold · eFTP
                 </span>
-                <span className="text-xs font-mono text-[#EA580C] dark:text-orange-400 font-bold">
+                <span className="text-xs font-mono ap-ink-vermilion font-bold">
                   {athleteProfile?.safeSportHideWeight
                     ? 'Safe-Sport Shield'
                     : bikeEftp > 0 && (latestDay.weightKg || athleteProfile?.weightKg || 0) > 0
@@ -350,30 +350,30 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
               </div>
               <div className="flex items-baseline justify-between font-mono tabular-nums">
                 <div>
-                  <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                  <span className="text-2xl font-extrabold text-ap-ink dark:text-ap-chalk">
                     {bikeEftp > 0 ? `${bikeEftp}W` : '—'}
                   </span>
-                  <span className="text-xs text-slate-500 ml-1">Bike</span>
+                  <span className="text-xs text-ap-muted dark:text-ap-muted-dark ml-1">Bike</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[#0284C7] dark:text-sky-400">
+                  <span className="text-xs font-bold ap-ink-sky">
                     Run {runEftp > 0 ? `${runEftp}W` : '—'}
                   </span>
-                  <span className="block text-2xs text-slate-500">
+                  <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                     W&apos; {wPrimeKj > 0 ? `${wPrimeKj} kJ` : '—'} · Pmax {pMaxVal > 0 ? `${pMaxVal}W` : '—'}
                   </span>
                 </div>
               </div>
               <div className="space-y-1 pt-0.5">
-                <div className="h-2 w-full rounded-full bg-stone-200/80 dark:bg-slate-800 overflow-hidden flex gap-0.5">
+                <div className="h-2 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden flex gap-0.5">
                   <div
                     className="h-full bg-[#EA580C] rounded-full transition-all"
                     style={{ width: `${wPrimePct}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                <div className="flex justify-between text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                   <span>Anaerobic Reserve (W&apos;)</span>
-                  <span className="text-[#EA580C] dark:text-orange-400 font-semibold">
+                  <span className="ap-ink-vermilion font-semibold">
                     {wPrimeKj > 0 ? `${wPrimeKj} kJ` : hasWellnessTelemetry ? '—' : 'Calibrate FTP'}
                   </span>
                 </div>
@@ -391,16 +391,16 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
       <section className="rounded-2xl liquid-glass px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <span className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
               Aerobic Efficiency &amp; Drift
             </span>
             <span
-              className={`px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${
+              className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${
                 aerobicDurabilityStats.durabilityState === 'optimal'
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                  ? 'ap-status-prime'
                   : aerobicDurabilityStats.durabilityState === 'caution'
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                    : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                    ? 'ap-status-caution'
+                    : 'ap-status-strained'
               }`}
             >
               {aerobicDurabilityStats.durabilityLabel}
@@ -428,16 +428,16 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
 
           <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-xs">
             <div className="px-3 py-1.5 rounded-xl liquid-glass-subtle flex items-center gap-2">
-              <span className="text-slate-500 font-sans">EF (28d):</span>
-              <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <span className="text-ap-muted dark:text-ap-muted-dark font-sans">EF (28d):</span>
+              <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                 {aerobicDurabilityStats.avgEf28 > 0 ? aerobicDurabilityStats.avgEf28 : '—'}
               </span>
               {aerobicDurabilityStats.avgEf28 > 0 && (
                 <span
                   className={`text-2xs font-bold ${
                     aerobicDurabilityStats.efPctDelta >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-amber-600 dark:text-amber-400'
+                      ? 'ap-ink-emerald'
+                      : 'ap-ink-amber'
                   }`}
                 >
                   ({aerobicDurabilityStats.efPctDelta >= 0 ? `+${aerobicDurabilityStats.efPctDelta}%` : `${aerobicDurabilityStats.efPctDelta}%`})
@@ -446,16 +446,16 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
             </div>
 
             <div className="px-3 py-1.5 rounded-xl liquid-glass-subtle flex items-center gap-2">
-              <span className="text-slate-500 font-sans">Drift (Pa:Hr):</span>
+              <span className="text-ap-muted dark:text-ap-muted-dark font-sans">Drift (Pa:Hr):</span>
               <span
                 className={`text-sm font-extrabold ${
                   aerobicDurabilityStats.sampleCount === 0
-                    ? 'text-slate-500 dark:text-slate-400'
+                    ? 'text-ap-muted dark:text-ap-muted-dark'
                     : aerobicDurabilityStats.avgDecoupling <= 3.5
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'ap-ink-emerald'
                       : aerobicDurabilityStats.avgDecoupling <= 5.0
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-rose-600 dark:text-rose-400'
+                        ? 'ap-ink-amber'
+                        : 'ap-ink-rose'
                 }`}
               >
                 {aerobicDurabilityStats.sampleCount > 0
@@ -471,7 +471,7 @@ export const FitnessSnapshotMetricCards: React.FC<FitnessSnapshotMetricCardsProp
                   `My 28-day Aerobic Efficiency Factor (EF) is ${aerobicDurabilityStats.avgEf28} (${aerobicDurabilityStats.efPctDelta >= 0 ? '+' : ''}${aerobicDurabilityStats.efPctDelta}% vs 90-day EF of ${aerobicDurabilityStats.avgEf90}) and my average endurance cardiac drift (Pa:Hr decoupling) is ${aerobicDurabilityStats.avgDecoupling}%. Based on my current CTL (${latestDay.ctl}) and HRV (${latestWithHrv.hrvRMSSD}ms), should I focus on extending Z2 aerobic durability or progressing Z4 threshold intervals this week?`
                 )
               }
-              className="min-h-[32px] px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-sans text-xs font-semibold shadow-sm transition-all"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] text-xs font-semibold cursor-pointer"
             >
               Ask Coach: Stamina Rx
             </button>

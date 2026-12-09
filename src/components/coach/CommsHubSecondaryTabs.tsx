@@ -101,7 +101,7 @@ export const CommsReadReceiptPopover: React.FC<{
   return (
     <div
       data-testid="msg-read-receipts-popover"
-      className="mt-2 rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-stone-50/90 dark:bg-ap-deep-asphalt p-3 space-y-2.5 text-xs"
+      className="mt-2 rounded-2xl border border-[var(--mr-wb-hairline-strong)] ap-card-inset p-3 space-y-2.5 text-xs"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-semibold tabular-nums text-2xs text-ap-ink dark:text-ap-chalk uppercase tracking-wide">
@@ -111,13 +111,13 @@ export const CommsReadReceiptPopover: React.FC<{
           type="button"
           aria-label="Close read receipts"
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] -my-1.5 -mr-1 rounded-lg text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-200/70 dark:hover:bg-white/10 inline-flex items-center justify-center cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] -my-1.5 -mr-1 text-ap-muted hover:text-ap-ink dark:hover:text-ap-chalk inline-flex items-center justify-center cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/12 dark:border-ap-edge-dark p-2.5 space-y-1.5">
+        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1.5">
           <div className="font-mono text-2xs font-semibold ap-ink-emerald">
             Acknowledged ({acked.length})
           </div>
@@ -133,7 +133,7 @@ export const CommsReadReceiptPopover: React.FC<{
             </ul>
           )}
         </div>
-        <div className="rounded-lg bg-white dark:bg-ap-carbon border border-ap-frame/12 dark:border-ap-edge-dark p-2.5 space-y-1.5">
+        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-2.5 space-y-1.5">
           <div className="font-mono text-2xs font-semibold ap-ink-amber">
             Not Yet Read ({unread.length})
           </div>
@@ -262,7 +262,7 @@ export const CommsSubgroupManager: React.FC<{
     <form
       onSubmit={(e) => void handleSave(e)}
       data-testid="comms-subgroup-manager"
-      className="rounded-xl border border-ap-frame/16 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-3.5 space-y-3 text-xs"
+      className="rounded-xl bg-[var(--mr-wb-surface)] p-3.5 space-y-3 text-xs"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
@@ -273,7 +273,7 @@ export const CommsSubgroupManager: React.FC<{
           type="button"
           onClick={onCancel}
           aria-label="Cancel sub-group creation"
-          className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5 cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-medium text-ap-muted dark:text-ap-muted-dark cursor-pointer"
         >
           Cancel
         </button>
@@ -286,17 +286,17 @@ export const CommsSubgroupManager: React.FC<{
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Sub-group name (e.g. Travel Bus)"
-          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-xs text-ap-ink dark:text-ap-chalk"
+          className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 text-xs text-ap-ink dark:text-ap-chalk"
         />
         <input
           type="text"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Optional note"
-          className="min-h-[44px] sm:min-h-[38px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-xs text-ap-ink dark:text-ap-chalk"
+          className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 text-xs text-ap-ink dark:text-ap-chalk"
         />
       </div>
-      <div className="max-h-32 overflow-y-auto rounded-lg ap-card-inset border border-ap-frame/12 dark:border-ap-edge-dark p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
+      <div className="max-h-32 overflow-y-auto rounded-xl ap-card-inset p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
         {eligibleMembers.map((m) => (
           <label
             key={m.membershipId}
@@ -449,12 +449,12 @@ export const CommsAnnouncementsTab: React.FC<{
   return (
     <div
       data-testid="comms-announcements-panel"
-      className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3.5 bg-stone-50/40 dark:bg-ap-deep-asphalt/30"
+      className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3.5 bg-[var(--mr-wb-inset)]/40"
     >
       {isStaff && (
         <form
           onSubmit={(e) => void handlePost(e)}
-          className="rounded-xl border border-ap-frame/16 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-3.5 space-y-2.5 text-xs"
+          className="rounded-xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5">
@@ -465,7 +465,7 @@ export const CommsAnnouncementsTab: React.FC<{
               aria-label="Announcement category"
               value={category}
               onChange={(e) => setCategory(e.target.value as TeamAnnouncementCategory)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk"
+              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk"
             >
               <option value="WEATHER">Weather</option>
               <option value="SCHEDULE_CHANGE">Schedule Change</option>
@@ -480,7 +480,7 @@ export const CommsAnnouncementsTab: React.FC<{
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title (e.g. Bus departs 2:15 PM)"
-            className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 text-[13px] text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 text-[13px] text-ap-ink dark:text-ap-chalk"
           />
           <textarea
             rows={2}
@@ -489,7 +489,7 @@ export const CommsAnnouncementsTab: React.FC<{
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Details for athletes, families & staff..."
-            className="w-full min-h-[68px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-deep-asphalt px-3 py-2.5 text-[13px] text-ap-ink dark:text-ap-chalk resize-none"
+            className="w-full min-h-[68px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 py-2.5 text-[13px] text-ap-ink dark:text-ap-chalk resize-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <label className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-2 text-xs text-ap-muted dark:text-ap-muted-dark cursor-pointer">
@@ -513,7 +513,7 @@ export const CommsAnnouncementsTab: React.FC<{
       )}
 
       {announcements.length === 0 ? (
-        <div className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
+        <div className="rounded-xl bg-[var(--mr-wb-surface)] p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
           No team announcements posted yet.
         </div>
       ) : (
@@ -522,11 +522,11 @@ export const CommsAnnouncementsTab: React.FC<{
             <article
               key={ann.id}
               data-testid={`comms-announcement-item-${ann.id}`}
-              className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3.5 py-3 space-y-2"
+              className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-3 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`px-2 py-0.5 rounded-md font-mono text-2xs font-semibold ${
+                  className={`px-2.5 py-0.5 rounded-full font-mono text-2xs font-semibold ${
                     ann.category === 'WEATHER' ? 'ap-status-caution' : 'ap-status-info'
                   }`}
                 >
@@ -542,12 +542,12 @@ export const CommsAnnouncementsTab: React.FC<{
               <p className="text-[13.5px] text-ap-ink/90 dark:text-ap-chalk/90 leading-relaxed break-words">
                 {ann.body}
               </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-ap-frame/10 dark:border-ap-edge-dark/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
                 <button
                   type="button"
                   data-testid={`announcement-copy-remind-btn-${ann.id}`}
                   onClick={() => void handleCopyRemind(ann)}
-                  className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-stone-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono font-medium text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy for Remind</span>
@@ -557,7 +557,7 @@ export const CommsAnnouncementsTab: React.FC<{
                     type="button"
                     data-testid={`announcement-delete-btn-${ann.id}`}
                     onClick={() => void handleDelete(ann.id)}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -672,9 +672,9 @@ export const CommsWorkoutNotesTab: React.FC<{
 
   return (
     <div data-testid="comms-workout-notes-panel" className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-2.5 bg-stone-50/40 dark:bg-ap-deep-asphalt/30">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-2.5 bg-[var(--mr-wb-inset)]/40">
         {comments.length === 0 ? (
-          <div className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="rounded-xl bg-[var(--mr-wb-surface)] p-4 text-[13px] text-ap-muted dark:text-ap-muted-dark">
             No workout notes yet. Post a SafeSport-logged session note below.
           </div>
         ) : (
@@ -682,7 +682,7 @@ export const CommsWorkoutNotesTab: React.FC<{
             <article
               key={cmt.id}
               data-testid={`comms-workout-note-${cmt.id}`}
-              className="rounded-xl border border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3.5 py-3 space-y-1.5"
+              className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-3 space-y-1.5"
             >
               <header className="flex items-baseline justify-between gap-3">
                 <span className="font-semibold text-[13px] text-ap-ink dark:text-ap-chalk truncate">
@@ -709,14 +709,14 @@ export const CommsWorkoutNotesTab: React.FC<{
       {activeTeam.myRole !== 'PARENT_FOLLOWER' && (
         <form
           onSubmit={(e) => void handlePostNote(e)}
-          className="shrink-0 px-4 py-3 border-t border-ap-frame/14 dark:border-ap-edge-dark bg-white dark:bg-ap-obsidian space-y-2"
+          className="shrink-0 px-4 py-3 border-t border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] space-y-2"
         >
           {isStaff && athletes.length > 0 && (
             <select
               aria-label="Select athlete for workout note"
               value={resolvedTargetId}
               onChange={(e) => setTargetMembershipId(e.target.value)}
-              className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-carbon px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
             >
               {athletes.map((a) => (
                 <option key={a.membershipId} value={a.membershipId}>
@@ -732,7 +732,7 @@ export const CommsWorkoutNotesTab: React.FC<{
               value={noteBody}
               onChange={(e) => setNoteBody(e.target.value)}
               placeholder="Add workout note (SafeSport CC)..."
-              className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-ap-frame/20 dark:border-ap-edge-dark bg-stone-50/70 dark:bg-ap-carbon px-3 text-[13px] text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/80 dark:placeholder:text-ap-muted-dark/80"
+              className="flex-1 min-w-0 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-inset)]/60 px-3 text-[13px] text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted/80 dark:placeholder:text-ap-muted-dark/80"
             />
             <button
               type="submit"

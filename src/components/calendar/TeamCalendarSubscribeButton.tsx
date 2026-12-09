@@ -126,7 +126,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
         onClick={() => setOpen((prev) => !prev)}
         className={`ap-btn-secondary inline-flex items-center gap-1.5 font-semibold cursor-pointer ${
           compact
-            ? '!min-h-[36px] px-2.5 py-1 text-2xs'
+            ? '!min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs'
             : '!min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs'
         }`}
       >
@@ -139,7 +139,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
           role="region"
           aria-label="Private Team Calendar Feed"
           data-testid="team-calendar-subscribe-popover"
-          className="mt-2 w-72 sm:w-80 rounded-2xl border border-stone-200 dark:border-ap-edge bg-white dark:bg-ap-obsidian shadow-lg p-3.5 space-y-2.5 text-xs z-30"
+          className="mt-2 w-72 sm:w-80 rounded-2xl border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] shadow-lg p-3.5 space-y-2.5 text-xs z-30"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-ap-ink dark:text-ap-chalk">
@@ -148,7 +148,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-2xs font-mono"
             >
               Close
             </button>
@@ -165,7 +165,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
           )}
 
           {error && (
-            <div className="rounded-lg px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
+            <div className="rounded-xl px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
               {error}
             </div>
           )}
@@ -176,7 +176,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
                 <a
                   href={meta.webcalUrl}
                   data-testid="ics-apple-webcal-link"
-                  className="min-h-[40px] sm:min-h-[34px] px-2.5 rounded-lg ap-btn-primary text-2xs font-bold inline-flex items-center justify-center gap-1.5"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>Apple / Outlook</span>
@@ -186,7 +186,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="ics-google-calendar-link"
-                  className="min-h-[40px] sm:min-h-[34px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Google Calendar</span>
@@ -198,7 +198,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
                   type="button"
                   data-testid="ics-copy-url-btn"
                   onClick={handleCopy}
-                  className="flex-1 min-h-[38px] sm:min-h-[32px] px-2.5 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary flex-1 !min-h-[44px] sm:!min-h-[32px] !px-3 text-2xs cursor-pointer"
                 >
                   {copied ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -213,7 +213,7 @@ export const TeamCalendarSubscribeButton: React.FC<TeamCalendarSubscribeButtonPr
                     disabled={rotating}
                     data-testid="ics-rotate-token-btn"
                     onClick={() => void handleRotate()}
-                    className="min-h-[38px] sm:min-h-[32px] px-2.5 rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-2xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 text-2xs cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>{rotating ? 'Rotating…' : 'Rotate Link'}</span>

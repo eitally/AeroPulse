@@ -1158,7 +1158,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 )}
 
                 {gitDiffAppliedToast && (
-                  <div className="rounded-lg ap-status-prime px-3 py-1.5 text-xs font-medium">
+                  <div className="rounded-full ap-status-prime px-3 py-1.5 text-xs font-medium">
                     {gitDiffAppliedToast}
                   </div>
                 )}

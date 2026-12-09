@@ -144,7 +144,7 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
           type="button"
           data-testid="relay-add-quartet-btn"
           onClick={onAddQuartet}
-          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+          className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5" weight="bold" />
           <span>Add Quartet</span>
@@ -162,7 +162,7 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
             <div
               key={quartet.id}
               data-testid={`relay-quartet-card-${quartet.id}`}
-              className="rounded-2xl ap-card p-3 sm:p-4 space-y-3 border border-ap-frame/15 dark:border-ap-edge-dark"
+              className="mr-open-surface p-3 sm:p-4 space-y-3"
             >
               {/* Quartet Header + Projected Finish + Big Baton CTA */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -177,14 +177,14 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                         label: e.target.value,
                       }))
                     }
-                    className="min-h-[40px] sm:min-h-[34px] w-36 sm:w-44 rounded-lg ap-card-inset px-2.5 text-xs font-bold text-ap-ink dark:text-ap-chalk"
+                    className="min-h-[44px] sm:min-h-[34px] w-36 sm:w-44 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-bold text-ap-ink dark:text-ap-chalk"
                   />
                   {quartets.length > 1 && (
                     <button
                       type="button"
                       aria-label={`Remove ${quartet.label}`}
                       onClick={() => onRemoveQuartet(quartet.id)}
-                      className="min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] rounded-lg ap-card-inset inline-flex items-center justify-center text-rose-500 cursor-pointer"
+                      className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] !p-0 inline-flex items-center justify-center text-rose-500 cursor-pointer"
                     >
                       <Trash className="w-3.5 h-3.5" />
                     </button>
@@ -195,7 +195,7 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                   {tel.projectedTeamFinishSecs !== null && (
                     <div
                       data-testid={`relay-projected-finish-${quartet.id}`}
-                      className="px-2.5 py-1 rounded-lg bg-[#121413] text-[#D8FF2A] text-xs font-extrabold tabular-nums"
+                      className="px-3 py-1 rounded-full bg-[#121413] text-[#D8FF2A] text-xs font-extrabold tabular-nums"
                     >
                       {tel.isFinished ? 'Official: ' : 'Proj: '}
                       {formatFatTime(tel.projectedTeamFinishSecs)}
@@ -207,10 +207,8 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                     data-testid={`relay-baton-tap-${quartet.id}`}
                     disabled={tel.isFinished}
                     onClick={() => onTapBatonHandoff(quartet.id)}
-                    className={`min-h-[48px] px-4 py-2 rounded-xl font-sans text-xs sm:text-sm font-extrabold cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                      tel.isFinished
-                        ? 'ap-status-prime'
-                        : 'ap-btn-primary shadow-sm'
+                    className={`min-h-[48px] px-5 py-2 rounded-full font-sans text-xs sm:text-sm font-extrabold cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                      tel.isFinished ? 'ap-status-prime' : 'ap-btn-primary shadow-sm'
                     }`}
                   >
                     {tel.isFinished
@@ -248,12 +246,12 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                     <div
                       key={`${quartet.id}-leg-${leg.legNumber}`}
                       data-testid={`relay-leg-${quartet.id}-${leg.legNumber}`}
-                      className={`rounded-xl p-2.5 space-y-2 border ${
+                      className={`rounded-2xl p-2.5 space-y-2 ${
                         isActiveLeg
-                          ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/5 dark:bg-ap-volt/5'
+                          ? 'ring-2 ring-ap-clay dark:ring-ap-volt bg-ap-clay/5 dark:bg-ap-volt/5'
                           : isDone
-                            ? 'ap-card-inset border-emerald-600/30 dark:border-emerald-400/30'
-                            : 'ap-card-inset border-transparent'
+                            ? 'ap-card-inset ring-1 ring-emerald-600/30 dark:ring-emerald-400/30'
+                            : 'ap-card-inset'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 font-mono text-2xs">
@@ -261,7 +259,7 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                           Leg {leg.legNumber} · {leg.distanceMeters}m
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded font-bold ${
+                          className={`px-2 py-0.5 rounded-full font-bold ${
                             leg.timingContext === 'Leg 1 Leadoff'
                               ? 'ap-status-info'
                               : 'bg-[#121413]/10 dark:bg-white/10 text-ap-ink dark:text-ap-chalk'
@@ -291,7 +289,7 @@ export const TracksideRelayBatonPanel: React.FC<TracksideRelayBatonPanelProps> =
                             };
                           });
                         }}
-                        className="w-full min-h-[40px] sm:min-h-[34px] rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                        className="w-full min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="">Assign Leg {leg.legNumber}…</option>
                         {rosterInputs.map((r) => (

@@ -174,20 +174,20 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Heart className="w-4 h-4 ap-text-brand shrink-0" weight="fill" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
               Apple HealthKit &amp; Android Health Connect
             </h3>
             {isConnected ? (
-              <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+              <span className="ap-status-prime px-2.5 py-0.5 text-2xs font-mono font-semibold">
                 Synced · {summary?.daysSynced || 0}d
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded-md text-2xs font-mono bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              <span className="ap-status-info px-2.5 py-0.5 text-2xs font-mono">
                 {isNative ? 'Native Bridge Ready' : 'iOS & Android Recovery'}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
             Pulls nocturnal sleep stages, resting HR, and overnight HRV (normalizing Apple Watch SDNN separately from pre-wake RMSSD).
           </p>
         </div>
@@ -196,7 +196,7 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
         </span>
       </summary>
 
-      <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3">
+      <div className="mt-4 pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
         <div className="rounded-xl ap-card-inset px-3 py-2 flex items-start gap-2 text-2xs text-ap-ink dark:text-ap-chalk">
           <ShieldCheck className="w-3.5 h-3.5 ap-text-brand shrink-0 mt-0.5" />
           <span>
@@ -239,7 +239,7 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
             {isNative ? 'Manual Recovery Override (Today)' : 'Quick Sleep & HRV Sync (Apple Watch SDNN / Health Connect RMSSD)'}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300 space-y-1">
+            <label className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark space-y-1">
               <span>Sleep (hrs)</span>
               <input
                 type="number"
@@ -248,10 +248,10 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
                 max="16"
                 value={manualSleepHours}
                 onChange={(e) => setManualSleepHours(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs font-mono"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </label>
-            <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300 space-y-1">
+            <label className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark space-y-1">
               <span>Resting HR</span>
               <input
                 type="number"
@@ -259,10 +259,10 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
                 max="120"
                 value={manualRhr}
                 onChange={(e) => setManualRhr(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs font-mono"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </label>
-            <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300 space-y-1">
+            <label className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark space-y-1">
               <span>HRV (ms)</span>
               <input
                 type="number"
@@ -270,15 +270,15 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
                 max="220"
                 value={manualHrv}
                 onChange={(e) => setManualHrv(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs font-mono"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </label>
-            <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300 space-y-1">
+            <label className="text-2xs font-semibold text-ap-muted dark:text-ap-muted-dark space-y-1">
               <span>HRV Metric</span>
               <select
                 value={manualMetric}
                 onChange={(e) => setManualMetric(e.target.value === 'RMSSD' ? 'RMSSD' : 'SDNN')}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2 text-xs font-mono"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               >
                 <option value="SDNN">Apple SDNN</option>
                 <option value="RMSSD">Health Connect RMSSD</option>
@@ -298,7 +298,7 @@ export const NativeHealthConnectCard: React.FC<NativeHealthConnectCardProps> = (
               <button
                 type="button"
                 onClick={() => void handleDisconnect()}
-                className="min-h-[44px] sm:min-h-[32px] px-2 text-2xs underline text-ap-muted hover:text-rose-600 cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] !px-2.5 text-2xs hover:text-rose-600 cursor-pointer"
               >
                 Disconnect
               </button>

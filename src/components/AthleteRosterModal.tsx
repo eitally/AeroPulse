@@ -377,7 +377,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
 
   const renderRoleBadge = (role: AthleteConnectionRole) => (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono uppercase ${
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-mono uppercase ${
         role === 'COACH_EDIT' ? 'ap-status-caution' : 'ap-status-info'
       }`}
     >
@@ -403,21 +403,21 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
         aria-modal="true"
         aria-labelledby="thresh-roster-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl liquid-glass shadow-2xl border border-stone-200/90 dark:border-white/10 text-slate-900 dark:text-slate-100 max-w-5xl w-full max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
+        className="rounded-2xl liquid-glass shadow-2xl border border-[var(--mr-wb-hairline-strong)] text-ap-ink dark:text-ap-chalk max-w-5xl w-full max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 liquid-glass-subtle">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-3 liquid-glass-subtle">
           <div className="flex items-center gap-3 min-w-0">
             <AeroPulseLogo size="sm" teamBrand={activeTeamObj?.brand || null} />
-            <div className="h-6 w-px bg-stone-300 dark:bg-slate-800 hidden sm:block" />
+            <div className="h-6 w-px bg-[var(--mr-wb-hairline)] hidden sm:block" />
             <div className="min-w-0">
               <h2
                 id="thresh-roster-modal-title"
-                className="text-sm sm:text-base font-bold text-slate-900 dark:text-white"
+                className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk"
               >
                 Account, Teams &amp; Privacy
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-300 hidden sm:block">
+              <p className="text-xs text-ap-muted dark:text-ap-muted-dark hidden sm:block">
                 Manage team sharing tiers, 1:1 follow codes, login email, and privacy controls.
               </p>
             </div>
@@ -425,7 +425,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
 
           <div className="flex items-center gap-2 sm:gap-3">
             <div
-              className="hidden md:flex items-center gap-2 liquid-glass-subtle border border-stone-300/80 dark:border-ap-edge-dark rounded-lg px-3 py-1.5"
+              className="hidden md:flex items-center gap-2 bg-[var(--mr-wb-inset)] rounded-full px-3.5 py-1"
               title="Personal 1:1 follow code — for school or club team rosters, use your Team Join Code in Team Hub"
             >
               <span className="text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark">
@@ -442,7 +442,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyInvite}
-                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-ap-muted dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-[30px] !p-0 cursor-pointer"
                 aria-label="Copy your MeetReady Invite Code"
               >
                 {copiedCode ? (
@@ -457,7 +457,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Connections & Privacy"
-              className="min-h-[44px] px-3 py-2 rounded-xl liquid-glass-subtle hover:bg-ap-inset dark:hover:bg-ap-edge border border-stone-300/80 dark:border-ap-edge-dark text-slate-700 dark:text-slate-200 flex items-center gap-1.5 text-xs font-mono cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-0 !px-3.5 flex items-center gap-1.5 text-xs font-mono cursor-pointer"
             >
               <span>Close</span>
               <X className="w-4 h-4" />
@@ -477,7 +477,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
             <button
               type="button"
               onClick={() => setBackdropRunningNotice(false)}
-              className="underline font-semibold cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-0 !px-3 font-semibold cursor-pointer"
             >
               Got it
             </button>
@@ -485,7 +485,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
         )}
 
         {/* 2 Focused Tabs */}
-        <div className="px-3 sm:px-6 border-b border-stone-300/70 dark:border-ap-edge-dark bg-ap-inset dark:bg-ap-carbon">
+        <div className="px-4 sm:px-6 py-2.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/45">
           <div
             role="tablist"
             aria-label="Connections and privacy sections"
@@ -499,7 +499,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
               buttons[nextIdx]?.focus();
             }}
-            className="flex items-center gap-1"
+            className="mr-pill-group"
           >
             <button
               type="button"
@@ -507,11 +507,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               tabIndex={activeTab === 'CONNECT_INVITE' ? 0 : -1}
               aria-selected={activeTab === 'CONNECT_INVITE'}
               onClick={() => setActiveTab('CONNECT_INVITE')}
-              className={`min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wide border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'CONNECT_INVITE'
-                  ? 'border-ap-cobalt dark:border-ap-volt text-ap-ink dark:text-white font-bold'
-                  : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-              }`}
+              className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3.5"
             >
               <UserPlus className="w-3.5 h-3.5 ap-text-brand shrink-0" />
               <span>Connections ({connectedRoster.length})</span>
@@ -528,11 +524,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               tabIndex={activeTab === 'PRIVACY_SHIELD' ? 0 : -1}
               aria-selected={activeTab === 'PRIVACY_SHIELD'}
               onClick={() => setActiveTab('PRIVACY_SHIELD')}
-              className={`min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-wide border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'PRIVACY_SHIELD'
-                  ? 'border-ap-cobalt dark:border-ap-volt text-ap-ink dark:text-white font-bold'
-                  : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
-              }`}
+              className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 px-3.5"
             >
               <Shield className="w-3.5 h-3.5 ap-ink-emerald shrink-0" />
               <span>Privacy Shield</span>
@@ -548,19 +540,19 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               <div className="lg:col-span-5 space-y-4">
                 <form
                   onSubmit={handleFollowSubmit}
-                  className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-4 space-y-3"
+                  className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-3"
                 >
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Connect by Invite Code
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Enter a teammate&apos;s code (e.g. TH-4401-TRACK) to follow or coach 1:1.
                     </p>
                   </div>
 
                   {followFeedback && (
-                    <div role="status" aria-live="polite" className="p-2.5 rounded-lg ap-status-prime text-xs font-mono">
+                    <div role="status" aria-live="polite" className="p-2.5 rounded-2xl ap-status-prime text-xs font-mono">
                       {followFeedback}
                     </div>
                   )}
@@ -568,7 +560,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   <div>
                     <label
                       htmlFor={`${formIdPrefix}-invite-query`}
-                      className="block text-2xs font-mono uppercase text-slate-600 dark:text-slate-300 mb-1"
+                      className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
                     >
                       Athlete Name or Invite Code
                     </label>
@@ -578,7 +570,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                       value={inviteQuery}
                       onChange={(e) => setInviteQuery(e.target.value)}
                       placeholder="e.g. Jordan Mercer or TH-5120-VELO"
-                      className="w-full min-h-[44px] bg-white dark:bg-ap-carbon border border-stone-300 dark:border-ap-edge-dark rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-slate-100 font-mono"
+                      className="w-full min-h-[44px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk font-mono"
                       required
                     />
                   </div>
@@ -587,7 +579,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                     <div>
                       <label
                         htmlFor={`${formIdPrefix}-invite-role`}
-                        className="block text-2xs font-mono uppercase text-slate-600 dark:text-slate-300 mb-1"
+                        className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Permission
                       </label>
@@ -597,7 +589,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         onChange={(e) =>
                           setInviteRole(e.target.value as 'COACH_EDIT' | 'FRIEND_VIEW')
                         }
-                        className="w-full min-h-[44px] bg-white dark:bg-ap-carbon border border-stone-300 dark:border-ap-edge-dark rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100"
+                        className="w-full min-h-[44px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-3 py-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="FRIEND_VIEW">Teammate (View Only)</option>
                         <option value="COACH_EDIT">Coached Athlete (Edit Calendar)</option>
@@ -607,7 +599,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                     <div>
                       <label
                         htmlFor={`${formIdPrefix}-invite-sport`}
-                        className="block text-2xs font-mono uppercase text-slate-600 dark:text-slate-300 mb-1"
+                        className="block text-2xs font-mono uppercase text-ap-muted dark:text-ap-muted-dark mb-1"
                       >
                         Sport
                       </label>
@@ -617,7 +609,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         onChange={(e) =>
                           setInviteSpecialty(e.target.value as 'Running' | 'Cycling')
                         }
-                        className="w-full min-h-[44px] bg-white dark:bg-ap-carbon border border-stone-300 dark:border-ap-edge-dark rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100"
+                        className="w-full min-h-[44px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-3 py-2 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                       >
                         <option value="Running">Running / Track</option>
                         <option value="Cycling">Cycling / Power</option>
@@ -627,15 +619,15 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full min-h-[44px] py-2 rounded-xl ap-btn-primary font-semibold text-xs cursor-pointer"
+                    className="ap-btn-primary w-full !min-h-[44px] font-semibold text-xs cursor-pointer"
                   >
                     Connect Athlete
                   </button>
                 </form>
 
-                <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-4 flex items-center justify-between gap-3">
+                <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 flex items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                       Your Personal Invite Code
                     </h4>
                     <div className="text-base font-mono font-bold ap-text-brand mt-0.5">
@@ -645,7 +637,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyInvite}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl ap-btn-secondary text-xs font-mono flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !px-3.5 text-xs font-mono flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     {copiedCode ? (
                       <>
@@ -665,8 +657,8 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               {/* Right: Requests + Connected List */}
               <div className="lg:col-span-7 space-y-4">
                 {pendingRequests.length > 0 && (
-                  <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-4 space-y-2.5">
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                  <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-2.5">
+                    <h3 className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                       Pending Requests ({pendingRequests.length})
                     </h3>
                     {pendingRequests.map((req, idx) => {
@@ -674,20 +666,20 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                       return (
                         <div
                           key={req.id}
-                          className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3 flex flex-wrap items-center justify-between gap-3"
+                          className="bg-[var(--mr-wb-surface)] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-2.5">
                             <div
-                              className="w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs text-slate-900 dark:text-white"
+                              className="w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs text-ap-ink dark:text-ap-chalk"
                               style={{ backgroundColor: `${avatarColor}30` }}
                             >
                               {req.avatarInitials}
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                              <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                                 {req.name}
                               </div>
-                              <div className="text-2xs text-slate-600 dark:text-slate-300">
+                              <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                                 {req.inviteCode} · {req.location}
                               </div>
                             </div>
@@ -696,21 +688,21 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onApproveRequest(req.id, 'FRIEND_VIEW')}
-                              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-status-info text-xs font-mono cursor-pointer"
+                              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs font-mono cursor-pointer"
                             >
                               Approve Friend
                             </button>
                             <button
                               type="button"
                               onClick={() => onApproveRequest(req.id, 'COACH_EDIT')}
-                              className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg ap-status-caution text-xs font-mono cursor-pointer"
+                              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs font-mono cursor-pointer"
                             >
                               Approve Coach
                             </button>
                             <button
                               type="button"
                               onClick={() => onRemoveOrDeclineAthlete(req.id)}
-                              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-rose-500/15 text-rose-700 dark:text-rose-300 cursor-pointer"
+                              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer"
                               aria-label={`Decline request from ${req.name}`}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -722,12 +714,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   </div>
                 )}
 
-                <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-4 space-y-2.5">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-2.5">
+                  <h3 className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                     Connected Athletes &amp; Friends ({connectedRoster.length})
                   </h3>
                   {connectedRoster.length === 0 ? (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 py-3 text-center">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark py-3 text-center">
                       No 1:1 connections yet.
                     </p>
                   ) : (
@@ -738,13 +730,13 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         return (
                           <div
                             key={ath.id}
-                            className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                            className="bg-[var(--mr-wb-surface)] rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
                           >
                             <div>
-                              <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                                 {ath.name}
                               </div>
-                              <div className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                              <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                 {ath.inviteCode} · CTL {Math.round(latestCtlVal)}
                               </div>
                             </div>
@@ -752,7 +744,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onToggleAthleteRole(ath.id)}
-                                className="cursor-pointer"
+                                className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-0 !px-1 !py-0.5 cursor-pointer"
                                 title="Click to toggle Coach / View-Only permission"
                               >
                                 {renderRoleBadge(ath.role)}
@@ -765,14 +757,14 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                       onRemoveOrDeclineAthlete(ath.id);
                                       setConfirmDeleteAthleteId(null);
                                     }}
-                                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-mono font-bold cursor-pointer"
+                                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-rose-600 hover:!bg-rose-700 !text-white text-xs font-mono font-bold cursor-pointer"
                                   >
                                     Remove
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteAthleteId(null)}
-                                    className="min-h-[44px] sm:min-h-[34px] px-2 py-1 rounded-lg border border-stone-300 dark:border-slate-700 text-xs font-mono cursor-pointer"
+                                    className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-0 !px-3 !py-1 text-xs font-mono cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -781,7 +773,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteAthleteId(ath.id)}
-                                  className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center rounded-lg hover:bg-rose-500/15 text-rose-700 dark:text-rose-300 cursor-pointer"
+                                  className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer"
                                   aria-label={`Remove connection with ${ath.name}`}
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -799,26 +791,26 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
           )}
 
           {activeTab === 'PRIVACY_SHIELD' && (
-            <div className="rounded-xl liquid-glass-subtle border border-stone-200/80 dark:border-white/10 p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 dark:border-slate-800 pb-3.5">
+            <div className="rounded-2xl bg-[var(--mr-wb-inset)]/50 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-3.5">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk">
                     Outbound Privacy &amp; Strava Compliance Shield
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Control what Teammates (View Only) and Coached Athletes can inspect on your profile.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded ap-status-prime text-xs font-mono">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full ap-status-prime text-xs font-mono">
                   <span>Shield Active</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                <div className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3.5 space-y-2">
+                <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-3.5 space-y-2">
                   <label
                     htmlFor={`${formIdPrefix}-priv-hrv`}
-                    className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5"
+                    className="text-xs font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5"
                   >
                     <HeartPulse className="w-4 h-4 ap-ink-emerald" />
                     <span>Morning HRV, RHR &amp; Sleep</span>
@@ -832,7 +824,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         shareWellnessAndHrv: e.target.value as PrivacyVisibilityTier,
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[38px] bg-white dark:bg-ap-turf border border-stone-300 dark:border-ap-edge-dark rounded-lg px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] sm:min-h-[38px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="ALL_CONNECTIONS">Friends &amp; Coaches</option>
                     <option value="COACHES_ONLY">Coaches Only</option>
@@ -840,10 +832,10 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   </select>
                 </div>
 
-                <div className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3.5 space-y-2">
+                <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-3.5 space-y-2">
                   <label
                     htmlFor={`${formIdPrefix}-priv-pmc`}
-                    className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5"
+                    className="text-xs font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5"
                   >
                     <Activity className="w-4 h-4 ap-text-brand" />
                     <span>Fitness (CTL) &amp; Zones</span>
@@ -857,7 +849,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         sharePmcAndZones: e.target.value as PrivacyVisibilityTier,
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[38px] bg-white dark:bg-ap-turf border border-stone-300 dark:border-ap-edge-dark rounded-lg px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] sm:min-h-[38px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="ALL_CONNECTIONS">Friends &amp; Coaches</option>
                     <option value="COACHES_ONLY">Coaches Only</option>
@@ -865,10 +857,10 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   </select>
                 </div>
 
-                <div className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3.5 space-y-2">
+                <div className="bg-[var(--mr-wb-surface)] rounded-2xl p-3.5 space-y-2">
                   <label
                     htmlFor={`${formIdPrefix}-priv-gps`}
-                    className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5"
+                    className="text-xs font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5"
                   >
                     <MapPin className="w-4 h-4 text-amber-500" />
                     <span>Outdoor GPS Maps</span>
@@ -882,7 +874,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         shareGpsRoutes: e.target.value as PrivacyVisibilityTier,
                       })
                     }
-                    className="w-full min-h-[44px] sm:min-h-[38px] bg-white dark:bg-ap-turf border border-stone-300 dark:border-ap-edge-dark rounded-lg px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] sm:min-h-[38px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="ALL_CONNECTIONS">Friends &amp; Coaches</option>
                     <option value="COACHES_ONLY">Coaches Only</option>
@@ -892,12 +884,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                <label className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3.5 flex items-start justify-between gap-3 cursor-pointer">
+                <label className="bg-[var(--mr-wb-surface)] rounded-2xl p-3.5 flex items-start justify-between gap-3 cursor-pointer">
                   <span>
-                    <span className="block text-xs font-semibold text-slate-900 dark:text-white">
+                    <span className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                       Allow Coached Athlete (Edit Calendar) Push
                     </span>
-                    <span className="block text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Lets your approved coach add workouts onto your calendar.
                     </span>
                   </span>
@@ -914,12 +906,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   />
                 </label>
 
-                <label className="bg-white/80 dark:bg-ap-carbon border border-stone-200/90 dark:border-ap-edge rounded-lg p-3.5 flex items-start justify-between gap-3 cursor-pointer">
+                <label className="bg-[var(--mr-wb-surface)] rounded-2xl p-3.5 flex items-start justify-between gap-3 cursor-pointer">
                   <span>
-                    <span className="block text-xs font-semibold text-slate-900 dark:text-white">
+                    <span className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                       Strava Compliance Isolation
                     </span>
-                    <span className="block text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Keeps raw Strava activities hidden from third parties unless connected.
                     </span>
                   </span>
@@ -938,27 +930,27 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
               </div>
 
               {privacyActionErr && (
-                <div className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                <div className="rounded-2xl ap-status-strained px-3.5 py-2 text-xs">
                   {privacyActionErr}
                 </div>
               )}
               {privacyActionMsg && (
-                <div className="rounded-lg ap-status-prime px-3 py-2 text-xs">
+                <div className="rounded-2xl ap-status-prime px-3.5 py-2 text-xs">
                   {privacyActionMsg}
                 </div>
               )}
 
               {myTeams.length > 0 && (
-                <div className="border-t border-stone-200/80 dark:border-slate-800 pt-4 space-y-3">
+                <div className="border-t border-[var(--mr-wb-hairline)] pt-4 space-y-3">
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Team Membership &amp; Guardian Controls
                     </h4>
-                    <p className="text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Leaving a team stops live wellness sharing immediately while saving all coach-timed splits and official meet marks into your personal MeetReady vault.
                     </p>
                   </div>
-                  <div className="divide-y divide-stone-200/70 dark:divide-slate-800">
+                  <div className="divide-y divide-[var(--mr-wb-hairline)]">
                     {myTeams.map((team) => {
                       const mine = team.memberships.find(
                         (m) => m.membershipId === team.myMembershipId
@@ -986,10 +978,10 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                           className="py-3 flex flex-wrap items-center justify-between gap-2.5"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                            <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                               {team.brand.name}
                             </div>
-                            <div className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                               Role: {team.myRole.replace('_', ' ')}
                               {mine?.status === 'ALUMNI' ? ' · Alumni' : ''}
                               {minorConsentLocked ? ' · Pending parent consent (Load Only)' : ''}
@@ -1008,7 +1000,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                     e.target.value as CoachDataSharingTier
                                   )
                                 }
-                                className="min-h-[44px] sm:min-h-[36px] bg-white dark:bg-ap-turf border border-stone-300 dark:border-ap-edge-dark rounded-lg px-2.5 text-xs font-mono text-slate-900 dark:text-slate-100 cursor-pointer disabled:opacity-50"
+                                className="min-h-[44px] sm:min-h-[36px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] rounded-[10px] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
                               >
                                 <option value="LOAD_ONLY">Load &amp; Readiness Only</option>
                                 <option value="SUMMARY_ONLY" disabled={minorConsentLocked}>
@@ -1025,7 +1017,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                 data-testid={`remove-guardian-${team.brand.teamId}`}
                                 disabled={isTeamBusy}
                                 onClick={() => void handleRevokeGuardianCc(team.brand.teamId)}
-                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 Remove Parent/Guardian CC
                               </button>
@@ -1041,7 +1033,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                     'GRADUATE_ALUMNI'
                                   )
                                 }
-                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 Graduate to Alumni
                               </button>
@@ -1053,12 +1045,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                   data-testid={`privacy-leave-team-${team.brand.teamId}`}
                                   disabled={isTeamBusy}
                                   onClick={() => setConfirmLeaveTeamId(team.brand.teamId)}
-                                  className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:!bg-rose-500/10 cursor-pointer disabled:opacity-50"
                                 >
                                   Leave Team (Keep My Data)
                                 </button>
                               ) : (
-                                <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1">
+                                <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-rose-500/10 px-3 py-1">
                                   <span className="text-2xs font-medium text-rose-700 dark:text-rose-200 px-1">
                                     Stop sharing live wellness?
                                   </span>
@@ -1069,7 +1061,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                     onClick={() =>
                                       void handleLeaveOrGraduateTeam(team.brand.teamId, 'LEAVE')
                                     }
-                                    className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                                    className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 !bg-rose-600 hover:!bg-rose-700 !text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                                   >
                                     Confirm Leave
                                   </button>
@@ -1078,7 +1070,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                                     data-testid={`privacy-leave-team-cancel-${team.brand.teamId}`}
                                     disabled={isTeamBusy}
                                     onClick={() => setConfirmLeaveTeamId(null)}
-                                    className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                    className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !px-3 !py-1 text-xs font-semibold cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1092,16 +1084,16 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                 </div>
               )}
 
-              <div className="border-t border-stone-200/80 dark:border-slate-800 pt-4 space-y-4">
+              <div className="border-t border-[var(--mr-wb-hairline)] pt-4 space-y-4">
                 <form
                   onSubmit={(e) => void handleChangePrimaryEmail(e)}
                   className="space-y-2"
                 >
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Login Email Mobility &amp; Account Erasure
                     </h4>
-                    <p className="text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Switch away from a graduating school email without losing your workouts, or permanently erase your MeetReady account.
                     </p>
                   </div>
@@ -1120,7 +1112,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         }
                       }}
                       placeholder="personal.email@example.com"
-                      className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                      className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
@@ -1131,7 +1123,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         (pendingEmailVerify === accountEmailInput.trim().toLowerCase() &&
                           emailVerifyCodeInput.trim().length < 6)
                       }
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-4 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                     >
                       {isUpdatingEmail
                         ? 'Updating…'
@@ -1151,7 +1143,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                         value={emailVerifyCodeInput}
                         onChange={(e) => setEmailVerifyCodeInput(e.target.value)}
                         placeholder="6-digit verification code"
-                        className="w-full sm:w-48 min-h-[44px] sm:min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100"
+                        className="w-full sm:w-48 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
                       />
                       {emailVerifyDevCode && (
                         <span
@@ -1165,12 +1157,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   )}
                 </form>
 
-                <div className="rounded-xl ap-card-inset p-3.5 space-y-2.5">
+                <div className="rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2.5">
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
                       Self-Serve Data Export (FERPA / GDPR)
                     </h4>
-                    <p className="text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Download a portable copy of your profile, planned workouts, check-ins, gear, and team-scoped athletic marks.
                     </p>
                   </div>
@@ -1180,7 +1172,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                       data-testid="account-export-json-btn"
                       disabled={exportingFormat !== null}
                       onClick={() => void handleDownloadDataExport('json')}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>
@@ -1192,7 +1184,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                       data-testid="account-export-csv-btn"
                       disabled={exportingFormat !== null}
                       onClick={() => void handleDownloadDataExport('csv')}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>
@@ -1201,12 +1193,12 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                     </button>
                   </div>
 
-                  <div className="pt-2.5 border-t border-stone-200/70 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                      <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                         Support Diagnostics
                       </div>
-                      <p className="text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         No personal data, tokens, or workouts included
                       </p>
                     </div>
@@ -1233,7 +1225,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                           setIsExportingDiagnostics(false);
                         }
                       }}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>
@@ -1251,7 +1243,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                       type="button"
                       data-testid="account-delete-open-btn"
                       onClick={() => setShowDeleteAccountConfirm(true)}
-                      className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 !px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:!bg-rose-500/10 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete My Account…</span>
@@ -1269,7 +1261,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                           value={deleteConfirmText}
                           onChange={(e) => setDeleteConfirmText(e.target.value)}
                           placeholder="Type DELETE to confirm"
-                          className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg border border-rose-400/60 bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                          className="flex-1 min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-rose-400/60 bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                         />
                         <button
                           type="button"
@@ -1278,7 +1270,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                             isDeletingAccount || deleteConfirmText.trim() !== 'DELETE'
                           }
                           onClick={() => void handlePermanentAccountDelete()}
-                          className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !bg-rose-600 hover:!bg-rose-700 !text-white text-xs font-bold cursor-pointer disabled:opacity-40 whitespace-nowrap"
                         >
                           {isDeletingAccount ? 'Deleting…' : 'Permanently Delete Account'}
                         </button>
@@ -1288,7 +1280,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                             setShowDeleteAccountConfirm(false);
                             setDeleteConfirmText('');
                           }}
-                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 text-xs cursor-pointer"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1301,9 +1293,9 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
           )}
 
           {/* Coach Desk & Trackside Stopwatch Shortcut Footer */}
-          <div className="rounded-xl ap-card-inset px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-700 dark:text-slate-200">
-              <strong className="text-slate-900 dark:text-white">Coaching a full squad?</strong>{' '}
+          <div className="rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              <strong className="text-ap-ink dark:text-ap-chalk">Coaching a full squad?</strong>{' '}
               Manage teams, QR posters, pace pods, and triage in Coach Workspace.
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1314,7 +1306,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                     onClose();
                     onOpenCoachWorkspace();
                   }}
-                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Users className="w-3.5 h-3.5" />
                   <span>Open MeetReady Coach Desk</span>
@@ -1325,7 +1317,7 @@ export const AthleteRosterModal: React.FC<AthleteRosterModalProps> = ({
                   type="button"
                   data-testid="roster-open-stopwatch-btn"
                   onClick={onOpenFullScreenStopwatch}
-                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Timer className="w-3.5 h-3.5 ap-text-brand" />
                   <span>Open Stopwatch</span>

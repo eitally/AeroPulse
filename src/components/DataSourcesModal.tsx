@@ -389,18 +389,18 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
         aria-modal="true"
         aria-labelledby="thresh-data-sources-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl ap-content-stage overflow-hidden my-auto"
+        className="w-full max-w-2xl mr-open-surface border border-[var(--mr-wb-hairline-strong)] rounded-2xl shadow-2xl overflow-hidden my-auto"
       >
         {/* Clean Header */}
-        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-stone-200/80 dark:border-ap-edge bg-[#FAF8F4] dark:bg-ap-carbon">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)]">
           <div>
             <h2
               id="thresh-data-sources-title"
-              className="text-lg font-bold text-slate-900 dark:text-slate-100"
+              className="text-lg font-bold text-ap-ink dark:text-ap-chalk"
             >
               Connect Your Watch &amp; Training Apps
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
               {totalWorkouts > 0
                 ? `${totalWorkouts.toLocaleString()} workouts synced${
                     status.lastSyncedAt
@@ -423,7 +423,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                 )
               }
               disabled={isSyncing}
-              className="ap-btn-primary !min-h-[44px] !px-3.5 !py-1.5 text-xs cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-1.5 text-xs cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
@@ -431,7 +431,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl liquid-glass-subtle text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-[36px] !p-0 inline-flex items-center justify-center cursor-pointer"
               aria-label="Close Data Sources modal"
             >
               <X className="w-4 h-4" />
@@ -440,9 +440,9 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
         </div>
 
         {/* Simplified Body */}
-        <div className="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div className="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto bg-[var(--mr-wb-inset)]/35">
           {errorMessage && (
-            <div role="alert" className="ap-status-strained rounded-xl px-4 py-3 text-xs">
+            <div role="alert" className="ap-status-strained !rounded-2xl px-4 py-3 text-xs">
               {errorMessage}
             </div>
           )}
@@ -450,32 +450,32 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="ap-status-prime rounded-xl px-4 py-3 text-xs"
+              className="ap-status-prime !rounded-2xl px-4 py-3 text-xs"
             >
               {localStatusMsg}
             </div>
           )}
 
           {/* 1. STRAVA — IDENTITY & PRIMARY WORKOUT SYNC */}
-          <section className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-4 border border-[#FC4C02]/30">
+          <section className="mr-open-surface rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Strava</h3>
-                  <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase tracking-wider bg-[#C23800]/12 dark:bg-[#FC4C02]/15 ap-text-strava border border-[#C23800]/30 dark:border-[#FC4C02]/35">
+                  <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">Strava</h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase tracking-wider bg-[#C23800]/12 dark:bg-[#FC4C02]/15 ap-text-strava">
                     Data Connector
                   </span>
                   {status.stravaConnected ? (
-                    <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                    <span className="ap-status-prime px-2.5 py-0.5 text-2xs font-mono font-semibold">
                       Connected{status.stravaAthleteName ? ` · ${status.stravaAthleteName}` : ''}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-md text-2xs font-mono bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    <span className="ap-status-info px-2.5 py-0.5 text-2xs font-mono">
                       Not Connected
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
                   Full-archive telemetry connector. Syncs all Strava activity types (runs, rides, swims, hikes, rowing, strength, HIIT &amp; cross-training) with sport-accurate TSS.
                 </p>
               </div>
@@ -485,7 +485,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   type="button"
                   onClick={() => onLaunchStravaOAuth('cloud')}
                   disabled={isSyncing}
-                  className="ap-btn-strava !min-h-[44px] sm:!min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+                  className="ap-btn-strava !min-h-[48px] sm:!min-h-[40px] rounded-full !px-4 text-xs font-bold cursor-pointer"
                 >
                   <Activity className="w-4 h-4" />
                   <span>{status.stravaConnected ? 'Switch / Re-Auth' : 'Connect with Strava'}</span>
@@ -497,7 +497,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       onClose();
                       onDisconnectStrava();
                     }}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl liquid-glass-subtle text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[38px] !px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:!bg-rose-500/10 cursor-pointer"
                   >
                     {hasStandaloneAccount ? 'Disconnect Strava' : 'Sign Out'}
                   </button>
@@ -506,14 +506,14 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
             </div>
 
             {status.stravaConnected && missingActivityScope && (
-              <div className="rounded-xl ap-status-caution p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="ap-status-caution !rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>
                   Strava activity permission was unchecked during sign-in. Re-authorize to sync workouts.
                 </span>
                 <button
                   type="button"
                   onClick={() => onLaunchStravaOAuth('cloud')}
-                  className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer"
+                  className="ap-btn-strava !min-h-[44px] sm:!min-h-[36px] rounded-full !px-3.5 font-semibold text-xs cursor-pointer"
                 >
                   Grant Activity Read Access
                 </button>
@@ -521,9 +521,9 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
             )}
 
             {status.stravaConnected && (
-              <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-white/10">
+              <div className="space-y-2.5 pt-3 border-t border-[var(--mr-wb-hairline)]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                     Strava Workout Sync Window
                   </span>
                   {isSavingPolicy && (
@@ -531,7 +531,11 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div
+                  role="group"
+                  aria-label="Strava workout sync window"
+                  className="mr-pill-group flex-wrap"
+                >
                   {SYNC_WINDOW_OPTIONS.map((opt) => {
                     const active = selectedSyncWindow === opt.id;
                     return (
@@ -539,40 +543,35 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                         key={opt.id}
                         type="button"
                         aria-pressed={active}
+                        title={opt.hint}
                         disabled={isSavingPolicy || isSyncing}
                         onClick={() => handleSaveSyncPolicy(opt.id, includeGearAndProfile)}
-                        className={`min-h-[44px] text-left rounded-xl p-2.5 border transition-all cursor-pointer ${
-                          active
-                            ? 'border-ap-clay dark:border-ap-volt bg-ap-clay/8 dark:bg-ap-volt/10'
-                            : 'border-stone-200 dark:border-white/10 hover:border-ap-clay/60 dark:hover:border-ap-volt/60'
-                        }`}
+                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px] disabled:opacity-50"
                       >
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          {opt.label}
-                        </div>
-                        <div className="text-2xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                          {opt.hint}
-                        </div>
+                        {opt.label}
                       </button>
                     );
                   })}
                 </div>
+                <p className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  {SYNC_WINDOW_OPTIONS.find((o) => o.id === selectedSyncWindow)?.hint}
+                </p>
 
-                <label className="min-h-[44px] sm:min-h-[32px] flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
+                <label className="min-h-[44px] sm:min-h-[32px] flex items-center gap-2 text-xs text-ap-ink dark:text-ap-chalk cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={includeGearAndProfile}
                     onChange={(e) =>
                       handleSaveSyncPolicy(selectedSyncWindow, e.target.checked)
                     }
-                    className="rounded border-slate-400 accent-[#B83A24] dark:accent-[#D8FF2A]"
+                    className="rounded border-[var(--mr-wb-hairline-strong)] accent-[#B83A24] dark:accent-[#D8FF2A]"
                   />
                   <span>Sync Strava shoe/bike mileage &amp; profile FTP / weight</span>
                 </label>
               </div>
             )}
 
-            <div className="rounded-xl ap-card-inset px-3 py-2 flex items-center gap-2 text-2xs text-ap-ink dark:text-ap-chalk">
+            <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2 flex items-center gap-2 text-2xs text-ap-ink dark:text-ap-chalk">
               <Lock className="w-3.5 h-3.5 ap-text-brand shrink-0" />
               <span>
                 <strong>Read-Only Pledge:</strong> MeetReady never posts to your Strava feed, edits activity titles, or sends kudos without you clicking it.
@@ -582,32 +581,32 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
             {stravaServerUnconfigured && (
               <details
                 open
-                className="pt-2 border-t border-slate-200/80 dark:border-white/10 text-xs"
+                className="pt-3 border-t border-[var(--mr-wb-hairline)] text-xs"
               >
-                <summary className="cursor-pointer font-semibold text-amber-700 dark:text-amber-300 select-none py-1">
+                <summary className="cursor-pointer font-semibold text-amber-800 dark:text-amber-300 select-none py-1">
                   Self-Hosted Setup: Configure Strava Client ID &amp; Secret
                 </summary>
-                <div className="mt-3 space-y-3 rounded-xl liquid-glass-subtle p-3.5">
+                <div className="mt-3 space-y-3 rounded-xl bg-[var(--mr-wb-inset)] p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs">
-                    <span className="text-slate-600 dark:text-slate-300">
+                    <span className="text-ap-muted dark:text-ap-muted-dark">
                       In{' '}
                       <a
                         href="https://www.strava.com/settings/api"
                         target="_blank"
                         rel="noreferrer"
-                        className="underline font-semibold ap-text-brand"
+                        className="font-semibold ap-text-brand hover:opacity-80 transition-opacity"
                       >
                         strava.com/settings/api
                       </a>
                       , set Callback Domain to{' '}
-                      <code className="font-mono font-bold text-slate-900 dark:text-white">
+                      <code className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
                         {activeDomainOnly}
                       </code>
                     </span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(activeDomainOnly, 'domain')}
-                      className="min-h-[44px] sm:min-h-[32px] px-2 inline-flex items-center gap-1 font-semibold ap-text-brand cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] !px-2.5 inline-flex items-center gap-1 text-2xs font-semibold ap-text-brand cursor-pointer"
                     >
                       {copiedLabel === 'domain' ? (
                         <>
@@ -633,7 +632,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       value={stravaClientId}
                       onChange={(e) => setStravaClientId(e.target.value)}
                       placeholder="Client ID"
-                      className="sm:col-span-4 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="sm:col-span-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                     <input
                       type="password"
@@ -641,11 +640,11 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       value={stravaClientSecret}
                       onChange={(e) => setStravaClientSecret(e.target.value)}
                       placeholder="Client Secret"
-                      className="sm:col-span-5 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="sm:col-span-5 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
-                      className="sm:col-span-3 min-h-[44px] sm:min-h-[40px] rounded-lg bg-ap-obsidian hover:bg-ap-turf border border-[#FC4C02]/60 text-white font-semibold text-xs px-3 cursor-pointer"
+                      className="sm:col-span-3 ap-btn-primary !min-h-[44px] sm:!min-h-[40px] text-xs cursor-pointer"
                     >
                       Save &amp; Connect
                     </button>
@@ -653,7 +652,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
 
                   <form
                     onSubmit={handleStravaFallbackSubmit}
-                    className="flex gap-2 pt-2 border-t border-slate-200/70 dark:border-white/10"
+                    className="flex gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]"
                   >
                     <input
                       type="password"
@@ -661,7 +660,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       value={stravaFallbackInput}
                       onChange={(e) => setStravaFallbackInput(e.target.value)}
                       placeholder="Or paste Strava Refresh Token / redirect URL..."
-                      className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
@@ -684,27 +683,27 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 2. GARMIN CONNECT (OFFICIAL PARTNER OAUTH 2.0 PKCE + READ-ONLY PERSONAL API KEY) */}
           <details
             open={isGarminConnected}
-            className="liquid-glass rounded-2xl p-4 sm:p-5 group"
+            className="mr-open-surface rounded-2xl p-4 sm:p-5 group"
           >
             <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3 select-none">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     Garmin Connect
                   </h3>
                   {isGarminConnected ? (
-                    <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                    <span className="ap-status-prime px-2.5 py-0.5 text-2xs font-mono font-semibold">
                       Connected
                       {status.garminAthleteName ? ` · ${status.garminAthleteName}` : ''}
                       {status.garminCanPushWorkouts ? ' · 2-Way Watch Push' : ' · Read-Only Sync'}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-md text-2xs font-mono bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    <span className="ap-status-info px-2.5 py-0.5 text-2xs font-mono">
                       Optional Add-On
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
                   Adds overnight Sleep Score, HRV, Resting HR, and 1-click watch workout sync.
                 </p>
               </div>
@@ -713,14 +712,14 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </span>
             </summary>
 
-            <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3">
+            <div className="mt-4 pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {onLaunchGarminOAuth && (
                   <button
                     type="button"
                     data-testid="garmin-partner-oauth-btn"
                     onClick={() => onLaunchGarminOAuth?.()}
-                    className="flex-1 min-w-[220px] ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                    className="flex-1 min-w-[220px] ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer"
                   >
                     <Lightning className="w-4 h-4 text-current" />
                     <span>
@@ -743,16 +742,16 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </div>
 
               {status.garminConfigured === false && (
-                <p className="text-2xs rounded-lg ap-status-caution px-3 py-2">
+                <p className="text-2xs !rounded-2xl ap-status-caution px-3.5 py-2.5">
                   Official Garmin Health &amp; Training Partner OAuth keys are pending configuration on this server. Connect a read-only Personal API Key (<code className="font-mono">GCDC_...</code>), use <strong>Intervals.icu Cross-Watch Bridge</strong>, or download <code className="font-mono">.FIT</code> workout files.
                 </p>
               )}
 
               <details
                 open={status.garminAuthMethod === 'PERSONAL_KEY'}
-                className="text-2xs text-slate-600 dark:text-slate-300"
+                className="text-2xs text-ap-muted dark:text-ap-muted-dark"
               >
-                <summary className="cursor-pointer font-semibold hover:text-slate-900 dark:hover:text-white select-none py-1">
+                <summary className="cursor-pointer font-semibold hover:text-ap-ink dark:hover:text-ap-chalk select-none py-1">
                   Read-Only Biometrics Option: Garmin Personal API Token (GCDC_...)
                 </summary>
                 <div className="pt-2 space-y-2">
@@ -767,7 +766,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       value={garminPersonalApiKey}
                       onChange={(e) => setGarminPersonalApiKey(e.target.value)}
                       placeholder="Paste Garmin Personal API Token (GCDC_...)"
-                      className="flex-1 min-w-[200px] min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                      className="flex-1 min-w-[200px] min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                     />
                     <button
                       type="submit"
@@ -777,7 +776,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       {isConnectingGarmin ? 'Verifying...' : 'Verify Token'}
                     </button>
                   </form>
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Personal API Keys (<code className="font-mono">GCDC_...</code>) are strictly read-only per Garmin policy. Use Official Garmin Partner OAuth, Intervals.icu Bridge, or <code className="font-mono">.FIT</code> export to send workouts to your watch.
                   </p>
                 </div>
@@ -788,34 +787,34 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3. INTERVALS.ICU (OPTIONAL SECONDARY STRUCTURED WORKOUTS & CROSS-WATCH BRIDGE) */}
           <details
             open={status.intervalsConnected}
-            className="liquid-glass rounded-2xl p-4 sm:p-5 group"
+            className="mr-open-surface rounded-2xl p-4 sm:p-5 group"
           >
             <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3 select-none">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     Intervals.icu
                   </h3>
                   {status.intervalsConnected ? (
-                    <span className="ap-status-prime px-2 py-0.5 rounded-md text-2xs font-mono font-semibold">
+                    <span className="ap-status-prime px-2.5 py-0.5 text-2xs font-mono font-semibold">
                       Connected
                       {status.intervalsAthleteName ? ` · ${status.intervalsAthleteName}` : ''}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-md text-2xs font-mono bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    <span className="ap-status-info px-2.5 py-0.5 text-2xs font-mono">
                       Optional Add-On
                     </span>
                   )}
                   {status.intervalsConnected && status.intervalsCanWriteCalendar && (
                     <span
                       data-testid="intervals-cross-watch-bridge-badge"
-                      className="px-2 py-0.5 rounded-md text-2xs font-mono font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
+                      className="ap-status-prime px-2.5 py-0.5 text-2xs font-mono font-semibold"
                     >
                       Cross-Watch Bridge · Garmin / COROS / Suunto / Wahoo (CALENDAR:WRITE)
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
                   Syncs structured workout calendars, Intervals.icu-relayed devices (COROS / Suunto / Apple Watch / Oura / WHOOP), and pushes workouts to linked watches via <code className="font-mono">CALENDAR:WRITE</code>.
                 </p>
               </div>
@@ -824,12 +823,12 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </span>
             </summary>
 
-            <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3">
+            <div className="mt-4 pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
               {status.intervalsConnected ? (
                 <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl ap-card-inset text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[var(--mr-wb-inset)] text-xs">
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <div className="font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
                         <span>
                           Connected via{' '}
                           {status.intervalsAuthMethod === 'OAUTH'
@@ -837,7 +836,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                             : 'Personal API Key'}
                         </span>
                       </div>
-                      <p className="text-2xs text-slate-600 dark:text-slate-300 mt-0.5">
+                      <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                         Athlete ID: {status.intervalsAthleteId}
                         {status.intervalsAthleteName
                           ? ` · ${status.intervalsAthleteName}`
@@ -848,7 +847,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     <button
                       type="button"
                       onClick={onDisconnectIntervals}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3 text-xs cursor-pointer text-rose-700 dark:text-rose-300"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[36px] !px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:!bg-rose-500/10 cursor-pointer"
                     >
                       Disconnect
                     </button>
@@ -857,7 +856,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   {status.intervalsAuthMethod === 'OAUTH' &&
                     !status.intervalsCanWriteCalendar &&
                     onLaunchIntervalsOAuth && (
-                      <div className="rounded-xl ap-status-caution p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="ap-status-caution !rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span>
                           Connected with read-only calendar scope. Upgrade to{' '}
                           <code className="font-mono">CALENDAR:WRITE</code> to relay workouts to Garmin, COROS, Suunto &amp; Wahoo watches.
@@ -866,7 +865,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                           type="button"
                           data-testid="intervals-upgrade-scope-btn"
                           onClick={() => onLaunchIntervalsOAuth?.()}
-                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer"
+                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs cursor-pointer"
                         >
                           Upgrade Scope to Watch Push
                         </button>
@@ -879,15 +878,15 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onLaunchIntervalsOAuth?.()}
-                      className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                      className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer"
                     >
                       <Lightning className="w-4 h-4 text-current" />
                       <span>1-Click Connect with Intervals.icu (OAuth 2.0)</span>
                     </button>
                   )}
 
-                  <details className="text-2xs text-slate-500 dark:text-slate-400 group/api">
-                    <summary className="cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 select-none py-1">
+                  <details className="text-2xs text-ap-muted dark:text-ap-muted-dark group/api">
+                    <summary className="cursor-pointer hover:text-ap-ink dark:hover:text-ap-chalk select-none py-1">
                       Power-User Option: Connect via Personal API Key
                     </summary>
                     <div className="pt-2 space-y-2">
@@ -897,7 +896,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                           href="https://intervals.icu/settings"
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold ap-text-brand hover:underline whitespace-nowrap"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 inline-flex items-center gap-1 font-semibold ap-text-brand whitespace-nowrap no-underline"
                         >
                           <span>Get API Key</span>
                           <ExternalLink className="w-3 h-3" />
@@ -914,7 +913,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                           value={athleteId}
                           onChange={(e) => setAthleteId(e.target.value)}
                           placeholder="Athlete ID (0 for self)"
-                          className="sm:col-span-3 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                          className="sm:col-span-3 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                         />
                         <input
                           type="password"
@@ -922,7 +921,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                           value={intervalsKey}
                           onChange={(e) => setIntervalsKey(e.target.value)}
                           placeholder="Paste Intervals.icu API Key"
-                          className="sm:col-span-6 min-h-[44px] rounded-xl border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                          className="sm:col-span-6 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                         />
                         <div className="sm:col-span-3 flex gap-2">
                           <button
@@ -944,29 +943,27 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3b. WAHOO CLOUD API (ELEMNT, KICKR & MULTI-SPORT SYNC) */}
           <details
             open={status.wahooConnected}
-            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
+            className="group mr-open-surface rounded-2xl p-4 sm:p-5 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-xs shrink-0">
                   W
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                       Wahoo Cloud API
                     </h4>
                     {status.wahooConnected ? (
                       <>
-                        <span className="inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full ap-status-prime font-medium">
+                        <span className="inline-flex items-center gap-1 text-2xs px-2.5 py-0.5 ap-status-prime font-medium">
                           <CheckCircle2 className="w-3 h-3" /> Connected
                         </span>
                         <span
                           data-testid="wahoo-push-capability-badge"
-                          className={`text-2xs px-2 py-0.5 rounded-md font-mono font-semibold ${
-                            wahooCanPushWorkouts
-                              ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-                              : 'ap-status-caution'
+                          className={`text-2xs px-2.5 py-0.5 font-mono font-semibold ${
+                            wahooCanPushWorkouts ? 'ap-status-prime' : 'ap-status-caution'
                           }`}
                         >
                           {wahooCanPushWorkouts
@@ -975,29 +972,29 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                         </span>
                       </>
                     ) : (
-                      <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      <span className="text-2xs px-2.5 py-0.5 ap-status-info font-mono">
                         Optional
                       </span>
                     )}
                   </div>
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Syncs ELEMNT GPS bike computer rides, KICKR trainer sessions &amp; FIT files
                   </p>
                 </div>
               </div>
-              <CaretDown className="w-4 h-4 text-slate-600 dark:text-slate-400 group-open:rotate-180 transition-transform" />
+              <CaretDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark group-open:rotate-180 transition-transform shrink-0" />
             </summary>
 
-            <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 space-y-3">
+            <div className="mt-4 pt-4 border-t border-[var(--mr-wb-hairline)] space-y-3">
               {status.wahooConnected ? (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-sky-500/5 border border-sky-500/20 text-xs">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--mr-wb-inset)] text-xs">
                     <div>
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                         {status.wahooAthleteName || 'Wahoo Athlete'}
                       </span>
                       {status.wahooAthleteId && (
-                        <span className="text-2xs text-slate-500 ml-2 font-mono">
+                        <span className="text-2xs text-ap-muted dark:text-ap-muted-dark ml-2 font-mono">
                           ID: {status.wahooAthleteId}
                         </span>
                       )}
@@ -1005,13 +1002,13 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onDisconnectWahoo?.()}
-                      className="min-h-[44px] sm:min-h-[36px] px-2.5 inline-flex items-center text-xs text-rose-700 dark:text-rose-300 hover:underline font-medium cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs text-rose-700 dark:text-rose-300 hover:!bg-rose-500/10 font-medium cursor-pointer"
                     >
                       Disconnect
                     </button>
                   </div>
                   {!wahooCanPushWorkouts && (
-                    <div className="rounded-xl ap-status-caution p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="ap-status-caution !rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span>
                         Wahoo is currently connected with read-only sync. Reconnect with{' '}
                         <code className="font-mono">workouts_write</code> &amp;{' '}
@@ -1022,7 +1019,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                         data-testid="wahoo-upgrade-permissions-btn"
                         disabled={!onLaunchWahooOAuth}
                         onClick={() => onLaunchWahooOAuth?.()}
-                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer disabled:opacity-50"
+                        className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 text-xs cursor-pointer disabled:opacity-50"
                       >
                         Upgrade Wahoo Permissions
                       </button>
@@ -1035,13 +1032,13 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onLaunchWahooOAuth?.()}
-                      className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                      className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer"
                     >
                       <Lightning className="w-4 h-4 text-current" />
                       <span>1-Click Connect with Wahoo (OAuth 2.0 / PKCE)</span>
                     </button>
                   )}
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Direct integration with Wahoo Cloud via OAuth 2.0 and PKCE. Automatically imports .FIT workout binaries with smart ±5-minute deduplication against Strava and Garmin.
                   </p>
                 </div>
@@ -1052,51 +1049,51 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3c. POLAR ACCESSLINK (GRIT, VANTAGE, PACER & RUNNING DYNAMICS) */}
           <details
             open={status.polarConnected}
-            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
+            className="group mr-open-surface rounded-2xl p-4 sm:p-5 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-rose-500/12 text-rose-700 dark:text-rose-300 flex items-center justify-center font-bold text-xs shrink-0">
                   P
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                       Polar AccessLink
                     </h4>
                     {status.polarConnected ? (
-                      <span className="inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full ap-status-prime font-medium">
+                      <span className="inline-flex items-center gap-1 text-2xs px-2.5 py-0.5 ap-status-prime font-medium">
                         <CheckCircle2 className="w-3 h-3" /> Connected
                       </span>
                     ) : (
-                      <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      <span className="text-2xs px-2.5 py-0.5 ap-status-info font-mono">
                         Optional
                       </span>
                     )}
                     <span
                       data-testid="polar-capability-badge"
-                      className="text-2xs px-2 py-0.5 rounded-md font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700"
+                      className="text-2xs px-2.5 py-0.5 ap-status-info font-mono font-semibold"
                     >
                       Read-Only Sync (Use .FIT Export or Intervals.icu Bridge)
                     </span>
                   </div>
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Syncs Grit X, Vantage, Pacer watches, H10/Verity HR monitors &amp; running load (read-only API; push structured workouts via .FIT Export or Intervals.icu Bridge)
                   </p>
                 </div>
               </div>
-              <CaretDown className="w-4 h-4 text-slate-600 dark:text-slate-400 group-open:rotate-180 transition-transform" />
+              <CaretDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark group-open:rotate-180 transition-transform shrink-0" />
             </summary>
 
-            <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 space-y-3">
+            <div className="mt-4 pt-4 border-t border-[var(--mr-wb-hairline)] space-y-3">
               {status.polarConnected ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--mr-wb-inset)] text-xs">
                   <div>
-                    <span className="font-semibold text-slate-900 dark:text-white">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       {status.polarAthleteName || 'Polar Athlete'}
                     </span>
                     {status.polarAthleteId && (
-                      <span className="text-2xs text-slate-500 ml-2 font-mono">
+                      <span className="text-2xs text-ap-muted dark:text-ap-muted-dark ml-2 font-mono">
                         ID: {status.polarAthleteId}
                       </span>
                     )}
@@ -1104,7 +1101,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onDisconnectPolar?.()}
-                    className="min-h-[44px] sm:min-h-[36px] px-2.5 inline-flex items-center text-xs text-rose-700 dark:text-rose-300 hover:underline font-medium cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs text-rose-700 dark:text-rose-300 hover:!bg-rose-500/10 font-medium cursor-pointer"
                   >
                     Disconnect
                   </button>
@@ -1115,13 +1112,13 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onLaunchPolarOAuth?.()}
-                      className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                      className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer"
                     >
                       <Lightning className="w-4 h-4 text-current" />
                       <span>1-Click Connect with Polar (OAuth 2.0)</span>
                     </button>
                   )}
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Direct integration with Polar AccessLink via OAuth 2.0. Automatically imports exercise sessions, heart-rate zones, and calculated rTSS with smart ±5-minute deduplication against Strava and Garmin.
                   </p>
                 </div>
@@ -1132,45 +1129,45 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* 3d. COROS OPEN API (PACE, APEX, VERTIX & DURA) */}
           <details
             open={status.corosConnected}
-            className="group rounded-2xl border border-stone-200/80 dark:border-ap-edge bg-white/70 dark:bg-ap-turf p-4 transition-all"
+            className="group mr-open-surface rounded-2xl p-4 sm:p-5 transition-all"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-700 dark:text-orange-300 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-orange-500/12 text-orange-700 dark:text-orange-300 flex items-center justify-center font-bold text-xs shrink-0">
                   C
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                       COROS Open API
                     </h4>
                     {status.corosConnected ? (
-                      <span className="inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full ap-status-prime font-medium">
+                      <span className="inline-flex items-center gap-1 text-2xs px-2.5 py-0.5 ap-status-prime font-medium">
                         <CheckCircle2 className="w-3 h-3" /> Connected
                       </span>
                     ) : (
-                      <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                      <span className="text-2xs px-2.5 py-0.5 ap-status-info font-mono">
                         Optional
                       </span>
                     )}
                   </div>
-                  <p className="text-2xs text-slate-600 dark:text-slate-300">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     2-way workout sync &amp; structured track/run push for PACE, APEX, VERTIX &amp; DURA
                   </p>
                 </div>
               </div>
-              <CaretDown className="w-4 h-4 text-slate-600 dark:text-slate-400 group-open:rotate-180 transition-transform" />
+              <CaretDown className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark group-open:rotate-180 transition-transform shrink-0" />
             </summary>
 
-            <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 space-y-3">
+            <div className="mt-4 pt-4 border-t border-[var(--mr-wb-hairline)] space-y-3">
               {status.corosConnected ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-orange-500/5 border border-orange-500/20 text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--mr-wb-inset)] text-xs">
                   <div>
-                    <span className="font-semibold text-slate-900 dark:text-white">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
                       {status.corosAthleteName || 'COROS Athlete'}
                     </span>
                     {status.corosAthleteId && (
-                      <span className="text-2xs text-slate-600 dark:text-slate-300 ml-2 font-mono">
+                      <span className="text-2xs text-ap-muted dark:text-ap-muted-dark ml-2 font-mono">
                         ID: {status.corosAthleteId}
                       </span>
                     )}
@@ -1178,7 +1175,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onDisconnectCoros?.()}
-                    className="min-h-[44px] sm:min-h-[36px] px-2.5 inline-flex items-center text-xs text-rose-700 dark:text-rose-300 hover:underline font-medium cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs text-rose-700 dark:text-rose-300 hover:!bg-rose-500/10 font-medium cursor-pointer"
                   >
                     Disconnect
                   </button>
@@ -1190,18 +1187,18 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       type="button"
                       data-testid="coros-oauth-btn"
                       onClick={() => onLaunchCorosOAuth?.()}
-                      className="w-full ap-btn-primary min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer shadow-sm"
+                      className="w-full ap-btn-primary !min-h-[44px] flex items-center justify-center gap-2 font-semibold text-xs cursor-pointer"
                     >
                       <Lightning className="w-4 h-4 text-current" />
                       <span>1-Click Connect with COROS (OAuth 2.0)</span>
                     </button>
                   )}
                   {status.corosConfigured === false && (
-                    <p className="text-2xs rounded-lg ap-status-caution px-3 py-2">
+                    <p className="text-2xs !rounded-2xl ap-status-caution px-3.5 py-2.5">
                       COROS Open API partner credentials are pending on this server. Connect <strong>Intervals.icu</strong> (<code className="font-mono">CALENDAR:WRITE</code>) to relay structured workouts to your COROS watch automatically.
                     </p>
                   )}
-                  <p className="text-2xs text-slate-600 dark:text-slate-300">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Direct integration with COROS Open API via OAuth 2.0. Automatically syncs runs, tracks structured repeats, and pushes scheduled workouts to your COROS Training Calendar.
                   </p>
                 </div>
@@ -1212,7 +1209,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           {/* SUUNTO & CROSS-WATCH BRIDGE NOTE */}
           <div
             data-testid="suunto-intervals-bridge-note"
-            className="rounded-xl liquid-glass-subtle px-3.5 py-2.5 flex items-center gap-2.5 text-2xs text-slate-600 dark:text-slate-300"
+            className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 flex items-center gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark"
           >
             <RefreshCw className="w-4 h-4 ap-text-brand shrink-0" />
             <span>
@@ -1221,7 +1218,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           </div>
 
           {/* SMART DEDUPLICATION ASSURANCE */}
-          <div className="rounded-xl liquid-glass-subtle px-3.5 py-2.5 flex items-center gap-2.5 text-2xs text-slate-600 dark:text-slate-300">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5 flex items-center gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark">
             <Shield className="w-4 h-4 ap-text-brand shrink-0" />
             <span>
               <strong>Smart Multi-Source Deduplication:</strong> Connecting Garmin, COROS, Intervals.icu, Wahoo, or Polar alongside Strava never double-counts workouts—matching activities are automatically merged into a single record with all badges.
@@ -1230,13 +1227,13 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
 
           {/* 4. DIRECT FILE UPLOAD (.FIT / .GPX / .TCX / .ZIP) */}
           {onImportBatchActivities && (
-            <section className="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+            <section className="mr-open-surface rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                     Upload Workout Files (.FIT, .GPX, .TCX, or .ZIP)
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                     Import single workout files or a full Garmin / Strava export{' '}
                     <code className="font-mono">.zip</code> directly in your browser.
                   </p>
@@ -1290,7 +1287,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     </span>
                     <span>{archiveProgress.importedCount} imported</span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
                     <div
                       className="h-full bg-ap-clay dark:bg-ap-volt transition-all duration-150"
                       style={{
@@ -1309,16 +1306,16 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
           )}
 
           {/* 5. COLLAPSED ADVANCED SETTINGS (Map Tiles, Backup Bundle, Cache & PWA) */}
-          <details className="rounded-2xl liquid-glass-subtle p-4 text-xs">
-            <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 select-none">
+          <details className="mr-open-surface rounded-2xl p-4 sm:p-5 text-xs">
+            <summary className="cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2 select-none">
               <Sliders className="w-3.5 h-3.5 ap-text-brand" />
               <span>Advanced Options (Map Styles, Cross-Device Backup &amp; Cache)</span>
             </summary>
 
-            <div className="mt-4 space-y-5 pt-4 border-t border-slate-200/80 dark:border-white/10">
+            <div className="mt-4 space-y-5 pt-4 border-t border-[var(--mr-wb-hairline)]">
               {/* Map Tiles */}
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                <div className="flex items-center gap-1.5 font-bold text-ap-ink dark:text-ap-chalk">
                   <MapIcon className="w-3.5 h-3.5 ap-text-brand" />
                   <span>Activity Map Tile Style</span>
                 </div>
@@ -1343,7 +1340,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     aria-label="Activity map tile provider"
                     value={mapTileProvider}
                     onChange={(e) => setMapTileProvider(e.target.value as MapTileProvider)}
-                    className="sm:col-span-4 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="sm:col-span-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
                   >
                     <option value="OSM_KEYLESS">OpenStreetMap (Free / No Key)</option>
                     <option value="MAPBOX">Mapbox High-DPI</option>
@@ -1359,7 +1356,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       if (val.trim().startsWith('pk.')) setMapTileProvider('MAPBOX');
                     }}
                     placeholder="Optional Mapbox (pk.ey...) or Thunderforest key"
-                    className="sm:col-span-5 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="sm:col-span-5 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="submit"
@@ -1371,9 +1368,9 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </div>
 
               {/* Cross-Device Connection Backup */}
-              <div className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-white/10">
+              <div className="space-y-2 pt-3 border-t border-[var(--mr-wb-hairline)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-center gap-1.5 font-bold text-ap-ink dark:text-ap-chalk">
                     <Database className="w-3.5 h-3.5 ap-text-brand" />
                     <span>Transfer Optional Keys to Another Browser</span>
                   </div>
@@ -1414,7 +1411,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                     value={bundleInput}
                     onChange={(e) => setBundleInput(e.target.value)}
                     placeholder="Paste Connection Bundle here to restore optional keys..."
-                    className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-3 py-1 text-xs font-mono text-slate-900 dark:text-slate-100"
+                    className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="submit"
@@ -1427,8 +1424,8 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </div>
 
               {/* Local Cache & PWA Install */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-white/10">
-                <div className="text-2xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mr-wb-hairline)]">
+                <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                   {idbSavedAt
                     ? `Local cache saved at ${new Date(idbSavedAt).toLocaleTimeString([], {
                         hour: '2-digit',
@@ -1440,7 +1437,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       type="button"
                       onClick={onRebuildPersistedArchive}
                       disabled={isSyncing}
-                      className="min-h-[44px] sm:min-h-[32px] px-2 ml-1 font-semibold ap-text-brand hover:underline cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 ml-1 text-2xs font-semibold ap-text-brand cursor-pointer"
                     >
                       Rebuild Local Cache
                     </button>
@@ -1450,12 +1447,12 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
               </div>
 
               {/* Support Diagnostics (Redacted / Zero PII) */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mr-wb-hairline)]">
                 <div className="space-y-0.5">
-                  <div className="font-bold text-slate-900 dark:text-white">
+                  <div className="font-bold text-ap-ink dark:text-ap-chalk">
                     Redacted Support Diagnostics
                   </div>
-                  <p className="text-2xs text-slate-600 dark:text-slate-300">
+                  <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Exports build version, offline outbox counts, service worker &amp; health status. Zero personal data, tokens, or workouts included.
                   </p>
                 </div>
@@ -1482,7 +1479,7 @@ export const DataSourcesModal: React.FC<DataSourcesModalProps> = ({
                       setIsExportingDiagnostics(false);
                     }
                   }}
-                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>

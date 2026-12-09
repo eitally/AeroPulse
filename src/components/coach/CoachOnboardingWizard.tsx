@@ -383,7 +383,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
             type="button"
             aria-label="Close setup wizard"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl ap-card-inset inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -427,12 +427,12 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                       data-testid={`wizard-discipline-${opt.id.toLowerCase()}`}
                       aria-pressed={active}
                       onClick={() => handleSelectProgramDiscipline(opt.id)}
-                      className={`min-h-14 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
+                      className={`min-h-14 rounded-2xl p-3 text-left transition-colors cursor-pointer ${
                         active
                           ? opt.id === 'CROSS_COUNTRY'
-                            ? 'bg-[#1E4D36] text-[#F6F3EC] border-transparent'
-                            : 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                          : 'ap-card-inset border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
+                            ? 'bg-[#1E4D36] text-[#F6F3EC]'
+                            : 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413]'
+                          : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
                       <div className="font-extrabold text-xs">{opt.label}</div>
@@ -457,7 +457,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     ? 'e.g. Oakridge High Cross Country'
                     : 'e.g. Oakridge High Track & Field'
                 }
-                className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-semibold text-ap-ink dark:text-ap-chalk"
               />
             </label>
 
@@ -473,7 +473,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                 value={districtName}
                 onChange={(e) => setDistrictName(e.target.value)}
                 placeholder="e.g. San Jose Unified School District"
-                className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-semibold text-ap-ink dark:text-ap-chalk"
               />
             </label>
 
@@ -492,7 +492,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     ? 'https://www.athletic.net/team/1073/cross-country'
                     : 'https://www.athletic.net/team/1073/track-and-field-outdoor'
                 }
-                className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-semibold text-ap-ink dark:text-ap-chalk"
               />
               <span className="block text-2xs text-ap-muted dark:text-ap-muted-dark">
                 Connects your official meet schedule &amp; automatic post-meet results reminders.
@@ -510,7 +510,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     if (next === 'COLLEGIATE') setPreferredTier('PRO');
                     else setPreferredTier('ESSENTIALS');
                   }}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   <option value="HIGH_SCHOOL">
                     {isXcOnlySetup ? 'High School Cross Country' : 'High School Track & Field'}
@@ -530,7 +530,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                 <select
                   value={preferredTier}
                   onChange={(e) => setPreferredTier(e.target.value as CoachComplexityTier)}
-                  className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 font-semibold text-ap-ink dark:text-ap-chalk"
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 font-semibold text-ap-ink dark:text-ap-chalk"
                 >
                   <option value="ESSENTIALS">Simple Clipboard (Recommended)</option>
                   <option value="PRO">Full Sports Science (CTL/TSB/VDOT)</option>
@@ -552,10 +552,10 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => applyColorPreset(p.id)}
-                        className={`min-h-9 px-2.5 rounded-lg border text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                           selected
-                            ? 'border-ap-cobalt dark:border-ap-volt ring-2 ring-ap-volt/50'
-                            : 'border-ap-frame/20 dark:border-ap-edge-dark'
+                            ? 'ap-nav-volt-active ring-2 ring-[var(--ap-school-accent)]'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                         }`}
                       >
                         <span
@@ -568,7 +568,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                   })}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <label className="inline-flex items-center gap-1.5 rounded-lg ap-card-inset px-2 py-1 text-2xs font-mono font-bold cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 rounded-full ap-card-inset px-2.5 py-1 text-2xs font-mono font-bold cursor-pointer">
                     <input
                       type="color"
                       data-testid="wizard-primary-color-input"
@@ -582,7 +582,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     />
                     <span>Primary {primaryHex.toUpperCase()}</span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 rounded-lg ap-card-inset px-2 py-1 text-2xs font-mono font-bold cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 rounded-full ap-card-inset px-2.5 py-1 text-2xs font-mono font-bold cursor-pointer">
                     <input
                       type="color"
                       data-testid="wizard-secondary-color-input"
@@ -606,7 +606,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                 </span>
                 <div className="rounded-xl ap-card-inset p-2.5 flex items-center gap-2.5">
                   <div
-                    className="w-10 h-10 rounded-lg border border-ap-frame/20 dark:border-white/15 flex items-center justify-center overflow-hidden shrink-0 font-mono text-xs font-extrabold"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden shrink-0 font-mono text-xs font-extrabold"
                     style={{
                       backgroundColor: logoDataUrl ? '#FFFFFF' : primaryHex,
                       color: secondaryHex,
@@ -629,7 +629,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <label className="min-h-8 px-2.5 rounded-lg ap-btn-secondary text-2xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <label className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer">
                         <Upload className="w-3 h-3" />
                         <span>{logoDataUrl ? 'Change' : 'Upload PNG/JPG'}</span>
                         <input
@@ -644,7 +644,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                         <button
                           type="button"
                           onClick={() => setLogoDataUrl('')}
-                          className="text-2xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                          className="mr-action-quiet rounded-full text-2xs text-rose-600 dark:text-rose-400 px-2.5 py-0.5 cursor-pointer"
                         >
                           Remove
                         </button>
@@ -679,10 +679,10 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                       onClick={() =>
                         setDiscoveryChannel((prev) => (prev === channel ? '' : channel))
                       }
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                         active
-                          ? 'liquid-capsule-active text-ap-ink dark:text-white border-ap-frame/40 dark:border-ap-volt/60'
-                          : 'border-ap-frame/20 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
+                          ? 'ap-nav-volt-active'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white'
                       }`}
                     >
                       {channel}
@@ -711,7 +711,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                   onClick={() => void handleCreateTeam()}
                   className="ap-btn-primary !min-h-[44px] px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {creating ? 'Creating XC Team…' : 'Create Cross Country Team →'}
+                  {creating ? 'Creating XC Team…' : 'Create Cross Country Team'}
                 </button>
               ) : (
                 <button
@@ -720,7 +720,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                   onClick={() => setStep(2)}
                   className="ap-btn-primary !min-h-[44px] px-5 py-2 text-xs font-bold cursor-pointer"
                 >
-                  Next: Event Groups →
+                  Next: Event Groups
                 </button>
               )}
             </div>
@@ -736,7 +736,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
               <button
                 type="button"
                 onClick={handleSelectAllGroups}
-                className="min-h-[44px] sm:min-h-[32px] px-2 font-mono text-2xs font-bold text-ap-cobalt dark:text-ap-volt underline cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] px-3 font-mono text-2xs font-bold ap-text-brand cursor-pointer"
               >
                 Select All 8
               </button>
@@ -751,10 +751,10 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleGroup(opt.id)}
-                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold text-left cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-full text-xs font-bold text-center cursor-pointer transition-colors ${
                       active
-                        ? 'bg-ap-cobalt text-white border-ap-cobalt dark:bg-ap-volt dark:text-ap-volt-ink dark:border-ap-volt'
-                        : 'ap-card-inset text-ap-ink dark:text-ap-chalk border-ap-frame/20 dark:border-ap-edge-dark'
+                        ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                     }`}
                   >
                     {opt.shortLabel}
@@ -788,7 +788,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                 onClick={() => setStep(1)}
                 className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
               >
-                ← Back
+                Back
               </button>
               <button
                 type="button"
@@ -805,7 +805,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
 
         {step === 3 && createdTeam && (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl bg-ap-obsidian text-ap-chalk border border-ap-edge p-4 space-y-2">
+            <div className="rounded-2xl bg-ap-obsidian text-ap-chalk p-4 space-y-2">
               <div className="flex items-center gap-2 text-ap-volt font-bold">
                 <Trophy className="w-4 h-4" />
                 <span>{createdTeam.brand.name}</span>
@@ -813,7 +813,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
               <div className="text-2xs text-ap-muted-dark">
                 Share this team join code at today&apos;s meeting so athletes can join in 15 seconds (watch optional):
               </div>
-              <div className="flex items-center justify-between gap-2 bg-ap-carbon border border-ap-edge rounded-lg px-3 py-2">
+              <div className="flex items-center justify-between gap-2 bg-ap-carbon rounded-xl px-3 py-2">
                 <span
                   data-testid="wizard-created-join-code"
                   className="font-mono text-lg font-extrabold tracking-widest text-ap-volt"
@@ -826,7 +826,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
                     void navigator.clipboard?.writeText(createdTeam.brand.joinCode);
                     setCopiedCode(true);
                   }}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg bg-ap-turf text-ap-chalk font-mono text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full bg-ap-turf text-ap-chalk font-mono text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5 text-ap-volt" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'Copied' : 'Copy Code'}</span>
@@ -834,7 +834,7 @@ export const CoachOnboardingWizard: React.FC<CoachOnboardingWizardProps> = ({
               </div>
               <div
                 data-testid="wizard-pilot-reassurance-badge"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-ap-carbon border border-ap-edge px-2.5 py-1 text-2xs font-mono font-semibold text-ap-volt"
+                className="inline-flex items-center gap-1.5 rounded-full bg-ap-carbon px-3 py-1 text-2xs font-mono font-semibold text-ap-volt"
               >
                 $0 Founding Season Pilot · Students &amp; Parents Free Forever
               </div>

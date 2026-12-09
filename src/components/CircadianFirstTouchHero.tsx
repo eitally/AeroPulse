@@ -528,7 +528,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           data-testid={`today-time-fit-${String(opt).toLowerCase()}`}
                           aria-pressed={timeBudget === opt}
                           onClick={() => handleSelectTimeBudget(opt)}
-                          className="mr-pill-btn min-h-[44px] sm:min-h-[26px] !px-2 !py-0.5 !text-[11.5px] tabular-nums"
+                          className="mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[26px] sm:min-w-0 !px-2 !py-0.5 !text-[11.5px] tabular-nums"
                         >
                           {opt === 'PLAN' ? 'As Planned' : `${opt}m`}
                         </button>
@@ -539,7 +539,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       <button
                         type="button"
                         onClick={() => setLoadedBikeAlternative(false)}
-                        className="text-xs font-semibold underline text-ap-muted dark:text-ap-muted-dark cursor-pointer"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-semibold"
                       >
                         ← Prescribed Run
                       </button>
@@ -574,13 +574,13 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             setIsHotWeather(false);
                             handleSelectTimeBudget('PLAN');
                           }}
-                          className="text-[11.5px] font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
+                          className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] !px-2.5 !text-xs font-medium"
                         >
                           Reset
                         </button>
                       </div>
                     ) : null}
-                    <p className="text-[12px] text-ap-muted dark:text-ap-muted-dark leading-snug">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-snug">
                       <strong className="font-semibold text-ap-ink dark:text-ap-chalk">Why ·</strong>{' '}
                       {adaptationReceipt.whyReason}
                     </p>
@@ -604,11 +604,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             key={ev.id}
                             type="button"
                             onClick={() => setSelectedTodayIdx(idx)}
-                            className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-mono font-semibold truncate max-w-[200px] cursor-pointer ${
+                            className={`${
                               active
-                                ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                                : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
-                            }`}
+                                ? 'ap-btn-primary !bg-ap-ink !text-ap-chalk dark:!bg-ap-chalk dark:!text-ap-ink'
+                                : 'ap-btn-secondary'
+                            } !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !text-xs font-mono font-semibold truncate max-w-[200px]`}
                           >
                             {slotTag} · {ev.name}
                           </button>
@@ -797,11 +797,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         setShowMoreOptions(false);
                         setShowQuickLog(false);
                       }}
-                      className={`!min-h-[44px] sm:!min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                      className={`${
                         isCustomizing
-                          ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
+                          ? 'ap-btn-primary !bg-ap-ink !text-ap-chalk dark:!bg-ap-chalk dark:!text-ap-ink'
                           : 'ap-btn-secondary'
-                      }`}
+                      } !min-h-[44px] sm:!min-h-[38px] !px-3.5 !py-2 !text-xs font-bold`}
                     >
                       {isCustomizing ? 'Done' : 'Customize'}
                     </button>
@@ -812,7 +812,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           setShowQuickLog((prev) => !prev);
                           setShowMoreOptions(false);
                         }}
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-3 py-2 text-xs font-semibold cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3 !py-2 !text-xs font-semibold"
                       >
                         Log
                       </button>
@@ -825,7 +825,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         setShowMoreOptions((prev) => !prev);
                         setShowQuickLog(false);
                       }}
-                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-2.5 py-2 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-2.5 !py-2 !text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <span>More</span>
                       {showMoreOptions ? (
@@ -849,33 +849,27 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   )}
 
                   {showMoreOptions && (
-                    <div className="rounded-xl ap-card-inset p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="inline-flex items-center gap-1">
+                    <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="mr-pill-group">
                         <button
                           type="button"
+                          aria-pressed={!isHotWeather}
                           onClick={() => setIsHotWeather(false)}
-                          className={`px-2.5 py-1 rounded-md font-mono font-semibold cursor-pointer ${
-                            !isHotWeather
-                              ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                              : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-[var(--ap-card-border)]'
-                          }`}
+                          className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px] !px-3 !text-xs font-mono font-semibold"
                         >
                           64°F
                         </button>
                         <button
                           type="button"
+                          aria-pressed={isHotWeather}
                           onClick={() => setIsHotWeather(true)}
-                          className={`px-2.5 py-1 rounded-md font-mono font-semibold cursor-pointer ${
-                            isHotWeather
-                              ? 'bg-[#B83A24] text-white'
-                              : 'bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk border border-[var(--ap-card-border)]'
-                          }`}
+                          className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px] !px-3 !text-xs font-mono font-semibold"
                         >
                           84°F (+4%)
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -885,7 +879,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                               handleSelectRxSport(activeSport === 'Running' ? 'Cycling' : 'Running');
                             }
                           }}
-                          className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !text-xs font-semibold"
                         >
                           {activeSport === 'Running' ? 'Switch to Bike' : 'Switch to Run'}
                         </button>
@@ -893,7 +887,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           type="button"
                           data-testid="today-open-workbench-btn"
                           onClick={onToggleWorkbench}
-                          className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !text-xs font-semibold"
                         >
                           {isWorkbenchExpanded ? 'Hide Workbench' : 'Advanced Workbench'}
                         </button>
@@ -913,7 +907,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                               }
                               onOpenTracksideStopwatch();
                             }}
-                            className="ap-btn-secondary !min-h-[34px] px-2.5 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !text-xs font-semibold inline-flex items-center gap-1"
                           >
                             <Timer className="w-3.5 h-3.5" />
                             <span>Stopwatch</span>
@@ -924,7 +918,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                   )}
 
                   {rxToast && (
-                    <div className="rounded-lg ap-status-prime px-3 py-1.5 text-xs font-medium">
+                    <div className="rounded-full ap-status-prime px-3.5 py-1.5 text-xs font-medium">
                       {rxToast}
                     </div>
                   )}
@@ -951,9 +945,9 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                       <button
                         type="button"
                         onClick={() => wsCtx.handleOpenActivitiesTab()}
-                        className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 !text-xs font-medium"
                       >
-                        All Activities →
+                        All Activities
                       </button>
                     )}
                   </div>
@@ -995,7 +989,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                                 ? `${exec.tooltip} · RPE ${rpeVal}/10`
                                 : exec.tooltip
                             }
-                            className="w-full px-2 py-2.5 rounded-lg grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
+                            className="w-full min-h-[44px] sm:min-h-0 px-2 py-2.5 rounded-xl grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
                           >
                             <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                               {(act.startDateLocal || '').slice(5, 10)}

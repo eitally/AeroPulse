@@ -719,7 +719,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
             placeholder="4-digit PIN"
             aria-label="4-Digit Timing Pass PIN"
             data-testid="delegated-pin-input"
-            className="w-full min-h-[48px] rounded-xl ap-card-inset px-4 font-mono text-xl font-extrabold tracking-[0.35em] text-center text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[48px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-4 font-mono text-xl font-extrabold tracking-[0.35em] text-center text-ap-ink dark:text-ap-chalk"
           />
           {passErrorMsg && (
             <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">{passErrorMsg}</p>
@@ -729,7 +729,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="ap-btn-secondary min-h-[44px] px-4 cursor-pointer"
+                className="ap-btn-secondary rounded-full min-h-[44px] px-4 cursor-pointer"
               >
                 Back
               </button>
@@ -737,7 +737,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
             <button
               type="submit"
               data-testid="delegated-pin-submit"
-              className="ap-btn-primary flex-1 min-h-[44px] cursor-pointer"
+              className="ap-btn-primary rounded-full flex-1 min-h-[44px] cursor-pointer"
             >
               Unlock Timing Pad
             </button>
@@ -759,13 +759,13 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
       </div>
 
       {/* Slim 44px Top Header */}
-      <header className="sticky top-0 z-30 h-[44px] min-h-[44px] bg-white/95 dark:bg-[#121413] text-ap-ink dark:text-[#F6F3EC] border-b border-black/[0.08] dark:border-white/10 px-2 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 h-[44px] min-h-[44px] bg-white/95 dark:bg-[#121413] text-ap-ink dark:text-[#F6F3EC] border-b border-[var(--mr-wb-hairline)] px-2 flex items-center justify-between gap-2">
         <button
           type="button"
           data-testid="delegated-pad-back-btn"
           aria-label="Back"
           onClick={onExit}
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-sm font-mono font-bold text-ap-ink dark:text-[#F6F3EC] cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-sm font-mono font-bold text-ap-ink dark:text-[#F6F3EC] cursor-pointer"
         >
           ←
         </button>
@@ -786,19 +786,19 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               stopwatch: { ...prev.stopwatch, soundEnabled: !prev.stopwatch.soundEnabled },
             }))
           }
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ap-clay dark:text-[#D8FF2A] cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ap-clay dark:text-[#D8FF2A] cursor-pointer"
         >
           {padData.stopwatch.soundEnabled ? (
             <SpeakerHigh className="w-4 h-4" weight="bold" />
           ) : (
-            <SpeakerSlash className="w-4 h-4 text-[#A39E93]" weight="bold" />
+            <SpeakerSlash className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" weight="bold" />
           )}
         </button>
       </header>
 
       <main className="max-w-xl mx-auto px-3 pt-3 space-y-3">
         {/* Giant Contrast Master Clock (NO top Pause button!) */}
-        <section className="rounded-2xl bg-white dark:bg-[#121413] text-ap-clay dark:text-[#D8FF2A] p-4 border border-black/[0.10] dark:border-white/15 space-y-1.5">
+        <section className="rounded-2xl bg-[var(--mr-wb-surface)] text-ap-clay dark:text-[#D8FF2A] p-4 space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-[#A39E93]">
             <span className="truncate">
               {session.meetTitle} · {session.splitPlanLabel}
@@ -825,7 +825,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
             type="button"
             data-testid="delegated-swap-last-two-btn"
             onClick={handleSwapLastTwo}
-            className="w-full min-h-[44px] rounded-xl ap-status-caution px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold cursor-pointer"
+            className="w-full min-h-[44px] rounded-full ap-status-caution px-4 py-2 flex items-center justify-between gap-2 text-xs font-extrabold cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
               <ArrowsLeftRight className="w-4 h-4 shrink-0" weight="bold" />
@@ -855,7 +855,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
         />
 
         {/* Walk-On Free-Text Adder ONLY (Zero Roster Directory) */}
-        <form onSubmit={handleAddWalkOn} className="ap-card rounded-xl p-2.5 flex items-center gap-2">
+        <form onSubmit={handleAddWalkOn} className="ap-card rounded-2xl p-2.5 flex items-center gap-2">
           <input
             type="text"
             value={walkOnInput}
@@ -863,12 +863,12 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
             placeholder="Add walk-on runner name…"
             aria-label="Add walk-on runner"
             data-testid="delegated-walkon-input"
-            className="flex-1 min-h-[44px] rounded-xl ap-card-inset px-3 text-xs text-ap-ink dark:text-ap-chalk"
+            className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
           />
           <button
             type="submit"
             data-testid="delegated-walkon-add-btn"
-            className="ap-btn-secondary min-h-[44px] px-3 text-xs font-bold cursor-pointer"
+            className="ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs font-bold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" weight="bold" />
             <span>Add</span>
@@ -890,7 +890,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               }}
               placeholder="e.g. Coach Taylor / Parent Volunteer"
               aria-label="Your Name"
-              className="w-full min-h-[44px] rounded-xl ap-card-inset px-3 text-xs text-ap-ink dark:text-ap-chalk"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
             />
           </label>
 
@@ -900,7 +900,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               data-testid="delegated-send-splits-btn"
               disabled={timedEntries.length === 0 || isSubmitting}
               onClick={() => void handleSendSplits()}
-              className="ap-btn-primary w-full min-h-[44px] text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="ap-btn-primary rounded-full w-full min-h-[44px] text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4 shrink-0" weight="bold" />
               <span>
@@ -913,14 +913,14 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               data-testid="delegated-handoff-qr-btn"
               disabled={timedEntries.length === 0}
               onClick={() => setShowHandoffSheet((prev) => !prev)}
-              className="ap-btn-secondary w-full min-h-[44px] text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="ap-btn-secondary rounded-full w-full min-h-[44px] text-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <span>Hand Off via QR / Code</span>
             </button>
           </div>
 
           {queuedCount > 0 && (
-            <div className="rounded-xl ap-status-caution px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold">
+            <div className="rounded-2xl ap-status-caution px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold">
               <span className="inline-flex items-center gap-1.5">
                 <WifiSlash className="w-4 h-4 shrink-0" weight="bold" />
                 <span>{queuedCount} offline submission queued on device</span>
@@ -932,7 +932,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
                     setQueuedCount(r.remainingCount)
                   )
                 }
-                className="underline font-bold cursor-pointer min-h-[36px] px-1"
+                className="mr-action-quiet rounded-full font-semibold cursor-pointer min-h-[44px] sm:min-h-[34px] px-3"
               >
                 Retry
               </button>
@@ -943,7 +943,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
             <div
               role="status"
               data-testid="delegated-submit-status"
-              className={`rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
+              className={`rounded-2xl px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
                 submitStatus.tone === 'prime' ? 'ap-status-prime' : 'ap-status-caution'
               }`}
             >
@@ -955,7 +955,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
           {showHandoffSheet && handoffCode && (
             <div
               data-testid="delegated-handoff-sheet"
-              className="rounded-xl ap-card-inset p-3 space-y-2.5"
+              className="rounded-2xl ap-card-inset p-3 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -965,14 +965,14 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
                   type="button"
                   aria-label="Close handoff code"
                   onClick={() => setShowHandoffSheet(false)}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg ap-card cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" weight="bold" />
                 </button>
               </div>
               {handoffQrSvg ? (
                 <div
-                  className="bg-white p-2.5 rounded-xl inline-block border border-[#121413]/15"
+                  className="bg-white p-2.5 rounded-xl inline-block"
                   dangerouslySetInnerHTML={{ __html: handoffQrSvg }}
                 />
               ) : (
@@ -988,12 +988,12 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
                   value={handoffCode}
                   aria-label="Offline split handoff code"
                   data-testid="delegated-handoff-code-input"
-                  className="flex-1 min-h-[44px] rounded-xl bg-white dark:bg-[#121413] border border-[#121413]/20 dark:border-white/20 px-2.5 font-mono text-2xs"
+                  className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk"
                 />
                 <button
                   type="button"
                   onClick={() => void handleCopyHandoffCode()}
-                  className="ap-btn-secondary min-h-[44px] px-3 text-xs cursor-pointer"
+                  className="ap-btn-secondary rounded-full min-h-[44px] px-3.5 text-xs cursor-pointer"
                 >
                   {copiedHandoff ? (
                     <Check className="w-4 h-4" weight="bold" />
@@ -1012,7 +1012,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
-                  className="min-h-[44px] px-3 rounded-xl ap-card-inset text-xs font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
+                  className="mr-action-quiet rounded-full min-h-[44px] px-3.5 text-xs font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
                 >
                   Reset Clock &amp; Splits
                 </button>
@@ -1028,7 +1028,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
                     setConfirmReset(false);
                     setSubmitStatus(null);
                   }}
-                  className="min-h-[44px] px-3 rounded-xl ap-status-strained text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-full ap-status-strained text-xs font-bold cursor-pointer"
                 >
                   Confirm Reset Splits
                 </button>
@@ -1043,7 +1043,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
         data-testid="delegated-bottom-thumb-bar"
         role="region"
         aria-label="Pocket timing thumb controls"
-        className="fixed bottom-2 left-3 right-3 z-40 max-w-xl mx-auto rounded-2xl liquid-glass-header px-2.5 py-2 grid grid-cols-3 gap-2"
+        className="fixed bottom-2 left-3 right-3 z-40 max-w-xl mx-auto rounded-full liquid-glass-header px-3 py-2 grid grid-cols-3 gap-2"
       >
         <button
           type="button"
@@ -1097,7 +1097,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
               handleToggleGun();
             }
           }}
-          className={`col-span-2 min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-extrabold cursor-pointer select-none ${
+          className={`col-span-2 min-h-[52px] inline-flex items-center justify-center gap-2 rounded-full text-sm font-extrabold cursor-pointer select-none ${
             padData.stopwatch.isRunning ? 'ap-status-caution' : 'ap-btn-primary'
           }`}
         >
@@ -1119,7 +1119,7 @@ export const DelegatedTimingPadPage: React.FC<DelegatedTimingPadPageProps> = ({
           data-testid="delegated-undo-btn"
           disabled={padData.stopwatch.tapHistory.length === 0}
           onClick={handleUndoLast}
-          className="min-h-[52px] inline-flex items-center justify-center gap-1 rounded-xl ap-card-inset text-xs font-bold text-ap-ink dark:text-ap-chalk disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+          className="min-h-[52px] inline-flex items-center justify-center gap-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-bold text-ap-ink dark:text-ap-chalk disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
         >
           <ArrowCounterClockwise className="w-4 h-4 shrink-0" weight="bold" />
           <span>Undo</span>

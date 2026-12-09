@@ -95,35 +95,35 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
             return (
               <>
                 {/* Top Header & Kudos Rollup Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-[var(--mr-wb-hairline)]">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#C23800] text-white">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#B83A24] text-white">
                         <ThumbsUp className="w-3.5 h-3.5" />
                       </span>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
                         Strava Kudos Feed &amp; Interactive GPS Route Map Explorer
                       </h2>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                       Explore outdoor GPS tracks on the interactive map, inspect Strava Kudos &amp; segment PR crowns, give kudos, or click any route to launch the full telemetry &amp; route scrubber
                     </p>
                   </div>
 
                   {/* Kudos & Route Rollup Pills + Feed Filter */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono">
+                    <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-mono">
                       <span className="inline-flex items-center gap-1 ap-text-strava font-bold">
                         <ThumbsUp className="w-3.5 h-3.5" />
                         <span>{totalKudosEarned.toLocaleString()} Kudos</span>
                       </span>
-                      <span className="text-slate-300 dark:text-slate-700">|</span>
+                      <span className="text-[var(--mr-wb-hairline-strong)]">|</span>
                       <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-bold">
                         <Trophy className="w-3.5 h-3.5" />
                         <span>{totalPrAchievements.toLocaleString()} PRs</span>
                       </span>
-                      <span className="text-slate-300 dark:text-slate-700">|</span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
+                      <span className="text-[var(--mr-wb-hairline-strong)]">|</span>
+                      <span className="inline-flex items-center gap-1 text-[#1E4D36] dark:text-[#34D399] font-bold">
                         <MapPin className="w-3.5 h-3.5" />
                         <span>{mappedActivitiesCount} GPS Routes</span>
                       </span>
@@ -137,7 +137,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                           e.target.value as 'ALL' | 'WITH_KUDOS' | 'PR_HUNTS' | 'WITH_GPS'
                         )
                       }
-                      className="min-h-[44px] sm:min-h-[34px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                      className="mr-input !w-auto min-h-[44px] sm:min-h-[34px] !px-3 !py-1 !text-xs font-semibold cursor-pointer"
                     >
                       <option value="ALL">All Recent</option>
                       <option value="WITH_KUDOS">Most Kudoed</option>
@@ -154,7 +154,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                     <WorkspaceErrorBoundary fallbackTitle="Route Map" restoreTab="activities">
                       <Suspense
                         fallback={
-                          <div className="h-[460px] sm:h-[540px] rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                          <div className="h-[460px] sm:h-[540px] rounded-2xl bg-[var(--mr-wb-inset)] flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                             Loading Route Map…
                           </div>
                         }
@@ -172,14 +172,14 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                     </WorkspaceErrorBoundary>
                     {onHydrateMoreRoutes && (
                       <div className="flex items-center justify-between gap-2 px-1">
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                           Want more historical outdoor routes plotted on the map?
                         </span>
                         <button
                           type="button"
                           onClick={onHydrateMoreRoutes}
                           disabled={isHydratingRoutes}
-                          className="min-h-[30px] px-3 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-colors whitespace-nowrap"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-3 !py-1 disabled:opacity-50 !text-xs font-semibold whitespace-nowrap"
                         >
                           {isHydratingRoutes
                             ? 'Loading +40 GPS Tracks...'
@@ -192,7 +192,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                   {/* Right 5 Columns: Strava Kudos & Activity Social Feed */}
                   <div className="lg:col-span-5 space-y-3 max-h-[580px] overflow-y-auto pr-1">
                     {feedActivities.length === 0 ? (
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500">
+                      <div className="rounded-2xl bg-[var(--mr-wb-inset)] p-8 text-center text-xs text-ap-muted dark:text-ap-muted-dark">
                         No workouts match the selected Kudos Feed filter. Switch back to &quot;All Recent&quot; to browse all workouts.
                       </div>
                     ) : (
@@ -214,23 +214,23 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                             onMouseLeave={() =>
                               setHoveredRouteActivityId((curr) => (curr === act.id ? null : curr))
                             }
-                            className={`rounded-xl border p-4 space-y-3 transition-all ${
+                            className={`rounded-2xl p-4 space-y-3 transition-all ${
                               isHovered
-                                ? 'border-[#FC4C02] bg-[#FC4C02]/5 shadow-md'
-                                : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-700'
+                                ? 'bg-[#FC4C02]/8 ring-1 ring-[#FC4C02]/40'
+                                : 'bg-[var(--mr-wb-inset)] hover:bg-[var(--mr-wb-surface)]'
                             }`}
                           >
                             {/* Card Header: Sport Badge, Workout Name, Date, Strava External Link */}
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono text-slate-500">
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                   <span
-                                    className={`px-1.5 py-0.5 rounded font-sans font-bold text-2xs uppercase ${
+                                    className={`px-2 py-0.5 rounded-full font-sans font-bold text-xs uppercase ${
                                       act.sportCategory === 'Running'
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                        ? 'bg-[#1E4D36]/12 text-[#1E4D36] dark:text-[#34D399]'
                                         : act.sportCategory === 'Cycling'
-                                          ? 'bg-[#C23800]/12 dark:bg-[#FC4C02]/15 ap-text-strava'
-                                          : 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
+                                          ? 'bg-[#B83A24]/12 ap-text-strava'
+                                          : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                                     }`}
                                   >
                                     {act.sportCategory}
@@ -239,7 +239,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                   <span>·</span>
                                   <span>{act.gearName || act.subType}</span>
                                   {hasGps && (
-                                    <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                    <span className="inline-flex items-center gap-0.5 text-[#1E4D36] dark:text-[#34D399] font-semibold">
                                       <MapPin className="w-3 h-3" />
                                       GPS
                                     </span>
@@ -248,7 +248,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                 <button
                                   type="button"
                                   onClick={() => onSelectActivity(act)}
-                                  className="text-left text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-[#B83500] dark:hover:text-[#FF7A45] transition-colors mt-0.5 line-clamp-1"
+                                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2 !-ml-2 text-left text-sm font-bold mt-0.5 line-clamp-1"
                                 >
                                   {act.name}
                                 </button>
@@ -263,7 +263,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#C23800]/35 dark:border-[#FC4C02]/40 bg-[#C23800]/10 dark:bg-[#FC4C02]/10 hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/20 text-2xs font-semibold ap-text-strava transition-colors whitespace-nowrap"
+                                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] inline-flex items-center gap-1 !px-2.5 !py-1 !text-xs font-semibold ap-text-strava whitespace-nowrap"
                                     title="Open activity on Strava.com"
                                   >
                                     <span>Strava</span>
@@ -273,7 +273,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                 <button
                                   type="button"
                                   onClick={() => onSelectActivity(act)}
-                                  className="px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-semibold transition-colors whitespace-nowrap"
+                                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 !text-xs font-semibold whitespace-nowrap"
                                 >
                                   Inspect Map &amp; Streams
                                 </button>
@@ -281,30 +281,30 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                             </div>
 
                             {/* Key Workout Telemetry Strip */}
-                            <div className="grid grid-cols-4 gap-2 text-xs font-mono tabular-nums bg-white dark:bg-ap-turf rounded-lg p-2.5 border border-slate-200/80 dark:border-slate-800">
+                            <div className="grid grid-cols-4 gap-2 text-xs font-mono tabular-nums bg-[var(--mr-wb-surface)] rounded-xl p-2.5">
                               <div>
-                                <div className="text-2xs font-sans text-slate-500">Distance</div>
-                                <div className="font-bold text-slate-900 dark:text-slate-100">
+                                <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Distance</div>
+                                <div className="font-bold text-ap-ink dark:text-ap-chalk">
                                   {act.distanceMeters > 0
                                     ? formatDistance(act.distanceMeters, distanceUnit, 1)
                                     : 'Indoor'}
                                 </div>
                               </div>
                               <div>
-                                <div className="text-2xs font-sans text-slate-500">Duration</div>
-                                <div className="font-bold text-slate-900 dark:text-slate-100">
+                                <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">Duration</div>
+                                <div className="font-bold text-ap-ink dark:text-ap-chalk">
                                   {formatDuration(act.movingTimeSecs)}
                                 </div>
                               </div>
                               <div>
-                                <div className="text-2xs font-sans text-slate-500">
+                                <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">
                                   {act.sportCategory === 'Running' ||
                                   act.sportCategory === 'Swimming' ||
                                   (act.sportCategory === 'Multisport' && Boolean(act.avgPaceSecsPerKm))
                                     ? 'Avg Pace'
                                     : 'NP / Watts'}
                                 </div>
-                                <div className="font-bold text-blue-600 dark:text-blue-400">
+                                <div className="font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
                                   {(act.sportCategory === 'Running' ||
                                     act.sportCategory === 'Swimming' ||
                                     act.sportCategory === 'Multisport') &&
@@ -323,10 +323,10 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                 </div>
                               </div>
                               <div>
-                                <div className="text-2xs font-sans text-slate-500">
+                                <div className="text-xs font-sans text-ap-muted dark:text-ap-muted-dark">
                                   Elev / HR
                                 </div>
-                                <div className="font-bold text-slate-900 dark:text-slate-100">
+                                <div className="font-bold text-ap-ink dark:text-ap-chalk">
                                   +{distanceUnit === 'mi' ? `${Math.round(act.elevationGainMeters * 3.28084).toLocaleString()}ft` : `${act.elevationGainMeters}m`}
                                   {act.avgHr > 0 ? ` · ${act.avgHr}bpm` : ''}
                                 </div>
@@ -337,7 +337,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                             {(act.stravaPrCount > 0 || topSegments.length > 0) && (
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {act.stravaPrCount > 0 && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-2xs font-bold">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">
                                     <Trophy className="w-3 h-3" />
                                     {act.stravaPrCount} Strava PR{act.stravaPrCount > 1 ? 's' : ''}
                                   </span>
@@ -347,7 +347,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                     key={`${seg.id}-${seg.segmentId}-${segIdx}`}
                                     type="button"
                                     onClick={() => onSelectActivity(act)}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md liquid-glass-subtle hover:bg-emerald-950/8 dark:hover:bg-emerald-400/12 text-2xs font-mono text-emerald-950 dark:text-emerald-100 transition-colors"
+                                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[26px] inline-flex items-center gap-1 !px-2.5 !py-0.5 bg-[var(--mr-wb-surface)] text-xs font-mono"
                                   >
                                     {seg.prRank === 1 && (
                                       <Trophy className="w-3 h-3 text-amber-500 shrink-0" />
@@ -355,7 +355,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                     <span className="truncate max-w-[130px] font-sans font-medium">
                                       {seg.name}
                                     </span>
-                                    <span className="text-slate-500">
+                                    <span className="text-ap-muted dark:text-ap-muted-dark">
                                       {formatStopwatch(seg.elapsedTimeSecs)}
                                     </span>
                                   </button>
@@ -364,16 +364,14 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                             )}
 
                             {/* Kudos Action Bar & Kudoer Avatar Pills */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => onToggleKudos && onToggleKudos(act)}
-                                  className={`min-h-[30px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                                    act.hasKudoed
-                                      ? 'bg-[#C23800] text-white shadow-xs'
-                                      : 'border border-[#C23800]/35 dark:border-[#FC4C02]/40 bg-[#C23800]/10 dark:bg-[#FC4C02]/10 ap-text-strava hover:bg-[#C23800]/20 dark:hover:bg-[#FC4C02]/20'
-                                  }`}
+                                  className={`${
+                                    act.hasKudoed ? 'ap-btn-primary' : 'ap-btn-secondary'
+                                  } !min-h-[44px] sm:!min-h-[30px] inline-flex items-center gap-1.5 !px-3 !py-1 !text-xs font-bold`}
                                 >
                                   <ThumbsUp className="w-3.5 h-3.5" />
                                   <span>
@@ -401,9 +399,9 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                     <span
                                       key={k.id || `${dispName}-${kIdx}`}
                                       title={`${dispName}${dispLoc ? ` (${dispLoc})` : ''}`}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-2xs font-medium text-slate-700 dark:text-slate-300"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-xs font-medium text-ap-ink dark:text-ap-chalk"
                                     >
-                                      <span className="w-4 h-4 rounded-full bg-[#C23800]/15 dark:bg-[#FC4C02]/20 ap-text-strava font-mono text-2xs font-bold flex items-center justify-center">
+                                      <span className="w-4 h-4 rounded-full bg-[#B83A24]/15 ap-text-strava font-mono text-xs font-bold flex items-center justify-center">
                                         {dispInitials}
                                       </span>
                                       <span className="truncate max-w-[90px]">{dispName}</span>
@@ -412,7 +410,7 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                 })}
                               </div>
 
-                              <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-500">
+                              <span className="inline-flex items-center gap-1 text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                 <MessageSquare className="w-3 h-3" />
                                 {comments.length} {comments.length === 1 ? 'note' : 'notes'}
                               </span>
@@ -424,17 +422,17 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                 {comments.slice(-2).map((c) => (
                                   <div
                                     key={c.id}
-                                    className="rounded-lg bg-white dark:bg-ap-turf border border-slate-200/70 dark:border-slate-800 px-2.5 py-1.5 text-xs"
+                                    className="rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs"
                                   >
-                                    <div className="flex items-center justify-between text-2xs text-slate-500">
-                                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                                    <div className="flex items-center justify-between text-xs text-ap-muted dark:text-ap-muted-dark">
+                                      <span className="font-bold text-ap-ink dark:text-ap-chalk">
                                         {c.authorName || c.athleteName || 'Athlete'}
                                       </span>
                                       <span className="font-mono">
                                         {c.createdAt.slice(0, 10)}
                                       </span>
                                     </div>
-                                    <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                                    <p className="text-ap-ink dark:text-ap-chalk mt-0.5">
                                       {c.text}
                                     </p>
                                   </div>
@@ -464,13 +462,13 @@ export const ActivitiesRoutesFeedPanel: React.FC<ActivitiesRoutesFeedPanelProps>
                                     }))
                                   }
                                   placeholder="Add workout note or Strava club comment..."
-                                  className="flex-1 min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-turf px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100"
+                                  className="mr-input flex-1 min-h-[44px] sm:min-h-[36px] !px-2.5 !py-1 !text-xs"
                                 />
                                 <button
                                   type="submit"
                                   disabled={!commentDraft.trim()}
                                   aria-label={`Post workout comment for ${act.name}`}
-                                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-[#C23800] disabled:opacity-40 text-white text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1"
+                                  className="ap-btn-primary !min-h-[44px] !min-w-[44px] sm:!min-h-[36px] sm:!min-w-[36px] !px-2.5 !py-1 disabled:opacity-40 !text-xs font-semibold inline-flex items-center justify-center gap-1"
                                 >
                                   <Send className="w-3.5 h-3.5" />
                                 </button>

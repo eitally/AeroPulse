@@ -586,7 +586,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   setPinnedIdx(null);
                   setHoverIdx(null);
                 }}
-                className="px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-xs"
               >
                 Unpin
               </button>
@@ -600,7 +600,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                 type="button"
                 aria-pressed={scaleMode === 'RAW'}
                 onClick={() => setScaleMode('RAW')}
-                className="mr-pill-btn min-h-[32px]"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[32px] sm:!min-w-0"
               >
                 Units
               </button>
@@ -608,7 +608,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                 type="button"
                 aria-pressed={scaleMode === 'PCT_CHANGE'}
                 onClick={() => setScaleMode('PCT_CHANGE')}
-                className="mr-pill-btn min-h-[32px]"
+                className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[32px] sm:!min-w-0"
               >
                 % Change
               </button>
@@ -626,7 +626,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     setPinnedIdx(null);
                     setHoverIdx(null);
                   }}
-                  className="mr-pill-btn min-h-[32px] px-3"
+                  className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[32px] sm:!min-w-0 sm:px-3"
                 >
                   {span === 'ALL' ? 'All' : span}
                 </button>
@@ -652,7 +652,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     : `I do not have recorded biometric or threshold test readings yet over ${trendSpan}. What minimal wearable or benchmark sessions should I record first to calibrate my baseline cleanly?`;
                 onOpenCoachWithPrompt(summary);
               }}
-              className="ap-btn-pine text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] text-xs font-semibold cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>AI Trend Audit</span>
@@ -955,7 +955,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                     x2={plotRight}
                     y2={y}
                     stroke="currentColor"
-                    className="text-slate-200/80 dark:text-slate-800/90"
+                    className="text-black/[0.08] dark:text-white/[0.1]"
                     strokeDasharray="3 3"
                   />
                   {leftTickLabel && (
@@ -1126,7 +1126,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
                   x={xFor(i)}
                   y={plotBottom + (isMobile ? 16 : 22)}
                   textAnchor="middle"
-                  className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                  className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                 >
                   {isMobile ? pt.date.slice(5) : pt.date}
                 </text>
@@ -1137,7 +1137,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
               x={plotLeft + plotW / 2}
               y={svgH - 6}
               textAnchor="middle"
-              className="fill-slate-500 dark:fill-slate-400 text-2xs sm:text-xs font-sans font-semibold"
+              className="fill-ap-muted dark:fill-ap-muted-dark text-2xs sm:text-xs font-sans font-semibold"
             >
               Timeline ({trendSpan} Window · {firstPoint.date} → {latestPoint.date})
             </text>
@@ -1186,7 +1186,7 @@ export const PhysiologicalTrendsView: React.FC<PhysiologicalTrendsViewProps> = (
           <button
             type="button"
             onClick={() => setShowSeasonTable((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs cursor-pointer"
           >
             <span>{showSeasonTable ? 'Hide Season Table' : 'Show Season Table'}</span>
             {showSeasonTable ? (

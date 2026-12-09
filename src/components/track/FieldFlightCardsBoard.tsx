@@ -141,7 +141,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
   return (
     <div className="space-y-3">
       {/* Flight Header & Controls Bar */}
-      <div className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-2.5">
+      <div className="rounded-2xl bg-ap-carbon p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -149,7 +149,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
               data-testid="field-flight-select"
               value={flightName}
               onChange={(e) => onChangeFlightName(e.target.value)}
-              className="min-h-[44px] sm:min-h-[34px] rounded-xl bg-ap-obsidian border border-ap-edge px-2.5 text-xs font-mono font-bold text-ap-chalk"
+              className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-ap-obsidian px-2.5 text-xs font-mono font-bold text-ap-chalk"
             >
               <option value="Flight A">Flight A</option>
               <option value="Flight B">Flight B</option>
@@ -161,19 +161,20 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
               data-testid="field-flight-roster-toggle"
               onClick={() => setShowRosterPicker((v) => !v)}
               aria-expanded={showRosterPicker}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-ap-turf border border-ap-edge text-xs font-mono font-bold text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer hover:border-ap-volt/60"
+              className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full bg-ap-turf text-xs font-mono font-bold text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer hover:bg-ap-obsidian transition-colors"
             >
               <Users className="w-3.5 h-3.5 text-ap-volt" />
               <span>Flight Roster ({flightRoster.length})</span>
             </button>
 
             {showHorizontalDeck && (
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-ap-obsidian border border-ap-edge p-0.5 text-2xs font-mono max-w-full">
+              <div className="mr-pill-group inline-flex flex-wrap items-center gap-1 text-2xs font-mono max-w-full">
                 <button
                   type="button"
+                  aria-pressed={!isFinalsMode}
                   onClick={onReturnToPrelims}
-                  className={`min-h-[40px] sm:min-h-[30px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                    !isFinalsMode ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-muted-dark'
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[30px] px-3 font-bold cursor-pointer ${
+                    !isFinalsMode ? 'is-active' : 'text-ap-muted-dark'
                   }`}
                 >
                   Prelims (3)
@@ -181,18 +182,19 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                 <button
                   type="button"
                   data-testid="field-cut-finals-btn"
+                  aria-pressed={isFinalsMode}
                   onClick={onCutToFinals}
-                  className={`min-h-[40px] sm:min-h-[30px] px-2.5 rounded-lg font-bold cursor-pointer ${
-                    isFinalsMode ? 'bg-ap-volt text-ap-volt-ink' : 'text-ap-chalk hover:text-ap-volt'
+                  className={`mr-pill-btn min-h-[44px] sm:min-h-[30px] px-3 font-bold cursor-pointer ${
+                    isFinalsMode ? 'is-active' : 'text-ap-chalk hover:text-ap-volt'
                   }`}
                 >
-                  Cut Top {finalsCutSize} → Finals (+3)
+                  Cut Top {finalsCutSize} to Finals (+3)
                 </button>
                 <select
                   aria-label="Finals qualifier count"
                   value={finalsCutSize}
                   onChange={(e) => onChangeFinalsCutSize(Number(e.target.value) === 9 ? 9 : 8)}
-                  className="bg-transparent text-ap-chalk px-1.5 py-1 font-bold focus:outline-none"
+                  className="rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-ap-obsidian text-ap-chalk px-2 py-1 font-bold focus:outline-none"
                 >
                   <option value={8} className="bg-ap-obsidian">Top 8</option>
                   <option value={9} className="bg-ap-obsidian">Top 9</option>
@@ -212,7 +214,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
               data-testid="field-next-athlete-btn"
               onClick={onAdvanceRotation}
               disabled={flightRoster.length <= 1}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-ap-clay text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+              className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full bg-ap-clay text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
             >
               <span>Next Athlete</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -224,7 +226,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
         {showRosterPicker && (
           <div
             data-testid="field-flight-roster-picker"
-            className="rounded-xl bg-ap-obsidian border border-ap-edge p-3 space-y-2.5"
+            className="rounded-2xl bg-ap-obsidian p-3 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted-dark">
@@ -234,7 +236,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                 type="button"
                 aria-label="Close roster picker"
                 onClick={() => setShowRosterPicker(false)}
-                className="min-h-[36px] px-2 rounded-lg text-ap-muted-dark hover:text-ap-chalk cursor-pointer inline-flex items-center gap-1 text-2xs font-mono"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-ap-muted-dark hover:text-ap-chalk cursor-pointer inline-flex items-center gap-1 text-2xs font-mono"
               >
                 <X className="w-3.5 h-3.5" /> Done
               </button>
@@ -247,10 +249,10 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                   return (
                     <label
                       key={ath.id}
-                      className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-xs flex items-center justify-between gap-2 cursor-pointer ${
                         checked
-                          ? 'bg-ap-turf border-ap-volt/60 text-ap-chalk'
-                          : 'bg-ap-carbon border-ap-edge text-ap-muted-dark'
+                          ? 'bg-ap-turf ring-1 ring-ap-volt/60 text-ap-chalk'
+                          : 'bg-ap-carbon text-ap-muted-dark'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -278,12 +280,12 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                 value={walkOnName}
                 onChange={(e) => setWalkOnName(e.target.value)}
                 placeholder="Add walk-on athlete name…"
-                className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[38px] rounded-xl bg-ap-carbon border border-ap-edge px-3 text-xs text-ap-chalk"
+                className="flex-1 min-w-[180px] min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-ap-carbon px-3 text-xs text-ap-chalk"
               />
               <button
                 type="submit"
                 data-testid="field-walkon-add-btn"
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[38px] px-4 rounded-full bg-ap-volt text-ap-volt-ink font-mono font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Walk-On
               </button>
@@ -315,10 +317,10 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                 type="button"
                 data-testid={`field-flight-card-${ath.id}`}
                 onClick={() => onSelectActiveAthlete(ath.id)}
-                className={`text-left rounded-xl p-2.5 border transition-colors cursor-pointer space-y-1 min-w-0 ${
+                className={`text-left rounded-2xl p-2.5 transition-colors cursor-pointer space-y-1 min-w-0 ${
                   isUpNow
-                    ? 'bg-ap-obsidian border-ap-volt ring-1 ring-ap-volt/60'
-                    : 'bg-ap-turf border-ap-edge hover:border-ap-volt/40'
+                    ? 'bg-ap-obsidian ring-2 ring-ap-volt/70'
+                    : 'bg-ap-turf hover:bg-ap-obsidian/80'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
@@ -327,22 +329,22 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     {isUpNow && (
-                      <span className="px-1.5 py-0.5 rounded bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
+                      <span className="px-2 py-0.5 rounded-full bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
                         UP NOW
                       </span>
                     )}
                     {!isUpNow && isOnDeck && (
-                      <span className="px-1.5 py-0.5 rounded bg-ap-clay text-white font-mono text-2xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-ap-clay text-white font-mono text-2xs font-bold">
                         ON DECK
                       </span>
                     )}
                     {sum?.isEliminated && (
-                      <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono text-2xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white font-mono text-2xs font-bold">
                         {sum.isNoHeight ? 'NH' : 'OUT'}
                       </span>
                     )}
                     {sum?.advancedToFinals && (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-2xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-2xs font-bold">
                         FINALS
                       </span>
                     )}
@@ -356,7 +358,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                   </span>
                   {sum?.bestMarkMeters && showWindInputs && typeof sum.bestMarkWindMps === 'number' && (
                     <span
-                      className={`px-1.5 py-0.5 rounded tabular-nums ${
+                      className={`px-2 py-0.5 rounded-full tabular-nums ${
                         sum.isWindAidedBest
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'bg-emerald-500/20 text-emerald-300'
@@ -374,7 +376,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                     {sum.attemptsSummaryChips.slice(0, 6).map((chip, chipIdx) => (
                       <span
                         key={chipIdx}
-                        className="px-1.5 py-0.5 rounded bg-ap-carbon border border-ap-edge text-2xs font-mono text-ap-muted-dark tabular-nums"
+                        className="px-2 py-0.5 rounded-full bg-ap-carbon text-2xs font-mono text-ap-muted-dark tabular-nums"
                       >
                         {chip}
                       </span>
@@ -389,10 +391,10 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
 
       {/* Active Athlete Horizontal / Throws Trials Deck */}
       {showHorizontalDeck && activeAthlete && (
-        <div className="rounded-xl bg-ap-carbon border border-ap-edge p-3 space-y-2.5">
+        <div className="rounded-2xl bg-ap-carbon p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="px-2 py-0.5 rounded bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
+              <span className="px-2.5 py-0.5 rounded-full bg-ap-volt text-ap-volt-ink font-mono text-2xs font-extrabold">
                 UP NOW
               </span>
               <span className="text-xs sm:text-sm font-extrabold text-ap-chalk truncate">
@@ -401,10 +403,10 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
               {activeSummary?.bestMarkMeters && showWindInputs && (
                 <span
                   data-testid="field-active-wind-badge"
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-2xs font-bold ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ${
                     activeSummary.isWindAidedBest
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-emerald-500/20 text-emerald-300'
                   }`}
                 >
                   <Waves className="w-3 h-3" />
@@ -421,7 +423,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                 type="button"
                 data-testid="field-add-trial-btn"
                 onClick={onAddTrial}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-ap-turf border border-ap-edge text-xs font-mono font-bold text-ap-volt inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full bg-ap-turf text-xs font-mono font-bold text-ap-volt inline-flex items-center gap-1 cursor-pointer hover:bg-ap-obsidian transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Trial
               </button>
@@ -442,7 +444,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
               return (
                 <div
                   key={idx}
-                  className="rounded-xl bg-ap-obsidian border border-ap-edge p-2.5 space-y-2"
+                  className="rounded-2xl bg-ap-obsidian p-2.5 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2 text-2xs font-mono">
                     <span className="font-bold text-ap-volt">
@@ -475,7 +477,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                       }
                       className={`${
                         showWindInputs ? 'col-span-2' : 'w-full'
-                      } min-h-[44px] rounded-lg bg-ap-carbon border border-ap-edge px-2.5 font-mono text-sm font-bold text-ap-chalk disabled:opacity-50`}
+                      } min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-ap-carbon px-2.5 font-mono text-sm font-bold text-ap-chalk disabled:opacity-50`}
                     />
                     {showWindInputs && (
                       <input
@@ -489,10 +491,10 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                           onChangeTrial(idx, { windRaw: e.target.value })
                         }
                         placeholder="m/s +1.4"
-                        className={`min-h-[44px] rounded-lg bg-ap-carbon border px-2 font-mono text-xs font-bold tabular-nums disabled:opacity-50 ${
+                        className={`min-h-[44px] rounded-[10px] bg-ap-carbon border px-2 font-mono text-xs font-bold tabular-nums disabled:opacity-50 ${
                           parsedWind !== undefined && !windLegal
                             ? 'border-amber-500 text-amber-300'
-                            : 'border-ap-edge text-ap-chalk'
+                            : 'border-[var(--mr-wb-hairline-strong)] text-ap-chalk'
                         }`}
                       />
                     )}
@@ -505,12 +507,12 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                         type="button"
                         data-testid={`field-trial-${out.toLowerCase()}-${idx}`}
                         onClick={() => onChangeTrial(idx, { outcome: out })}
-                        className={`flex-1 min-h-[44px] sm:min-h-[34px] rounded-lg font-bold cursor-pointer ${
+                        className={`flex-1 min-h-[44px] sm:min-h-[34px] rounded-full font-bold cursor-pointer ${
                           t.outcome === out
                             ? out === 'FOUL'
                               ? 'bg-rose-600 text-white'
                               : 'bg-ap-volt text-ap-volt-ink'
-                            : 'bg-ap-turf text-ap-muted-dark border border-ap-edge'
+                            : 'bg-ap-turf text-ap-muted-dark'
                         }`}
                       >
                         {out === 'FOUL' ? 'Foul (X)' : out === 'PASS' ? 'Pass (-)' : 'Mark'}
@@ -523,7 +525,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
           </div>
 
           {horizontalStandings.some((s) => !s.isNoMark) && (
-            <div className="pt-2 border-t border-ap-edge space-y-1.5">
+            <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted-dark uppercase tracking-wider">
                 <span className="inline-flex items-center gap-1">
                   <Award className="w-3.5 h-3.5 text-ap-volt" />
@@ -541,7 +543,7 @@ export const FieldFlightCardsBoard: React.FC<FieldFlightCardsBoardProps> = ({
                   .map((s) => (
                     <div
                       key={s.athleteId}
-                      className="rounded-lg bg-ap-obsidian border border-ap-edge px-2.5 py-1.5 flex items-center justify-between gap-2"
+                      className="rounded-xl bg-ap-obsidian px-2.5 py-1.5 flex items-center justify-between gap-2"
                     >
                       <span className="truncate text-ap-chalk">
                         <strong className="text-ap-volt">#{s.placeRank}</strong>{' '}

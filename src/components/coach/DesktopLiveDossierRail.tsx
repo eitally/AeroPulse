@@ -237,12 +237,12 @@ export const DesktopLiveDossierRail: React.FC<DesktopLiveDossierRailProps> = ({
                         : `RPE ${day.record.rpe ?? '—'}`
                       : 'No check-in'
                   }`}
-                  className={`w-3 h-3 rounded-full border ${
+                  className={`w-3 h-3 rounded-full ${
                     day.record
                       ? day.record.painFlag
-                        ? 'bg-[#B83A24] border-[#B83A24]'
-                        : 'bg-[#1E4D36] border-[#1E4D36] dark:bg-[#D8FF2A] dark:border-[#D8FF2A]'
-                      : 'border-ap-frame/25 dark:border-white/25 bg-transparent'
+                        ? 'bg-[#B83A24]'
+                        : 'bg-[#1E4D36] dark:bg-[#D8FF2A]'
+                      : 'bg-[var(--mr-wb-inset)]'
                   }`}
                 />
               ))}

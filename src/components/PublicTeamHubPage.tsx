@@ -506,7 +506,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               type="button"
               data-testid="public-hub-back-btn"
               onClick={onExitHub}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>MeetReady Home</span>
@@ -520,7 +520,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 href={externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5"
+                className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <span>
                   {payload?.brand?.externalSync?.platform === 'TFRRS'
@@ -534,7 +534,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               <a
                 href={`/?join=${encodeURIComponent(payload.brand.joinCode)}&role=athlete`}
                 data-testid="public-hub-join-btn"
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
               >
                 <span>Join Roster</span>
               </a>
@@ -545,7 +545,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 disabled={isFollowing}
                 data-testid="public-hub-follow-btn"
                 onClick={() => void handleFollowAsSupporter()}
-                className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Follow Team</span>
@@ -555,7 +555,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               type="button"
               onClick={onToggleDark}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-white/90 dark:bg-ap-carbon cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -594,14 +594,14 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
+                      className="w-3.5 h-3.5 rounded-full shrink-0"
                       style={{ backgroundColor: payload.brand.primaryHex }}
                       aria-hidden="true"
                     />
                     <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
                       {payload.brand.name}
                     </h1>
-                    <span className="px-2 py-0.5 rounded-md font-mono text-2xs font-bold bg-[#E3ECE5] text-ap-cobalt dark:bg-ap-turf dark:text-ap-volt">
+                    <span className="px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold bg-[#E3ECE5] text-ap-cobalt dark:bg-ap-turf dark:text-ap-volt">
                       {payload.brand.shortName}
                     </span>
                   </div>
@@ -615,21 +615,21 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                  <div className="rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon px-3 py-1.5">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <div className="rounded-full bg-[var(--mr-wb-inset)] px-3.5 py-1.5">
                     <span className="text-ap-muted dark:text-ap-muted-dark">Athletes:</span>{' '}
                     <strong>{payload.stats.athleteCount}</strong>
                   </div>
-                  <div className="rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon px-3 py-1.5">
+                  <div className="rounded-full bg-[var(--mr-wb-inset)] px-3.5 py-1.5">
                     <span className="text-ap-muted dark:text-ap-muted-dark">Meets:</span>{' '}
                     <strong>{payload.stats.meetCount}</strong>
                   </div>
-                  <div className="rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon px-3 py-1.5">
+                  <div className="rounded-full bg-[var(--mr-wb-inset)] px-3.5 py-1.5">
                     <span className="text-ap-muted dark:text-ap-muted-dark">Results:</span>{' '}
                     <strong>{payload.stats.officialResultCount}</strong>
                   </div>
                   {(payload.stats.fieldPrCount ?? 0) > 0 && (
-                    <div className="rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon px-3 py-1.5">
+                    <div className="rounded-full bg-[var(--mr-wb-inset)] px-3.5 py-1.5">
                       <span className="text-ap-muted dark:text-ap-muted-dark">Field PRs:</span>{' '}
                       <strong>{payload.stats.fieldPrCount}</strong>
                     </div>
@@ -637,7 +637,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge flex flex-wrap items-center justify-between gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark">
+              <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <ShieldCheck className="w-4 h-4 text-ap-cobalt dark:text-ap-volt shrink-0" />
                   <span className="max-w-[68ch]">
@@ -648,17 +648,17 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   <a
                     href="/meet/new"
                     data-testid="public-hub-meet-companion-link"
-                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                   >
                     <Calendar className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                    <span>Open Universal Meet Companion →</span>
+                    <span>Open Universal Meet Companion</span>
                   </a>
                   <a
                     href={`/?view=fan&team=${encodeURIComponent(
                       payload.brand.slug || payload.brand.joinCode || slugOrCode
                     )}`}
                     data-testid="public-hub-fan-stopwatch-link"
-                    className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                   >
                     <Timer className="w-3.5 h-3.5 ap-text-brand shrink-0" />
                     <span>Open Live Fan Stopwatch</span>
@@ -683,7 +683,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
               return (
                 <section
                   data-testid="public-hub-today-live-banner"
-                  className="rounded-2xl border border-ap-cobalt/35 dark:border-ap-volt/45 bg-ap-cobalt/10 dark:bg-ap-volt/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                  className="rounded-2xl bg-ap-cobalt/10 dark:bg-ap-volt/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="inline-flex items-center gap-1.5 text-2xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
@@ -699,7 +699,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="public-hub-today-live-link"
-                    className="min-h-[44px] px-4 rounded-xl ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+                    className="min-h-[44px] px-4 rounded-full ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
                   >
                     <span>Open {label} Live Results</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -711,7 +711,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
             {(payload.announcements || []).length > 0 && (
               <section
                 data-testid="public-hub-announcements"
-                className="rounded-2xl liquid-glass border border-amber-500/35 px-4 py-3 space-y-2"
+                className="rounded-2xl liquid-glass px-4 py-3 space-y-2"
               >
                 <div className="flex items-center gap-2 text-xs font-extrabold text-ap-ink dark:text-ap-chalk uppercase tracking-wider font-mono">
                   <Bell className="w-4 h-4 text-amber-500 shrink-0" />
@@ -763,7 +763,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       data-testid="public-hub-calendar-subscribe-btn"
                       aria-expanded={showCalendarSubscribe}
                       onClick={() => setShowCalendarSubscribe((prev) => !prev)}
-                      className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-card-inset text-2xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 py-1 text-2xs font-mono font-bold text-ap-cobalt dark:text-ap-volt inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       <span>Calendar Subscribe</span>
@@ -777,7 +777,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                 {showCalendarSubscribe && (
                   <div
                     data-testid="public-hub-calendar-subscribe-panel"
-                    className="rounded-xl ap-card-inset p-3 space-y-2.5 text-xs"
+                    className="rounded-2xl ap-card-inset p-3.5 space-y-2.5 text-xs"
                   >
                     <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                       Live RFC 5545 schedule feed (auto-refreshes every 6h · public meets only):
@@ -786,7 +786,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       <a
                         href={calendarFeedUrls.webcalFeedUrl}
                         data-testid="public-hub-webcal-link"
-                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-primary text-2xs font-bold inline-flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full ap-btn-primary text-2xs font-bold inline-flex items-center justify-center gap-1.5"
                       >
                         <Calendar className="w-3.5 h-3.5" />
                         <span>Apple / Outlook (webcal)</span>
@@ -796,7 +796,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid="public-hub-gcal-link"
-                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Google Calendar</span>
@@ -805,7 +805,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                         type="button"
                         data-testid="public-hub-copy-ics-url-btn"
                         onClick={() => void handleCopyFeedUrl()}
-                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {copiedFeedUrl ? (
                           <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -818,7 +818,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                         type="button"
                         data-testid="public-hub-download-ics-btn"
                         onClick={handleDownloadFallbackIcs}
-                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full ap-btn-secondary text-2xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download .ics File</span>
@@ -845,7 +845,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                             return (
                               <div
                                 key={meet.id}
-                                className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-1"
+                                className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-1"
                               >
                                 <div className="flex items-center justify-between gap-2 font-mono text-2xs">
                                   <span
@@ -864,12 +864,12 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                     {typeof meet.meetDelayMinutes === 'number' && meet.meetDelayMinutes > 0 && (
                                       <span
                                         data-testid="public-hub-meet-delay-badge"
-                                        className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold"
+                                        className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold"
                                       >
                                         +{meet.meetDelayMinutes}m Delay
                                       </span>
                                     )}
-                                    <span className="px-1.5 py-0.5 rounded bg-white dark:bg-ap-turf text-ap-muted dark:text-ap-muted-dark">
+                                    <span className="px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                                       {isUpcoming ? 'Upcoming' : 'Completed'}
                                     </span>
                                   </div>
@@ -891,7 +891,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     data-testid="public-hub-meet-maps-link"
-                                    className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-cobalt dark:hover:text-ap-volt hover:underline max-w-full"
+                                    className="mr-action-quiet rounded-full inline-flex items-center gap-1 min-h-[44px] sm:min-h-[30px] px-2.5 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-cobalt dark:hover:text-ap-volt max-w-full"
                                     title={`Open ${meet.locationName} in Google Maps`}
                                   >
                                     <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -904,7 +904,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                   (meet.curatedAlbumLinks && meet.curatedAlbumLinks.length > 0)) && (
                                   <div className="pt-1 flex flex-wrap items-center gap-2 text-2xs font-mono">
                                     {meet.busDepartureTime && (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge text-ap-ink dark:text-ap-chalk">
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk">
                                         <Clock className="w-3 h-3 text-ap-cobalt dark:text-ap-volt" />
                                         {`${
                                           payload.brand?.shortName || payload.brand?.name || 'Team'
@@ -920,7 +920,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         data-testid="public-hub-live-results-link"
-                                        className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold hover:underline"
+                                        className="mr-action-quiet min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-ap-cobalt/10 dark:bg-ap-volt/15 text-ap-cobalt dark:text-ap-volt font-bold"
                                       >
                                         <span>
                                           {formatLiveTimingDisplayLabel(
@@ -939,7 +939,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                           href={alb.url}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk font-semibold hover:underline"
+                                          className="mr-action-quiet min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk font-semibold"
                                         >
                                           <span>{alb.label}</span>
                                           <ExternalLink className="w-3 h-3" />
@@ -954,7 +954,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                             <button
                               type="button"
                               onClick={() => setShowAllMeets((prev) => !prev)}
-                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                              className="mr-action-quiet w-full min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt cursor-pointer"
                             >
                               {showAllMeets
                                 ? `Show first ${DEFAULT_VISIBLE_MEETS} meets`
@@ -992,13 +992,13 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     value={subscribeEmail}
                     onChange={(e) => setSubscribeEmail(e.target.value)}
                     placeholder="parent@family.com"
-                    className="flex-1 min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                    className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                   <button
                     type="submit"
                     disabled={subscribingEmail}
                     data-testid="public-hub-subscribe-btn"
-                    className="ap-btn-primary !min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-55 shrink-0"
+                    className="ap-btn-primary rounded-full !min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-55 shrink-0"
                   >
                     {subscribingEmail ? 'Saving…' : 'Get Updates'}
                   </button>
@@ -1007,7 +1007,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   <div
                     role="status"
                     data-testid="public-hub-subscribe-status"
-                    className={`rounded-xl px-3 py-2 text-2xs font-semibold ${
+                    className={`rounded-2xl px-3 py-2 text-2xs font-semibold ${
                       subscribeNotice.tone === 'ok'
                         ? 'ap-status-prime'
                         : 'ap-status-strained'
@@ -1034,7 +1034,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       aria-label="Filter squad division"
                       value={selectedSquad}
                       onChange={(e) => setSelectedSquad(e.target.value)}
-                      className="min-h-[44px] sm:min-h-[34px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 text-xs font-semibold"
+                      className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
                     >
                       <option value="ALL">All Squads ({payload.rosterLeaderboard.length})</option>
                       {squadOptions.map((sq) => (
@@ -1058,7 +1058,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       role="group"
                       aria-label="Filter leaderboard by event category"
                       data-testid="public-hub-event-category-filter"
-                      className="flex flex-wrap items-center gap-1.5"
+                      className="mr-pill-group inline-flex flex-wrap items-center gap-1"
                     >
                       {LEADERBOARD_CATEGORY_OPTIONS.map((opt) => {
                         const active = selectedCategory === opt.id;
@@ -1068,10 +1068,10 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                             type="button"
                             aria-pressed={active}
                             onClick={() => setSelectedCategory(opt.id)}
-                            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
+                            className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-xs font-mono font-bold cursor-pointer transition-colors ${
                               active
-                                ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-cobalt/60 dark:hover:border-ap-volt/60'
+                                ? 'is-active'
+                                : 'text-ap-ink dark:text-ap-chalk'
                             }`}
                           >
                             {opt.label}
@@ -1081,12 +1081,12 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     </div>
 
                     {filteredRosterByEventGroup.length === 0 ? (
-                      <div className="rounded-xl ap-card-inset p-3.5 text-xs text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-between gap-2">
+                      <div className="rounded-2xl ap-card-inset p-3.5 text-xs text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center justify-between gap-2">
                         <span>No track marks in this event category yet.</span>
                         {selectedCategory === 'FIELD' && (payload.fieldLeaderboard || []).length > 0 && (
                           <a
                             href="#public-hub-field-prs"
-                            className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg ap-btn-secondary inline-flex items-center text-xs font-bold text-ap-cobalt dark:text-ap-volt"
+                            className="min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full ap-btn-secondary inline-flex items-center text-xs font-bold text-ap-cobalt dark:text-ap-volt"
                           >
                             Jump to Field Event PRs ↓
                           </a>
@@ -1110,7 +1110,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                           return (
                             <div
                               key={group.eventLabel}
-                              className="rounded-xl border border-ap-frame/15 dark:border-ap-edge bg-ap-chalk/40 dark:bg-ap-carbon/50 overflow-hidden"
+                              className="rounded-2xl bg-[var(--mr-wb-inset)] overflow-hidden"
                             >
                               <button
                                 type="button"
@@ -1121,7 +1121,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                     [group.eventLabel]: !isGroupOpen,
                                   }))
                                 }
-                                className="w-full min-h-[44px] sm:min-h-[36px] px-3 py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer border-b border-ap-frame/15 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon hover:bg-ap-chalk dark:hover:bg-ap-turf/60 transition-colors"
+                                className="w-full min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer border-b border-[var(--mr-wb-hairline)] bg-ap-chalk/70 dark:bg-ap-carbon hover:bg-ap-chalk dark:hover:bg-ap-turf/60 transition-colors"
                               >
                                 <span className="text-2xs sm:text-xs font-mono font-bold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt tabular-nums">
                                   {group.eventLabel} ({group.rows.length})
@@ -1202,7 +1202,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                   </div>
 
                                   {hasMoreMarks && (
-                                    <div className="py-2 border-t border-ap-frame/15 dark:border-ap-edge">
+                                    <div className="py-2 border-t border-[var(--mr-wb-hairline)]">
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1211,7 +1211,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                             [group.eventLabel]: !isShowingAllMarks,
                                           }))
                                         }
-                                        className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                                        className="mr-action-quiet w-full min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt cursor-pointer"
                                       >
                                         {isShowingAllMarks
                                           ? `Show top ${DEFAULT_MARKS_PER_GROUP}`
@@ -1248,7 +1248,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-2xs font-mono font-bold bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold bg-cyan-500/15 text-cyan-800 dark:text-cyan-300">
                     Unofficial · Hand-Timed
                   </span>
                 </div>
@@ -1257,7 +1257,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                     <div
                       key={split.id}
                       data-testid="public-hub-unofficial-split-row"
-                      className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 flex items-start justify-between gap-3 text-xs"
+                      className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 flex items-start justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="font-bold truncate">{split.athleteDisplayName}</div>
@@ -1306,7 +1306,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                   <div
                     role="group"
                     aria-label="Filter field event category"
-                    className="flex flex-wrap items-center gap-1.5"
+                    className="mr-pill-group inline-flex flex-wrap items-center gap-1"
                   >
                     {FIELD_HUB_FILTER_OPTIONS.map((opt) => {
                       const active = selectedFieldFilter === opt.id;
@@ -1317,10 +1317,10 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                           data-testid={`public-hub-field-filter-${opt.id}`}
                           aria-pressed={active}
                           onClick={() => setSelectedFieldFilter(opt.id)}
-                          className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-mono font-bold cursor-pointer transition-colors ${
+                          className={`mr-pill-btn min-h-[44px] sm:min-h-[34px] px-3 text-xs font-mono font-bold cursor-pointer transition-colors ${
                             active
-                              ? 'bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                              : 'ap-card-inset text-ap-ink dark:text-ap-chalk hover:border-ap-cobalt/60 dark:hover:border-ap-volt/60'
+                              ? 'is-active'
+                              : 'text-ap-ink dark:text-ap-chalk'
                           }`}
                         >
                           {opt.label}
@@ -1345,9 +1345,9 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                       return (
                         <div
                           key={group.eventCode}
-                          className="rounded-xl border border-ap-frame/20 dark:border-ap-edge bg-ap-chalk/70 dark:bg-ap-carbon p-3 space-y-2"
+                          className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2"
                         >
-                          <div className="flex items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-ap-edge pb-1.5">
+                          <div className="flex items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-1.5">
                             <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-ap-cobalt dark:text-ap-volt">
                               {group.eventLabel}
                             </span>
@@ -1355,7 +1355,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                               {group.rows.length} PR{group.rows.length === 1 ? '' : 's'}
                             </span>
                           </div>
-                          <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge">
+                          <div className="divide-y divide-[var(--mr-wb-hairline)]">
                             {visibleFieldRows.map((pr, idx) => {
                               const windBadge = formatPublicFieldWindBadge(pr);
                               return (
@@ -1377,10 +1377,10 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                               ? 'Wind-aided mark (> +2.0 m/s)'
                                               : 'Wind-legal reading'
                                           }
-                                          className={`px-1.5 py-0.5 rounded font-mono text-2xs font-bold tabular-nums ${
+                                          className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold tabular-nums ${
                                             pr.isWindAided
-                                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
-                                              : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
+                                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                              : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                                           }`}
                                         >
                                           {windBadge}
@@ -1410,7 +1410,7 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
                                   [group.eventCode]: !isShowingAllField,
                                 }))
                               }
-                              className="w-full min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-lg ap-card-inset text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt hover:underline cursor-pointer"
+                              className="mr-action-quiet w-full min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-mono font-bold text-ap-cobalt dark:text-ap-volt cursor-pointer"
                             >
                               {isShowingAllField
                                 ? `Show top ${DEFAULT_MARKS_PER_GROUP}`
@@ -1430,34 +1430,34 @@ export const PublicTeamHubPage: React.FC<PublicTeamHubPageProps> = ({
       </main>
 
       <div className="max-w-[1140px] mx-auto px-3.5 sm:px-6 pb-6">
-        <footer className="bg-ap-obsidian text-ap-chalk border border-ap-edge rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-2xs">
+        <footer className="bg-ap-obsidian text-ap-chalk rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-2xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-ap-chalk">MeetReady Safe-Sport Team Hub</span>
             <span className="text-ap-muted-dark" aria-hidden="true">·</span>
             <a
               href="/?role=coach&utm_source=parent_hub&utm_medium=footer&utm_campaign=team_hub"
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center font-bold text-ap-volt hover:underline"
+              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center font-bold text-ap-volt"
             >
-              Coaching Track, Field or XC? Start a Free Founding Season Pilot →
+              Coaching Track, Field or XC? Start a Free Founding Season Pilot
             </a>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-semibold text-ap-chalk/90">
-            <a href="/for-athletic-directors" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ap-chalk/90">
+            <a href="/for-athletic-directors" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               For ADs
             </a>
-            <a href="/privacy" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+            <a href="/privacy" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               Privacy
             </a>
-            <a href="/terms" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+            <a href="/terms" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               Terms
             </a>
-            <a href="/subprocessors" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+            <a href="/subprocessors" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               Subprocessors
             </a>
-            <a href="/procurement" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+            <a href="/procurement" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               Procurement
             </a>
-            <a href="mailto:support@meetready.app" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-ap-volt hover:underline">
+            <a href="mailto:support@meetready.app" className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-2.5 inline-flex items-center hover:text-ap-volt">
               support@meetready.app
             </a>
           </div>

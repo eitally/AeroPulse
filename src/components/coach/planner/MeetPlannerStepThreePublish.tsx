@@ -287,9 +287,9 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
         {/* Staff Area Readiness Table (Only Assigned Coaches / Active Areas) */}
         <div
           data-testid="meet-coach-readiness-strip"
-          className="rounded-lg border border-ap-frame/15 dark:border-white/15 overflow-hidden"
+          className="rounded-2xl overflow-hidden bg-[var(--mr-wb-surface)]"
         >
-          <div className="bg-ap-chalk dark:bg-[#141715] px-3.5 py-2 border-b border-ap-frame/15 dark:border-white/15 flex items-center justify-between gap-2">
+          <div className="bg-[var(--mr-wb-inset)] px-3.5 py-2 border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2">
             <span className="font-mono text-2xs font-bold uppercase tracking-wider text-ap-ink dark:text-ap-chalk">
               Coach Area Handoffs
             </span>
@@ -347,7 +347,7 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
                       <button
                         type="button"
                         onClick={() => onReviewAreaInStepOne(row.areaId)}
-                        className="min-h-[34px] px-2.5 rounded-md ap-card-inset text-2xs font-bold text-ap-ink dark:text-ap-chalk hover:opacity-80 cursor-pointer"
+                        className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-bold cursor-pointer"
                       >
                         Review
                       </button>
@@ -357,9 +357,9 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
                         data-testid={`meet-readiness-area-${row.areaId.toLowerCase()}`}
                         aria-pressed={row.signedOff}
                         onClick={() => onToggleAreaSignOff(row.areaId)}
-                        className={`min-h-[34px] px-3 rounded-md text-2xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                        className={`rounded-full min-h-[44px] sm:min-h-[34px] px-3.5 text-2xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                           !canToggle
-                            ? 'opacity-50 cursor-not-allowed ap-card-inset text-ap-muted'
+                            ? 'opacity-50 cursor-not-allowed bg-[var(--mr-wb-inset)] text-ap-muted'
                             : row.signedOff
                               ? 'ap-status-prime cursor-pointer'
                               : 'ap-btn-secondary cursor-pointer'
@@ -385,13 +385,13 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
         </div>
 
         {/* Print & 3rd-Party Export Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-ap-frame/10 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="meet-print-packet-btn"
               onClick={handlePrintHeatSheet}
-              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ClipboardText className="w-3.5 h-3.5" />
               <span>Print Heat Sheet</span>
@@ -400,7 +400,7 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
               type="button"
               data-testid="step3-export-hy3-btn"
               onClick={handleExportHy3}
-              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Hy-Tek .HY3 (Beta)</span>
@@ -409,7 +409,7 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
               type="button"
               data-testid="step3-export-anet-btn"
               onClick={handleExportAthleticNet}
-              className="ap-btn-secondary !min-h-[38px] px-3 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Athletic.net CSV</span>
@@ -419,9 +419,9 @@ export const MeetPlannerStepThreePublish: React.FC<MeetPlannerStepThreePublishPr
           <button
             type="button"
             onClick={onOpenMeetDayConsole}
-            className="text-xs font-bold ap-text-brand hover:underline cursor-pointer"
+            className="mr-action-quiet rounded-full text-xs font-semibold ap-text-brand min-h-[44px] sm:min-h-[34px] cursor-pointer"
           >
-            Open Meet Day Console →
+            Open Meet Day Console
           </button>
         </div>
       </div>

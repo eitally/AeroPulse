@@ -158,7 +158,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
         </div>
       ) : (
         <div className="hidden lg:flex flex-col justify-center px-4 py-3 border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] text-xs">
-          <span className="text-[11.5px] font-medium text-ap-muted dark:text-ap-muted-dark">Latest Sync</span>
+          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Latest Sync</span>
           <span className="font-mono text-2xl font-bold tabular-nums text-ap-ink dark:text-ap-chalk mt-0.5">
             {formatDuration(activity.movingTimeSecs || 0)}
           </span>
@@ -196,19 +196,19 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
               ) : null}
             </span>
           </div>
-          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onOpenStudio(activity)}
-              className="min-h-[44px] sm:min-h-[28px] inline-flex items-center text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk underline underline-offset-2 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-0"
             >
-              Inspect →
+              Inspect
             </button>
             <button
               type="button"
               data-testid="today-pending-checkin-skip"
               onClick={() => onDismiss(activity.id)}
-              className="min-h-[44px] sm:min-h-[28px] px-2 text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-0"
             >
               Skip
             </button>
@@ -235,13 +235,13 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     data-testid={`today-checkin-rpe-${n}`}
                     aria-pressed={selected}
                     onClick={() => setRpe(n)}
-                    className="relative z-10 min-h-[44px] min-w-[34px] sm:min-h-[30px] sm:min-w-[28px] inline-flex items-center justify-center cursor-pointer group"
+                    className="relative z-10 min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[28px] rounded-full inline-flex items-center justify-center cursor-pointer group"
                   >
                     <span
-                      className={`w-7 h-7 sm:w-[26px] sm:h-[26px] rounded-full inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums border transition-colors ${
+                      className={`w-7 h-7 sm:w-[26px] sm:h-[26px] rounded-full inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors ${
                         selected
-                          ? 'bg-[var(--ap-school-accent,#B83A24)] border-transparent text-[var(--ap-school-accent-ink,#FFFFFF)]'
-                          : 'bg-[var(--mr-surface-elevated,#ffffff)] dark:bg-[#1a1d1b] border-[var(--mr-wb-hairline-strong)] text-ap-ink dark:text-ap-chalk group-hover:border-[var(--ap-school-accent,#B83A24)]'
+                          ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk group-hover:bg-[var(--mr-wb-hairline)]'
                       }`}
                     >
                       {n}
@@ -256,7 +256,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
               Legs
             </span>
-            <div className="inline-grid grid-cols-3 border border-[var(--mr-wb-hairline)] rounded-md divide-x divide-[var(--mr-wb-hairline)] overflow-hidden">
+            <div className="mr-pill-group">
               {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => {
                 const active = legFeel === lf;
                 return (
@@ -265,11 +265,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
                     type="button"
                     aria-pressed={active}
                     onClick={() => setLegFeel(lf)}
-                    className={`min-h-[44px] sm:min-h-[28px] px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#121413] text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
-                        : 'bg-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                    }`}
+                    className="mr-pill-btn !min-h-[44px] sm:!min-h-[30px]"
                   >
                     {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
                   </button>
@@ -278,11 +274,12 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             </div>
             <button
               type="button"
+              aria-pressed={painOpen}
               onClick={() => setPainOpen((p) => !p)}
-              className={`min-h-[44px] sm:min-h-[28px] px-2.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[30px] px-3 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                 painOpen
-                  ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] border-transparent'
-                  : 'bg-transparent border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+                  ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                  : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
               }`}
             >
               + Soreness
@@ -301,7 +298,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
               data-testid="today-checkin-gear-select"
               value={selectedGearId}
               onChange={(e) => setSelectedGearId(e.target.value)}
-              className="flex-1 min-w-0 min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk cursor-pointer"
+              className="mr-input flex-1 min-w-0 min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs cursor-pointer"
             >
               <option value="">None selected</option>
               {activeGear.map((g) => (
@@ -319,11 +316,12 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
               <button
                 key={p.id}
                 type="button"
+                aria-pressed={painArea === p.id}
                 onClick={() => setPainArea(p.id)}
-                className={`min-h-[44px] sm:min-h-[28px] px-2.5 py-0.5 rounded-md text-xs font-medium border cursor-pointer transition-colors ${
+                className={`min-h-[44px] sm:min-h-[30px] px-3 py-0.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
                   painArea === p.id
-                    ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] border-transparent'
-                    : 'bg-transparent border-[var(--mr-wb-hairline)] text-ap-ink dark:text-ap-chalk hover:border-[var(--mr-wb-hairline-strong)]'
+                    ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                    : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-85'
                 }`}
               >
                 {p.label}
@@ -340,7 +338,7 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Quick notes (optional: pacing, weather, feel)…"
-            className="w-full sm:flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-md border border-[var(--mr-wb-hairline)] bg-transparent text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted focus:outline-none focus:border-[var(--ap-school-accent,#B83A24)]"
+            className="mr-input w-full sm:flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs placeholder:text-ap-muted focus:outline-none"
           />
           <button
             type="button"

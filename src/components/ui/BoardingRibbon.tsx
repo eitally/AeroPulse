@@ -173,18 +173,18 @@ export const BoardingRibbon: React.FC<BoardingRibbonProps> = ({
           data-testid={st.testId}
           aria-pressed={st.active}
           onClick={() => onSelect(st.status, st.travelMode)}
-          className={`flex-1 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-xl text-center text-2xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all ${
+          className={`flex-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-center text-2xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
             variant === 'family-hub' && idx === stations.length - 1 && stations.length % 2 === 1
               ? 'col-span-2 sm:col-span-1'
               : ''
           } ${
             st.active
               ? st.tone === 'out'
-                ? 'bg-[#B83A24] text-white shadow-xs'
+                ? 'bg-[#B83A24] text-white'
                 : st.tone === 'late'
-                  ? 'bg-amber-500 text-ap-obsidian shadow-xs'
-                  : 'bg-[#1E4D36] text-white shadow-xs'
-              : 'bg-white/90 dark:bg-[#232725] text-ap-ink dark:text-ap-chalk hover:bg-white dark:hover:bg-[#2c312e] shadow-xs'
+                  ? 'bg-amber-500 text-ap-obsidian'
+                  : 'bg-[#1E4D36] text-white'
+              : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk hover:opacity-85'
           }`}
         >
           <span className="block whitespace-normal leading-tight sm:truncate">{st.label}</span>

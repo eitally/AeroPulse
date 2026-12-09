@@ -751,7 +751,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Coach Home" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Coach Home…
               </div>
             }
@@ -821,8 +821,8 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       {/* 2. UNIFIED TRAINING HUB (Today's Practice Timing/Field Marks | Training Calendar | Build Workout) */}
       {isTrainingWorkspace && (
         <div data-testid="coach-workouts-screen" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-white/15 pb-0.5">
-            <div role="tablist" aria-label="Training workspace views" className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <div role="tablist" aria-label="Training workspace views" className="mr-pill-group flex-wrap">
               {(
                 [
                   { id: 'LIVE', label: "Today's Practice" },
@@ -842,11 +842,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                       setTrainingSubView(tab.id);
                       setSubTab('WORKOUTS');
                     }}
-                    className={`min-h-[44px] sm:min-h-[42px] px-1 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'border-[var(--ap-school-accent)] text-ap-ink dark:text-ap-chalk'
-                        : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
-                    }`}
+                    className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
                   >
                     {tab.label}
                   </button>
@@ -859,7 +855,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             <WorkspaceErrorBoundary fallbackTitle="Today's Practice" restoreTab="coach">
               <Suspense
                 fallback={
-                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     Loading Today&apos;s Practice…
                   </div>
                 }
@@ -909,7 +905,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             <WorkspaceErrorBoundary fallbackTitle="Training Calendar" restoreTab="coach">
               <Suspense
                 fallback={
-                  <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     Loading Training Calendar…
                   </div>
                 }
@@ -956,7 +952,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             <WorkspaceErrorBoundary fallbackTitle="Workout Builder" restoreTab="coach">
               <Suspense
                 fallback={
-                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+                  <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     Loading Workout Builder…
                   </div>
                 }
@@ -988,7 +984,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Meets" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-80 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Meets…
               </div>
             }
@@ -1059,7 +1055,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         <WorkspaceErrorBoundary fallbackTitle="Team Hub" restoreTab="coach">
           <Suspense
             fallback={
-              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-slate-600 dark:text-slate-300">
+              <div className="h-64 rounded-2xl liquid-glass-subtle flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 Loading Team Hub…
               </div>
             }

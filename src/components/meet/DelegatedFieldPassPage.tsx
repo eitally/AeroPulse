@@ -1213,19 +1213,19 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
     ? 'bg-[#161917] border-[#2C312E]'
     : 'bg-[#FAF8F4] border-[#CFC9BC]';
   const cardBg = isDark
-    ? 'bg-[#1A1D1B] border-[#2C312E]'
-    : 'bg-white border-[#CFC9BC]';
+    ? 'bg-[#1A1D1B]'
+    : 'bg-white';
   const insetBg = isDark
-    ? 'bg-[#151816] border-[#2C312E]'
-    : 'bg-[#EDE9DF] border-[#CFC9BC]';
+    ? 'bg-[#151816]'
+    : 'bg-[#EDE9DF]';
   const mutedText = isDark ? 'text-[#A39E93]' : 'text-[#57544D]';
   const secondaryText = isDark ? 'text-[#D6D1C7]' : 'text-[#2C2A26]';
   const inputClasses = isDark
     ? 'bg-[#121413] border-[#2C312E] text-[#F6F3EC] placeholder-[#A39E93] focus:border-[#D8FF2A] focus:outline-none focus:ring-2 focus:ring-[#D8FF2A]/40'
     : 'bg-white border-[#CFC9BC] text-[#121413] placeholder-[#57544D] focus:border-[#B83A24] focus:outline-none focus:ring-2 focus:ring-[#B83A24]/30';
   const neutralBtn = isDark
-    ? 'bg-[#242826] hover:bg-[#2C312E] text-[#F6F3EC] border border-[#2C312E]'
-    : 'bg-[#EDE9DF] hover:bg-[#E3DFD3] text-[#121413] border border-[#CFC9BC]';
+    ? 'bg-[#242826] hover:bg-[#2C312E] text-[#F6F3EC]'
+    : 'bg-[#EDE9DF] hover:bg-[#E3DFD3] text-[#121413]';
 
   // Loading state
   if (loading && !pass && !requiresPin) {
@@ -1257,14 +1257,14 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                 type="button"
                 onClick={onToggleDark}
                 aria-label={isDark ? 'Switch to daylight mode' : 'Switch to dark mode'}
-                className={`min-h-[44px] min-w-[44px] rounded-lg inline-flex items-center justify-center cursor-pointer ${neutralBtn}`}
+                className={`min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center cursor-pointer ${neutralBtn}`}
               >
                 {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
               <button
                 type="button"
                 onClick={() => onBackToMeet(pass?.meetSlug)}
-                className={`min-h-[44px] px-3 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${neutralBtn}`}
+                className={`min-h-[44px] px-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${neutralBtn}`}
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to Meet
@@ -1274,9 +1274,9 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         </header>
 
         <main className="flex-1 flex items-center justify-center px-4 py-10">
-          <div className={`w-full max-w-md rounded-2xl border p-6 shadow-sm ${cardBg}`}>
+          <div className={`w-full max-w-md rounded-2xl p-6 shadow-sm ${cardBg}`}>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-[#B83A24] text-white flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#B83A24] text-white flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
@@ -1319,14 +1319,14 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                     if (pinError) setPinError(null);
                   }}
                   placeholder="••••"
-                  className={`w-full min-h-[48px] rounded-xl border px-4 text-center text-2xl font-mono font-bold tracking-[0.4em] tabular-nums ${inputClasses}`}
+                  className={`w-full min-h-[48px] rounded-[10px] border px-4 text-center text-2xl font-mono font-bold tracking-[0.4em] tabular-nums ${inputClasses}`}
                 />
               </div>
 
               {pinError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#E8B4AA] bg-[#FDF0ED] text-[#8F2A18] dark:border-[#B83A24] dark:bg-[#2A1410] dark:text-[#F07A65] px-3.5 py-2.5 text-sm font-medium flex items-start gap-2"
+                  className="rounded-2xl bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65] px-3.5 py-2.5 text-sm font-medium flex items-start gap-2"
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{pinError}</span>
@@ -1336,7 +1336,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
               <button
                 type="submit"
                 disabled={pinSubmitting || pinInput.trim().length < 4}
-                className="w-full min-h-[48px] rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-50 text-white font-bold text-base inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full min-h-[48px] rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-50 text-white font-bold text-base inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <ShieldCheck className="w-5 h-5" />
                 {pinSubmitting ? 'Verifying PIN…' : 'Unlock Field Official Pad'}
@@ -1355,8 +1355,8 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         data-testid="delegated-field-pass-page"
         className={`min-h-screen flex flex-col items-center justify-center px-4 py-10 ${pageBg}`}
       >
-        <div className={`w-full max-w-md rounded-2xl border p-6 text-center space-y-4 ${cardBg}`}>
-          <div className="w-12 h-12 rounded-xl bg-[#FDF0ED] text-[#B83A24] mx-auto flex items-center justify-center">
+        <div className={`w-full max-w-md rounded-2xl p-6 text-center space-y-4 ${cardBg}`}>
+          <div className="w-12 h-12 rounded-2xl bg-[#FDF0ED] text-[#B83A24] mx-auto flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <h1 className="text-xl font-bold">Field Official Pass Unavailable</h1>
@@ -1367,7 +1367,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             <button
               type="button"
               onClick={() => void loadFieldPass(verifiedPin || undefined)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Retry
@@ -1375,7 +1375,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             <button
               type="button"
               onClick={onExit}
-              className={`min-h-[44px] px-4 rounded-xl font-semibold text-sm inline-flex items-center gap-2 cursor-pointer ${neutralBtn}`}
+              className={`min-h-[44px] px-4 rounded-full font-semibold text-sm inline-flex items-center gap-2 cursor-pointer ${neutralBtn}`}
             >
               <ArrowLeft className="w-4 h-4" />
               Exit
@@ -1402,28 +1402,28 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
               <button
                 type="button"
                 onClick={() => onBackToMeet(pass.meetSlug)}
-                className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${neutralBtn}`}
+                className={`min-h-[44px] px-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${neutralBtn}`}
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Meet</span>
               </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#B83A24] text-white">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#B83A24] text-white">
                     {pass.eventLabel}
                   </span>
                   <span
-                    className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border ${insetBg}`}
+                    className={`text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full ${insetBg}`}
                   >
                     {pass.division} · Flight {pass.flightNumber}
                   </span>
                   <span
-                    className={`text-xs font-mono tabular-nums px-2 py-0.5 rounded border ${
+                    className={`text-xs font-mono tabular-nums px-2.5 py-0.5 rounded-full ${
                       !isOnline
-                        ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] dark:bg-[#2C2208] dark:border-[#92400E] dark:text-[#FBBF24]'
+                        ? 'bg-[#FFFBEB] text-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24]'
                         : hasUnsyncedChanges
-                          ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] dark:bg-[#2C2208] dark:border-[#92400E] dark:text-[#FBBF24]'
-                          : 'bg-[#E7F3EC] border-[#B6D9C4] text-[#1E4D36] dark:bg-[#13291E] dark:border-[#1E4D36] dark:text-[#86EFAC]'
+                          ? 'bg-[#FFFBEB] text-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24]'
+                          : 'bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
                     }`}
                   >
                     {!isOnline ? (
@@ -1455,7 +1455,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                 type="button"
                 data-testid="field-pass-download-lff-btn"
                 onClick={handleDownloadLff}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#1E4D36] hover:bg-[#163A28] text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] px-4 rounded-full bg-[#1E4D36] hover:bg-[#163A28] text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Download FieldLynx .LFF</span>
@@ -1466,7 +1466,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                 data-testid="field-pass-sync-btn"
                 onClick={() => void handleManualSync()}
                 disabled={isSyncing}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] px-4 rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>{isSyncing ? 'Syncing…' : 'Sync Official Flight'}</span>
@@ -1476,7 +1476,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                 type="button"
                 onClick={onToggleDark}
                 aria-label={isDark ? 'Switch to daylight high-contrast mode' : 'Switch to dark mode'}
-                className={`min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center cursor-pointer ${neutralBtn}`}
+                className={`min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center cursor-pointer ${neutralBtn}`}
               >
                 {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
@@ -1487,7 +1487,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             <div
               role="alert"
               data-testid="field-pass-safety-alert"
-              className="rounded-xl border-2 border-[#B83A24] bg-[#B83A24] text-white px-4 py-3 flex items-start gap-2.5 shadow-sm"
+              className="rounded-2xl bg-[#B83A24] text-white px-4 py-3 flex items-start gap-2.5 shadow-sm"
             >
               <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-[#D8FF2A]" />
               <div className="min-w-0">
@@ -1502,13 +1502,13 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
           {syncError && (
             <div
               role="status"
-              className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24] px-3 py-1.5 text-xs font-medium flex items-center justify-between gap-2"
+              className="rounded-2xl bg-[#FFFBEB] text-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24] px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2"
             >
               <span>{syncError}</span>
               <button
                 type="button"
                 onClick={() => setSyncError(null)}
-                className="font-mono underline cursor-pointer"
+                className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[30px] px-3 font-mono font-semibold cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1522,7 +1522,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         <div
           role="status"
           data-testid="field-pass-toast"
-          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-50 rounded-xl border border-[#1E4D36] bg-[#1E4D36] text-white px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-sm font-semibold"
+          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-50 rounded-2xl bg-[#1E4D36] text-white px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-sm font-semibold"
         >
           <span className="inline-flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
@@ -1532,7 +1532,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             type="button"
             onClick={() => setToastMessage(null)}
             aria-label="Dismiss notification"
-            className="min-h-[44px] min-w-[44px] -my-2 -mr-2 inline-flex items-center justify-center rounded-lg hover:bg-black/15 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] -my-2 -mr-2 inline-flex items-center justify-center rounded-full hover:bg-black/15 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1544,7 +1544,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         {activeAthlete && (
           <section
             aria-label="Active Athlete Trial Entry"
-            className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${cardBg}`}
+            className={`rounded-2xl p-4 sm:p-5 space-y-4 ${cardBg}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -1554,23 +1554,23 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   </span>
                   {activeAthlete.bibNumber && (
                     <span
-                      className={`text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded border ${insetBg}`}
+                      className={`text-xs font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full ${insetBg}`}
                     >
                       Bib #{activeAthlete.bibNumber}
                     </span>
                   )}
                   <span
-                    className={`text-xs font-semibold px-2 py-0.5 rounded border ${insetBg}`}
+                    className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${insetBg}`}
                   >
                     {activeAthlete.schoolName}
                   </span>
                   {activeAthlete.checkedOutForTrack && (
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] dark:bg-[#2C2208] dark:border-[#92400E] dark:text-[#FBBF24]">
+                    <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24]">
                       Checked Out (Track)
                     </span>
                   )}
                   {activeAthlete.place && (
-                    <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#D8FF2A] text-[#121413]">
+                    <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#D8FF2A] text-[#121413]">
                       Place #{activeAthlete.place}
                     </span>
                   )}
@@ -1607,7 +1607,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                     setActiveAthleteId(orderedAthletes[prevIdx].participantId);
                     setEntryError(null);
                   }}
-                  className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold cursor-pointer ${neutralBtn}`}
+                  className={`min-h-[44px] px-3.5 rounded-full text-sm font-semibold cursor-pointer ${neutralBtn}`}
                 >
                   Prev
                 </button>
@@ -1619,7 +1619,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                     setActiveAthleteId(orderedAthletes[nextIdx].participantId);
                     setEntryError(null);
                   }}
-                  className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold cursor-pointer ${neutralBtn}`}
+                  className={`min-h-[44px] px-3.5 rounded-full text-sm font-semibold cursor-pointer ${neutralBtn}`}
                 >
                   Next
                 </button>
@@ -1628,7 +1628,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   data-testid="field-pass-undo-btn"
                   onClick={handleUndoLastAttempt}
                   disabled={activeAthlete.attempts.length === 0}
-                  className={`min-h-[44px] px-3 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer ${neutralBtn}`}
+                  className={`min-h-[44px] px-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer ${neutralBtn}`}
                 >
                   <ArrowCounterClockwise className="w-4 h-4" />
                   Undo Last
@@ -1666,7 +1666,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       }}
                       placeholder={`6.52m or 21-04.5 or 21' 4.5"`}
                       disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
-                      className={`w-full min-h-[48px] rounded-xl border px-3.5 text-lg font-mono font-bold tabular-nums ${inputClasses}`}
+                      className={`w-full min-h-[48px] rounded-[10px] border px-3.5 text-lg font-mono font-bold tabular-nums ${inputClasses}`}
                     />
                   </div>
 
@@ -1694,7 +1694,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                               setWindInput(`-${trimmed}`);
                             }
                           }}
-                          className={`min-h-[48px] min-w-[44px] rounded-xl border px-2.5 text-sm font-mono font-extrabold cursor-pointer ${inputClasses}`}
+                          className={`min-h-[48px] min-w-[44px] rounded-full px-3 text-sm font-mono font-extrabold cursor-pointer ${neutralBtn}`}
                         >
                           +/−
                         </button>
@@ -1710,7 +1710,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                           }}
                           placeholder="+1.4"
                           disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
-                          className={`w-full min-h-[48px] rounded-xl border px-3 text-base font-mono font-bold tabular-nums ${inputClasses}`}
+                          className={`w-full min-h-[48px] rounded-[10px] border px-3 text-base font-mono font-bold tabular-nums ${inputClasses}`}
                         />
                       </div>
                     </div>
@@ -1728,7 +1728,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS ||
                         !markInput.trim()
                       }
-                      className="min-h-[48px] rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-45 text-white font-bold text-sm px-2 cursor-pointer transition-colors"
+                      className="min-h-[48px] rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-45 text-white font-bold text-sm px-3 cursor-pointer transition-colors"
                     >
                       Record Mark
                     </button>
@@ -1737,7 +1737,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       data-testid="field-pass-foul-btn"
                       onClick={() => handleRecordHorizontalAttempt('FOUL')}
                       disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
-                      className="min-h-[48px] rounded-xl border-2 border-[#B83A24] text-[#B83A24] dark:text-[#F07A65] dark:border-[#F07A65] hover:bg-[#FDF0ED] dark:hover:bg-[#2A1410] disabled:opacity-45 font-mono font-extrabold text-sm cursor-pointer transition-colors"
+                      className="min-h-[48px] rounded-full bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65] hover:opacity-90 disabled:opacity-45 font-mono font-extrabold text-sm cursor-pointer transition-colors"
                     >
                       FOUL
                     </button>
@@ -1746,7 +1746,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       data-testid="field-pass-pass-btn"
                       onClick={() => handleRecordHorizontalAttempt('PASS')}
                       disabled={activeAthlete.attempts.length >= MAX_HORIZONTAL_ATTEMPTS}
-                      className={`min-h-[48px] rounded-xl font-mono font-extrabold text-sm disabled:opacity-45 cursor-pointer ${neutralBtn}`}
+                      className={`min-h-[48px] rounded-full font-mono font-extrabold text-sm disabled:opacity-45 cursor-pointer ${neutralBtn}`}
                     >
                       PASS
                     </button>
@@ -1778,17 +1778,17 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                     return (
                       <div
                         key={slotIdx}
-                        className={`rounded-xl border px-2.5 py-2 text-center font-mono tabular-nums ${
+                        className={`rounded-2xl px-2.5 py-2 text-center font-mono tabular-nums ${
                           att?.isFoul
-                            ? 'border-[#E8B4AA] bg-[#FDF0ED] text-[#8F2A18] dark:border-[#B83A24] dark:bg-[#2A1410] dark:text-[#F07A65]'
+                            ? 'bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65]'
                             : att?.isPass
                               ? insetBg
                               : att?.markMeters
-                                ? 'border-[#B6D9C4] bg-[#E7F3EC] text-[#1E4D36] dark:border-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
+                                ? 'bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
                                 : `${insetBg} opacity-75`
                         }`}
                       >
-                        <div className="text-[11px] uppercase opacity-80">Trial {slotIdx + 1}</div>
+                        <div className="text-2xs uppercase opacity-80">Trial {slotIdx + 1}</div>
                         <div className="text-sm font-bold mt-0.5">
                           {att
                             ? att.isFoul
@@ -1800,7 +1800,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                             : '—'}
                         </div>
                         {windLabel && (
-                          <div className="text-[10px] opacity-85">
+                          <div className="text-2xs opacity-85">
                             {windLabel}
                             {typeof att?.windMps === 'number' && att.windMps > 2.0 ? ' (w)' : ''}
                           </div>
@@ -1813,7 +1813,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             ) : (
               /* VERTICAL EVENT BAR-HEIGHT & O/X/P ENTRY BAR */
               <div className="space-y-4">
-                <div className={`rounded-xl border p-3.5 space-y-3 ${insetBg}`}>
+                <div className={`rounded-2xl p-3.5 space-y-3 ${insetBg}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#F07A65]">
@@ -1828,7 +1828,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         type="button"
                         data-testid="field-pass-raise-2in-btn"
                         onClick={() => handleStepBarInches(2)}
-                        className={`min-h-[44px] px-3 rounded-xl font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
+                        className={`min-h-[44px] px-3.5 rounded-full font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
                       >
                         +2&quot;
                       </button>
@@ -1836,7 +1836,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         type="button"
                         data-testid="field-pass-raise-5cm-btn"
                         onClick={() => handleStepBarCm(5)}
-                        className={`min-h-[44px] px-3 rounded-xl font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
+                        className={`min-h-[44px] px-3.5 rounded-full font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
                       >
                         +5cm
                       </button>
@@ -1844,7 +1844,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleStepBarInches(6)}
-                          className={`min-h-[44px] px-3 rounded-xl font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
+                          className={`min-h-[44px] px-3.5 rounded-full font-mono font-bold text-sm cursor-pointer ${neutralBtn}`}
                         >
                           +6&quot;
                         </button>
@@ -1856,11 +1856,11 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                           value={customBarInput}
                           onChange={(e) => setCustomBarInput(e.target.value)}
                           placeholder="1.90m / 6-03"
-                          className={`w-28 min-h-[44px] rounded-xl border px-2.5 text-sm font-mono font-semibold tabular-nums ${inputClasses}`}
+                          className={`w-28 min-h-[44px] rounded-[10px] border px-2.5 text-sm font-mono font-semibold tabular-nums ${inputClasses}`}
                         />
                         <button
                           type="submit"
-                          className={`min-h-[44px] px-3 rounded-xl font-semibold text-sm inline-flex items-center gap-1 cursor-pointer ${neutralBtn}`}
+                          className={`min-h-[44px] px-3.5 rounded-full font-semibold text-sm inline-flex items-center gap-1 cursor-pointer ${neutralBtn}`}
                         >
                           <Plus className="w-4 h-4" />
                           Set
@@ -1881,12 +1881,12 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                             setCurrentBarMeters(barM);
                             setEntryError(null);
                           }}
-                          className={`min-h-[44px] px-3 rounded-lg font-mono text-xs font-bold tabular-nums cursor-pointer transition-colors ${
+                          className={`min-h-[44px] px-3.5 rounded-full font-mono text-xs font-bold tabular-nums cursor-pointer transition-colors ${
                             isSelected
                               ? 'bg-[#B83A24] text-white'
                               : isDark
-                                ? 'bg-[#1A1D1B] border border-[#2C312E] text-[#F6F3EC] hover:bg-[#242826]'
-                                : 'bg-white border border-[#CFC9BC] text-[#121413] hover:bg-[#FAF8F4]'
+                                ? 'bg-[#1A1D1B] text-[#F6F3EC] hover:bg-[#242826]'
+                                : 'bg-white text-[#121413] hover:bg-[#FAF8F4]'
                           }`}
                         >
                           {barM.toFixed(2)}m · {formatImperialMark(barM)}
@@ -1901,7 +1901,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   <div
                     role="status"
                     data-testid="field-pass-eliminated-banner"
-                    className="rounded-xl border border-[#E8B4AA] bg-[#FDF0ED] text-[#8F2A18] dark:border-[#B83A24] dark:bg-[#2A1410] dark:text-[#F07A65] px-4 py-3 text-sm font-bold flex items-center gap-2"
+                    className="rounded-2xl bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65] px-4 py-3 text-sm font-bold flex items-center gap-2"
                   >
                     <AlertTriangle className="w-5 h-5 shrink-0" />
                     <span>
@@ -1915,7 +1915,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   activeVerticalState?.hasClearedCurrentBar && (
                     <div
                       role="status"
-                      className="rounded-xl border border-[#B6D9C4] bg-[#E7F3EC] text-[#1E4D36] dark:border-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC] px-4 py-3 text-sm font-bold flex items-center gap-2"
+                      className="rounded-2xl bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC] px-4 py-3 text-sm font-bold flex items-center gap-2"
                     >
                       <CheckCircle2 className="w-5 h-5 shrink-0" />
                       <span>
@@ -1935,7 +1935,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       Boolean(activeVerticalState?.isEliminated) ||
                       Boolean(activeVerticalState?.hasClearedCurrentBar)
                     }
-                    className="min-h-[56px] rounded-xl bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-40 text-white font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center cursor-pointer transition-colors"
+                    className="min-h-[56px] rounded-full bg-[#1E4D36] hover:bg-[#163A28] disabled:opacity-40 text-white font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center cursor-pointer transition-colors"
                   >
                     <span>O</span>
                     <span className="text-xs font-sans font-semibold opacity-90">Clear</span>
@@ -1949,7 +1949,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       Boolean(activeVerticalState?.isEliminated) ||
                       Boolean(activeVerticalState?.hasClearedCurrentBar)
                     }
-                    className="min-h-[56px] rounded-xl bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-40 text-white font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center cursor-pointer transition-colors"
+                    className="min-h-[56px] rounded-full bg-[#B83A24] hover:bg-[#9E2E1A] disabled:opacity-40 text-white font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center cursor-pointer transition-colors"
                   >
                     <span>X</span>
                     <span className="text-xs font-sans font-semibold opacity-90">
@@ -1965,7 +1965,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                       Boolean(activeVerticalState?.isEliminated) ||
                       Boolean(activeVerticalState?.hasClearedCurrentBar)
                     }
-                    className={`min-h-[56px] rounded-xl font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center disabled:opacity-40 cursor-pointer ${neutralBtn}`}
+                    className={`min-h-[56px] rounded-full font-mono font-extrabold text-lg inline-flex flex-col items-center justify-center disabled:opacity-40 cursor-pointer ${neutralBtn}`}
                   >
                     <span>P</span>
                     <span className="text-xs font-sans font-semibold opacity-90">Pass</span>
@@ -1986,7 +1986,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             {entryError && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#E8B4AA] bg-[#FDF0ED] text-[#8F2A18] dark:border-[#B83A24] dark:bg-[#2A1410] dark:text-[#F07A65] px-3.5 py-2.5 text-sm font-semibold flex items-center gap-2"
+                className="rounded-2xl bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65] px-3.5 py-2.5 text-sm font-semibold flex items-center gap-2"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{entryError}</span>
@@ -1998,15 +1998,15 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
         {/* Multi-School Flight Roster (No 16-Athlete Cap — supports 24+ athletes across all schools) */}
         <section
           aria-label="Official Flight Roster"
-          className={`rounded-2xl border overflow-hidden ${cardBg}`}
+          className={`rounded-2xl overflow-hidden ${cardBg}`}
         >
-          <div className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 ${insetBg}`}>
+          <div className={`px-4 py-3 border-b border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 ${insetBg}`}>
             <div className="flex flex-wrap items-center gap-2">
               <Users className="w-4 h-4 text-[#B83A24] dark:text-[#F07A65]" />
               <h2 className="text-sm font-extrabold uppercase tracking-wider">
                 Official Competition Order
               </h2>
-              <span className="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#B83A24]/15 text-[#B83A24] dark:text-[#F07A65]">
+              <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#B83A24]/15 text-[#B83A24] dark:text-[#F07A65]">
                 {orderedAthletes.length} Athletes · {uniqueSchools.length} Schools
               </span>
               <span className={`text-xs font-mono tabular-nums ${mutedText}`}>
@@ -2020,7 +2020,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   aria-label="Filter flight by school"
                   value={schoolFilter}
                   onChange={(e) => setSchoolFilter(e.target.value)}
-                  className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold ${inputClasses}`}
+                  className={`min-h-[44px] rounded-[10px] border px-3 text-xs font-semibold ${inputClasses}`}
                 >
                   <option value="ALL">All Schools ({uniqueSchools.length})</option>
                   {uniqueSchools.map((s) => (
@@ -2034,7 +2034,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
               <button
                 type="button"
                 onClick={() => setHideCheckedOut((prev) => !prev)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold cursor-pointer ${
                   hideCheckedOut
                     ? 'bg-[#1E4D36] text-white'
                     : neutralBtn
@@ -2045,7 +2045,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
             </div>
           </div>
 
-          <div className="divide-y divide-[#CFC9BC] dark:divide-[#2C312E]">
+          <div className="divide-y divide-[var(--mr-wb-hairline)]">
             {visibleAthletes.map((ath) => {
               const globalIdx = orderedAthletes.findIndex(
                 (item) => item.participantId === ath.participantId
@@ -2084,7 +2084,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono text-sm font-extrabold tabular-nums shrink-0 ${
+                      className={`w-9 h-9 rounded-full flex items-center justify-center font-mono text-sm font-extrabold tabular-nums shrink-0 ${
                         ath.place === 1
                           ? 'bg-[#D8FF2A] text-[#121413]'
                           : ath.place && ath.place <= 3
@@ -2100,23 +2100,23 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         <span className="font-bold text-base truncate">{ath.athleteName}</span>
                         {ath.bibNumber && (
                           <span
-                            className={`text-xs font-mono font-bold tabular-nums px-1.5 py-0.5 rounded border ${insetBg}`}
+                            className={`text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded-full ${insetBg}`}
                           >
                             #{ath.bibNumber}
                           </span>
                         )}
                         <span
-                          className={`text-xs font-semibold px-2 py-0.5 rounded border ${insetBg}`}
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${insetBg}`}
                         >
                           {ath.schoolName}
                         </span>
                         {isElim && (
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#FDF0ED] border border-[#E8B4AA] text-[#8F2A18] dark:bg-[#2A1410] dark:border-[#B83A24] dark:text-[#F07A65]">
+                          <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65]">
                             Eliminated (3× X)
                           </span>
                         )}
                         {ath.checkedOutForTrack && (
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] dark:bg-[#2C2208] dark:border-[#92400E] dark:text-[#FBBF24]">
+                          <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] dark:bg-[#2C2208] dark:text-[#FBBF24]">
                             Checked Out (Track)
                           </span>
                         )}
@@ -2158,9 +2158,9 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                               ).map(([barKey, seq]) => (
                                 <span
                                   key={barKey}
-                                  className={`text-[11px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded border ${
+                                  className={`text-2xs font-mono font-semibold tabular-nums px-2 py-0.5 rounded-full ${
                                     seq.includes('O')
-                                      ? 'border-[#B6D9C4] bg-[#E7F3EC] text-[#1E4D36] dark:border-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
+                                      ? 'bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
                                       : insetBg
                                   }`}
                                 >
@@ -2170,11 +2170,11 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                             : ath.attempts.map((att) => (
                                 <span
                                   key={att.attemptNumber}
-                                  className={`text-[11px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded border ${
+                                  className={`text-2xs font-mono font-semibold tabular-nums px-2 py-0.5 rounded-full ${
                                     att.isFoul
-                                      ? 'border-[#E8B4AA] bg-[#FDF0ED] text-[#8F2A18] dark:border-[#B83A24] dark:bg-[#2A1410] dark:text-[#F07A65]'
+                                      ? 'bg-[#FDF0ED] text-[#8F2A18] dark:bg-[#2A1410] dark:text-[#F07A65]'
                                       : att.markMeters
-                                        ? 'border-[#B6D9C4] bg-[#E7F3EC] text-[#1E4D36] dark:border-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
+                                        ? 'bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]'
                                         : insetBg
                                   }`}
                                 >
@@ -2195,7 +2195,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                   {/* Live Place + Check-Out (Track) Toggle */}
                   <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     {ath.place && (
-                      <span className="inline-flex items-center gap-1 text-xs font-mono font-bold tabular-nums px-2.5 py-1 rounded-lg bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono font-bold tabular-nums px-2.5 py-1 rounded-full bg-[#E7F3EC] text-[#1E4D36] dark:bg-[#13291E] dark:text-[#86EFAC]">
                         <Trophy className="w-3.5 h-3.5" />#{ath.place}
                       </span>
                     )}
@@ -2206,7 +2206,7 @@ export const DelegatedFieldPassPage: React.FC<DelegatedFieldPassPageProps> = ({
                         e.stopPropagation();
                         handleToggleCheckOut(ath.participantId);
                       }}
-                      className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                         ath.checkedOutForTrack
                           ? 'bg-[#1E4D36] hover:bg-[#163A28] text-white'
                           : neutralBtn

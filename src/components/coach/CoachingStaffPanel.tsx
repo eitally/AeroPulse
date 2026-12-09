@@ -363,7 +363,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
   return (
     <section
       data-testid="coaching-staff-panel"
-      className="rounded-2xl liquid-glass border border-ap-frame/15 dark:border-ap-edge-dark p-4 sm:p-5 space-y-4"
+      className="rounded-2xl mr-open-surface p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
@@ -374,7 +374,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                 ? `Cross Country Coaching Staff (${staffMembers.length})`
                 : `Coaching Staff & Event Group Ownership (${staffMembers.length})`}
             </h4>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
               <ShieldCheck className="w-3 h-3" /> {isXcOnlyTeam ? 'XC Staff' : 'Multi-Coach Scoped'}
             </span>
           </div>
@@ -390,7 +390,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             type="button"
             data-testid="invite-coach-toggle-btn"
             onClick={() => setShowInviteForm((prev) => !prev)}
-            className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4" />
             <span>
@@ -408,7 +408,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
       {isXcOnlyTeam && canManageStaff && onOpenExpandToTrack && (
         <div
           data-testid="xc-expand-to-track-banner"
-          className="rounded-xl border border-[#1E4D36]/30 bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-3.5 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-xl bg-[#1E4D36]/8 dark:bg-[#1E4D36]/20 p-3.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="space-y-0.5 min-w-0 flex-1">
             <div className="text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
@@ -422,9 +422,9 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             type="button"
             data-testid="open-expand-to-track-btn"
             onClick={onOpenExpandToTrack}
-            className="min-h-[40px] px-3.5 rounded-lg bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0 hover:opacity-90"
+            className="min-h-[44px] sm:min-h-[40px] px-4 rounded-full bg-[#1E4D36] text-[#F6F3EC] text-xs font-bold cursor-pointer shrink-0 hover:opacity-90"
           >
-            Expand to Track &amp; Field →
+            Expand to Track &amp; Field
           </button>
         </div>
       )}
@@ -457,10 +457,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
           ].map((row) => (
             <span
               key={row.label}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold ${
                 row.names.length > 0
-                  ? 'ap-status-prime border-emerald-500/30'
-                  : 'ap-card-inset border-ap-frame/15 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                  ? 'ap-status-prime'
+                  : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               <span>{row.label}:</span>
@@ -483,10 +483,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             return (
               <span
                 key={lane.id}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-semibold ${
                   covered
-                    ? 'ap-status-prime border-emerald-500/30'
-                    : 'ap-card-inset border-ap-frame/15 dark:border-ap-edge-dark text-ap-muted dark:text-ap-muted-dark'
+                    ? 'ap-status-prime'
+                    : 'ap-card-inset text-ap-muted dark:text-ap-muted-dark'
                 }`}
               >
                 <span>{lane.label}:</span>
@@ -500,18 +500,18 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
       )}
 
       {staffError && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">
+        <div className="rounded-xl ap-status-strained px-3.5 py-2 text-xs font-semibold">
           {staffError}
         </div>
       )}
       {staffStatus && (
-        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+        <div className="rounded-xl ap-status-prime px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <span>{staffStatus}</span>
           {latestInviteUrl && (
             <button
               type="button"
               onClick={() => void handleCopyText(latestInviteUrl, 'latest-staff-link')}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg ap-card-inset text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               {copiedKey === 'latest-staff-link' ? (
                 <Check className="w-3.5 h-3.5" />
@@ -529,7 +529,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
         <form
           data-testid="invite-coach-staff-form"
           onSubmit={(e) => void handleInviteSubmit(e)}
-          className="rounded-2xl ap-card-inset border border-ap-frame/20 dark:border-ap-edge-dark p-4 space-y-3"
+          className="rounded-2xl ap-card-inset p-4 space-y-3"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="block space-y-1">
@@ -540,7 +540,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                 data-testid="invite-coach-specialty-select"
                 value={selectedPresetId}
                 onChange={(e) => handlePresetChange(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
               >
                 {COACH_SPECIALTY_PRESETS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -562,7 +562,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                 placeholder="e.g. Coach Rivera"
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
 
@@ -576,7 +576,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                 placeholder="rivera@school.edu"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
 
@@ -590,7 +590,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                 placeholder="Pole Vault Coach"
                 value={inviteSpecialty}
                 onChange={(e) => setInviteSpecialty(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
               />
             </label>
           </div>
@@ -609,10 +609,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setInviteGroups((prev) => toggleGroupInList(prev, opt.id))}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                         active
                           ? 'ap-nav-volt-active'
-                          : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
+                          : 'bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
                       }`}
                     >
                       {opt.shortLabel}
@@ -641,10 +641,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                           toggleAthleteIdInList(prev, ath.membershipId)
                         )
                       }
-                      className={`min-h-[36px] px-2.5 py-1 rounded-lg text-2xs font-semibold cursor-pointer border ${
+                      className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-semibold cursor-pointer ${
                         selected
-                          ? 'ap-nav-volt-active border-transparent'
-                          : 'bg-white/70 dark:bg-ap-carbon border-ap-frame/20 dark:border-ap-edge-dark text-ap-ink dark:text-ap-chalk'
+                          ? 'ap-nav-volt-active'
+                          : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                       }`}
                     >
                       {ath.invitedName}
@@ -662,7 +662,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
               <select
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as TeamMemberRole)}
-                className="min-h-[36px] rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 text-xs font-semibold"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-semibold"
               >
                 <option value="ASSISTANT_COACH">Assistant / Event Coach</option>
                 <option value="HEAD_COACH">Co-Head Coach (Full Admin)</option>
@@ -675,7 +675,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
               type="submit"
               disabled={savingInvite}
               data-testid="invite-coach-submit-btn"
-              className="min-h-[44px] px-4 py-2 rounded-xl ap-btn-primary text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary !min-h-[44px] px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {savingInvite ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -705,7 +705,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
             <div
               key={member.membershipId}
               data-testid={`staff-member-card-${member.membershipId}`}
-              className="rounded-2xl ap-card-inset border border-ap-frame/15 dark:border-ap-edge-dark p-3.5 space-y-2.5"
+              className="rounded-2xl ap-card-inset p-3.5 space-y-2.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -716,7 +716,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                     <span className="px-2 py-0.5 rounded-full text-2xs font-mono font-bold ap-nav-volt-active">
                       {member.coachSpecialtyTitle || member.role.replace(/_/g, ' ')}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-white/70 dark:bg-ap-carbon text-ap-muted dark:text-ap-muted-dark">
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                       {member.status}
                     </span>
                   </div>
@@ -738,7 +738,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       onClick={() =>
                         void handleCopyText(member.magicJoinUrl || '', `copy-${member.membershipId}`)
                       }
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white/80 dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge-dark text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       {copiedKey === `copy-${member.membershipId}` ? (
                         <Check className="w-3 h-3" />
@@ -753,7 +753,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       type="button"
                       data-testid={`edit-staff-ownership-${member.membershipId}`}
                       onClick={() => openEditor(member)}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       {isEditing ? <X className="w-3 h-3" /> : <Sliders className="w-3 h-3" />}
                       <span>{isEditing ? 'Close' : 'Scope'}</span>
@@ -763,7 +763,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
               </div>
 
               {canManageStaff && isEditing && (
-                <div className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark space-y-2.5">
+                <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5">
                   <label className="block space-y-1">
                     <span className="text-2xs font-mono font-bold text-ap-muted dark:text-ap-muted-dark">
                       Specialty Coach Title
@@ -773,7 +773,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       value={editingTitle}
                       onChange={(e) => setEditingTitle(e.target.value)}
                       placeholder="e.g. Throws & Multi Coach"
-                      className="w-full min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2.5 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs"
                     />
                   </label>
 
@@ -781,7 +781,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                     <span className="text-2xs font-mono font-bold text-ap-muted dark:text-ap-muted-dark">
                       Event Groups
                     </span>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {COACH_EVENT_GROUP_OPTIONS.map((opt) => {
                         const active = editingGroups.includes(opt.id);
                         return (
@@ -792,10 +792,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                             onClick={() =>
                               setEditingGroups((prev) => toggleGroupInList(prev, opt.id))
                             }
-                            className={`min-h-[36px] px-2.5 py-1 rounded-lg text-2xs font-bold cursor-pointer ${
+                            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-full text-2xs font-bold cursor-pointer ${
                               active
                                 ? 'ap-nav-volt-active'
-                                : 'bg-white/75 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                                : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                             }`}
                           >
                             {opt.shortLabel}
@@ -810,7 +810,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       <span className="text-2xs font-mono font-bold text-ap-muted dark:text-ap-muted-dark">
                         Pin Specific Athletes
                       </span>
-                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto py-0.5">
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto py-0.5">
                         {athleteMembers.map((ath) => {
                           const selected = editingAthleteIds.includes(ath.membershipId);
                           return (
@@ -823,10 +823,10 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                                   toggleAthleteIdInList(prev, ath.membershipId)
                                 )
                               }
-                              className={`min-h-[34px] px-2 py-0.5 rounded-lg text-2xs font-semibold cursor-pointer ${
+                              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-0.5 rounded-full text-2xs font-semibold cursor-pointer ${
                                 selected
                                   ? 'ap-nav-volt-active'
-                                  : 'bg-white/75 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                                  : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk'
                               }`}
                             >
                               {ath.invitedName}
@@ -846,7 +846,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                             disabled={governanceBusyId === member.membershipId}
                             data-testid={`transfer-head-coach-${member.membershipId}`}
                             onClick={() => void handleTransferHeadCoach(member)}
-                            className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-bold cursor-pointer disabled:opacity-50"
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-bold cursor-pointer disabled:opacity-50"
                           >
                             Make Head Coach
                           </button>
@@ -857,7 +857,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                             disabled={governanceBusyId === member.membershipId}
                             data-testid={`confirm-revoke-staff-${member.membershipId}`}
                             onClick={() => void handleRevokeStaffMember(member)}
-                            className="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-2xs font-bold cursor-pointer disabled:opacity-50"
+                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-rose-600 text-white text-2xs font-bold cursor-pointer disabled:opacity-50"
                           >
                             Confirm Revoke
                           </button>
@@ -867,7 +867,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                             disabled={governanceBusyId === member.membershipId}
                             data-testid={`revoke-staff-${member.membershipId}`}
                             onClick={() => setConfirmRevokeId(member.membershipId)}
-                            className="min-h-[36px] px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-700 dark:text-rose-300 text-2xs font-bold cursor-pointer disabled:opacity-50"
+                            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3 py-1 ap-status-strained text-2xs font-bold cursor-pointer disabled:opacity-50"
                           >
                             Revoke Access
                           </button>
@@ -881,7 +881,7 @@ export const CoachingStaffPanel: React.FC<CoachingStaffPanelProps> = ({
                       disabled={savingEdit}
                       data-testid={`save-staff-ownership-${member.membershipId}`}
                       onClick={() => void handleSaveMemberOwnership(member)}
-                      className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-xl ap-btn-primary text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-extrabold cursor-pointer disabled:opacity-50"
                     >
                       {savingEdit ? 'Saving…' : 'Save Coach Ownership'}
                     </button>

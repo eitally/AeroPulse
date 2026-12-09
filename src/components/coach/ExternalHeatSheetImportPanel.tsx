@@ -98,7 +98,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
   return (
     <div
       data-testid="external-heat-sheet-import-panel"
-      className="rounded-xl ap-card-inset p-3.5 space-y-3 border border-ap-frame/20 dark:border-ap-edge-dark"
+      className="rounded-2xl ap-card-inset p-3.5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -117,7 +117,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
             type="button"
             aria-label="Close External Heat Sheet Importer"
             onClick={onClose}
-            className="min-h-[36px] min-w-[36px] rounded-lg border border-ap-frame/15 dark:border-ap-edge-dark inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] !p-0 inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -132,7 +132,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
           >
             Paste Heat / Flight Sheet Text
           </label>
-          <label className="ap-btn-secondary !min-h-[36px] px-2.5 py-1 text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <label className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3 py-1 text-2xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
             <span>Upload .evt / .txt</span>
             <input
@@ -151,15 +151,15 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
           onChange={(e) => setRawText(e.target.value)}
           rows={5}
           placeholder={`Event 4 Boys 100 Meter Dash Varsity\nHeat 2 (Starts 10:15 AM)\n  4  Carter, Devon   12  Willow Glen   10.94\n\nOr AthleticLIVE / lynx.evt:\n12,1,2,Girls 1600m Varsity,2:15 PM\n,412,3,Chen,Maya,Willow Glen`}
-          className="w-full rounded-lg border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon p-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay/50"
+          className="w-full rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] p-2.5 font-mono text-2xs text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay/50"
         />
       </div>
 
       {rawText.trim().length > 0 && (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/75 dark:bg-ap-carbon/80 px-3 py-2 border border-ap-frame/15 dark:border-ap-edge-dark">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-surface)] px-3 py-2">
             <div className="flex flex-wrap items-center gap-2 text-2xs font-mono">
-              <span className="px-2 py-0.5 rounded bg-ap-clay/15 dark:bg-ap-volt/15 text-ap-clay dark:text-ap-volt font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-ap-clay/15 dark:bg-ap-volt/15 text-ap-clay dark:text-ap-volt font-bold">
                 {parseResult.detectedSource === 'IMPORTED_ATHLETICLIVE'
                   ? 'AthleticLIVE / Athletic.net'
                   : 'Hy-Tek / FinishLynx'}
@@ -174,7 +174,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
               {clerkOverrideCountTotal > 0 && (
                 <span
                   data-testid="external-import-preserved-clerk-count"
-                  className="px-2 py-0.5 rounded ap-status-caution font-bold"
+                  className="px-2.5 py-0.5 rounded-full ap-status-caution font-bold"
                 >
                   {overwriteClerkOverrides
                     ? `${clerkOverrideCountTotal} Clerk Override(s) will be overwritten`
@@ -210,14 +210,14 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
                 return (
                   <div
                     key={`${item.lineNumber}-${item.athleteName}-${item.eventCode}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 dark:bg-ap-carbon/70 px-2.5 py-1.5 border border-ap-frame/10 dark:border-ap-edge-dark"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-surface)] px-2.5 py-1.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="font-sans font-bold text-ap-ink dark:text-ap-chalk">
                         {item.athleteName}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-ap-clay/10 dark:bg-ap-volt/10 text-ap-clay dark:text-ap-volt font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-ap-clay/10 dark:bg-ap-volt/10 text-ap-clay dark:text-ap-volt font-bold">
                         {item.eventCode}
                       </span>
                       <span className="font-semibold">{slotText}</span>
@@ -238,7 +238,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
                       )}
                     </div>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-bold ${
+                      className={`px-2 py-0.5 rounded-full font-bold ${
                         willPreserveClerk
                           ? 'ap-status-caution'
                           : item.matchedEntryId
@@ -297,7 +297,7 @@ export const ExternalHeatSheetImportPanel: React.FC<ExternalHeatSheetImportPanel
                                 .join('\n')
                             );
                           }}
-                          className="min-h-[30px] rounded border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2 font-sans text-2xs text-ap-ink dark:text-ap-chalk"
+                          className="min-h-[36px] sm:min-h-[30px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-sans text-2xs text-ap-ink dark:text-ap-chalk"
                         >
                           <option value="">Match to Roster…</option>
                           {rosterChoices.map((m) => (
@@ -413,7 +413,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
             aria-label={`Gender for ${entry.athleteName} ${entry.eventCode}`}
             value={entry.genderDivision || 'M'}
             onChange={(e) => onUpdate({ genderDivision: e.target.value as MeetGenderDivision })}
-            className="min-h-[30px] rounded-md border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-1.5 text-2xs font-bold"
+            className="min-h-[36px] sm:min-h-[30px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs font-bold"
           >
             <option value="M">Boys</option>
             <option value="F">Girls</option>
@@ -423,29 +423,29 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
             aria-label={`Division for ${entry.athleteName} ${entry.eventCode}`}
             value={entry.division || 'Varsity'}
             onChange={(e) => onUpdate({ division: e.target.value })}
-            className="min-h-[30px] rounded-md border border-ap-frame/20 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-1.5 text-2xs"
+            className="min-h-[36px] sm:min-h-[30px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-2xs"
           >
             {availableDivisions.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
-          <span className="px-1.5 py-0.5 rounded bg-ap-clay/15 dark:bg-ap-volt/15 text-ap-clay dark:text-ap-volt font-bold">
+          <span className="px-2 py-0.5 rounded-full bg-ap-clay/15 dark:bg-ap-volt/15 text-ap-clay dark:text-ap-volt font-bold">
             {entry.eventCode}
             {entry.relayTeamCode ? ` (${entry.relayTeamCode}${entry.relayLegOrder ? ` #${entry.relayLegOrder}` : ''})` : ''}
           </span>
           <span className="text-ap-muted dark:text-ap-muted-dark">Seed: {entry.seedMark}</span>
           {slotChip && (
-            <span className={`px-1.5 py-0.5 rounded text-2xs font-bold ${entry.assignmentSource === 'CLERK_OVERRIDE' ? 'ap-status-caution' : 'ap-status-prime'}`}>
+            <span className={`px-2 py-0.5 rounded-full text-2xs font-bold ${entry.assignmentSource === 'CLERK_OVERRIDE' ? 'ap-status-caution' : 'ap-status-prime'}`}>
               {slotChip}{delayedStart ? ` · ${delayedStart}` : ''}{entry.assignmentSource === 'CLERK_OVERRIDE' ? ' (Clerk)' : ''}
             </span>
           )}
         </div>
 
-        <div className="inline-flex items-center gap-1 shrink-0">
+        <div className="inline-flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             data-testid={`meet-entry-clerk-btn-${entry.id}`}
             aria-expanded={isClerkOpen}
             onClick={onToggleClerk}
-            className="min-h-[34px] px-2 rounded-lg border border-ap-frame/20 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-carbon text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <SlidersHorizontal className="w-3 h-3" /><span>Clerk</span>
           </button>
@@ -454,7 +454,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
             data-testid={`meet-entry-scratch-${entry.id}`}
             aria-pressed={Boolean(entry.scratched)}
             onClick={() => onUpdate({ scratched: !entry.scratched })}
-            className={`min-h-[34px] px-2 rounded-lg border text-2xs font-bold cursor-pointer ${entry.scratched ? 'ap-status-strained border-rose-400/50' : 'border-ap-frame/20 dark:border-ap-edge-dark bg-white/80 dark:bg-ap-carbon'}`}
+            className={`rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-2xs font-bold cursor-pointer ${entry.scratched ? 'ap-status-strained' : 'ap-btn-secondary'}`}
           >
             {entry.scratched ? 'Unscratch' : 'Scratch'}
           </button>
@@ -462,7 +462,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
             type="button"
             aria-label={`Remove ${entry.athleteName} ${entry.eventCode}`}
             onClick={onRemove}
-            className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-rose-500 hover:text-rose-400 cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] !p-0 inline-flex items-center justify-center text-rose-500 hover:text-rose-400 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -470,7 +470,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
       </div>
 
       {isClerkOpen && (
-        <div data-testid={`meet-entry-clerk-panel-${entry.id}`} className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge-dark grid grid-cols-2 sm:grid-cols-5 gap-2 text-2xs">
+        <div data-testid={`meet-entry-clerk-panel-${entry.id}`} className="pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-2 sm:grid-cols-5 gap-2 text-2xs">
           <label className="space-y-0.5">
             <span className="block text-ap-muted dark:text-ap-muted-dark">{isField ? 'Official Flight' : 'Official Heat'}</span>
             <input
@@ -480,7 +480,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
                 const val = e.target.value ? Math.max(1, Number(e.target.value)) : undefined;
                 onUpdate({ ...(isField ? { officialFlight: val } : { officialHeat: val }), assignmentSource: 'CLERK_OVERRIDE' });
               }}
-              className="w-full min-h-[34px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+              className="w-full min-h-[36px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
             />
           </label>
           <label className="space-y-0.5">
@@ -495,7 +495,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
                   assignmentSource: 'CLERK_OVERRIDE',
                 });
               }}
-              className="w-full min-h-[34px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+              className="w-full min-h-[36px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
             />
           </label>
           <label className="space-y-0.5">
@@ -504,7 +504,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
               type="text" data-testid={`clerk-start-input-${entry.id}`} placeholder="2:15 PM"
               value={entry.eventStartTime || ''}
               onChange={(e) => onUpdate({ eventStartTime: e.target.value, assignmentSource: 'CLERK_OVERRIDE' })}
-              className="w-full min-h-[34px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+              className="w-full min-h-[36px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
             />
           </label>
           <label className="space-y-0.5">
@@ -513,7 +513,7 @@ export const MeetDayEntryRow: React.FC<MeetDayEntryRowProps> = ({
               type="text" placeholder="1:55 PM"
               value={entry.checkInCallTime || ''}
               onChange={(e) => onUpdate({ checkInCallTime: e.target.value, assignmentSource: 'CLERK_OVERRIDE' })}
-              className="w-full min-h-[34px] rounded-md border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-2"
+              className="w-full min-h-[36px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2"
             />
           </label>
           <div className="flex items-end gap-2">

@@ -85,22 +85,22 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
       data-testid="track-5axis-progression-panel"
       className="rounded-2xl ap-card p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/10 dark:border-white/10 pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-3.5">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+          <h2 className="text-base font-bold text-ap-ink dark:text-ap-chalk flex items-center gap-1.5">
             <Gauge className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
             <span>5-Axis Track Progression &amp; Pace Calibration</span>
           </h2>
-          <span className="px-2 py-0.5 rounded-md ap-status-info font-mono text-2xs font-bold uppercase">
+          <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold uppercase">
             14d Decay Onset
           </span>
           {progression.partialCreditCount > 0 && (
-            <span className="px-2 py-0.5 rounded-md ap-status-prime font-mono text-2xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-prime font-mono text-2xs font-bold">
               {progression.partialCreditCount}x 85% Stimulus Preserved
             </span>
           )}
           {progression.flukeProtectedCount > 0 && (
-            <span className="px-2 py-0.5 rounded-md ap-status-caution font-mono text-2xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-caution font-mono text-2xs font-bold">
               {progression.flukeProtectedCount} Fluke Guarded
             </span>
           )}
@@ -111,7 +111,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
           data-testid="toggle-bayesian-quarantine-btn"
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen((prev) => !prev)}
-          className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-2 px-3.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-slate-900 dark:text-white cursor-pointer"
+          className="ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-2 px-3.5 text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
         >
           <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
           <span>
@@ -127,19 +127,19 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
 
       {/* Execution Score Highlight + Calibration Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono tabular-nums">
-        <div className="rounded-xl ap-card-inset p-3 space-y-1">
-          <div className="text-2xs uppercase text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl ap-card-inset p-3.5 space-y-1">
+          <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
             Interval Execution Score
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+            <span className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
               {progression.latestExecutionScore
                 ? `${progression.latestExecutionScore.totalScore.toFixed(1)} / 100`
                 : 'Awaiting Interval Splits'}
             </span>
             {progression.latestExecutionScore && (
               <span
-                className={`px-2 py-0.5 rounded text-2xs font-bold ${
+                className={`px-2 py-0.5 rounded-full text-2xs font-bold ${
                   progression.latestExecutionScore.restCheatingFlag ||
                   progression.latestExecutionScore.workoutHeroFlag
                     ? 'ap-status-caution'
@@ -151,7 +151,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
             )}
           </div>
           {progression.latestExecutionScore && (
-            <div className="text-2xs text-slate-600 dark:text-slate-300">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               Pace {progression.latestExecutionScore.paceAdherenceScore} · Split{' '}
               {progression.latestExecutionScore.splitDisciplineScore} · Rest{' '}
               {progression.latestExecutionScore.restFidelityScore} · Drift{' '}
@@ -161,29 +161,29 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
         </div>
 
         <div
-          className="rounded-xl ap-card-inset p-3 space-y-1"
+          className="rounded-2xl ap-card-inset p-3.5 space-y-1"
           title="Robust Huber-Kalman Bayesian critical speed estimate filtering outliers"
         >
-          <div className="text-2xs uppercase text-slate-600 dark:text-slate-300">
+          <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
             Estimated Critical Speed
           </div>
-          <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             {bayesian.posteriorCsMps.toFixed(2)} m/s · VDOT {bayesian.posteriorVdotAer.toFixed(1)}
           </div>
-          <div className="text-2xs text-slate-600 dark:text-slate-300">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
             Baseline {bayesian.priorCsMps.toFixed(2)} m/s · Reserve {bayesian.posteriorDPrimeMeters}m
           </div>
         </div>
 
-        <div className="rounded-xl ap-card-inset p-3 flex items-center justify-between gap-2">
+        <div className="rounded-2xl ap-card-inset p-3.5 flex items-center justify-between gap-2">
           <div>
-            <div className="text-2xs uppercase text-slate-600 dark:text-slate-300">
+            <div className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark">
               Recommended Threshold Pace
             </div>
             <div className="text-lg font-extrabold ap-text-brand">
               {formatPace(bayesian.posteriorThresholdPaceSecsPerKm, distanceUnit)}
             </div>
-            <div className="text-2xs text-slate-600 dark:text-slate-300">
+            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
               Filters out &lt;3m sprints, high wind &amp; long rests
             </div>
           </div>
@@ -200,7 +200,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
                   `Updated threshold pace (${formatPace(bayesian.posteriorThresholdPaceSecsPerKm, distanceUnit)} · VDOT ${bayesian.posteriorVdotAer.toFixed(1)}).`
                 );
               }}
-              className="min-h-[44px] sm:min-h-[38px] px-3 rounded-xl bg-ap-obsidian hover:bg-[#242826] text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink border border-ap-frame text-2xs font-bold cursor-pointer shrink-0"
+              className="ap-btn-primary rounded-full min-h-[44px] sm:min-h-[38px] px-3.5 text-2xs font-bold cursor-pointer shrink-0"
             >
               Update Pace Zones
             </button>
@@ -211,7 +211,7 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
       {appliedBannerMsg && (
         <div
           role="status"
-          className="rounded-xl ap-status-prime px-3.5 py-2 text-xs font-mono font-semibold flex items-center gap-2"
+          className="rounded-2xl ap-status-prime px-3.5 py-2 text-xs font-mono font-semibold flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" weight="bold" />
           <span>{appliedBannerMsg}</span>
@@ -227,10 +227,10 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
             <div key={axis.axisId} className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="px-1.5 py-0.5 rounded ap-card-inset font-bold text-2xs text-slate-800 dark:text-slate-100">
+                  <span className="px-2 py-0.5 rounded-full ap-card-inset font-bold text-2xs text-ap-ink dark:text-ap-chalk">
                     {axis.code}
                   </span>
-                  <span className="font-sans font-semibold text-slate-800 dark:text-slate-200 truncate">
+                  <span className="font-sans font-semibold text-ap-ink dark:text-ap-chalk truncate">
                     {axis.name}
                   </span>
                 </div>
@@ -250,15 +250,15 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
                     {axis.delta28d >= 0 ? '+' : ''}
                     {axis.delta28d.toFixed(1)} (28d)
                   </span>
-                  <span className="font-extrabold text-slate-900 dark:text-white">
+                  <span className="font-extrabold text-ap-ink dark:text-ap-chalk">
                     Lvl {axis.level.toFixed(1)}
                   </span>
-                  <span className="text-slate-600 dark:text-slate-300">
+                  <span className="text-ap-muted dark:text-ap-muted-dark">
                     / {axis.targetLevel.toFixed(1)}
                   </span>
                 </div>
               </div>
-              <div className="relative h-3 w-full rounded-full bg-slate-200 dark:bg-ap-turf overflow-hidden">
+              <div className="relative h-3 w-full rounded-full bg-[var(--mr-wb-inset)] overflow-hidden">
                 <div
                   style={{ width: `${widthPct}%` }}
                   className={`h-full rounded-full transition-all ${AXIS_BAR_CLASSES[axis.axisId]}`}
@@ -278,22 +278,22 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
       {drawerOpen && (
         <div
           data-testid="bayesian-quarantine-drawer"
-          className="rounded-xl ap-card-inset p-4 space-y-3 border border-emerald-900/15 dark:border-ap-edge"
+          className="rounded-2xl ap-card-inset p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Pulse className="w-4 h-4 ap-text-brand" weight="bold" />
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                 Pace Calibration &amp; Flagged Workouts
               </span>
             </div>
-            <span className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+            <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
               Approve a flagged effort to include it in your threshold pace.
             </span>
           </div>
 
           {bayesian.auditLog.length === 0 ? (
-            <p className="text-xs font-mono text-slate-600 dark:text-slate-300">
+            <p className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
               Log a track workout or official race mark to populate this calibration ledger.
             </p>
           ) : (
@@ -301,12 +301,12 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
               {bayesian.auditLog.slice(-6).reverse().map((row) => (
                 <div
                   key={row.activityId}
-                  className="rounded-lg bg-white dark:bg-ap-carbon border border-emerald-900/10 dark:border-ap-edge px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  className="rounded-2xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded font-mono text-2xs font-bold uppercase ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold uppercase ${
                           row.status === 'QUARANTINED'
                             ? 'ap-status-caution'
                             : row.status === 'CONFIRMED_OVERRIDE'
@@ -323,30 +323,30 @@ export const TrackProgressionAndCalibrationPanel: React.FC<
                           row.status
                         )}
                       </span>
-                      <span className="font-semibold text-slate-900 dark:text-white truncate">
+                      <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                         {row.activityName}
                       </span>
-                      <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {row.date}
                       </span>
                     </div>
-                    <div className="text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       {row.reasonDetail}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 font-mono text-2xs tabular-nums shrink-0">
-                    <span className="text-slate-700 dark:text-slate-200 font-bold">
+                    <span className="text-ap-ink dark:text-ap-chalk font-bold">
                       Implied VDOT {row.impliedVdotAer.toFixed(1)} · K={row.kalmanGainApplied.toFixed(2)}
                     </span>
                     {row.reasonCode !== 'ACCEPTED' && (
                       <button
                         type="button"
                         onClick={() => toggleQuarantineConfirm(row.activityId)}
-                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-lg font-bold cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full font-bold cursor-pointer ${
                           confirmedQuarantineIds.includes(row.activityId)
                             ? 'ap-status-caution'
-                            : 'ap-card-inset text-slate-900 dark:text-white'
+                            : 'ap-btn-secondary text-ap-ink dark:text-ap-chalk'
                         }`}
                       >
                         {confirmedQuarantineIds.includes(row.activityId)

@@ -289,9 +289,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('calendar')}
-            className="min-h-9 px-2 text-xs font-bold ap-text-brand hover:underline cursor-pointer inline-flex items-center"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[32px] ap-text-brand font-semibold"
           >
-            Full Calendar →
+            Full Calendar
           </button>
         </div>
 
@@ -331,7 +331,7 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
                         <div className="flex items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${
-                              isToday ? 'bg-[#B83A24]' : 'bg-stone-400'
+                              isToday ? 'bg-[#B83A24]' : 'bg-black/25 dark:bg-white/30'
                             }`}
                             aria-hidden="true"
                           />
@@ -535,9 +535,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('school_workouts')}
-                className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-semibold ap-text-brand hover:underline cursor-pointer inline-flex items-center whitespace-nowrap"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] ap-text-brand font-semibold whitespace-nowrap"
               >
-                Week &amp; Splits →
+                Week &amp; Splits
               </button>
             </div>
           </div>
@@ -670,9 +670,9 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('school_meets')}
-              className="min-h-[44px] sm:min-h-8 px-1.5 text-xs font-semibold ap-text-brand hover:underline cursor-pointer inline-flex items-center shrink-0"
+              className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] ap-text-brand font-semibold shrink-0"
             >
-              All {isXcOnlyTeam ? 'Races' : 'Meets'} →
+              All {isXcOnlyTeam ? 'Races' : 'Meets'}
             </button>
           </div>
 

@@ -255,9 +255,9 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen ap-page text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen ap-page text-ap-ink dark:text-ap-chalk transition-colors">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-ap-frame/20 dark:border-white/10 bg-white dark:bg-[#0D110F]">
+      <header className="sticky top-0 z-30 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <AeroPulseLogo size="sm" />
@@ -267,7 +267,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                   {sharedWorkout?.kind === 'STOPWATCH' ? '#stopwatch splits' : 'Workout Share'}
                 </span>
               </div>
-              <p className="text-2xs text-slate-600 dark:text-slate-400 truncate">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark truncate">
                 Dial splits to your PR · Save or share
               </p>
             </div>
@@ -279,7 +279,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
               onClick={onToggleDark}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               data-testid="share-theme-toggle"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl ap-card-inset text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] inline-flex items-center justify-center cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -288,7 +288,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
               type="button"
               onClick={hasActiveWorkspace ? onExitToWorkspace : onExitToSignIn}
               data-testid="share-back-btn"
-              className="min-h-[44px] px-3.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{hasActiveWorkspace ? 'Back to Workspace' : 'Open MeetReady'}</span>
@@ -299,18 +299,18 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
         {!sharedWorkout || !preview ? (
-          <section className="ap-card rounded-2xl p-6 sm:p-8 text-center space-y-4">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+          <section className="mr-open-surface rounded-2xl p-6 sm:p-8 text-center space-y-4">
+            <h1 className="text-xl font-bold text-ap-ink dark:text-ap-chalk">
               Shared Workout Link Incomplete
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+            <p className="text-sm text-ap-muted dark:text-ap-muted-dark max-w-md mx-auto">
               This share URL does not contain a valid Clean-Room workout payload. Ask your coach or teammate for an updated link.
             </p>
             <div>
               <button
                 type="button"
                 onClick={hasActiveWorkspace ? onExitToWorkspace : onExitToSignIn}
-                className="min-h-[44px] px-5 py-2 rounded-xl ap-btn-primary text-xs font-semibold cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] !px-5 !py-2 text-xs font-semibold cursor-pointer"
               >
                 Return to MeetReady
               </button>
@@ -341,23 +341,23 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       </span>
                     </span>
                     {sharedWorkout.teamName && (
-                      <span className="px-2.5 py-1 rounded-full text-2xs font-semibold bg-stone-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                      <span className="px-2.5 py-1 rounded-full text-2xs font-semibold bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk">
                         {sharedWorkout.teamName}
                       </span>
                     )}
                     {sharedWorkout.date && (
-                      <span className="text-xs font-mono text-slate-600 dark:text-slate-400">
+                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         {sharedWorkout.date}
                       </span>
                     )}
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk leading-tight">
                     {sharedWorkout.title}
                   </h1>
 
                   {(sharedWorkout.description || sharedWorkout.authorLabel) && (
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                    <p className="text-xs sm:text-sm text-ap-muted dark:text-ap-muted-dark">
                       {sharedWorkout.description}
                       {sharedWorkout.authorLabel ? ` — Shared by ${sharedWorkout.authorLabel}` : ''}
                     </p>
@@ -370,7 +370,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                     data-testid="share-add-to-calendar-btn"
                     disabled={isImporting}
                     onClick={handleAddToCalendar}
-                    className="min-h-[44px] px-4 py-2 rounded-xl ap-btn-primary text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
+                    className="ap-btn-primary !min-h-[44px] !px-4 !py-2 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
                   >
                     <CalendarPlus className="w-4 h-4 shrink-0" />
                     <span>
@@ -388,7 +388,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       data-testid="share-download-png-btn"
                       disabled={isDownloadingPng}
                       onClick={handleDownloadPng}
-                      className="min-h-[44px] px-3.5 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
+                      className="ap-btn-secondary !min-h-[44px] !px-3.5 !py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
                     >
                       <ShareNetwork className="w-4 h-4" />
                       <span>{isDownloadingPng ? 'Rendering PNG...' : 'Download PNG Card'}</span>
@@ -398,7 +398,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       type="button"
                       data-testid="share-copy-link-btn"
                       onClick={handleCopyLink}
-                      className="min-h-[44px] px-3.5 py-1.5 rounded-xl ap-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] !px-3.5 !py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       {copiedLink ? (
                         <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -423,25 +423,21 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
               {/* Interactive Split Recalculator Bar */}
               <div className="rounded-xl ap-card-inset p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-ap-ink dark:text-ap-chalk">
                     <Sparkles className="w-4 h-4 ap-text-brand" />
                     <span>Dial Splits to Your Threshold (Zero Sign-In Required)</span>
                   </div>
                   <div
                     role="group"
                     aria-label="Preview distance unit"
-                    className="inline-flex items-center gap-1 p-0.5 rounded-lg liquid-capsule-track"
+                    className="mr-pill-group"
                   >
                     <button
                       type="button"
                       data-testid="share-unit-mi"
                       aria-pressed={unit === 'mi'}
                       onClick={() => setUnit('mi')}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-mono font-bold cursor-pointer ${
-                        unit === 'mi'
-                          ? 'ap-nav-volt-active'
-                          : 'text-slate-700 dark:text-slate-300'
-                      }`}
+                      className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] font-mono"
                     >
                       mi
                     </button>
@@ -450,11 +446,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       data-testid="share-unit-km"
                       aria-pressed={unit === 'km'}
                       onClick={() => setUnit('km')}
-                      className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-md text-xs font-mono font-bold cursor-pointer ${
-                        unit === 'km'
-                          ? 'ap-nav-volt-active'
-                          : 'text-slate-700 dark:text-slate-300'
-                      }`}
+                      className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] font-mono"
                     >
                       km
                     </button>
@@ -466,7 +458,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                     <div className="space-y-1">
                       <label
                         htmlFor="share-ftp-input"
-                        className="block text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                        className="block text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
                       >
                         Your FTP (Watts)
                       </label>
@@ -484,19 +476,19 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                               setFtpWatts(Math.round(n));
                             }
                           }}
-                          className="w-full min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101814] px-3 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                          className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                         />
                         <button
                           type="button"
                           onClick={() => setFtpWatts((f) => Math.max(80, f - 10))}
-                          className="min-h-[44px] px-3 rounded-xl ap-btn-secondary text-xs font-mono font-bold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] !px-3 text-xs font-mono font-bold cursor-pointer"
                         >
                           -10
                         </button>
                         <button
                           type="button"
                           onClick={() => setFtpWatts((f) => Math.min(600, f + 10))}
-                          className="min-h-[44px] px-3 rounded-xl ap-btn-secondary text-xs font-mono font-bold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] !px-3 text-xs font-mono font-bold cursor-pointer"
                         >
                           +10
                         </button>
@@ -506,7 +498,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                     <div className="space-y-1">
                       <label
                         htmlFor="share-pace-input"
-                        className="block text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                        className="block text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark"
                       >
                         Threshold Pace (mm:ss /km)
                       </label>
@@ -518,7 +510,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                           value={paceInput}
                           onChange={(e) => handlePaceTextChange(e.target.value)}
                           placeholder="4:05"
-                          className="w-full min-h-[44px] rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-[#101814] px-3 text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                          className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-mono font-bold tabular-nums text-ap-ink dark:text-ap-chalk"
                         />
                         <button
                           type="button"
@@ -527,7 +519,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                             setThresholdPaceSecsPerKm(next);
                             setPaceInput(formatMmSs(next));
                           }}
-                          className="min-h-[44px] px-3 rounded-xl ap-btn-secondary text-xs font-mono font-bold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] !px-3 text-xs font-mono font-bold cursor-pointer"
                         >
                           Faster
                         </button>
@@ -535,19 +527,19 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                     </div>
                   )}
 
-                  <div className="rounded-xl bg-white dark:bg-[#101814] border border-stone-200 dark:border-white/10 px-3.5 py-2.5 flex flex-col justify-center">
-                    <span className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex flex-col justify-center">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       {sharedWorkout.kind === 'STOPWATCH' ? 'Logged Marks' : 'Total Duration'}
                     </span>
-                    <span className="text-lg font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                    <span className="text-lg font-extrabold font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
                       {sharedWorkout.kind === 'STOPWATCH' && sharedWorkout.splits
                         ? `${sharedWorkout.splits.length} entries`
                         : `${Math.max(1, Math.round(preview.totalDurationSecs / 60))} min`}
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-white dark:bg-[#101814] border border-stone-200 dark:border-white/10 px-3.5 py-2.5 flex flex-col justify-center">
-                    <span className="text-2xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <div className="rounded-xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex flex-col justify-center">
+                    <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       {sharedWorkout.sport === 'Cycling' ? 'Scaled Target' : 'Estimated Load'}
                     </span>
                     <span className="text-lg font-extrabold font-mono tabular-nums ap-text-brand">
@@ -562,7 +554,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
               {/* Interval Structure Bar Chart + Live Recalculated Splits */}
               {sharedWorkout.kind === 'STOPWATCH' && sharedWorkout.splits ? (
                 <div className="space-y-2.5" data-testid="share-stopwatch-splits">
-                  <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                     Recorded #stopwatch Splits
                   </h2>
                   <div className="space-y-2">
@@ -572,18 +564,18 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl ap-card-inset px-3.5 py-2.5"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                          <div className="text-xs sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk">
                             {row.label}
                           </div>
                           {row.cumulativeTime && (
-                            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+                            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                               Cumulative: {row.cumulativeTime}
                             </div>
                           )}
                         </div>
                         <div className="flex items-center gap-3 shrink-0 font-mono">
                           {row.paceOrPower && (
-                            <span className="text-xs text-slate-600 dark:text-slate-300">
+                            <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                               {row.paceOrPower}
                             </span>
                           )}
@@ -599,7 +591,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                 <div className="space-y-4">
                   {/* Proportional Zone Bars */}
                   <div
-                    className="h-24 rounded-xl bg-slate-900 dark:bg-[#0B120E] p-3 flex items-end gap-1"
+                    className="h-24 rounded-xl bg-[#121413] dark:bg-[#0B120E] p-3 flex items-end gap-1"
                     aria-hidden="true"
                   >
                     {preview.steps.map((st) => {
@@ -625,7 +617,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
 
                   {/* Step-by-Step Split Preview */}
                   <div className="space-y-2" data-testid="share-steps-list">
-                    <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                       Calibrated Interval Splits
                     </h2>
                     {preview.steps.map((st) => (
@@ -640,10 +632,10 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                             style={{ backgroundColor: st.colorHex }}
                           />
                           <div className="min-w-0">
-                            <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            <div className="text-xs sm:text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
                               {st.durationLabel} · {st.label}
                             </div>
-                            <div className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+                            <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                               {st.intensityPct}% effort
                             </div>
                           </div>
@@ -654,7 +646,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                             {st.prescribedTargetLabel}
                           </div>
                           {st.repSplitLabel && (
-                            <div className="text-2xs text-slate-600 dark:text-slate-300 tabular-nums">
+                            <div className="text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
                               Target rep: {st.repSplitLabel}
                             </div>
                           )}
@@ -667,8 +659,8 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
 
               {/* Direct Device Export Strip */}
               {sharedWorkout.workoutSyntax && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-200 dark:border-white/10">
-                  <span className="text-2xs font-mono text-slate-600 dark:text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--mr-wb-hairline)]">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     Export calibrated workout file directly:
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -676,7 +668,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       type="button"
                       data-testid="share-export-fit-btn"
                       onClick={handleExportFit}
-                      className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>.FIT</span>
@@ -685,7 +677,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                       type="button"
                       data-testid="share-export-zwo-btn"
                       onClick={handleExportZwo}
-                      className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>.ZWO</span>
@@ -695,7 +687,7 @@ export const ShareWorkoutPage: React.FC<ShareWorkoutPageProps> = ({
                         type="button"
                         data-testid="share-export-erg-btn"
                         onClick={handleExportErg}
-                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg ap-btn-secondary text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 text-2xs font-mono font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>.ERG</span>

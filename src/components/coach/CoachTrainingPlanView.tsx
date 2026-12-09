@@ -193,7 +193,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
       {teamPlanError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 dark:border-red-800 bg-red-50/90 dark:bg-red-950/50 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300"
+          className="rounded-xl ap-status-strained px-3.5 py-2 text-xs font-semibold"
         >
           {teamPlanError}
         </div>
@@ -215,7 +215,7 @@ export const CoachTrainingPlanView: React.FC<CoachTrainingPlanViewProps> = ({
               data-testid={`calendar-group-filter-${chip.id.toLowerCase()}`}
               aria-pressed={calendarGroupFilter === chip.id}
               onClick={() => setCalendarGroupFilter(chip.id)}
-              className={`min-h-[36px] px-3 py-1 rounded-full text-2xs font-mono font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full text-2xs font-mono font-semibold transition-colors cursor-pointer ${
                 calendarGroupFilter === chip.id
                   ? 'bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)]'
                   : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:bg-black/[0.08] dark:hover:bg-white/[0.12]'

@@ -139,23 +139,23 @@ export function ArchiveOnboardingWizard({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl liquid-glass border border-slate-200/80 dark:border-white/10 shadow-2xl p-5 sm:p-7 space-y-6 focus:outline-none"
+        className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl mr-open-surface border border-[var(--mr-wb-hairline-strong)] shadow-2xl p-5 sm:p-7 space-y-6 focus:outline-none"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 dark:border-white/10 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--mr-wb-hairline)] pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+              <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                 100% Offline &amp; Zero Approval
               </span>
             </div>
             <h2
               id="archive-wizard-title"
-              className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white"
+              className="text-lg sm:text-xl font-bold text-ap-ink dark:text-ap-chalk"
             >
               Import Your Training Archive
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               Bring your complete multi-year running and cycling history without waiting for Strava or Garmin API developer keys. All files are unpacked and parsed 100% client-side in your browser.
             </p>
           </div>
@@ -163,7 +163,7 @@ export function ArchiveOnboardingWizard({
             type="button"
             aria-label="Close archive wizard"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -171,20 +171,20 @@ export function ArchiveOnboardingWizard({
 
         {/* Step-by-Step Direct Download Guide */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-2xl liquid-glass-subtle p-3.5 space-y-2 border border-slate-200/60 dark:border-white/5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
             <div className="font-bold ap-text-strava flex items-center justify-between">
               <span>Strava Export</span>
-              <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-[#C23800]/10 border border-[#C23800]/25">
+              <span className="text-2xs font-mono px-2 py-0.5 rounded-full bg-[#C23800]/10">
                 Bulk ZIP
               </span>
             </div>
-            <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               1. Open{' '}
               <a
                 href="https://www.strava.com/athlete/delete_your_account"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-semibold ap-text-strava hover:opacity-80"
+                className="font-semibold ap-text-strava hover:opacity-80"
               >
                 Strava Account Download ↗
               </a>
@@ -195,20 +195,20 @@ export function ArchiveOnboardingWizard({
             </p>
           </div>
 
-          <div className="rounded-2xl liquid-glass-subtle p-3.5 space-y-2 border border-slate-200/60 dark:border-white/5">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
             <div className="font-bold ap-text-brand flex items-center justify-between">
               <span>Garmin Connect</span>
-              <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25">
+              <span className="text-2xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/10">
                 FIT ZIP
               </span>
             </div>
-            <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               1. Visit{' '}
               <a
                 href="https://www.garmin.com/en-US/account/datamanagement/exportdata/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-semibold ap-text-brand hover:opacity-80"
+                className="font-semibold ap-text-brand hover:opacity-80"
               >
                 Garmin Data Export ↗
               </a>
@@ -219,14 +219,14 @@ export function ArchiveOnboardingWizard({
             </p>
           </div>
 
-          <div className="rounded-2xl liquid-glass-subtle p-3.5 space-y-2 border border-slate-200/60 dark:border-white/5">
-            <div className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+          <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2">
+            <div className="font-bold text-ap-ink dark:text-ap-chalk flex items-center justify-between">
               <span>Direct USB Cable</span>
-              <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="text-2xs font-mono px-2 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-muted dark:text-ap-muted-dark">
                 Plug &amp; Play
               </span>
             </div>
-            <p className="text-2xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-2xs text-ap-muted dark:text-ap-muted-dark leading-relaxed">
               1. Connect Garmin / Wahoo watch or Edge computer via USB.
               <br />
               2. Navigate to folder <code className="font-mono text-2xs">GARMIN/ACTIVITY/</code>.
@@ -242,10 +242,10 @@ export function ArchiveOnboardingWizard({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`relative rounded-3xl border-2 border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
+          className={`relative rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
             isDragging
-              ? 'border-ap-cobalt dark:border-ap-volt bg-emerald-500/10 dark:bg-ap-volt/10 scale-[1.01]'
-              : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50/50 dark:bg-black/30'
+              ? 'border-ap-clay dark:border-ap-volt bg-emerald-500/10 dark:bg-ap-volt/10 scale-[1.01]'
+              : 'border-[var(--mr-wb-hairline-strong)] hover:border-ap-clay/60 dark:hover:border-ap-volt/60 bg-[var(--mr-wb-inset)]/60'
           }`}
         >
           <input
@@ -259,25 +259,25 @@ export function ArchiveOnboardingWizard({
           />
 
           <div className="flex flex-col items-center justify-center space-y-3">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30 shadow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
               <UploadSimple className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <div className="text-sm font-bold text-slate-900 dark:text-white">
+              <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
                 {isProcessing
                   ? 'Processing telemetry in background worker…'
                   : isDragging
                     ? 'Release to import archive'
                     : 'Drag & drop training archive (.zip, .fit, .gpx, .tcx)'}
               </div>
-              <p className="text-2xs text-slate-500 dark:text-slate-400">
+              <p className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                 Supports single files or nested multi-gigabyte bulk export ZIP archives
               </p>
             </div>
             <button
               type="button"
               disabled={isProcessing}
-              className="ap-btn-secondary !min-h-[44px] px-5 py-2 text-xs font-bold pointer-events-none"
+              className="ap-btn-secondary !min-h-[44px] !px-5 text-xs font-bold pointer-events-none"
             >
               Browse Files…
             </button>
@@ -286,18 +286,18 @@ export function ArchiveOnboardingWizard({
 
         {/* Live Parsing Progress */}
         {progress && (
-          <div className="space-y-2 rounded-2xl liquid-glass-subtle p-4 border border-slate-200/80 dark:border-white/10">
+          <div className="space-y-2 rounded-xl bg-[var(--mr-wb-inset)] p-4">
             <div className="flex flex-wrap items-center justify-between text-xs font-mono gap-2">
               <span className="ap-text-brand font-semibold truncate max-w-[70%]">
                 Reading ({progress.processed} / {progress.total}): {progress.currentFileName}
               </span>
-              <span className="text-slate-600 dark:text-slate-400">
+              <span className="text-ap-muted dark:text-ap-muted-dark">
                 {progress.importedCount} parsed · {progress.skippedCount} skipped
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[var(--mr-wb-surface)] overflow-hidden">
               <div
-                className="h-full bg-ap-cobalt dark:bg-ap-volt transition-all duration-150"
+                className="h-full bg-ap-clay dark:bg-ap-volt transition-all duration-150"
                 style={{
                   width: `${Math.min(
                     100,
@@ -315,7 +315,7 @@ export function ArchiveOnboardingWizard({
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-2xl ap-status-caution p-4 text-xs flex items-start gap-2.5"
+            className="rounded-xl ap-status-caution p-4 text-xs flex items-start gap-2.5"
           >
             <span>{errorMessage}</span>
           </div>
@@ -325,7 +325,7 @@ export function ArchiveOnboardingWizard({
         {recentParsedActivities.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono">
+              <h3 className="text-xs font-bold text-ap-ink dark:text-ap-chalk uppercase tracking-wider font-mono">
                 Recently Parsed Telemetry ({result?.importedActivities.length || 0} Total Workouts)
               </h3>
               <span className="text-2xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -336,23 +336,23 @@ export function ArchiveOnboardingWizard({
               {recentParsedActivities.map((act) => (
                 <div
                   key={act.id}
-                  className="rounded-xl liquid-glass-subtle p-2.5 flex items-center justify-between text-xs border border-slate-200/60 dark:border-white/5 font-mono"
+                  className="rounded-xl bg-[var(--mr-wb-inset)] p-2.5 flex items-center justify-between text-xs font-mono"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                       <Footprints className="w-3.5 h-3.5" />
                     </div>
                     <div className="truncate">
-                      <div className="font-bold text-slate-900 dark:text-white truncate">
+                      <div className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                         {act.name}
                       </div>
-                      <div className="text-2xs text-slate-500">
+                      <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                         {act.startDateLocal.slice(0, 10)} · {act.sportCategory}
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0 text-2xs space-y-0.5">
-                    <div className="font-bold text-slate-900 dark:text-white">
+                    <div className="font-bold text-ap-ink dark:text-ap-chalk">
                       {formatDistance(act.distanceMeters)} · {formatDuration(act.movingTimeSecs)}
                     </div>
                     <div className="text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -366,8 +366,8 @@ export function ArchiveOnboardingWizard({
         )}
 
         {/* Actions & Confirmation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-white/10">
-          <div className="text-2xs text-slate-500 font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--mr-wb-hairline)]">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark font-mono">
             {result ? (
               <span>
                 Processed {result.totalDiscovered} files ({result.importedActivities.length} imported,{' '}
@@ -381,7 +381,7 @@ export function ArchiveOnboardingWizard({
             <button
               type="button"
               onClick={onClose}
-              className="ap-btn-secondary !min-h-[44px] px-4 py-2 text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] !px-4 text-xs font-semibold cursor-pointer"
             >
               {result && result.importedActivities.length > 0 ? 'Close' : 'Cancel'}
             </button>
@@ -392,7 +392,7 @@ export function ArchiveOnboardingWizard({
                   onClose();
                   onCompleteOnboarding?.();
                 }}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] !px-5 text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Enter Cockpit</span>
                 <ArrowRight className="w-3.5 h-3.5" />

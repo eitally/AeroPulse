@@ -197,7 +197,7 @@ export const PAGE_FIELD_GUIDE_STEPS: Record<FieldGuidePageId, FieldGuideStepSpec
       preferredPlacement: 'bottom-start',
       title: 'Period Scope & Annual Mileage Pace',
       body: 'Slice your training totals across Week, Month, Year, or All Time and filter by sport to check weekly load consistency and annual goal progress.',
-      actionHint: 'Click your underlined Longest session link to inspect that benchmark effort.',
+      actionHint: 'Click your Longest session button to inspect that benchmark effort.',
       onEnterEvent: { name: 'thresh-progress-subview', detail: 'SUMMARY' },
     },
     {

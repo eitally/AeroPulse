@@ -203,9 +203,9 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
     <form
       onSubmit={onSubmit}
       data-testid="team-studio-form"
-      className="rounded-2xl liquid-glass border border-ap-frame/15 dark:border-ap-edge p-4 sm:p-5 space-y-4 shadow-md"
+      className="mr-open-surface p-4 sm:p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ap-frame/15 dark:border-ap-edge pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-3">
         <div>
           <h3 className="text-base font-bold text-ap-ink dark:text-ap-chalk">
             {studioMode === 'EDIT'
@@ -219,7 +219,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-mono text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+          className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[34px] px-3 text-xs font-mono cursor-pointer"
         >
           Cancel
         </button>
@@ -252,10 +252,10 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onOrgTypeChange(opt.id)}
-                className={`min-h-[44px] text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                className={`min-h-[44px] text-left px-4 py-2.5 rounded-2xl transition-all cursor-pointer ${
                   selected
-                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk'
-                    : 'border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf text-ap-ink dark:text-ap-chalk'
+                    ? 'liquid-capsule-active text-ap-ink dark:text-ap-chalk ring-2 ring-[var(--ap-school-accent)]'
+                    : 'bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
                 }`}
               >
                 <div className="text-xs font-bold leading-snug">{opt.label}</div>
@@ -285,7 +285,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
             value={teamName}
             onChange={(e) => setTeamName(e.target.value)}
             placeholder="e.g. Willow Glen High School XC"
-            className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
           />
         </div>
 
@@ -302,13 +302,13 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
             value={coachDisplayName}
             onChange={(e) => setCoachDisplayName(e.target.value)}
             placeholder="e.g. Coach Rivera"
-            className="w-full min-h-[44px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-sm text-ap-ink dark:text-ap-chalk"
           />
         </div>
       </div>
 
       {/* Progressive Disclosure: Optional Short Name, Colors, Crest & Safeguarding Overrides */}
-      <div className="rounded-xl ap-card-inset overflow-hidden">
+      <div className="rounded-2xl ap-card-inset overflow-hidden">
         <button
           type="button"
           data-testid="team-toggle-advanced-branding"
@@ -325,7 +325,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
         </button>
 
         {showAdvancedBranding && (
-          <div className="px-3.5 pb-4 pt-2 border-t border-ap-frame/15 dark:border-ap-edge grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="px-3.5 pb-4 pt-2 border-t border-[var(--mr-wb-hairline)] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-7 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
@@ -346,7 +346,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                         : 'Auto-generated from Team Name'
                     }
                     maxLength={18}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs font-mono font-bold uppercase text-ap-ink dark:text-ap-chalk"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs font-mono font-bold uppercase text-ap-ink dark:text-ap-chalk"
                   />
                 </div>
 
@@ -365,7 +365,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                     onChange={(e) => setDistrictName(e.target.value)}
                     placeholder="e.g. San Jose Unified School District"
                     maxLength={80}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs text-ap-ink dark:text-ap-chalk"
                   />
                   <p className="mt-1 text-2xs text-ap-muted dark:text-ap-muted-dark">
                     Used for Multi-School AD Rollup &amp; district billing
@@ -398,7 +398,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                       setPrimaryHex(preset.primaryHex);
                       setSecondaryHex(preset.secondaryHex);
                     }}
-                    className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ap-frame/20 dark:border-ap-edge bg-white dark:bg-ap-turf hover:border-ap-frame/45 dark:hover:border-white/30 text-2xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs font-medium cursor-pointer"
                   >
                     <span
                       className="w-3 h-3 rounded-full"
@@ -414,7 +414,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="flex items-center gap-2 rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2">
+                <div className="flex items-center gap-2 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2">
                   <input
                     id={`${formId}-primary-color`}
                     type="color"
@@ -429,7 +429,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                   </label>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2">
+                <div className="flex items-center gap-2 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2">
                   <input
                     id={`${formId}-secondary-color`}
                     type="color"
@@ -470,7 +470,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
                   <button
                     type="button"
                     onClick={() => logoFileInputRef.current?.click()}
-                    className="w-full h-full min-h-[46px] rounded-xl border border-dashed border-ap-frame/30 dark:border-ap-edge bg-white dark:bg-ap-turf px-3 py-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk flex items-center justify-center gap-1.5 hover:border-[var(--ap-school-accent)] cursor-pointer"
+                    className="ap-btn-secondary w-full h-full min-h-[46px] rounded-full px-3.5 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5 ap-text-brand" />
                     <span>{logoDataUrl ? 'Replace Crest' : 'Upload Crest'}</span>
@@ -479,11 +479,11 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-xl bg-white dark:bg-ap-carbon border border-ap-frame/20 dark:border-ap-edge p-3.5 space-y-3">
+            <div className="lg:col-span-5 rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-3">
               <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                 Header Lockup Preview
               </div>
-              <div className="rounded-xl bg-white dark:bg-ap-turf border border-ap-frame/20 dark:border-ap-edge p-3 relative overflow-hidden">
+              <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3 relative overflow-hidden">
                 <div
                   className="absolute top-0 left-0 right-0 h-[3px]"
                   style={{ background: livePalette.hairlineGradientLight }}
@@ -556,7 +556,7 @@ export const TeamBrandingStudioForm: React.FC<TeamBrandingStudioFormProps> = ({
           type="submit"
           data-testid="team-studio-submit-btn"
           disabled={isSavingStudio || !teamName.trim()}
-          className="ap-btn-primary text-xs sm:text-sm font-bold cursor-pointer"
+          className="ap-btn-primary rounded-full min-h-[44px] px-5 text-xs sm:text-sm font-bold cursor-pointer"
         >
           {isSavingStudio ? (
             <RefreshCw className="w-4 h-4 animate-spin" />

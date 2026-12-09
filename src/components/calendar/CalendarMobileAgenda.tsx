@@ -173,7 +173,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                   setFocusedWeekIdx((i) => Math.max(0, i - 1));
                   setSelectedMobileDate(null);
                 }}
-                className="ap-btn-secondary !min-h-[34px] w-8 h-8 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
               >
                 ‹
               </button>
@@ -188,7 +188,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                   setFocusedWeekIdx((i) => Math.min(calendarWeeks.length - 1, i + 1));
                   setSelectedMobileDate(null);
                 }}
-                className="ap-btn-secondary !min-h-[34px] w-8 h-8 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !p-0 flex items-center justify-center font-mono disabled:opacity-35 cursor-pointer"
               >
                 ›
               </button>
@@ -198,7 +198,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedMobileDate(null)}
-                className="text-xs font-bold ap-text-brand cursor-pointer min-h-[34px] px-2"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-3 text-xs ap-text-brand"
               >
                 Full Week
               </button>
@@ -220,12 +220,12 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                   onClick={() =>
                     setSelectedMobileDate((prev) => (prev === day.dateStr ? null : day.dateStr))
                   }
-                  className={`min-h-[52px] rounded-lg flex flex-col items-center justify-center gap-0.5 font-mono transition-colors cursor-pointer ${
+                  className={`min-h-[52px] rounded-full flex flex-col items-center justify-center gap-0.5 font-mono transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#D8FF2A] text-[#121413] font-extrabold border border-[#121413]/20'
+                      ? 'bg-[#D8FF2A] text-[#121413] font-extrabold'
                       : isToday
                         ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-bold'
-                        : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk hover:opacity-90'
                   }`}
                 >
                   <span className="text-[10px] opacity-75">{dayLetter}</span>
@@ -260,7 +260,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
           <button
             type="button"
             onClick={() => setLocalPushBanner(null)}
-            className="min-h-[44px] sm:min-h-[34px] px-2 font-mono text-2xs underline cursor-pointer"
+            className="mr-action-quiet !min-h-[44px] sm:!min-h-[34px] !px-2.5 font-mono text-2xs"
           >
             Dismiss
           </button>
@@ -281,16 +281,16 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
             return (
               <div
                 key={`mob-wk-${week.weekIndex}`}
-                className="rounded-2xl liquid-glass overflow-hidden border border-slate-200/90 dark:border-slate-800/90"
+                className="rounded-2xl mr-open-surface overflow-hidden"
               >
                 {/* Mobile Week Summary Header */}
-                <div className="p-3 bg-slate-100/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 space-y-2">
+                <div className="p-3 bg-[var(--mr-wb-inset)]/60 border-b border-[var(--mr-wb-hairline)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-extrabold font-mono">
+                      <span className="px-2.5 py-0.5 rounded-full bg-ap-ink dark:bg-ap-chalk text-ap-chalk dark:text-ap-ink text-xs font-extrabold font-mono">
                         W{week.isoWeekNum}
                       </span>
-                      <span className="text-2xs font-mono text-slate-600 dark:text-slate-300">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                         {formatHeaderDate(week.days[0]?.dateStr || todayIso)} –{' '}
                         {formatHeaderDate(week.days[week.days.length - 1]?.dateStr || todayIso)}
                       </span>
@@ -305,7 +305,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                               prev === week.weekIndex ? null : week.weekIndex
                             )
                           }
-                          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ap-card-inset text-ap-ink dark:text-ap-chalk text-2xs font-semibold cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           <span>Copy Week</span>
@@ -318,7 +318,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                           )
                         }
-                        className="min-h-[44px] sm:min-h-[32px] inline-flex items-center px-3 sm:px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-sky-400 text-2xs font-semibold"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand cursor-pointer"
                       >
                         AI Coach
                       </button>
@@ -339,27 +339,27 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                     />
                   )}
                   <div className="grid grid-cols-4 gap-1.5 text-2xs font-mono">
-                    <div className="px-2 py-1 rounded-lg bg-white/80 dark:bg-ap-turf/60 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-2xs uppercase text-slate-600 dark:text-slate-400 block">Time</span>
-                      <strong className="text-slate-900 dark:text-white">
+                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
+                      <strong className="text-ap-ink dark:text-ap-chalk">
                         {week.totalDurationSecs > 0
                           ? formatCompactDuration(week.totalDurationSecs)
                           : '0m'}
                       </strong>
                     </div>
-                    <div className="px-2 py-1 rounded-lg bg-white/80 dark:bg-ap-turf/60 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-2xs uppercase text-slate-600 dark:text-slate-400 block">Load</span>
-                      <strong className="text-slate-900 dark:text-white">{week.totalLoad}</strong>
+                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Load</span>
+                      <strong className="text-ap-ink dark:text-ap-chalk">{week.totalLoad}</strong>
                     </div>
-                    <div className="px-2 py-1 rounded-lg bg-white/80 dark:bg-ap-carbon border border-emerald-900/15 dark:border-emerald-400/15">
-                      <span className="text-2xs uppercase text-slate-600 dark:text-slate-400 block">CTL</span>
+                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">CTL</span>
                       <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
                         {eow ? Math.round(eow.ctl) : '—'}
                       </strong>
                     </div>
-                    <div className="px-2 py-1 rounded-lg bg-white/80 dark:bg-ap-turf/60 border border-slate-200/70 dark:border-slate-800">
-                      <span className="text-2xs uppercase text-slate-600 dark:text-slate-400 block">Form</span>
-                      <strong className="text-emerald-600 dark:text-emerald-400">
+                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                      <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Form</span>
+                      <strong className="ap-ink-emerald">
                         {tsbVal !== null ? (tsbVal > 0 ? `+${tsbVal}` : tsbVal) : '—'}
                       </strong>
                     </div>
@@ -367,7 +367,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                 </div>
 
                 {/* Mobile Daily Cards */}
-                <div className="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+                <div className="divide-y divide-[var(--mr-wb-hairline)]">
                   {activeDays.map((day) => {
                     const isToday = day.dateStr === todayIso;
                     const dayStripe = buildDayPlannedEffortStripe(
@@ -385,10 +385,10 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                         key={`mob-day-${day.dateStr}`}
                         className={`p-3 space-y-2 ${
                           isToday
-                            ? 'bg-sky-500/[0.06] dark:bg-sky-500/[0.08]'
+                            ? 'bg-[var(--ap-school-accent-tint)]'
                             : !day.isCurrentMonth
-                              ? 'bg-slate-100/70 dark:bg-slate-900/60'
-                              : 'bg-white/75 dark:bg-ap-turf/40'
+                              ? 'bg-[var(--mr-wb-inset)]/50'
+                              : 'bg-[var(--mr-wb-surface)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -396,18 +396,18 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             <span
                               className={`text-xs font-bold font-mono ${
                                 isToday
-                                  ? 'px-2 py-0.5 rounded-md bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink'
-                                  : 'text-slate-900 dark:text-slate-100'
+                                  ? 'px-2.5 py-0.5 rounded-full bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink'
+                                  : 'text-ap-ink dark:text-ap-chalk'
                               }`}
                             >
                               {formatHeaderDate(day.dateStr)}
                             </span>
                             {showCellWellness && w && (
-                              <div className="flex items-center gap-2 text-2xs font-mono text-slate-600 dark:text-slate-300">
+                              <div className="flex items-center gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                                 {sleepH && <span>{sleepH}</span>}
                                 {w.restingHR > 0 && <span>{w.restingHR}bpm</span>}
                                 {w.hrvRMSSD > 0 && (
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  <span className="ap-ink-emerald font-semibold">
                                     {Math.round(w.hrvRMSSD)}ms
                                   </span>
                                 )}
@@ -422,7 +422,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                 dayStripe ? dayStripe.primaryEvent : null
                               )
                             }
-                            className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold"
+                            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-xs"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>{dayStripe ? 'Edit' : 'Plan'}</span>
@@ -436,10 +436,10 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             onClick={() =>
                               handleOpenBuilderForDate(day.dateStr, dayStripe.primaryEvent)
                             }
-                            className="w-full text-left rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-ap-carbon/80 p-2 space-y-1"
+                            className="w-full text-left rounded-xl bg-[var(--mr-wb-inset)] p-2 space-y-1 cursor-pointer"
                           >
                             <div className="flex items-center justify-between gap-2 text-2xs">
-                              <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                              <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
                                 {dayStripe.sportCategory === 'Running'
                                   ? 'Run'
                                   : dayStripe.sportCategory === 'Cycling'
@@ -453,7 +453,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                 {dayStripe.dominantZone.code} · {dayStripe.totalDurationMins}m
                               </span>
                             </div>
-                            <div className="h-3 w-full flex items-end gap-[1px] rounded-xs bg-slate-200/50 dark:bg-slate-800/60 px-0.5 pt-0.5 overflow-hidden">
+                            <div className="h-3 w-full flex items-end gap-[1px] rounded-xs bg-[var(--mr-wb-surface)]/70 px-0.5 pt-0.5 overflow-hidden">
                               {dayStripe.steps.map((s, idx) => (
                                 <div
                                   key={idx}
@@ -481,7 +481,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                               key={`mob-act-${act.id}`}
                               type="button"
                               onClick={() => onSelectActivity(act)}
-                              className="w-full text-left cursor-pointer rounded-xl overflow-hidden border border-slate-300/90 dark:border-emerald-900/50 bg-white dark:bg-ap-turf shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt"
+                              className="w-full text-left cursor-pointer rounded-xl overflow-hidden bg-[var(--mr-wb-inset)]/70 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ap-cobalt dark:focus-visible:ring-ap-volt"
                             >
                               <div
                                 className={`px-2.5 py-1.5 flex items-center justify-between gap-2 ${getSportHeaderColor(
@@ -497,7 +497,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                   {act.trainingLoad}
                                 </span>
                               </div>
-                              <div className="p-2 flex items-center justify-between gap-3 text-2xs font-mono text-slate-700 dark:text-slate-200">
+                              <div className="p-2 flex items-center justify-between gap-3 text-2xs font-mono text-ap-ink dark:text-ap-chalk">
                                 <span>
                                   {act.distanceMeters > 0
                                     ? formatDistance(act.distanceMeters, distanceUnit, 1)
@@ -505,19 +505,19 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                 </span>
                                 <div className="flex items-center gap-2">
                                   {(act.normalizedPower || act.avgPower) && (
-                                    <span className="font-bold text-blue-600 dark:text-sky-400">
+                                    <span className="font-bold ap-ink-sky">
                                       {act.normalizedPower || act.avgPower}W
                                     </span>
                                   )}
                                   {act.avgHr && (
-                                    <span className="text-rose-600 dark:text-rose-400">
+                                    <span className="ap-ink-rose">
                                       {act.avgHr}bpm
                                     </span>
                                   )}
                                 </div>
                               </div>
                               <div className="px-2 pb-2">
-                                <div className="h-3.5 w-full flex items-end gap-[1px] bg-slate-100 dark:bg-slate-900/70 rounded-xs overflow-hidden">
+                                <div className="h-3.5 w-full flex items-end gap-[1px] bg-[var(--mr-wb-surface)] rounded-xs overflow-hidden">
                                   {effort.slices.map((sl, sIdx) => (
                                     <div
                                       key={sIdx}
@@ -543,20 +543,20 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                           return (
                             <div
                               key={`mob-plan-${ev.id}`}
-                              className="rounded-xl border border-dashed border-ap-cobalt/45 dark:border-ap-volt/35 bg-ap-cobalt/[0.05] dark:bg-ap-volt/[0.04] p-2.5 flex flex-col gap-2"
+                              className="rounded-xl bg-[var(--mr-wb-inset)] p-2.5 flex flex-col gap-2"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                                  <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk line-clamp-2 leading-snug">
                                     {ev.name}
                                   </div>
-                                  <div className="mt-0.5 text-2xs font-mono text-ap-cobalt dark:text-ap-volt font-semibold">
+                                  <div className="mt-0.5 text-2xs font-mono ap-text-brand font-semibold">
                                     Planned · {ev.sportCategory} ·{' '}
                                     {formatCompactDuration(ev.plannedDurationSecs)} · ~{ev.plannedLoad}{' '}
                                     TSS
                                   </div>
                                   {formatSessionLogisticsLine(ev) && (
-                                    <div className="mt-0.5 text-2xs font-mono text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 truncate">
+                                    <div className="mt-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark inline-flex items-center gap-1 truncate">
                                       <Clock className="w-3 h-3 shrink-0" />
                                       <span className="truncate">{formatSessionLogisticsLine(ev)}</span>
                                     </div>
@@ -570,14 +570,14 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                         void onDeletePlannedEvent?.(ev.id);
                                         setPendingDeletePlannedId(null);
                                       }}
-                                      className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-2xs font-bold"
+                                      className="ap-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-2xs"
                                     >
                                       Delete
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setPendingDeletePlannedId(null)}
-                                      className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-2xs font-semibold"
+                                      className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !py-1 text-2xs"
                                     >
                                       Keep
                                     </button>
@@ -587,7 +587,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                     type="button"
                                     onClick={() => setPendingDeletePlannedId(ev.id)}
                                     aria-label={`Delete planned workout ${ev.name}`}
-                                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-rose-700/75 dark:text-rose-300/75 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10"
+                                    className="mr-action-quiet !min-h-[44px] !min-w-[44px] !p-0 text-rose-700/75 dark:text-rose-300/75 hover:text-rose-600 dark:hover:text-rose-300"
                                     title="Delete planned workout"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -595,14 +595,14 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                 )}
                               </div>
                               {(trackSpec || Boolean(ev.workoutSyntax) || Boolean(onUpdatePlannedEvent)) && (
-                                <div className="space-y-2 pt-1 border-t border-emerald-900/10 dark:border-white/10">
+                                <div className="space-y-2 pt-1 border-t border-[var(--mr-wb-hairline)]">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {trackSpec && (
                                       <button
                                         type="button"
                                         data-testid="calendar-launch-stopwatch"
                                         onClick={() => handleLaunchPlannedInStopwatch(ev)}
-                                        className="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-mono font-bold transition-colors cursor-pointer"
+                                        className="ap-btn-primary !min-h-[44px] !px-3 !py-1 text-2xs font-mono cursor-pointer"
                                       >
                                         <Timer className="w-3.5 h-3.5" weight="bold" />
                                         <span>Time on Track</span>
@@ -612,7 +612,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                       type="button"
                                       data-testid="calendar-edit-planned-workout"
                                       onClick={() => handleOpenBuilderForDate(ev.date.slice(0, 10), ev)}
-                                      className="min-h-[44px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-800 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer"
+                                      className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                     >
                                       <span>Edit</span>
                                     </button>
@@ -627,7 +627,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                           );
                                           setMoveTargetDate(ev.date.slice(0, 10));
                                         }}
-                                        className="min-h-[44px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-800 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer"
+                                        className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                       >
                                         <ArrowsLeftRight className="w-3.5 h-3.5" />
                                         <span>Move</span>
@@ -635,11 +635,11 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                     )}
                                     {ev.workoutSyntax && (
                                       <details className="relative inline-block">
-                                        <summary className="min-h-[44px] list-none inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon text-slate-800 dark:text-slate-200 text-2xs font-mono font-semibold hover:border-ap-cobalt transition-colors cursor-pointer select-none">
+                                        <summary className="ap-btn-secondary !min-h-[44px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] list-none text-2xs font-mono cursor-pointer select-none">
                                           <Download className="w-3.5 h-3.5" weight="bold" />
                                           <span>Export ▾</span>
                                         </summary>
-                                        <div className="absolute right-0 bottom-full mb-1 z-30 w-52 rounded-xl liquid-glass p-1 space-y-1 shadow-xl border border-emerald-900/15 dark:border-white/15">
+                                        <div className="absolute right-0 bottom-full mb-1 z-30 w-52 rounded-2xl bg-[var(--mr-wb-surface)] p-1.5 space-y-0.5 shadow-xl border border-[var(--mr-wb-hairline-strong)]">
                                           <CalendarWatchPushItems
                                             options={{
                                               name: ev.name,
@@ -653,14 +653,14 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                               dateIso: ev.date.slice(0, 10),
                                             }}
                                             onPushResult={emitPushResult}
-                                            itemClassName="w-full min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                            itemClassName="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                                           />
-                                          <div className="border-t border-slate-200/70 dark:border-white/10 my-0.5" />
+                                          <div className="border-t border-[var(--mr-wb-hairline)] my-0.5" />
                                           <button
                                             type="button"
                                             data-testid="calendar-export-fit"
                                             onClick={() => handleExportPlannedFit(ev)}
-                                            className="w-full min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                                           >
                                             <Download className="w-3.5 h-3.5" weight="bold" />
                                             <span>.FIT</span>
@@ -669,7 +669,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                             type="button"
                                             data-testid="calendar-export-zwo"
                                             onClick={() => handleExportPlannedZwo(ev)}
-                                            className="w-full min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                                           >
                                             <Download className="w-3.5 h-3.5" weight="bold" />
                                             <span>.ZWO</span>
@@ -679,7 +679,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                               type="button"
                                               data-testid="calendar-export-erg"
                                               onClick={() => handleExportPlannedErg(ev)}
-                                              className="w-full min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                              className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                                             >
                                               <Download className="w-3.5 h-3.5" weight="bold" />
                                               <span>.ERG</span>
@@ -689,7 +689,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                             type="button"
                                             data-testid="calendar-share-workout"
                                             onClick={() => handleSharePlannedWorkout(ev)}
-                                            className="w-full min-h-[44px] sm:min-h-[34px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-left text-2xs font-mono font-semibold text-ap-ink dark:text-ap-chalk hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                            className="mr-action-quiet !w-full !justify-start !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-left text-2xs font-mono font-semibold"
                                           >
                                             <ShareNetwork className="w-3.5 h-3.5" weight="bold" />
                                             <span>Share</span>
@@ -706,7 +706,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                         data-testid={`mobile-move-date-input-${ev.id}`}
                                         value={moveTargetDate}
                                         onChange={(e) => setMoveTargetDate(e.target.value)}
-                                        className="min-h-[44px] flex-1 min-w-[140px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-ap-carbon px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                                        className="min-h-[44px] flex-1 min-w-[140px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                                       />
                                       <button
                                         type="button"
@@ -723,7 +723,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                                           }
                                           setMovingEventId(null);
                                         }}
-                                        className="min-h-[44px] px-3 py-1 rounded-lg bg-ap-clay text-white dark:bg-ap-volt dark:text-ap-volt-ink text-xs font-bold cursor-pointer"
+                                        className="ap-btn-primary !min-h-[44px] !px-3.5 !py-1 text-xs cursor-pointer"
                                       >
                                         Apply Move
                                       </button>

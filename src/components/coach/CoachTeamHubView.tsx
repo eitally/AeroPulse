@@ -470,12 +470,12 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Clean Underline Hairline Tab Rail (Zero Nested Pill Boxes) */}
+      {/* Segmented Pill Tab Rail */}
       <div className="px-0.5 flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="Team Hub Sections"
-          className="w-full flex flex-wrap items-center gap-5 border-b border-[var(--mr-wb-hairline)] text-xs font-semibold"
+          className="mr-pill-group flex-wrap"
         >
           <button
             type="button"
@@ -483,16 +483,14 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-roster"
             aria-selected={activeTab === 'ROSTER'}
             onClick={() => selectTab('ROSTER')}
-            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'ROSTER'
-                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'ROSTER' ? 'is-active' : ''
             }`}
           >
             <Users className="w-3.5 h-3.5" />
             <span>Roster</span>
             {activeAthleteCount > 0 && (
-              <span className="font-mono text-2xs font-semibold tabular-nums text-ap-muted dark:text-ap-muted-dark">
+              <span className="font-mono text-2xs font-semibold tabular-nums opacity-75">
                 ({activeAthleteCount})
               </span>
             )}
@@ -504,10 +502,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-readiness"
             aria-selected={activeTab === 'READINESS'}
             onClick={() => selectTab('READINESS')}
-            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'READINESS'
-                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'READINESS' ? 'is-active' : ''
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -525,10 +521,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-health"
             aria-selected={activeTab === 'HEALTH'}
             onClick={() => selectTab('HEALTH')}
-            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'HEALTH'
-                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'HEALTH' ? 'is-active' : ''
             }`}
           >
             <HeartPulse className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#D8FF2A]" />
@@ -546,10 +540,8 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-settings"
             aria-selected={activeTab === 'SETTINGS'}
             onClick={() => selectTab('SETTINGS')}
-            className={`min-h-[44px] sm:min-h-[36px] py-2 border-b-2 -mb-px inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'SETTINGS'
-                ? 'border-[var(--ap-school-accent,#B83A24)] text-ap-ink dark:text-ap-chalk'
-                : 'border-transparent text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk'
+            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'SETTINGS' ? 'is-active' : ''
             }`}
           >
             <Settings className="w-3.5 h-3.5" />

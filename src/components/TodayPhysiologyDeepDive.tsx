@@ -375,7 +375,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
             onClick={() => setOpenPersisted(!isOpen)}
             className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 text-left cursor-pointer group"
           >
-            <span className="font-sans font-semibold tracking-[-0.015em] text-base text-ap-ink dark:text-ap-chalk group-hover:underline">
+            <span className="font-sans font-semibold tracking-[-0.015em] text-base text-ap-ink dark:text-ap-chalk group-hover:opacity-75 transition-opacity">
               Physiology Deep-Dive
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
@@ -484,7 +484,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
                             {ev.totalSecs > 0 ? formatDuration(ev.totalSecs) : '—'}
                           </div>
-                          <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark">
+                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
                             {ev.paceSecsPerKm > 0 ? formatPace(ev.paceSecsPerKm, distanceUnit) : '—'}
                           </div>
                         </div>
@@ -589,9 +589,9 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       <button
                         type="button"
                         onClick={onOpenSettings}
-                        className="font-medium text-ap-ink dark:text-ap-chalk hover:underline cursor-pointer"
+                        className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px]"
                       >
-                        Edit zones &amp; targets in Settings →
+                        Edit zones &amp; targets in Settings
                       </button>
                     )}
                   </div>

@@ -249,7 +249,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             type="button"
             aria-label="Previous month"
             onClick={() => shiftMonth(-1)}
-            className="min-h-[34px] min-w-[34px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] !p-0 inline-flex items-center justify-center cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -260,7 +260,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             type="button"
             aria-label="Next month"
             onClick={() => shiftMonth(1)}
-            className="min-h-[34px] min-w-[34px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] !p-0 inline-flex items-center justify-center cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -271,7 +271,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
           {WEEKDAY_LABELS.map((w, idx) => (
             <div
               key={`${w}-${idx}`}
-              className="text-[11px] font-mono font-bold text-ap-muted dark:text-ap-muted-dark pb-0.5"
+              className="text-2xs font-mono font-bold text-ap-muted dark:text-ap-muted-dark pb-0.5"
             >
               {w}
             </div>
@@ -325,7 +325,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
         {/* Clear Today Anchor Note — eliminates phantom today-meet confusion */}
         <div
           data-testid="meet-calendar-today-legend"
-          className="flex items-center justify-between text-[11px] text-ap-muted dark:text-ap-muted-dark pt-1 border-t border-ap-frame/15 dark:border-ap-edge-dark"
+          className="flex items-center justify-between text-2xs text-ap-muted dark:text-ap-muted-dark pt-1 border-t border-[var(--mr-wb-hairline)]"
         >
           <span>
             {hasMeetToday
@@ -341,7 +341,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
         <form
           onSubmit={(e) => void handleSubmitMeet(e)}
           data-testid="coach-team-event-composer"
-          className="rounded-2xl border border-ap-clay/30 dark:border-ap-volt/30 bg-white dark:bg-ap-obsidian p-3.5 space-y-2.5 text-xs shadow-sm"
+          className="rounded-2xl bg-[var(--mr-wb-surface)] p-3.5 space-y-2.5 text-xs shadow-sm"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-extrabold text-ap-ink dark:text-ap-chalk">Schedule New Meet</span>
@@ -349,14 +349,14 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
               type="button"
               aria-label="Close schedule meet form"
               onClick={() => setComposerOpen(false)}
-              className="min-h-[32px] min-w-[32px] rounded-lg ap-card-inset inline-flex items-center justify-center cursor-pointer"
+              className="mr-action-quiet rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] !p-0 inline-flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {errorText && (
-            <div role="alert" className="rounded-lg px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
+            <div role="alert" className="rounded-xl px-2.5 py-1.5 text-2xs font-semibold ap-status-caution">
               {errorText}
             </div>
           )}
@@ -368,7 +368,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Meet name (e.g. League Finals #2)"
-            className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -378,14 +378,14 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
               data-testid="coach-event-date-input"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
             />
             <input
               type="text"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
               placeholder="Start (09:00)"
-              className="min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
             />
           </div>
 
@@ -398,20 +398,18 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                 ? 'Course / Park (e.g. Crystal Springs)'
                 : 'Venue / Stadium'
             }
-            className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
           />
 
           {!isXcOnlyTeam && (
-            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Meet sport type">
+            <div className="mr-pill-group w-full grid grid-cols-2" role="group" aria-label="Meet sport type">
               <button
                 type="button"
                 data-testid="coach-event-sport-track"
                 aria-pressed={meetSportMode === 'TRACK_FIELD'}
                 onClick={() => setMeetSportMode('TRACK_FIELD')}
-                className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                  meetSportMode === 'TRACK_FIELD'
-                    ? 'bg-ap-ink text-[#F6F3EC] dark:bg-[#D8FF2A] dark:text-[#121413] border-transparent'
-                    : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+                  meetSportMode === 'TRACK_FIELD' ? 'is-active' : ''
                 }`}
               >
                 Track &amp; Field
@@ -421,10 +419,8 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                 data-testid="coach-event-sport-xc"
                 aria-pressed={meetSportMode === 'CROSS_COUNTRY'}
                 onClick={() => setMeetSportMode('CROSS_COUNTRY')}
-                className={`min-h-[38px] rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                  meetSportMode === 'CROSS_COUNTRY'
-                    ? 'bg-[#1E4D36] text-[#F6F3EC] border-transparent'
-                    : 'border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] cursor-pointer ${
+                  meetSportMode === 'CROSS_COUNTRY' ? 'is-active' : ''
                 }`}
               >
                 Cross Country
@@ -437,16 +433,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
               <span className="block text-2xs font-mono font-bold uppercase text-ap-muted dark:text-ap-muted-dark">
                 Course Distance (Varies by Course)
               </span>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {['5K', '3 Mile', '2.95 mi', '2 Mile'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setCourseDistanceLabel(preset)}
-                    className={`min-h-[30px] px-2 rounded-md font-mono text-2xs font-bold cursor-pointer ${
+                    className={`rounded-full min-h-[44px] sm:min-h-[30px] px-3 font-mono text-2xs font-bold cursor-pointer ${
                       courseDistanceLabel === preset
                         ? 'bg-[#1E4D36] text-[#F6F3EC]'
-                        : 'ap-card-inset text-ap-ink dark:text-ap-chalk'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                     }`}
                   >
                     {preset}
@@ -460,7 +456,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                   value={courseDistanceLabel}
                   onChange={(e) => setCourseDistanceLabel(e.target.value)}
                   placeholder="Custom (e.g. 2.93 mi)"
-                  className="flex-1 min-w-[96px] min-h-[30px] rounded-md border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono text-2xs"
+                  className="flex-1 min-w-[96px] min-h-[44px] sm:min-h-[30px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono text-2xs"
                 />
               </div>
             </div>
@@ -470,7 +466,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             aria-label="Meet hosting type"
             value={meetHostingMode}
             onChange={(e) => setMeetHostingMode(e.target.value as 'AWAY' | 'HOME')}
-            className="w-full min-h-[38px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 text-xs font-semibold"
+            className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-semibold"
           >
             <option value="AWAY">
               {isXcOnlyTeam || meetSportMode === 'CROSS_COUNTRY'
@@ -489,21 +485,21 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
             data-testid="coach-event-more-options-btn"
             aria-expanded={showMoreOptions}
             onClick={() => setShowMoreOptions((v) => !v)}
-            className="min-h-[32px] text-2xs font-semibold text-ap-clay dark:text-ap-volt hover:underline cursor-pointer"
+            className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[32px] text-2xs font-semibold text-ap-clay dark:text-ap-volt cursor-pointer"
           >
             {showMoreOptions
-              ? 'Hide bus & live timing options ▴'
-              : '+ Bus transport & live timing link ▾'}
+              ? 'Hide bus & live timing options'
+              : '+ Bus transport & live timing link'}
           </button>
 
           {showMoreOptions && (
-            <div className="space-y-2 pt-1.5 border-t border-stone-200 dark:border-ap-edge-dark">
+            <div className="space-y-2 pt-1.5 border-t border-[var(--mr-wb-hairline)]">
               <select
                 aria-label="Bus transport mode"
                 data-testid="coach-event-bus-mode-select"
                 value={busMode}
                 onChange={(e) => setBusMode(e.target.value as TeamBusMode)}
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 text-xs font-semibold"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-xs font-semibold"
               >
                 <option value="NONE">No Bus (Families Drive)</option>
                 <option value="ROUND_TRIP">Round-Trip Team Bus</option>
@@ -518,7 +514,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                       value={busDepartureTime}
                       onChange={(e) => setBusDepartureTime(e.target.value)}
                       placeholder="Bus depart (07:15 AM)"
-                      className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                      className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                     />
                   )}
                   {(busMode === 'ROUND_TRIP' || busMode === 'RETURN_ONLY') && (
@@ -527,7 +523,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                       value={busReturnTime}
                       onChange={(e) => setBusReturnTime(e.target.value)}
                       placeholder="Bus return (03:00 PM)"
-                      className="min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2 font-mono"
+                      className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 font-mono"
                     />
                   )}
                 </div>
@@ -538,7 +534,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                 value={liveResultsUrl}
                 onChange={(e) => setLiveResultsUrl(e.target.value)}
                 placeholder="Live timing URL (AthleticLIVE, MileSplit…)"
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5 font-mono"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono"
               />
               <input
                 type="text"
@@ -546,7 +542,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                 value={liveResultsLabel}
                 onChange={(e) => setLiveResultsLabel(e.target.value)}
                 placeholder="Timing label (auto-detected if blank)"
-                className="w-full min-h-[36px] rounded-lg border border-stone-300 dark:border-ap-edge-dark bg-stone-50 dark:bg-ap-carbon px-2.5"
+                className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5"
               />
             </div>
           )}
@@ -556,7 +552,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
               type="submit"
               disabled={isSaving}
               data-testid="coach-save-team-event-btn"
-              className="ap-btn-primary !min-h-[38px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {isSaving ? 'Saving…' : 'Save Meet'}
             </button>
@@ -593,16 +589,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                   data-testid={`season-meet-item-${m.id}`}
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={() => onSelectMeet(m.id)}
-                  className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer space-y-1 ${
+                  className={`w-full text-left rounded-2xl p-3 transition-colors cursor-pointer space-y-1 ${
                     isSelected
-                      ? 'bg-ap-obsidian text-ap-chalk border-ap-obsidian dark:bg-ap-carbon dark:border-ap-volt'
-                      : 'ap-card-inset border-transparent hover:border-ap-clay/40'
+                      ? 'bg-ap-obsidian text-ap-chalk dark:bg-ap-carbon ring-2 ring-ap-obsidian dark:ring-ap-volt'
+                      : 'ap-card-inset hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-extrabold text-sm leading-snug line-clamp-2">{m.title}</div>
                     <span
-                      className={`shrink-0 px-2 py-0.5 rounded-md font-mono text-[11px] font-bold ${
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full font-mono text-2xs font-bold ${
                         isSelected
                           ? 'bg-ap-volt text-ap-volt-ink'
                           : 'bg-ap-clay/15 text-ap-clay dark:bg-ap-volt/15 dark:text-ap-volt'
@@ -613,16 +609,16 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                   </div>
                   <div
                     className={`text-xs truncate ${
-                      isSelected ? 'text-stone-300' : 'text-ap-muted dark:text-ap-muted-dark'
+                      isSelected ? 'text-ap-muted-dark' : 'text-ap-muted dark:text-ap-muted-dark'
                     }`}
                   >
                     {m.locationName || 'Venue TBD'}
                     {m.startTime ? ` · ${m.startTime}` : ''}
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 font-mono text-2xs">
                     {counts && (
                       <span
-                        className={`px-1.5 py-0.5 rounded font-bold ${
+                        className={`px-2 py-0.5 rounded-full font-bold ${
                           isSelected
                             ? 'bg-white/15 text-ap-chalk'
                             : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
@@ -633,7 +629,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                     )}
                     {counts && counts.out + counts.conflict > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded font-bold ${
+                        className={`px-2 py-0.5 rounded-full font-bold ${
                           isSelected
                             ? 'bg-rose-400/25 text-rose-200'
                             : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
@@ -644,7 +640,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                     )}
                     {hasLiveLink && (
                       <span
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded font-bold ${
+                        className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-bold ${
                           isSelected
                             ? 'bg-ap-volt/20 text-ap-volt'
                             : 'bg-ap-pine/15 text-ap-pine dark:text-emerald-300'
@@ -656,7 +652,7 @@ export const CoachMeetOnlyCalendarRail: React.FC<CoachMeetOnlyCalendarRailProps>
                     )}
                     {m.curatedAlbumLinks && m.curatedAlbumLinks.length > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded font-bold ${
+                        className={`px-2 py-0.5 rounded-full font-bold ${
                           isSelected
                             ? 'bg-white/15 text-ap-chalk'
                             : 'bg-ap-cobalt/10 text-ap-cobalt dark:text-ap-volt'

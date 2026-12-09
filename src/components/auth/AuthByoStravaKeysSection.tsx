@@ -71,11 +71,11 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
   };
 
   return (
-    <div className="pt-2 border-t border-ap-frame/20 dark:border-white/15">
+    <div className="pt-2 border-t border-[var(--mr-wb-hairline)]">
       <button
         type="button"
         onClick={() => setShowCustomStravaKeys((prev) => !prev)}
-        className="w-full flex items-center justify-between text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer py-1"
+        className="mr-action-quiet w-full !min-h-[44px] sm:!min-h-[36px] !px-2 flex items-center justify-between text-xs font-semibold cursor-pointer"
       >
         <span>Self-hosting MeetReady? Configure Strava API Keys</span>
         {showCustomStravaKeys ? (
@@ -86,7 +86,7 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
       </button>
 
       {showCustomStravaKeys && (
-        <div className="mt-2 rounded-xl ap-card-inset p-3.5 space-y-3 text-xs">
+        <div className="mt-2 rounded-xl bg-[var(--mr-wb-inset)] p-3.5 space-y-3 text-xs">
           <ol className="space-y-2 text-ap-ink/85 dark:text-ap-chalk/85 list-decimal list-inside leading-relaxed">
             <li>
               Open{' '}
@@ -94,20 +94,20 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
                 href="https://www.strava.com/settings/api"
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold underline ap-text-brand inline-flex items-center gap-1"
+                className="font-semibold ap-text-brand inline-flex items-center gap-1 hover:opacity-80"
               >
                 <span>strava.com/settings/api</span>
                 <ExternalLink className="w-3 h-3" />
               </a>{' '}
               and set <strong>Authorization Callback Domain</strong> to:
-              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-ap-carbon px-3 py-1.5 font-mono">
-                <span className="font-bold text-ap-ink dark:text-white truncate">
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[10px] bg-[var(--mr-wb-surface)] px-3 py-1.5 font-mono">
+                <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
                   {currentHostname}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyDomain}
-                  className="inline-flex items-center gap-1 text-xs font-semibold ap-text-brand shrink-0 cursor-pointer"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 inline-flex items-center gap-1 text-xs font-semibold ap-text-brand shrink-0 cursor-pointer"
                 >
                   {copiedDomain ? (
                     <>
@@ -135,7 +135,7 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
                 value={stravaClientId}
                 onChange={(e) => setStravaClientId(e.target.value)}
                 placeholder="Client ID (e.g. 123456)"
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
               <input
                 type="password"
@@ -145,13 +145,13 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
                 placeholder={
                   savedStravaClientId ? 'Client Secret (saved)' : 'Client Secret'
                 }
-                className="w-full min-h-[44px] sm:min-h-[40px] rounded-lg bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                className="w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
               />
             </div>
             <button
               type="submit"
               disabled={busy || !stravaClientId.trim()}
-              className="w-full min-h-[44px] rounded-lg bg-ap-ink text-white dark:bg-ap-chalk dark:text-ap-obsidian disabled:opacity-50 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              className="ap-btn-primary w-full !min-h-[44px] disabled:opacity-50 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Save Keys &amp; Authorize Strava</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -179,14 +179,14 @@ export const AuthByoStravaKeysSection: React.FC<AuthByoStravaKeysSectionProps> =
                     }
                   }}
                   placeholder="Paste Refresh Token or http://localhost/...?code=..."
-                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-lg bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk"
                 />
                 <button
                   type="submit"
                   disabled={
                     busy || (!manualCodeInput.trim() && !directRefreshToken.trim())
                   }
-                  className="w-full min-h-[44px] rounded-lg ap-card-inset text-xs font-bold cursor-pointer"
+                  className="ap-btn-secondary w-full !min-h-[44px] text-xs font-bold cursor-pointer"
                 >
                   Verify &amp; Connect
                 </button>

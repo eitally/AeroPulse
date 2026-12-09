@@ -65,23 +65,23 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
   return (
     <div
       data-testid="stopwatch-passport-panel"
-      className="rounded-xl ap-card-inset p-3.5 space-y-3 border border-emerald-900/15 dark:border-ap-edge"
+      className="rounded-2xl ap-card-inset p-3.5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-          <span className="text-xs font-bold text-slate-900 dark:text-white">
+          <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
             Official Hand-Time Rounding &amp; Race Passports
           </span>
           {previewSample && (
-            <span className="px-2 py-0.5 rounded ap-status-info font-mono text-2xs font-bold tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-bold tabular-nums">
               {previewSample.ruleLabel}
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-ap-carbon border border-emerald-900/15 dark:border-ap-frame text-xs font-mono font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
+          <label className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-2 px-3.5 rounded-full bg-[var(--mr-wb-surface)] text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer">
             <input
               type="checkbox"
               data-testid="stopwatch-nfhs-hand-toggle"
@@ -97,7 +97,7 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
             data-testid="stopwatch-mint-passports-btn"
             disabled={finishers.length === 0}
             onClick={handleMintPassports}
-            className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-ap-obsidian hover:bg-[#242826] text-ap-chalk dark:bg-ap-volt dark:text-ap-volt-ink border border-ap-frame text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+            className="ap-btn-primary rounded-full min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 text-xs font-bold disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
           >
             <Trophy className="w-4 h-4 shrink-0" weight="duotone" />
             <span>
@@ -120,7 +120,7 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
             <button
               type="button"
               onClick={handleCopySummary}
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 rounded-lg ap-card text-2xs font-mono font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+              className="ap-btn-secondary rounded-full min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 text-2xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
               {copiedHashes ? (
                 <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" weight="bold" />
@@ -135,10 +135,10 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
             {mintedPassports.map((p) => (
               <div
                 key={`${p.verificationHash}-${p.athleteName}`}
-                className="rounded-xl bg-white dark:bg-ap-carbon border border-emerald-900/15 dark:border-ap-edge px-3 py-2.5 flex items-center justify-between gap-3 text-xs font-mono tabular-nums"
+                className="rounded-2xl bg-[var(--mr-wb-surface)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs font-mono tabular-nums"
               >
                 <div className="min-w-0">
-                  <div className="font-sans font-bold text-slate-900 dark:text-white truncate">
+                  <div className="font-sans font-bold text-ap-ink dark:text-ap-chalk truncate">
                     {p.athleteName}
                   </div>
                   <div className="text-2xs ap-text-brand font-bold">
@@ -146,10 +146,10 @@ export const TracksideMeetPassportPanel: React.FC<TracksideMeetPassportPanelProp
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-extrabold text-sm text-slate-900 dark:text-white">
+                  <div className="font-extrabold text-sm text-ap-ink dark:text-ap-chalk">
                     {p.displayOfficialTime}
                   </div>
-                  <div className="text-2xs text-slate-600 dark:text-slate-300">
+                  <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                     {formatPace(p.certifiedPaceSecsPerKm, 'km')} · GPS {p.gpsDriftPct > 0 ? `+${p.gpsDriftPct}%` : `${p.gpsDriftPct}%`}
                   </div>
                 </div>

@@ -151,13 +151,13 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         aria-modal="true"
         aria-labelledby="thresh-ai-coach-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg h-full bg-[#F6F3EC] dark:bg-ap-obsidian border-l border-[var(--ap-content-border)] shadow-2xl flex flex-col"
+        className="w-full max-w-lg h-full bg-[#F6F3EC] dark:bg-ap-obsidian border-l border-[var(--mr-wb-hairline-strong)] shadow-2xl flex flex-col"
       >
         {/* Drawer Header */}
-        <div className="relative px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5 border-b border-[var(--ap-card-border)] flex items-center justify-between gap-3 bg-[#FAF8F4] dark:bg-ap-carbon overflow-hidden">
+        <div className="relative px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-3.5 border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-3 bg-[var(--mr-wb-surface)] overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-[3px] ap-brand-hairline pointer-events-none" />
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#121413] dark:bg-ap-volt text-[#F6F3EC] dark:text-ap-volt-ink flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#121413] dark:bg-ap-volt text-[#F6F3EC] dark:text-ap-volt-ink flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -183,7 +183,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setShowKeyForm((prev) => !prev)}
-                className="min-h-[44px] px-2.5 py-1.5 rounded-lg text-2xs font-mono text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-300 dark:border-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs font-mono flex items-center gap-1 cursor-pointer"
                 title="Optional: Override or add custom Gemini API Key"
               >
                 <KeyRound className="w-3.5 h-3.5" />
@@ -193,7 +193,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white cursor-pointer"
+              className="mr-action-quiet !min-h-[44px] !min-w-[44px] flex items-center justify-center cursor-pointer"
               aria-label="Close AI Coach drawer"
             >
               <X className="w-4 h-4" />
@@ -205,19 +205,19 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         {showKeyForm && onSaveGeminiApiKey && (
           <form
             onSubmit={handleSaveKeySubmit}
-            className="px-4 py-3 bg-slate-100/90 dark:bg-ap-carbon border-b border-slate-200 dark:border-ap-edge space-y-2"
+            className="px-4 py-3 bg-[var(--mr-wb-inset)] border-b border-[var(--mr-wb-hairline)] space-y-2"
           >
             <div className="flex items-center justify-between text-2xs">
               <label
                 htmlFor="thresh-ai-coach-gemini-key"
-                className="font-semibold text-slate-800 dark:text-slate-200"
+                className="font-semibold text-ap-ink dark:text-ap-chalk"
               >
                 Optional Custom Gemini API Key (<code className="font-mono">GEMINI_API_KEY</code>)
               </label>
               <button
                 type="button"
                 onClick={() => setShowKeyForm(false)}
-                className="min-h-[36px] px-2 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white text-2xs font-mono cursor-pointer"
+                className="mr-action-quiet !min-h-[44px] sm:!min-h-[30px] !px-2.5 text-2xs font-mono cursor-pointer"
               >
                 Close ✕
               </button>
@@ -229,12 +229,12 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                 value={apiKeyDraft}
                 onChange={(e) => setApiKeyDraft(e.target.value)}
                 placeholder="Paste AIzaSy... key (or leave blank to use server env / Physiology Engine)"
-                className="flex-1 min-h-[40px] rounded-lg border border-slate-300 dark:border-ap-edge-dark bg-white dark:bg-ap-turf px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#558B00] dark:focus:ring-ap-volt"
+                className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1.5 text-xs font-mono text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-ap-clay/40 dark:focus:ring-ap-volt/60"
               />
               <button
                 type="submit"
                 disabled={savingKey}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-lg ap-btn-primary text-xs font-semibold cursor-pointer"
+                className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 text-xs font-semibold cursor-pointer"
               >
                 {savingKey ? 'Saving...' : 'Save'}
               </button>
@@ -269,14 +269,14 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         )}
 
         {/* Quick Prompts — 2x2 wrap-safe chips */}
-        <div className="px-4 py-2.5 border-b border-[var(--ap-card-border)] bg-[#FAF8F4]/70 dark:bg-ap-carbon/60 grid grid-cols-2 gap-1.5">
+        <div className="px-4 py-2.5 border-b border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)]/60 grid grid-cols-2 gap-1.5">
           {QUICK_COACH_PROMPTS.map((q, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => onSendChatMessage(q.prompt)}
               disabled={isSendingChat}
-              className="min-h-[34px] text-left text-2xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf hover:border-ap-ink/40 dark:hover:border-ap-chalk/40 text-ap-ink dark:text-ap-chalk transition-colors truncate cursor-pointer"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-left text-2xs font-semibold truncate cursor-pointer"
               title={q.prompt}
             >
               {q.label}
@@ -289,7 +289,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
           {chatMessages.length <= 1 && latestWellness && (
             <div
               data-testid="ai-coach-morning-briefing-card"
-              className="rounded-xl border border-ap-clay/25 dark:border-ap-edge-dark bg-[#FAF8F4] dark:bg-ap-carbon p-3.5 space-y-2.5"
+              className="rounded-2xl bg-[var(--mr-wb-inset)] p-3.5 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-clay dark:text-ap-volt">
@@ -312,7 +312,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                     'Give me a concise recommendation for today: should I run my scheduled session as planned or swap to a zero-impact aerobic ride? Include exact paces/watts.'
                   )
                 }
-                className="w-full min-h-[40px] px-3 py-1.5 rounded-lg ap-btn-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="ap-btn-primary w-full !min-h-[44px] sm:!min-h-[40px] !px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Analyze Today&apos;s Workout &amp; Guardrail</span>
@@ -328,21 +328,21 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               }`}
             >
               <div
-                className={`max-w-[92%] rounded-xl px-4 py-3 text-xs leading-relaxed space-y-2.5 ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3 text-xs leading-relaxed space-y-2.5 ${
                   msg.role === 'user'
                     ? 'bg-[#121413] text-[#F6F3EC] dark:bg-ap-volt dark:text-ap-volt-ink'
-                    : 'bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] text-ap-ink dark:text-ap-chalk'
+                    : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
                 }`}
               >
                 <CoachMarkdownMessage content={msg.content} />
 
                 {/* Cited Physiological Metrics */}
                 {msg.citedMetrics && msg.citedMetrics.length > 0 && (
-                  <div className="pt-2 border-t border-[var(--ap-card-border)] flex flex-wrap gap-1.5 font-mono text-2xs">
+                  <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap gap-1.5 font-mono text-2xs">
                     {msg.citedMetrics.map((cm, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 rounded-md bg-[#EDE9DF] dark:bg-ap-turf text-ap-ink dark:text-ap-chalk border border-[var(--ap-inset-border)]"
+                        className="px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-surface)] text-ap-ink dark:text-ap-chalk"
                       >
                         {cm}
                       </span>
@@ -352,7 +352,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
 
                 {/* Proposed Scheduleable Workouts */}
                 {msg.proposedWorkouts && msg.proposedWorkouts.length > 0 && (
-                  <div className="pt-2.5 border-t border-[var(--ap-card-border)] space-y-2">
+                  <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-2xs font-bold text-ap-ink dark:text-ap-volt flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
@@ -366,7 +366,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                       return (
                         <div
                           key={pw.id}
-                          className="rounded-lg bg-[#FAF8F4] dark:bg-ap-turf border border-[var(--ap-card-border)] p-3 space-y-2"
+                          className="rounded-xl bg-[var(--mr-wb-surface)] p-3 space-y-2"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -383,11 +383,11 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                               type="button"
                               onClick={() => handleScheduleOne(pw)}
                               disabled={isScheduled || isBusy}
-                              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-2xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
+                              className={`${
                                 isScheduled
-                                  ? 'ap-status-prime'
-                                  : 'ap-btn-primary'
-                              }`}
+                                  ? 'ap-status-prime rounded-full !min-h-[44px] sm:!min-h-[32px] !px-3 text-2xs font-semibold inline-flex items-center gap-1'
+                                  : 'ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 text-2xs font-semibold inline-flex items-center gap-1'
+                              } shrink-0 cursor-pointer`}
                             >
                               {isScheduled ? (
                                 <>
@@ -404,7 +404,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                           </div>
 
                           {pw.workoutSyntax && (
-                            <pre className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark bg-white dark:bg-ap-obsidian p-2 rounded-md border border-[var(--ap-inset-border)] overflow-x-auto">
+                            <pre className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark bg-[var(--mr-wb-inset)] p-2 rounded-lg overflow-x-auto">
                               {pw.workoutSyntax}
                             </pre>
                           )}
@@ -422,14 +422,14 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl bg-white dark:bg-ap-carbon border border-[var(--ap-card-border)] px-4 py-3 text-xs text-ap-muted dark:text-ap-muted-dark font-mono flex items-center justify-between gap-2"
+              className="rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3 text-xs text-ap-muted dark:text-ap-muted-dark font-mono flex items-center justify-between gap-2"
             >
               <span>Analyzing telemetry &amp; designing workout...</span>
               {onCancelSend && (
                 <button
                   type="button"
                   onClick={onCancelSend}
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg ap-btn-secondary text-2xs font-semibold cursor-pointer"
+                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 text-2xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -441,7 +441,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
         {/* Input Form — auto-sized multiline composer so prompts never clip */}
         <form
           onSubmit={handleSubmit}
-          className="px-3.5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] border-t border-[var(--ap-card-border)] bg-[#FAF8F4] dark:bg-ap-carbon flex items-end gap-2"
+          className="px-3.5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] border-t border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-surface)] flex items-end gap-2"
         >
           <textarea
             ref={inputRef}
@@ -456,13 +456,13 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
               }
             }}
             placeholder="Ask about today's workout, race pacing, sleep, or hit Send..."
-            className="flex-1 min-h-[48px] max-h-32 resize-none rounded-lg border border-[var(--ap-card-border)] bg-white dark:bg-ap-turf px-3 py-2 text-xs leading-snug text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-1 focus:ring-ap-ink/50 dark:focus:ring-ap-volt/70"
+            className="flex-1 min-h-[48px] max-h-32 resize-none rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-2 text-xs leading-snug text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-1 focus:ring-ap-ink/50 dark:focus:ring-ap-volt/70"
           />
           {isSendingChat && onCancelSend ? (
             <button
               type="button"
               onClick={onCancelSend}
-              className="min-h-[44px] px-4 py-2 rounded-lg ap-btn-secondary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="ap-btn-secondary !min-h-[44px] !px-4 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span>Stop</span>
@@ -475,7 +475,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                 e.preventDefault();
                 submitChatMessage();
               }}
-              className="min-h-[44px] px-4 py-2 rounded-lg ap-btn-primary disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="ap-btn-primary !min-h-[44px] !px-4 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send</span>

@@ -187,12 +187,12 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
 
   if (!activeSegment || activeSegment.efforts.length < 2) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-xl bg-[var(--mr-wb-inset)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             Effort Over Time — Multi-Attempt Segment Progress Chart
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
             No segments with 2+ recorded attempts found yet in the currently scanned workouts. Scan additional outdoor workouts to populate your multi-attempt segment history.
           </p>
         </div>
@@ -201,7 +201,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
             type="button"
             onClick={onScanMoreSegments}
             disabled={isScanningSegments}
-            className="min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark disabled:opacity-50 text-xs font-semibold text-white dark:text-ap-volt-ink transition-colors"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] disabled:opacity-50 text-xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isScanningSegments ? 'animate-spin' : ''}`} />
             <span>
@@ -238,16 +238,16 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
   const activeHoveredIndex = efforts.indexOf(activeHoveredEffort);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-ap-carbon p-4 sm:p-5 space-y-4">
+    <div className="mr-open-surface p-4 sm:p-5 space-y-4">
       {/* Header Row & Controls */}
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--mr-wb-hairline)]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-2xs font-mono font-bold uppercase tracking-wider">
+            <span className="ap-status-prime inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-mono font-bold uppercase tracking-wider">
               <TrendingDown className="w-3.5 h-3.5" />
               Effort Over Time
             </span>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm sm:text-base font-bold text-ap-ink dark:text-ap-chalk">
               Segment Effort Over Time — Duration (Seconds) vs. Attempt Date
             </h3>
             <ChartInfoTooltip
@@ -270,14 +270,14 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold ap-text-strava hover:underline"
+                  className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] !px-2.5 text-xs ap-text-strava"
                 >
                   <span>Strava Segment</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
             Visualizing duration in seconds (<code className="font-mono">Y-axis</code>) against attempt date (<code className="font-mono">X-axis</code>) across{' '}
             <strong>{len} recorded attempts</strong> on <strong>{activeSegment.name}</strong> (
             {formatDistance(activeSegment.distanceMeters, distanceUnit, 2)} ·{' '}
@@ -290,26 +290,20 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
 
         <div className="flex flex-wrap items-center gap-2">
           {/* X-Axis Spacing Toggle */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-2xs">
+          <div className="mr-pill-group">
             <button
               type="button"
+              aria-pressed={xSpacingMode === 'DATE_SCALE'}
               onClick={() => setXSpacingMode('DATE_SCALE')}
-              className={`min-h-[26px] px-2.5 py-0.5 rounded-md font-semibold transition-colors ${
-                xSpacingMode === 'DATE_SCALE'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[28px] px-2.5"
             >
               X: Calendar Date
             </button>
             <button
               type="button"
+              aria-pressed={xSpacingMode === 'ATTEMPT_ORDER'}
               onClick={() => setXSpacingMode('ATTEMPT_ORDER')}
-              className={`min-h-[26px] px-2.5 py-0.5 rounded-md font-semibold transition-colors ${
-                xSpacingMode === 'ATTEMPT_ORDER'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+              className="mr-pill-btn min-h-[44px] sm:min-h-[28px] px-2.5"
             >
               X: Attempt #1–#{len}
             </button>
@@ -318,8 +312,9 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
           {/* Y-Axis Direction Toggle */}
           <button
             type="button"
+            aria-pressed={invertYForFasterUp}
             onClick={() => setInvertYForFasterUp((prev) => !prev)}
-            className="min-h-[28px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-2xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 text-2xs"
             title="Toggle whether lower seconds (faster times) are at the bottom or top of the Y-axis"
           >
             {invertYForFasterUp ? 'Y-Axis: Faster ↑ (Inverted)' : 'Y-Axis: Duration (s) ↑'}
@@ -328,11 +323,10 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
           {/* Secondary Power/HR Overlay Toggle */}
           <button
             type="button"
+            aria-pressed={showOverlayMetric}
             onClick={() => setShowOverlayMetric((prev) => !prev)}
-            className={`min-h-[28px] px-2.5 py-1 rounded-lg border text-2xs font-semibold transition-colors ${
-              showOverlayMetric
-                ? 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                : 'border-slate-200 dark:border-slate-800 text-slate-500'
+            className={`!min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 text-2xs ${
+              showOverlayMetric ? 'ap-btn-primary' : 'ap-btn-secondary'
             }`}
           >
             {showOverlayMetric ? 'Power/HR Overlay: On' : 'Power/HR Overlay: Off'}
@@ -343,7 +337,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
               type="button"
               onClick={onScanMoreSegments}
               disabled={isScanningSegments}
-              className="min-h-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 disabled:opacity-50 text-2xs font-semibold text-blue-600 dark:text-blue-400 transition-colors whitespace-nowrap"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 disabled:opacity-50 text-2xs whitespace-nowrap"
             >
               <RefreshCw className={`w-3 h-3 ${isScanningSegments ? 'animate-spin' : ''}`} />
               <span>{isScanningSegments ? 'Scanning...' : 'Scan +30 Workouts'}</span>
@@ -364,7 +358,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                   setSportFilter(e.target.value as 'ALL' | 'Cycling' | 'Running');
                   setHoverIdx(null);
                 }}
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl liquid-glass-subtle px-3 py-1 text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
                 <option value="ALL">All Multi-Attempt Segments ({segments.length})</option>
                 <option value="Cycling">Cycling Segments</option>
@@ -372,14 +366,14 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
               </select>
 
               <div className="relative w-full sm:w-60">
-                <Search className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   aria-label="Filter repeated segments"
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter repeated segments..."
-                  className="w-full min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 pl-8 pr-2.5 py-1 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] pl-8 pr-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk"
                 />
               </div>
             </div>
@@ -392,20 +386,19 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                 <button
                   key={`${seg.segmentId}-${segIdx}`}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     onSelectSegmentId(seg.segmentId);
                     setHoverIdx(null);
                   }}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
-                    isSelected
-                      ? 'bg-ap-cobalt border-ap-cobalt text-white dark:bg-ap-volt dark:border-ap-volt dark:text-ap-volt-ink shadow-2xs'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  className={`!min-h-[44px] sm:!min-h-[30px] !px-3 !py-1 text-xs font-medium whitespace-nowrap ${
+                    isSelected ? 'ap-btn-primary' : 'ap-btn-secondary'
                   }`}
                 >
                   <span>{seg.name}</span>
                   <span
                     className={`font-mono text-2xs ml-1.5 font-bold ${
-                      isSelected ? 'text-blue-100' : 'text-emerald-600 dark:text-emerald-400'
+                      isSelected ? 'opacity-90' : 'ap-ink-emerald'
                     }`}
                   >
                     {seg.efforts.length} attempts · PR {seg.prElapsedTimeSecs}s
@@ -419,36 +412,34 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
 
       {/* 4 Summary KPI Cards (All showing exact seconds + mm:ss) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3">
-          <div className="text-2xs font-sans text-slate-500 flex items-center gap-1">
-            <Trophy className="w-3.5 h-3.5 text-amber-500" />
+        <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+          <div className="text-2xs font-sans text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
+            <Trophy className="w-3.5 h-3.5 ap-ink-amber" />
             <span>Personal Record (PR #1)</span>
           </div>
-          <div className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <div className="text-base sm:text-lg font-bold ap-ink-emerald mt-0.5">
             {prEffort.elapsedTimeSecs}s{' '}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">
               ({formatStopwatch(prEffort.elapsedTimeSecs)})
             </span>
           </div>
-          <div className="text-2xs text-slate-500 mt-0.5">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
             Set on {prEffort.date}
             {prEffort.avgWatts ? ` · ${prEffort.avgWatts}W` : ''}
           </div>
         </div>
 
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3">
-          <div className="text-2xs font-sans text-slate-500 flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-blue-500" />
+        <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+          <div className="text-2xs font-sans text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5 ap-ink-sky" />
             <span>First vs. Latest Attempt</span>
           </div>
-          <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+          <div className="text-base sm:text-lg font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
             {firstEffort.elapsedTimeSecs}s → {latestEffort.elapsedTimeSecs}s
           </div>
           <div
             className={`text-2xs font-semibold mt-0.5 ${
-              netChangeFirstToLatestSecs <= 0
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-amber-600 dark:text-amber-400'
+              netChangeFirstToLatestSecs <= 0 ? 'ap-ink-emerald' : 'ap-ink-amber'
             }`}
           >
             {netChangeFirstToLatestSecs <= 0
@@ -457,14 +448,14 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
           </div>
         </div>
 
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3">
-          <div className="text-2xs font-sans text-slate-500 flex items-center gap-1">
-            <ArrowDownRight className="w-3.5 h-3.5 text-emerald-500" />
+        <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+          <div className="text-2xs font-sans text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
+            <ArrowDownRight className="w-3.5 h-3.5 ap-ink-emerald" />
             <span>Peak Progression Gain</span>
           </div>
-          <div className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+          <div className="text-base sm:text-lg font-bold ap-ink-sky mt-0.5">
             {netChangeFirstToPrSecs <= 0 ? `${netChangeFirstToPrSecs}s` : `0s`}{' '}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">
               (
               {firstEffort.elapsedTimeSecs > 0
                 ? `${Math.abs(
@@ -474,23 +465,23 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
               )
             </span>
           </div>
-          <div className="text-2xs text-slate-500 mt-0.5">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
             1st ({firstEffort.elapsedTimeSecs}s) → PR ({prEffort.elapsedTimeSecs}s)
           </div>
         </div>
 
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3">
-          <div className="text-2xs font-sans text-slate-500 flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+        <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3">
+          <div className="text-2xs font-sans text-ap-muted dark:text-ap-muted-dark flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark" />
             <span>Average Across {len} Attempts</span>
           </div>
-          <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+          <div className="text-base sm:text-lg font-bold text-ap-ink dark:text-ap-chalk mt-0.5">
             {avgDurationSecs}s{' '}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-ap-muted dark:text-ap-muted-dark">
               ({formatStopwatch(avgDurationSecs)})
             </span>
           </div>
-          <div className="text-2xs text-slate-500 mt-0.5">
+          <div className="text-2xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
             Range: {prEffort.elapsedTimeSecs}s – {Math.max(...efforts.map((e) => e.elapsedTimeSecs))}
             s
           </div>
@@ -499,23 +490,23 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
 
       {/* Interactive Hover Readout Banner */}
       {activeHoveredEffort && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs font-mono tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2 text-xs font-mono tabular-nums">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-bold text-slate-900 dark:text-slate-100">
+            <span className="font-bold text-ap-ink dark:text-ap-chalk">
               Attempt #{activeHoveredIndex + 1} of {len} · {activeHoveredEffort.date}
             </span>
-            <span className="font-sans text-slate-600 dark:text-slate-300 truncate max-w-[220px]">
+            <span className="font-sans text-ap-muted dark:text-ap-muted-dark truncate max-w-[220px]">
               ({activeHoveredEffort.activityName})
             </span>
-            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+            <span className="ap-status-prime px-2.5 py-0.5 font-bold">
               Duration: {activeHoveredEffort.elapsedTimeSecs}s (
               {formatStopwatch(activeHoveredEffort.elapsedTimeSecs)})
             </span>
             <span
               className={`font-semibold inline-flex items-center gap-1 ${
                 activeHoveredEffort.elapsedTimeSecs - activeSegment.prElapsedTimeSecs <= 0
-                  ? 'text-amber-600 dark:text-amber-400 font-bold'
-                  : 'text-slate-500'
+                  ? 'ap-ink-amber font-bold'
+                  : 'text-ap-muted dark:text-ap-muted-dark'
               }`}
             >
               {activeHoveredEffort.elapsedTimeSecs - activeSegment.prElapsedTimeSecs <= 0 ? (
@@ -530,18 +521,18 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
               )}
             </span>
             {activeHoveredEffort.avgWatts && (
-              <span className="text-blue-600 dark:text-blue-400 font-bold">
+              <span className="ap-ink-sky font-bold">
                 {activeHoveredEffort.avgWatts}W (
                 {(activeHoveredEffort.avgWatts / athleteWeightKg).toFixed(2)} W/kg)
               </span>
             )}
             {activeHoveredEffort.avgPaceSecsPerKm && (
-              <span className="text-blue-600 dark:text-blue-400 font-bold">
+              <span className="ap-ink-sky font-bold">
                 {formatPace(activeHoveredEffort.avgPaceSecsPerKm, distanceUnit)}
               </span>
             )}
             {activeHoveredEffort.avgHr && (
-              <span className="text-rose-500 font-bold">{activeHoveredEffort.avgHr} bpm</span>
+              <span className="ap-ink-rose font-bold">{activeHoveredEffort.avgHr} bpm</span>
             )}
           </div>
 
@@ -559,7 +550,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                       (activeHoveredEffort.endTimeSecs || 0) + 10
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-sans font-semibold transition-colors"
+                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 text-2xs font-sans"
                 >
                   <ZoomIn className="w-3 h-3" />
                   <span>Zoom Segment on Stream &amp; Map</span>
@@ -569,7 +560,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
               <button
                 type="button"
                 onClick={() => onSelectActivity(activeHoveredEffort.activityId)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-2xs font-sans font-semibold transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 text-2xs font-sans"
               >
                 <span>Inspect Workout</span>
               </button>
@@ -580,7 +571,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
 
       {/* Main SVG 'Effort Over Time' Chart: Y = Duration (in seconds), X = Date */}
       <div
-        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-ap-turf/50 p-2 sm:p-3 select-none"
+        className="rounded-xl bg-[var(--mr-wb-inset)]/60 p-2 sm:p-3 select-none"
         onMouseLeave={() => setHoverIdx(null)}
       >
         {(() => {
@@ -743,7 +734,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                         x2={chartRight}
                         y2={y}
                         stroke="currentColor"
-                        className="text-slate-200 dark:text-slate-800"
+                        className="text-black/[0.08] dark:text-white/[0.1]"
                         strokeDasharray="3 3"
                       />
                       <text
@@ -897,7 +888,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                               ? 'fill-amber-500'
                               : isCurrentAct
                                 ? 'fill-blue-500'
-                                : 'fill-slate-700 dark:fill-slate-200'
+                                : 'fill-ap-ink dark:fill-ap-chalk'
                           }`}
                         >
                           {e.elapsedTimeSecs}s
@@ -910,7 +901,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                           x={x}
                           y={chartBottom + 16}
                           textAnchor="middle"
-                          className="fill-slate-500 dark:fill-slate-400 text-2xs font-mono"
+                          className="fill-ap-muted dark:fill-ap-muted-dark text-2xs font-mono"
                         >
                           {isMobile ? e.date.slice(5) : e.date}
                         </text>
@@ -951,7 +942,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                   x={chartLeft + chartW / 2}
                   y={svgH - 8}
                   textAnchor="middle"
-                  className="fill-slate-600 dark:fill-slate-300 text-2xs sm:text-xs font-sans font-bold"
+                  className="fill-ap-muted dark:fill-ap-muted-dark text-2xs sm:text-xs font-sans font-bold"
                 >
                   {isMobile
                     ? 'Attempt Date (Gold = PR · Dashed = Trend)'
@@ -967,7 +958,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
         <div className="overflow-x-auto pt-1">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <tr className="border-b border-[var(--mr-wb-hairline)] text-ap-muted dark:text-ap-muted-dark">
                 <th className="py-2 pr-3">Attempt # &amp; Date</th>
                 <th className="py-2 px-3">Workout</th>
                 <th className="py-2 px-3 text-right">Duration (Seconds)</th>
@@ -977,7 +968,7 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                 <th className="py-2 pl-3 text-right">PR Rank / vs. 1st Attempt</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono tabular-nums">
+            <tbody className="divide-y divide-[var(--mr-wb-hairline)] font-mono tabular-nums">
               {[...efforts].reverse().map((eff, revIdx) => {
                 const chronologicalIdx = efforts.indexOf(eff);
                 const deltaPr = eff.elapsedTimeSecs - activeSegment.prElapsedTimeSecs;
@@ -1027,52 +1018,52 @@ export const SegmentEffortOverTimeChart: React.FC<SegmentEffortOverTimeChartProp
                     }}
                     className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ap-school-accent,#B83A24)] ${
                       isCurrent
-                        ? 'bg-blue-500/10 dark:bg-blue-500/15 font-semibold'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'
+                        ? 'bg-[var(--ap-school-accent-tint)] font-semibold'
+                        : 'hover:bg-[var(--mr-wb-inset)]/60'
                     }`}
                   >
-                    <td className="py-2 pr-3 text-slate-900 dark:text-slate-100">
-                      <span className="text-slate-600 dark:text-slate-400 mr-1.5">#{chronologicalIdx + 1}</span>
+                    <td className="py-2 pr-3 text-ap-ink dark:text-ap-chalk">
+                      <span className="text-ap-muted dark:text-ap-muted-dark mr-1.5">#{chronologicalIdx + 1}</span>
                       <span className="font-bold">{eff.date}</span>
                     </td>
-                    <td className="py-2 px-3 font-sans text-slate-700 dark:text-slate-300 truncate max-w-[200px]">
+                    <td className="py-2 px-3 font-sans text-ap-ink dark:text-ap-chalk truncate max-w-[200px]">
                       {eff.activityName}
                       {isCurrent && (
-                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-ap-cobalt text-white dark:bg-ap-volt dark:text-ap-volt-ink text-2xs font-bold">
+                        <span className="ml-1.5 px-2 py-0.5 rounded-full ap-status-info text-2xs font-bold">
                           Current
                         </span>
                       )}
                     </td>
-                    <td className="py-2 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                    <td className="py-2 px-3 text-right font-bold ap-ink-emerald">
                       {eff.elapsedTimeSecs}s
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300">
+                    <td className="py-2 px-3 text-right text-ap-ink dark:text-ap-chalk">
                       {formatStopwatch(eff.elapsedTimeSecs)}
                     </td>
-                    <td className="py-2 px-3 text-right text-blue-600 dark:text-blue-400">
+                    <td className="py-2 px-3 text-right ap-ink-sky">
                       {eff.avgWatts
                         ? `${eff.avgWatts}W (${(eff.avgWatts / athleteWeightKg).toFixed(2)} W/kg)`
                         : eff.avgPaceSecsPerKm
                           ? formatPace(eff.avgPaceSecsPerKm, distanceUnit)
                           : '—'}
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-600 dark:text-slate-400">
+                    <td className="py-2 px-3 text-right text-ap-muted dark:text-ap-muted-dark">
                       {eff.avgHr ? `${eff.avgHr} bpm` : '—'}
                     </td>
                     <td className="py-2 pl-3 text-right">
                       {eff.prRank === 1 || deltaPr <= 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+                        <span className="ap-status-caution inline-flex items-center gap-1 px-2.5 py-0.5 font-bold">
                           <Trophy className="w-3 h-3 shrink-0" />
                           <span>PR #1 ({deltaFirst <= 0 ? `${deltaFirst}s` : `+${deltaFirst}s`} vs #1)</span>
                         </span>
                       ) : (
-                        <span className="text-slate-500">
+                        <span className="text-ap-muted dark:text-ap-muted-dark">
                           +{deltaPr}s vs PR ·{' '}
                           <span
                             className={
                               deltaFirst <= 0
-                                ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                                : 'text-slate-600 dark:text-slate-400'
+                                ? 'ap-ink-emerald font-semibold'
+                                : 'text-ap-muted dark:text-ap-muted-dark'
                             }
                           >
                             {deltaFirst <= 0 ? `${deltaFirst}s` : `+${deltaFirst}s`} vs 1st

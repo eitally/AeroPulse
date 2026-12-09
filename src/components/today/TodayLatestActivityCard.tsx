@@ -125,48 +125,48 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
       {hasDistance ? (
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--ap-card-border)] sm:divide-x sm:divide-[var(--ap-card-border)] font-mono tabular-nums text-xs">
           <div className="px-1.5 sm:px-2.5 sm:first:pl-0 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Distance</div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Distance</div>
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)}
             </div>
           </div>
           <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Time</div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Time</div>
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {formatDuration(activity.movingTimeSecs || 0)}
             </div>
           </div>
           <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">
               {activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
             </div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {paceOrSpeed}
             </div>
             {gapDisplay && (
-              <div className="text-[11px] text-ap-muted dark:text-ap-muted-dark mt-0.5">
+              <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
                 GAP {gapDisplay}
               </div>
             )}
           </div>
           <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Elev</div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Elev</div>
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {elevDisplay}
             </div>
           </div>
           <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">HR / Max</div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">HR / Max</div>
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {activity.avgHr || '—'}/{activity.maxHr || '—'}
             </div>
           </div>
           <div className="px-1.5 sm:px-2.5 sm:last:pr-0 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Load / Drift</div>
-            <div className="font-display font-extrabold text-2xl sm:text-[26px] leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Load / Drift</div>
+            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
               {Math.round(activity.trainingLoad || 0)} TSS
             </div>
-            <div className="text-[11px] ap-ink-emerald mt-0.5">
+            <div className="text-xs ap-ink-emerald mt-0.5">
               {typeof activity.aerobicDecouplingPct === 'number'
                 ? `${activity.aerobicDecouplingPct.toFixed(1)}%`
                 : 'Coupled'}
@@ -242,7 +242,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                     <button
                       type="button"
                       onClick={onOpenPostSession}
-                      className="min-h-[44px] sm:min-h-[24px] px-1 underline ap-text-brand cursor-pointer"
+                      className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] ap-text-brand font-semibold"
                     >
                       All {activity.segmentEfforts?.length}
                     </button>
@@ -258,7 +258,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                         onClick={() =>
                           setSelectedSegId(selectedSegId === seg.segmentId ? null : seg.segmentId)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[28px] py-1 flex items-center justify-between gap-2 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[30px] px-2 py-1 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2 min-w-0">
                           <span
@@ -332,7 +332,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                         </span>
                       </span>
                     </div>
-                    <div className="h-2 rounded-full overflow-hidden bg-stone-200/70 dark:bg-white/10">
+                    <div className="h-2 rounded-full overflow-hidden bg-[var(--mr-wb-inset)]">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -377,7 +377,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                   <button
                     type="button"
                     onClick={onOpenPostSession}
-                    className="min-h-[44px] sm:min-h-[24px] px-1 underline ap-text-brand cursor-pointer"
+                    className="mr-action-quiet !min-h-[44px] sm:!min-h-[28px] ap-text-brand font-semibold"
                   >
                     All {activity.segmentEfforts?.length}
                   </button>
@@ -393,7 +393,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                       onClick={() =>
                         setSelectedSegId(selectedSegId === seg.segmentId ? null : seg.segmentId)
                       }
-                      className="w-full min-h-[44px] sm:min-h-[28px] py-1 flex items-center justify-between gap-2 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] cursor-pointer"
+                      className="w-full min-h-[44px] sm:min-h-[30px] px-2 py-1 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
                         <span

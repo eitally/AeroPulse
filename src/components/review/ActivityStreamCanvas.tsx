@@ -813,7 +813,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
                 data-testid="series-toggle-elev"
                 className="mr-channel-toggle text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
               >
-                <span className="w-2.5 h-1 rounded-xs bg-stone-500" />
+                <span className="w-2.5 h-1 rounded-xs bg-ap-muted dark:bg-ap-muted-dark" />
                 <span>Elev</span>
               </button>
             )}
@@ -1485,7 +1485,7 @@ export const ActivityStreamCanvas: React.FC<ActivityStreamCanvasProps> = ({
               data-testid="series-toggle-elev"
               className="mr-channel-toggle text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
             >
-              <span className="w-2.5 h-1 rounded-xs bg-stone-500" />
+              <span className="w-2.5 h-1 rounded-xs bg-ap-muted dark:bg-ap-muted-dark" />
               <span>Elev</span>
             </button>
           )}

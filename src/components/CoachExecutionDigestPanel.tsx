@@ -263,7 +263,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter digest rows">
+        <div className="mr-pill-group flex-wrap" role="group" aria-label="Filter digest rows">
           {(
             [
               { id: 'ALL', label: `All (${digest.rows.length})` },
@@ -284,11 +284,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilterMode(f.id)}
-                className={`min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer ${
-                  active
-                    ? 'ap-nav-volt-active'
-                    : 'liquid-capsule-track text-ap-ink dark:text-ap-chalk'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
               >
                 {f.label}
               </button>
@@ -306,7 +302,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
             value={digestSearch}
             onChange={(e) => setDigestSearch(e.target.value)}
             placeholder={`Search ${digest.rows.length} athletes...`}
-            className="w-full sm:w-64 min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 text-xs text-ap-ink dark:text-ap-chalk"
+            className="w-full sm:w-64 min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs text-ap-ink dark:text-ap-chalk"
           />
           {searchedRows.length > DIGEST_PAGE_SIZE && (
             <span className="text-2xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark">
@@ -448,7 +444,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                       <div
                         key={row.athleteId}
                         data-testid={`digest-row-${row.athleteId}`}
-                        className="rounded-xl border border-ap-frame/15 dark:border-ap-edge-dark bg-white dark:bg-ap-carbon px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="rounded-xl ap-card-inset px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
@@ -460,25 +456,25 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                               {row.name}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase ${badgeClass}`}
+                              className={`px-2 py-0.5 rounded-full text-2xs font-mono font-bold uppercase ${badgeClass}`}
                             >
                               {statusLabel}
                             </span>
                             {row.checkInStreakDays > 0 && (
-                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">
                                 {row.checkInStreakDays}d streak
                               </span>
                             )}
                             {complexityTier !== 'ESSENTIALS' &&
                               readiness &&
                               (readiness.hrv > 0 || readiness.tsb !== 0) && (
-                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-black/[0.045] dark:bg-white/[0.07] text-ap-muted dark:text-ap-muted-dark tabular-nums">
                                 {readiness.hrv > 0 ? `HRV ${Math.round(readiness.hrv)}ms · ` : ''}
                                 Form {readiness.tsb >= 0 ? `+${Math.round(readiness.tsb)}` : Math.round(readiness.tsb)}
                               </span>
                             )}
                             {row.isSelfFallback && (
-                              <span className="px-1.5 py-0.5 rounded text-2xs font-mono ap-card-inset text-ap-muted dark:text-ap-muted-dark">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-mono bg-black/[0.045] dark:bg-white/[0.07] text-ap-muted dark:text-ap-muted-dark">
                                 Coach Preview
                               </span>
                             )}
@@ -556,7 +552,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                           Math.min(searchedRows.length, prev + DIGEST_PAGE_SIZE)
                         )
                       }
-                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-btn-secondary text-xs font-mono font-bold tabular-nums cursor-pointer"
+                      className="ap-btn-secondary min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-mono font-bold tabular-nums cursor-pointer"
                     >
                       Show {Math.min(DIGEST_PAGE_SIZE, searchedRows.length - visibleDigestRows.length)} more ({visibleDigestRows.length} / {searchedRows.length})
                     </button>
@@ -564,7 +560,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                       type="button"
                       data-testid="digest-show-all-btn"
                       onClick={() => setVisibleCount(searchedRows.length)}
-                      className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                      className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                     >
                       Show All
                     </button>
@@ -574,7 +570,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                   <button
                     type="button"
                     onClick={() => setVisibleCount(DIGEST_PAGE_SIZE)}
-                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl ap-card-inset text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                    className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
                   >
                     Show First {DIGEST_PAGE_SIZE}
                   </button>
@@ -588,7 +584,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
       {activeTeam && (activeTeam.guardianSafetyAlerts?.length || 0) > 0 && (
         <div
           data-testid="guardian-safety-alerts-banner"
-          className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2.5 space-y-1 text-xs"
+          className="rounded-xl ap-status-caution px-3.5 py-2.5 space-y-1 text-xs"
         >
           <div className="font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 shrink-0" />
@@ -602,7 +598,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               className="text-2xs font-mono text-ap-ink dark:text-ap-chalk flex flex-wrap items-center justify-between gap-2"
             >
               <span className="max-w-[68ch]">{al.summary}</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-900 dark:text-amber-200">
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-900 dark:text-amber-200">
                 {al.deliveryStatus === 'SENT' ? 'Guardian Notified' : al.deliveryStatus}
               </span>
             </div>
@@ -613,7 +609,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
       {activeTeam && athleteMembers.length > 0 && (
         <div
           data-testid="coach-workout-comments"
-          className="pt-2 border-t border-ap-frame/15 dark:border-ap-edge space-y-2.5"
+          className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -639,7 +635,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               aria-label="Target athlete for workout comment"
               value={commentTargetMembershipId}
               onChange={(e) => setCommentTargetMembershipId(e.target.value)}
-              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk"
             >
               {athleteMembers.map((m) => (
                 <option key={m.membershipId} value={m.membershipId}>
@@ -654,7 +650,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
               placeholder="Share split feedback or recovery cue (auto-CC'd to guardian for minors)..."
-              className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[36px] rounded-xl border border-ap-frame/25 dark:border-ap-edge bg-white dark:bg-ap-carbon px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+              className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
             />
             <button
               type="submit"
@@ -678,7 +674,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
               {(activeTeam.workoutComments || []).slice(0, 6).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-ap-frame/15 dark:border-ap-edge bg-white/80 dark:bg-ap-carbon px-3 py-2 text-xs space-y-0.5"
+                  className="rounded-xl ap-card-inset px-3.5 py-2 text-xs space-y-0.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                     <span>
@@ -687,7 +683,7 @@ export const CoachExecutionDigestPanel: React.FC<CoachExecutionDigestPanelProps>
                       {c.targetAthleteName || 'Athlete'} · {c.workoutDate}
                     </span>
                     {c.guardianCcApplied && (
-                      <span className="px-1.5 py-0.5 rounded ap-status-info text-2xs">
+                      <span className="px-2 py-0.5 rounded-full ap-status-info text-2xs">
                         Guardian CC ✓
                       </span>
                     )}

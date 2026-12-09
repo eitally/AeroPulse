@@ -594,32 +594,29 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-ap-turf/60 p-4 space-y-3">
+    <div className="mr-open-surface p-4 space-y-3">
       {/* Top Header: 1Hz Telemetry Badge, Smoothing, Series Toggles & Recalculate Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 text-2xs font-mono font-bold uppercase tracking-wider">
+          <span className="ap-status-info inline-flex items-center gap-1 px-2.5 py-0.5 text-2xs font-mono font-bold uppercase tracking-wider">
             <Maximize2 className="w-3 h-3" />
             1Hz Telemetry Stream ({totalSamples.toLocaleString()} pts)
           </span>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-bold text-ap-ink dark:text-ap-chalk">
             Second-by-Second Workout Telemetry ({sportCategory})
           </h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Rolling Smoothing Window Selector */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-lg liquid-capsule-track text-2xs font-mono">
+          <div className="mr-pill-group font-mono">
             {([1, 3, 10, 30] as const).map((w) => (
               <button
                 key={w}
                 type="button"
+                aria-pressed={smoothWindow === w}
                 onClick={() => setSmoothWindow(w)}
-                className={`px-2 py-0.5 rounded-md transition-colors ${
-                  smoothWindow === w
-                    ? 'liquid-capsule-active text-blue-600 dark:text-sky-300 font-bold'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
+                className="mr-pill-btn min-h-[44px] sm:min-h-[28px] px-2.5"
                 title={`Apply ${w}s rolling smoothing filter`}
               >
                 {w === 1 ? '1Hz Raw' : `${w}s Avg`}
@@ -630,11 +627,10 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
           {preparedData.hasCadence && (
             <button
               type="button"
+              aria-pressed={showCadence}
               onClick={() => setShowCadence((p) => !p)}
-              className={`px-2 py-1 rounded-lg text-2xs font-mono font-semibold border transition-colors ${
-                showCadence
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+              className={`!min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 font-mono text-2xs ${
+                showCadence ? 'ap-btn-primary' : 'ap-btn-secondary'
               }`}
             >
               Cadence
@@ -644,11 +640,10 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
           {preparedData.hasAltitude && (
             <button
               type="button"
+              aria-pressed={showAltitude}
               onClick={() => setShowAltitude((p) => !p)}
-              className={`px-2 py-1 rounded-lg text-2xs font-mono font-semibold border transition-colors ${
-                showAltitude
-                  ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/35'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+              className={`!min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 font-mono text-2xs ${
+                showAltitude ? 'ap-btn-primary' : 'ap-btn-secondary'
               }`}
             >
               Elevation
@@ -659,17 +654,17 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             type="button"
             onClick={() => handleStepZoom(0.55)}
             aria-label="Zoom in stream chart"
-            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-[30px] !p-1.5"
             title="Zoom In"
           >
-            <ZoomIn className="w-3.5 h-3.5 text-blue-500" />
+            <ZoomIn className="w-3.5 h-3.5 ap-ink-sky" />
           </button>
           <button
             type="button"
             onClick={() => handleStepZoom(1.6)}
             disabled={!isZoomed}
             aria-label="Zoom out stream chart"
-            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-600 dark:text-slate-300"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[30px] sm:!min-w-[30px] !p-1.5 disabled:opacity-40"
             title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
@@ -678,7 +673,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-xs font-semibold transition-colors"
+              className="ap-btn-primary !min-h-[44px] sm:!min-h-[30px] !px-2.5 !py-1 text-xs"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset 100%</span>
@@ -690,7 +685,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
               type="button"
               onClick={onTriggerWorker1HzUpsample}
               disabled={isWorkerProcessing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-semibold transition-colors"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] !px-2.5 !py-1 text-xs font-mono"
               title="Recalculate 1Hz power, heart rate, and load metrics"
             >
               <Cpu className={`w-3.5 h-3.5 ${isWorkerProcessing ? 'animate-spin' : ''}`} />
@@ -702,12 +697,12 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
 
       {/* Computed NP / TSS / TRIMP Telemetry Strip */}
       {workerMetrics && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-indigo-500/8 dark:bg-indigo-500/12 border border-indigo-500/25 px-3 py-1.5 text-2xs font-mono">
-          <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300 font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-inset)] px-3 py-1.5 text-2xs font-mono">
+          <span className="inline-flex items-center gap-1 ap-ink-violet font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Stream Summary:</span>
           </span>
-          <div className="flex flex-wrap items-center gap-3 text-slate-700 dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-3 text-ap-ink dark:text-ap-chalk">
             {workerMetrics.normalizedPower ? (
               <span>
                 NP: <strong className="text-blue-500">{workerMetrics.normalizedPower}W</strong>
@@ -750,14 +745,13 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
       {/* Quick Peak Duration & Interval Zoom Pills */}
       {(peakWindows.length > 0 || intervals.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-2xs font-mono text-slate-500 mr-1">Peak &amp; Lap Zoom:</span>
+          <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark mr-1">Peak &amp; Lap Zoom:</span>
           <button
             type="button"
+            aria-pressed={!isZoomed}
             onClick={handleResetZoom}
-            className={`px-2 py-0.5 rounded-md font-mono text-2xs border transition-colors ${
-              !isZoomed
-                ? 'bg-ap-cobalt border-ap-cobalt text-white dark:bg-ap-volt dark:border-ap-volt dark:text-ap-volt-ink font-semibold'
-                : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+            className={`!min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 font-mono text-2xs ${
+              !isZoomed ? 'ap-btn-primary' : 'ap-btn-secondary'
             }`}
           >
             Full
@@ -769,7 +763,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
               onClick={() =>
                 onZoomRangeChange && onZoomRangeChange([pk.startIndex, pk.endIndex])
               }
-              className="px-2 py-0.5 rounded-md font-mono text-2xs border border-blue-500/30 bg-blue-500/8 text-blue-600 dark:text-sky-300 hover:bg-blue-500/20 transition-colors"
+              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 font-mono text-2xs ap-ink-sky"
             >
               {pk.label}
               {pk.peakWatts ? ` (${pk.peakWatts}W)` : ''}
@@ -791,7 +785,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
                     });
                   }
                 }}
-                className="px-2 py-0.5 rounded-md font-mono text-2xs border border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[26px] !px-2.5 !py-0.5 font-mono text-2xs ap-ink-emerald"
               >
                 Work #{idx + 1} ({formatStopwatch(iv.durationSecs)})
               </button>
@@ -801,9 +795,9 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
 
       {/* Live Selected Interval Window Inspector Bar (Drag-to-Zoom or Debrief Insight Zoom) */}
       {selectedWindowStats && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-500/10 dark:bg-sky-500/12 border border-blue-500/30 px-3 py-2 text-xs font-mono tabular-nums">
-          <div className="flex flex-wrap items-center gap-3 text-slate-800 dark:text-slate-100">
-            <span className="font-bold text-blue-700 dark:text-sky-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2 text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-ap-ink dark:text-ap-chalk">
+            <span className="font-bold ap-ink-sky">
               Selected Window: {formatStopwatch(selectedWindowStats.startSec)} →{' '}
               {formatStopwatch(selectedWindowStats.endSec)} (
               {formatStopwatch(selectedWindowStats.durationSecs)})
@@ -816,7 +810,7 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             )}
             {selectedWindowStats.npWatts != null && (
               <span>
-                NP: <strong className="text-blue-600 dark:text-sky-400">{selectedWindowStats.npWatts}W</strong>
+                NP: <strong className="ap-ink-sky">{selectedWindowStats.npWatts}W</strong>
               </span>
             )}
             {selectedWindowStats.avgPaceSecsKm != null && (
@@ -827,14 +821,14 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
             {selectedWindowStats.gapPaceSecsKm != null && (
               <span>
                 GAP:{' '}
-                <strong className="text-blue-600 dark:text-sky-400">
+                <strong className="ap-ink-sky">
                   {formatPace(selectedWindowStats.gapPaceSecsKm, distanceUnit)}
                 </strong>
               </span>
             )}
             {selectedWindowStats.avgHr != null && (
               <span>
-                HR: <strong className="text-rose-500">{selectedWindowStats.avgHr}</strong>
+                HR: <strong className="ap-ink-rose">{selectedWindowStats.avgHr}</strong>
                 {selectedWindowStats.maxHr ? ` / ${selectedWindowStats.maxHr} bpm` : ' bpm'}
               </span>
             )}
@@ -853,19 +847,19 @@ const UPlotStreamChartInner: React.FC<UPlotStreamChartProps> = ({
           <button
             type="button"
             onClick={handleResetZoom}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-ap-cobalt hover:bg-ap-clay-dark dark:bg-ap-volt dark:hover:bg-ap-clay-dark text-white dark:text-ap-volt-ink text-2xs font-sans font-semibold transition-colors shrink-0"
+            className="ap-btn-primary !min-h-[44px] sm:!min-h-[28px] !px-3 !py-1 text-2xs font-sans shrink-0"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Reset Full Stream ×</span>
+            <span>Reset Full Stream</span>
           </button>
         </div>
       )}
 
       {/* Zero-Re-Render Live Cursor Readout Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 px-3 py-1.5 text-xs font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--mr-wb-inset)] px-3 py-1.5 text-xs font-mono">
         <div
           ref={readoutRef}
-          className="text-slate-800 dark:text-slate-100 font-semibold truncate"
+          className="text-ap-ink dark:text-ap-chalk font-semibold truncate"
         >
           Hover or drag across 1Hz canvas to inspect telemetry &amp; zoom
         </div>
