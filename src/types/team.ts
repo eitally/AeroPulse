@@ -124,6 +124,38 @@ export type TeamInviteStatus =
 
 export type TeamPlanTier = 'SANDBOX' | 'FOUNDING_TEAM';
 
+export type TeamSeasonCode =
+  | 'FALL_XC'
+  | 'WINTER_INDOOR'
+  | 'SPRING_TRACK'
+  | 'SUMMER_CLUB'
+  | 'CUSTOM';
+
+export interface HistoricalSeasonRosterMember {
+  membershipId: string;
+  invitedName: string;
+  role: TeamMemberRole;
+  squadGroup: string;
+  eventGroup?: CoachEventGroup;
+  gradYear?: number;
+  status: TeamInviteStatus;
+  seedMarkOrFtp?: string;
+}
+
+export interface TeamSeasonRecord {
+  seasonId: string;
+  label: string;
+  seasonCode: TeamSeasonCode;
+  programDiscipline: TeamProgramDiscipline;
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+  archivedAt?: string;
+  rosterSnapshot: HistoricalSeasonRosterMember[];
+  totalAthletes: number;
+  createdAt: string;
+}
+
 export type ExternalTeamPlatform = 'ATHLETIC_NET' | 'TFRRS' | 'HYTEK';
 
 export interface TeamExternalSyncConfig {
@@ -163,6 +195,7 @@ export interface TeamBrandConfig {
   orgType: TeamOrgType;
   primarySport: 'Running' | 'Cycling' | 'Swimming' | 'Triathlon' | 'Hybrid';
   programDiscipline?: TeamProgramDiscipline;
+  seasonLabel?: string;
   logoDataUrl?: string; // Optional PNG/JPG/WebP crest data URL (coach editing)
   logoUrl?: string; // Cacheable HTTP URL (`/api/teams/:teamId/logo?v=...`) for lightweight rendering
   primaryHex: string; // e.g. '#1E5631'
@@ -608,6 +641,8 @@ export interface TeamSummaryWithRole {
   teamMessages?: TeamMessageRecord[];
   messagingPolicy?: TeamMessagingPolicy;
   customSubgroups?: TeamCustomSubgroup[];
+  seasons?: TeamSeasonRecord[];
+  activeSeasonId?: string;
 }
 
 export interface TeamInvitePreviewPayload {

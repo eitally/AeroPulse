@@ -38,7 +38,7 @@ import { useAppPersistenceAndPushBridge } from './hooks/useAppPersistenceAndPush
 import { useEffectiveWorkspaceTelemetry } from './hooks/useEffectiveWorkspaceTelemetry';
 import { useCoachChat } from './hooks/useCoachChat';
 import { useRosterActions } from './hooks/useRosterActions';
-import { useBrandStudioRoute } from './utils/brandRoute';
+import { useBrandStudioRoute, useMerchStoreRoute } from './utils/brandRoute';
 import { usePublicTeamHubRoute } from './utils/publicTeamHubNav';
 import { useShareWorkoutRoute } from './utils/shareWorkoutRoute';
 import { useAthleteCloudSync } from './hooks/useAthleteCloudSync';
@@ -77,6 +77,7 @@ export { parseWorkspaceHash };
 
 export default function App() {
   const { isBrandRoute, openBrand, closeBrand } = useBrandStudioRoute();
+  const { isMerchRoute, closeMerch } = useMerchStoreRoute();
   const { isShareRoute, sharedWorkout, closeShareWorkout } = useShareWorkoutRoute();
   const { publicTeamSlug, openPublicTeamHub, closePublicTeamHub } = usePublicTeamHubRoute();
   const { delegatedPassCode, closeDelegatedPass } = useDelegatedTimingRoute();
@@ -1098,6 +1099,7 @@ export default function App() {
       !publicMeetSlug &&
       !fieldOfficialPassCode &&
       !isBrandRoute &&
+      !isMerchRoute &&
       !isShareRoute &&
       (isSampleDemoMode ||
         (!isSessionLoggedOut &&
@@ -1520,7 +1522,7 @@ export default function App() {
     !isSampleDemoMode &&
       (isSessionLoggedOut || !hasEnteredWorkspace || (!hasStravaClientCredentials() && !currentUser))
   );
-  if (publicTeamSlug || publicMeetSlug || fieldOfficialPassCode || delegatedPassCode || isFanRoute || isBrandRoute || isShareRoute || showAuthGate) {
+  if (publicTeamSlug || publicMeetSlug || fieldOfficialPassCode || delegatedPassCode || isFanRoute || isBrandRoute || isMerchRoute || isShareRoute || showAuthGate) {
     const hasWorkspace =
       isSampleDemoMode ||
       (!isSessionLoggedOut && hasEnteredWorkspace && (hasStravaClientCredentials() || Boolean(currentUser)));
@@ -1532,6 +1534,7 @@ export default function App() {
         delegatedPassCode={delegatedPassCode}
         isFanRoute={isFanRoute}
         isBrandRoute={isBrandRoute}
+        isMerchRoute={isMerchRoute}
         isShareRoute={isShareRoute}
         showAuthGate={showAuthGate}
         hasWorkspace={hasWorkspace}
@@ -1553,6 +1556,7 @@ export default function App() {
         closeDelegatedPass={closeDelegatedPass}
         closeFanView={handleCloseFanView}
         closeBrand={closeBrand}
+        closeMerch={closeMerch}
         sharedWorkout={sharedWorkout}
         athleteProfile={athleteProfile}
         distanceUnit={distanceUnit}

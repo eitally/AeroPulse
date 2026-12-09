@@ -10,9 +10,11 @@ import {
 } from '../../rateLimiter.ts';
 import {
   approveParentChildLink,
+  createTeamSeason,
   expandXcTeamToTrackAndField,
   listTeamsForUser,
   requestAdditionalParentChildLink,
+  updateTeamSeasonLifecycle,
 } from '../../teamService.ts';
 import { loadTeamDocRaw } from '../../teamStoreCore.ts';
 
@@ -241,6 +243,127 @@ programAndFamilyRouter.get(
       res.status(200).send(buf);
     } catch {
       res.status(404).end();
+    }
+  }
+);
+
+programAndFamilyRouter.post(
+  '/api/teams/:teamId/seasons',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `team_season_create:${claims.sid}:${getClientRateLimitIp(req)}`,
+        20,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: 'Too many requests. Please try again shortly.' });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = (req.body || {}) as {
+        label?: unknown;
+        seasonCode?: unknown;
+        programDiscipline?: unknown;
+        startDate?: unknown;
+        endDate?: unknown;
+        setActive?: unknown;
+        archiveCurrentActive?: unknown;
+      };
+      const result = await createTeamSeason({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        originUrl,
+        label: typeof body.label === 'string' ? body.label : '',
+        seasonCode: typeof body.seasonCode === 'string' ? body.seasonCode : undefined,
+        programDiscipline:
+          typeof body.programDiscipline === 'string'
+            ? (body.programDiscipline as 'CROSS_COUNTRY' | 'TRACK_FIELD' | 'XC_AND_TRACK')
+            : undefined,
+        startDate: typeof body.startDate === 'string' ? body.startDate : undefined,
+        endDate: typeof body.endDate === 'string' ? body.endDate : undefined,
+        setActive: typeof body.setActive === 'boolean' ? body.setActive : true,
+        archiveCurrentActive:
+          typeof body.archiveCurrentActive === 'boolean' ? body.archiveCurrentActive : true,
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || 'Could not create team season.',
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.status(201).json({
+        ok: true,
+        season: result.season,
+        team: result.team,
+        teams,
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to create team season.',
+      });
+    }
+  }
+);
+
+programAndFamilyRouter.patch(
+  '/api/teams/:teamId/seasons/:seasonId',
+  async (req: Request, res: Response) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: 'Authentication required.' });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `team_season_patch:${claims.sid}:${getClientRateLimitIp(req)}`,
+        30,
+        15 * 60_000
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: 'Too many requests. Please try again shortly.' });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = (req.body || {}) as {
+        isActive?: unknown;
+        refreshSnapshot?: unknown;
+      };
+      const result = await updateTeamSeasonLifecycle({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ''),
+        seasonId: String(req.params.seasonId || ''),
+        originUrl,
+        isActive: Boolean(body.isActive),
+        refreshSnapshot: Boolean(body.refreshSnapshot),
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || 'Could not update team season.',
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        season: result.season,
+        team: result.team,
+        teams,
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to update team season.',
+      });
     }
   }
 );

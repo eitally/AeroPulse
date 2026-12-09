@@ -42,6 +42,7 @@ import type {
   TeamMessageRecord,
   TeamMessagingPolicy,
   TeamPlanTier,
+  TeamSeasonRecord,
   TeamSummaryWithRole,
   TeamWorkoutComment,
   TeamWorkoutLibraryTemplate,
@@ -174,6 +175,8 @@ export interface StoredTeamDocument {
   teamMessages?: TeamMessageRecord[];
   messagingPolicy?: TeamMessagingPolicy;
   customSubgroups?: TeamCustomSubgroup[];
+  seasons?: TeamSeasonRecord[];
+  activeSeasonId?: string;
   coachAttribution?: CoachLandingAttribution;
   anonymousLinkOpens?: number;
   calendarFeedTokenHash?: string;
@@ -1277,6 +1280,8 @@ export function projectTeamSummaryForCaller(
     teamMessages: visibleTeamMessages,
     messagingPolicy: resolvedMessagingPolicy,
     ...(visibleCustomSubgroups.length > 0 ? { customSubgroups: visibleCustomSubgroups } : {}),
+    ...(Array.isArray(doc.seasons) && doc.seasons.length > 0 ? { seasons: doc.seasons } : {}),
+    ...(doc.activeSeasonId ? { activeSeasonId: doc.activeSeasonId } : {}),
   };
 }
 

@@ -65,3 +65,50 @@ export function useBrandStudioRoute(): {
 
   return { isBrandRoute, openBrand, closeBrand };
 }
+
+export function isMerchStoreLocation(pathname: string, hash: string): boolean {
+  const cleanPath = (pathname || '').trim().replace(/\/+$/, '').toLowerCase();
+  const cleanHash = (hash || '').trim().replace(/^#/, '').toLowerCase();
+  return cleanPath === '/merch' || cleanHash === 'merch';
+}
+
+export function useMerchStoreRoute(): {
+  isMerchRoute: boolean;
+  openMerch: () => void;
+  closeMerch: (targetHash?: string) => void;
+} {
+  const [isMerchRoute, setIsMerchRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return isMerchStoreLocation(window.location.pathname, window.location.hash);
+  });
+
+  useEffect(() => {
+    const sync = () => {
+      setIsMerchRoute(isMerchStoreLocation(window.location.pathname, window.location.hash));
+    };
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
+
+  const openMerch = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      if (!isMerchStoreLocation(window.location.pathname, window.location.hash)) {
+        window.history.pushState({}, '', '/merch');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setIsMerchRoute(true);
+  }, []);
+
+  const closeMerch = useCallback((targetHash?: string) => {
+    exitBrandStudioRoute(targetHash);
+    setIsMerchRoute(false);
+  }, []);
+
+  return { isMerchRoute, openMerch, closeMerch };
+}

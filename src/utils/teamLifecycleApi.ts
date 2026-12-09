@@ -24,6 +24,9 @@ import type {
   TeamMessageChannelScope,
   TeamMessageRecord,
   TeamMessagingPolicy,
+  TeamProgramDiscipline,
+  TeamSeasonCode,
+  TeamSeasonRecord,
 } from '../types.ts';
 import { getSavedIntervalsHeaders } from './telemetryStorage.ts';
 
@@ -694,6 +697,56 @@ export async function updateTeamMemberPhotoReleaseApi(params: {
     {
       method: 'PATCH',
       body: JSON.stringify({ photoReleaseOptOut: params.photoReleaseOptOut }),
+    }
+  );
+}
+
+export async function createTeamSeasonApi(params: {
+  teamId: string;
+  label: string;
+  seasonCode: TeamSeasonCode;
+  programDiscipline?: TeamProgramDiscipline;
+  startDate?: string;
+  endDate?: string;
+  setActive?: boolean;
+  archiveCurrentActive?: boolean;
+}) {
+  return requestLifecycleJson<{
+    season?: TeamSeasonRecord;
+    team?: TeamSummaryWithRole;
+    teams?: TeamSummaryWithRole[];
+  }>(`/api/teams/${encodeURIComponent(params.teamId)}/seasons`, {
+    method: 'POST',
+    body: JSON.stringify({
+      label: params.label,
+      seasonCode: params.seasonCode,
+      programDiscipline: params.programDiscipline,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      setActive: params.setActive ?? true,
+      archiveCurrentActive: params.archiveCurrentActive ?? true,
+    }),
+  });
+}
+
+export async function updateTeamSeasonApi(params: {
+  teamId: string;
+  seasonId: string;
+  isActive: boolean;
+  refreshSnapshot?: boolean;
+}) {
+  return requestLifecycleJson<{
+    season?: TeamSeasonRecord;
+    team?: TeamSummaryWithRole;
+    teams?: TeamSummaryWithRole[];
+  }>(
+    `/api/teams/${encodeURIComponent(params.teamId)}/seasons/${encodeURIComponent(params.seasonId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        isActive: params.isActive,
+        refreshSnapshot: params.refreshSnapshot ?? false,
+      }),
     }
   );
 }

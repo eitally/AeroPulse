@@ -707,45 +707,40 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
       (staffMembers.length > 1 || isScopedSelfCoach)
   );
 
+  const coachScopeControl =
+    showCoachScopeLens && subTab !== 'STOPWATCH' && subTab !== 'DESK' ? (
+      <select
+        data-testid="coach-scope-lens-select"
+        aria-label="Coach Scope Lens"
+        value={coachLensId}
+        onChange={(e) => setCoachLensId(e.target.value)}
+        className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[230px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
+      >
+        {isScopedSelfCoach && (
+          <option value="MY_SCOPE">
+            My Group ({activeTeam?.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
+          </option>
+        )}
+        <option value="ALL_TEAM">All Coaches (Full Team)</option>
+        {staffMembers
+          .filter(
+            (s) =>
+              (s.coachEventGroups && s.coachEventGroups.length > 0) ||
+              (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
+          )
+          .map((s) => (
+            <option key={s.membershipId} value={s.membershipId}>
+              {s.invitedName} ({s.coachSpecialtyTitle || s.coachEventGroups?.join('/')})
+            </option>
+          ))}
+      </select>
+    ) : null;
+
   return (
     <div
       className={`space-y-4 max-w-[1200px] mx-auto w-full lg:max-w-[1240px] ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
-      {/* Multi-coach Scope Lens bar — rendered ONLY when a track team has multiple coaches or a scoped coach */}
-      {showCoachScopeLens && subTab !== 'STOPWATCH' && subTab !== 'DESK' && (
-        <div
-          data-testid="coach-compact-header"
-          className="px-1 pb-2 border-b border-[var(--mr-wb-hairline)] flex items-center justify-end gap-3 max-w-full"
-        >
-          <select
-            data-testid="coach-scope-lens-select"
-            aria-label="Coach Scope Lens"
-            value={coachLensId}
-            onChange={(e) => setCoachLensId(e.target.value)}
-            className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[230px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
-          >
-            {isScopedSelfCoach && (
-              <option value="MY_SCOPE">
-                My Group ({activeTeam?.myCoachSpecialtyTitle || effectiveAllowedEventGroups?.join(', ') || 'Scoped'})
-              </option>
-            )}
-            <option value="ALL_TEAM">All Coaches (Full Team)</option>
-            {staffMembers
-              .filter(
-                (s) =>
-                  (s.coachEventGroups && s.coachEventGroups.length > 0) ||
-                  (s.assignedAthleteMembershipIds && s.assignedAthleteMembershipIds.length > 0)
-              )
-              .map((s) => (
-                <option key={s.membershipId} value={s.membershipId}>
-                  {s.invitedName} ({s.coachSpecialtyTitle || s.coachEventGroups?.join('/')})
-                </option>
-              ))}
-          </select>
-        </div>
-      )}
-
       {/* 1. COACH HOME (PANEL LINKS, ALERTS, MESSAGING) */}
       {subTab === 'CLIPBOARD' && (
         <WorkspaceErrorBoundary fallbackTitle="Coach Home" restoreTab="coach">
@@ -758,6 +753,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
           >
             <CoachPracticeHome
               todayIso={todayIso}
+              coachScopeControl={coachScopeControl}
               activeTeam={activeTeam}
               myTeams={myTeams}
               connectedAthletesOnly={connectedAthletesOnly}
@@ -849,6 +845,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                 );
               })}
             </div>
+            {coachScopeControl}
           </div>
 
           {activeTrainingSubView === 'LIVE' && (
@@ -992,6 +989,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             <CoachMeetsAndPlanView
               subView={meetsPlanSubView}
               onSelectSubView={setMeetsPlanSubView}
+              coachScopeControl={coachScopeControl}
               showRelayOptimizer={workspaceScope.showRelayOptimizer}
               allowedEventGroups={effectiveAllowedEventGroups}
               activeTeam={activeTeam}
@@ -1063,6 +1061,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
             <CoachTeamHubView
               subView={teamHubSubView}
               onSelectSubView={setTeamHubSubView}
+              coachScopeControl={coachScopeControl}
               activeInjuryBadgeCount={activeInjuryBadgeCount}
               flaggedTriageCount={flaggedTriageCount}
               todayIso={todayIso}

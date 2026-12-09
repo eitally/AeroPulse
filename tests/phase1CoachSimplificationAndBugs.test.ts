@@ -24,11 +24,11 @@ afterEach(() => {
 });
 
 describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fixes', () => {
-  it('renders 1-line coach-compact-header and keeps Desk admin/setup triggers inside CoachDeskDrawer', () => {
+  it('renders inline coach scope selector (no standalone coach-compact-header row) and keeps Desk admin/setup triggers inside CoachDeskDrawer', () => {
     const squad = buildSampleDemoCoachSquad('2026-11-23');
     const coachHtml = renderToStaticMarkup(
       React.createElement(CoachWorkspaceView, {
-        subTab: 'CLIPBOARD',
+        subTab: 'WORKOUTS',
         setSubTab: () => {},
         activeTeam: squad,
         myTeams: [squad],
@@ -64,7 +64,7 @@ describe('Phase 1B & 1C: Coach Mode Simplification & Critical Trackside Field Fi
       })
     );
 
-    expect(coachHtml).toContain('data-testid="coach-compact-header"');
+    expect(coachHtml).not.toContain('data-testid="coach-compact-header"');
     expect(coachHtml).toContain('data-testid="coach-scope-lens-select"');
     expect(coachHtml).not.toContain('data-testid="coach-open-meet-packet-btn"');
     expect(coachHtml).not.toContain('data-testid="open-command-palette-btn"');

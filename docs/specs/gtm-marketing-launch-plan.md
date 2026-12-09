@@ -12,11 +12,11 @@ MeetReady wins by separating **front-door institutional distribution** from **pr
 
 | Dimension | Track A: **Teams, Track/XC Coaches & Athletic Directors (B2B)** | Track B: **Individual Runners, Cyclists & Triathletes (B2C)** |
 | :--- | :--- | :--- |
-| **Primary Wedge** | **"Track & Field + Cross Country First"** — works offline with zero mandatory student GPS watches (`70–85%` of HS athletes are watchless). | **"Quiet-Luxury 1Hz Endurance Lab"** — replaces Strava Summit + TrainingPeaks paywalls with superior load/durability/heat physics at `$0`. |
-| **Landing Destination** | `/` (`#coach` / `?demo=1&sample=coach`), `/for-athletic-directors`, `/procurement` | `/` (`#for-individual-athletes`), `/share/workout?preset=8x400` |
-| **Headline Value** | `0.01s` offline multi-runner stopwatch, 60s 4-up printable pace-pod clipboards, Athletic.net/TFRRS roster sync, Hy-Tek/FinishLynx interop, SafeSport MAAPP Guardian-CC (`403` enforcement). | Dual Cardio + 7d Bone/Tibial Impact PMC, Hadley heat/dewpoint VDOT curves, 400m Oval GPS Fusion Snap, Dynamic Race Predictors (`100m`–`Marathon` incl. `400m`/`800m`), Readiness Workout Morphing, Garmin/Strava/Coros/Wahoo/Intervals sync. |
+| **Primary Wedge** | **"Track & Field + Cross Country First"** — works offline with zero mandatory student GPS watches (`70–85%` of HS athletes are watchless). | **"Quiet-Luxury 1Hz Endurance Lab"** — replaces legacy fitness app paywalls with superior load/durability/heat physics at `$0`. |
+| **Landing Destination** | `/` (`#coach` / `?demo=1&sample=coach`), `/for-athletic-directors`, `/procurement`, `/merch` | `/` (`#for-individual-athletes`), `/share/workout?preset=8x400`, `/merch` |
+| **Headline Value** | `0.01s` offline multi-runner stopwatch, 60s 4-up printable pace-pod clipboards, event-group workouts (sprints, hurdles, jumps, vault, throws, distance), Athletic.net/TFRRS/MileSplit roster reconciliation, Hy-Tek/FinishLynx interop, SafeSport MAAPP Guardian-CC (`403` enforcement). | Dual Cardio + 7d Bone/Tibial Impact PMC, Hadley heat/dewpoint VDOT curves, 400m Oval GPS Fusion Snap, Dynamic Race Predictors (`100m`–`Marathon`), Readiness Workout Morphing, `1Hz telemetry` across GPS watches & `.FIT`/`.GPX` archives. |
 | **Pricing Architecture** | **`$0`** Students & Parents forever · **`$0`** Founding Season Pilot · **`$250/yr`** Flat High School PO · **`$1,200/yr`** Combined Collegiate M+W PO · **`$2,000/yr`** District Multi-School | **`$0` Forever** (zero ads, zero data monetization) |
-| **Competitor Wedge** | Beats TeamSnap/Remind (adds timing + pace pods + SafeSport), Athletic.net (daily coaching workflow), and per-seat SaaS pricing (`$250` vs `$1,500+`). | Beats **Strava Summit** (`$80/yr` paywall, no tibial load), **TrainingPeaks** (`$135/yr` dated UI), **Intervals.icu** (steep spreadsheet UX), and **Runna** (`$120/yr` static plans). |
+| **Competitor Wedge** | *(Internal strategy only — never name competitors in external ads)* Beats team chat apps (adds timing + pace pods + SafeSport), result boards (adds daily coaching), and paid endurance suites (`$0` vs `$80–$135/yr`). | *(Internal strategy only — zero competitor names in customer-facing copy/creatives)* |
 
 ---
 
@@ -52,14 +52,25 @@ MeetReady wins by separating **front-door institutional distribution** from **pr
 | Merch Item | Repo Vector Source | Vendor & Spec | Qty | Est. Budget |
 | :--- | :--- | :--- | :---: | :---: |
 | **Performance Track Tee (Black)** | `public/brand/meetready-gauge-symbol-dark.svg` (front chest `1.65"` NFHS compliant) + `public/brand/meetready-merch-tee-back.svg` (update w/ `EVERY SPLIT. ZERO WATCHES.` + `#FFFFFF` QR to `meetready.app/tee`) | **RushOrderTees / Local Screen Printer** (Sport-Tek ST350 / Next Level 6210; screen print w/ white underbase + PMS 809 C, skip DTG) | 15 | `$240–$330` |
-| **Coach Quarter-Zip (Infield Pine / Asphalt)** | `public/brand/meetready-sticker-crest.svg` (`2.1"` left chest, `>=1.2mm` satin stitch) + `meetready-wordmark-dark.svg` (back yoke) | **Custom Ink / Local Embroidery** (Charles River / Port Authority Infield Pine `#1E4D36`) | 3 | `$144–$186` |
-| **Coach Caps & Sun Visors** | `public/brand/meetready-gauge-symbol-dark.svg` (front crown) + `meetready-wordmark-dark.svg` | **Custom Ink / Printful** (Richardson 112 & running visors, 2-thread flat embroidery) | 4 | `$88–$112` |
+| **Coach Quarter-Zip (Infield Pine / Asphalt)** | `public/brand/meetready-sticker-crest.svg` (`2.1"` left chest, `>=1.2mm` satin stitch) + `meetready-wordmark-dark.svg` (back yoke) | **Apliiq / Printful Private-Label** (custom woven neck label, Infield Pine `#1E4D36` / Track Asphalt `#121413`) | 3 | `$144–$186` |
+| **Coach Caps & Sun Visors** | `public/brand/meetready-gauge-symbol-dark.svg` + `MeetReady` wordmark lockup | **Apliiq / Printful Embroidery** (structured crown & running visors, 2-thread flat embroidery) | 4 | `$88–$112` |
 | **10ft × 3ft Fence Banner** | **Ready:** `public/brand/meetready-banner-10x3-qr-2x.png` (`2400×720`, QR -> `meetready.app/meet`) | **Signs.com / BannerBuzz** (**13oz 70/30 matte wind-slit mesh vinyl** + brass grommets) | 1 | `$75–$110` |
 | **Die-Cut Stickers (w/ Back-Liner QR)** | `public/brand/meetready-sticker-crest-2x.png` + `meetready-sticker-mark-diecut-2x.png` (QR `meetready.app/sticker` on peel-off liner) | **Sticker Mule / StickerApp** (matte UV weatherproof vinyl, custom back-print) | 200 | `$90–$130` |
 | **Laminated Clipboards & 14pt Cards** | `src/utils/teamQrHelper.ts` (4-up sheet -> `meetready.app/go/clipboard`) + `5.5"×8.5"` stuffer (`meetready.app/clinic` & `/ad`) | **Local Print Shop + 10mil Matte Pouches** (glare-free dry/wet erase in sun) | 75 | `$55–$90` |
 | **Complete Founder Weekend Kit Total** | — | — | **22+ apparel / 276 print** | **`~$692–$958`** |
 
-All vanity URLs (`/tee`, `/meet`, `/sticker`, `/go/clipboard`, `/clinic`, `/ad`, `/demo`, `/share`) are already mapped cleanly in `vercel.json` to first-party `sessionStorage` UTM parameters (`src/utils/attribution.ts`).
+All vanity URLs (`/tee`, `/meet`, `/sticker`, `/go/clipboard`, `/clinic`, `/ad`, `/demo`, `/share`, `/merch`) are already mapped cleanly in `vercel.json` to first-party `sessionStorage` UTM parameters (`src/utils/attribution.ts`).
+
+### Stylized `M` Logo Trademark & Brand Distinctiveness Audit
+- **Melin** (USPTO Class 25 luxury performance headwear) uses a symmetrical **3-peak architectural geometric `M`** mounted on a heavy solid base. While distinct from MeetReady's double-chevron kinetic lane split (`meetready-gauge-symbol-*`), Class 25 headwear overlaps directly with Melin's core category.
+- **TravisMathew**, **Marmot**, **Mizuno** (curved Runbird), and **Merrell** rely on stacked `TM` monograms, mountain peaks, organic ribbons, or text-led marks.
+- **Brand Usage Guardrails:** Never stamp the standalone `M` icon solo on caps/visors/tees in retail or `/merch` listings — always lock the double-chevron `M` directly alongside the **`MeetReady` wordmark** (`M · MeetReady`) and preserve the two-tone diagonal lane split (`#B83A24` / `#D8FF2A` / `#FFFFFF`). Schedule formal USPTO Class 25 / Class 9 / Class 42 clearance search before scaling public retail headwear.
+
+### White-Label Online Merch Catalog (`/merch`) & Recommended Fulfillment
+MeetReady now ships a live public merch catalog at **`/merch`** (`src/components/MerchStorePage.tsx`, linked from landing & app footers) featuring curated coach and athlete gear with **zero third-party supplier branding**:
+1. **Apliiq** *(Primary Pick — Apparel)*: True pure white-label cut-and-sew & private-label fulfillment (custom woven neck labels, hangtags, unbranded poly mailers, zero Apliiq receipts/packing slips).
+2. **Printful** *(Secondary — Sublimated Singlets & Tech Tees)*: Supports custom inside-neck print labels, neutral packing slips (`MeetReady` return address), global POP, and seamless API order routing.
+3. **Fourthwall** *(Optional Hosted Checkout Layer)*: Useful if `/merch` later delegates Stripe/tax remittance to an invisible headless storefront while keeping `MeetReady` domain & unboxing completely white-labeled. Avoid Cotton Bureau (prominent platform branding on tags and mailers).
 
 ---
 
@@ -68,16 +79,16 @@ All vanity URLs (`/tee`, `/meet`, `/sticker`, `/go/clipboard`, `/clinic`, `/ad`,
 ### Campaign A — Coaches, Schools & Athletic Directors
 - **Channels:** 80% Search + 20% YouTube (coach clinics / split tutorials).
 - **Destinations:** `/?utm_source=google&utm_medium=cpc&utm_campaign=coach_search#coach` & `/for-athletic-directors`.
-- **Ad Groups:** (1) `[track stopwatch app]`, `[multi runner stopwatch app]`, `"cross country timing app"`; (2) `"vdot pace calculator team"`, `"high school track team software"`; (3) `"hy-tek alternative"`, `"athletic.net team management"`, `"finishlynx lif viewer"`; (4) `"ferpa compliant sports team app"`, `"safesport team communication app"`.
+- **Ad Groups:** (1) `[track stopwatch app]`, `[multi runner stopwatch app]`, `"cross country timing app"`; (2) `"vdot pace calculator team"`, `"high school track team software"`; (3) `"meet day timing software"`, `"track split calculator"`, `"finishlynx lif viewer"`; (4) `"ferpa compliant sports team app"`, `"safesport team communication app"`.
 - **Negatives:** `-cycling`, `-zwift`, `-bike`, `-garmin watch`, `-smartwatch`, `-apple watch`, `-triathlon`, `-weight loss`, `-nfl`, `-nba`, `-jobs`.
-- **Top RSA Headlines (`<=30` chars):** `MeetReady — Track & XC App`, `0.01s Multi-Runner Stopwatch`, `No Athlete GPS Watch Needed`, `Free Founding Season Pilot`, `$250/Yr Flat High School PO`, `FERPA, COPPA & NDPA Ready`.
+- **Top RSA Headlines (`<=30` chars):** `MeetReady — Track & XC App`, `0.01s Multi-Runner Stopwatch`, `Every Split. Zero Watches.`, `Free Founding Season Pilot`, `$250/Yr Flat High School PO`, `No Advertising. Ever.`
 
 ### Campaign B — Individual Endurance Athletes
 - **Channels:** 60% Search + 25% Performance Max (`$1,500+` tier) + 15% YouTube.
 - **Destinations:** `/?utm_source=google&utm_medium=cpc&utm_campaign=solo_endurance#for-individual-athletes` & `/share/workout?preset=8x400`.
-- **Ad Groups:** (1) `[intervals.icu alternative]`, `[trainingpeaks free alternative]`, `[strava summit alternative]`, `[runna free alternative]`; (2) `"bone impact load running"`, `"anaerobic speed reserve calculator"`, `"track gps lap correction"`, `"hadley heat running pace"`; (3) `"garmin fit file analyzer"`, `"coros training load analytics"`.
-- **Negatives:** `-high school`, `-athletic director`, `-purchase order`, `-ferpa`, `-buy garmin`, `-cancel strava`.
-- **Top RSA Headlines (`<=30` chars):** `MeetReady — Free Athlete Lab`, `Free CTL, ATL & TSB Analytics`, `Bone Impact & Cardio PMC`, `$0 Forever. Zero Subscriptions`, `Strava, Garmin & Coros Sync`, `400m Track GPS Fusion Snap`.
+- **Ad Groups:** (1) `[running analytics lab]`, `[free pmc fitness tracker]`, `[lactate threshold pace calculator]`; (2) `"bone impact load running"`, `"anaerobic speed reserve calculator"`, `"track gps lap correction"`, `"hadley heat running pace"`; (3) `"1hz fit file analyzer"`, `"cardio load analytics"`.
+- **Negatives:** `-high school`, `-athletic director`, `-purchase order`, `-ferpa`.
+- **Top RSA Headlines (`<=30` chars):** `MeetReady — Free Athlete Lab`, `1Hz Telemetry & Race Splits`, `Bone Impact & Cardio PMC`, `$0 Forever. Zero Subscriptions`, `Lab-Grade Physiology Tools`, `400m Track GPS Fusion Snap`.
 
 ### Budget Tiers & Target Unit Economics
 
@@ -89,7 +100,7 @@ All vanity URLs (`/tee`, `/meet`, `/sticker`, `/go/clipboard`, `/clinic`, `/ad`,
 
 **Social & Community Execution Notes:**
 - **In-App Browser Rule (`gtm-and-coach-research.md` §4):** IG/FB/TikTok WebViews block Google OAuth (`disallowed_useragent`); always link social CTAs to `/demo` or `/` where interactive preview + Email Magic Link work smoothly inside the WebView.
-- **Organic Channels:** Trackside POV Reels/TikToks, **MeetReady Track & Endurance Lab** Strava Club (`18+` weekly threshold challenges), technical breakdowns on `r/CrossCountry`, `r/trackandfield`, `r/AdvancedRunning`, `r/velo`, and LetsRun coaching forums.
+- **Organic Channels:** Trackside POV Reels/TikToks, **MeetReady Track & Endurance Club** weekly threshold challenges, and technical physiology breakdowns on `r/CrossCountry`, `r/trackandfield`, `r/AdvancedRunning`, `r/velo`, and coaching clinics.
 
 ---
 

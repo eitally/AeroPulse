@@ -176,3 +176,48 @@ export function mapStepToPodIntensity(label: string, intensityPct: number): Vdot
   if (intensityPct >= 97) return 'THRESHOLD_CV';
   return 'SUB_THRESHOLD';
 }
+
+export interface ClipboardRunningPreset {
+  label: string;
+  text: string;
+  presetLocation?: string;
+  presetCategory?: 'TRACK' | 'XC_COURSE' | 'ROAD_CAMPUS' | 'GYM_WEIGHTS' | 'OTHER';
+  presetTitle?: string;
+}
+
+export const CLIPBOARD_RUNNING_QUICK_PRESETS: ClipboardRunningPreset[] = [
+  {
+    label: '800/Mile Combo',
+    text: '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown',
+  },
+  {
+    label: '5×1000m + 200s',
+    text: '2mi warm-up, 5x1000m at CV pace (60s jog), 4x200m at 800m pace (200m jog), 2mi cooldown',
+  },
+  {
+    label: '8×400m',
+    text: '1.5mi warm-up, 8x400m at mile pace (90s jog), 1.5mi cooldown',
+  },
+  {
+    label: '6×30m Flys',
+    text: '6x30m flys (4m rest)',
+  },
+  {
+    label: '4×60m Blocks',
+    text: '4x60m blocks (4m rest)',
+  },
+  {
+    label: 'Park Threshold (Off-Track)',
+    text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
+    presetLocation: 'Local Park',
+    presetCategory: 'XC_COURSE',
+    presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
+  },
+  {
+    label: 'Road Easy + Strides',
+    text: '4mi easy run, 6x100m strides (60s jog)',
+    presetLocation: 'Campus Loop',
+    presetCategory: 'ROAD_CAMPUS',
+    presetTitle: 'Easy Road Run + 6×100m Strides',
+  },
+];

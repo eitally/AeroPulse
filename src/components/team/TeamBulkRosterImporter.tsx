@@ -12,6 +12,7 @@ import {
   parseBulkRosterCsvOrText,
 } from '../../physiology/teamOnboardingEngine';
 import { buildThreshSessionHeaders } from '../../utils/teamLifecycleApi';
+import { TeamRosterExternalReconciler } from './TeamRosterExternalReconciler';
 
 export interface TeamBulkRosterImporterProps {
   activeTeam: TeamSummaryWithRole;
@@ -157,6 +158,44 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
     setIsSendingBulk(true);
     onBannerMessage(null);
     try {
+      if (
+        activeTeam.brand.teamId.startsWith('demo_') ||
+        activeTeam.brand.teamId.startsWith('demo-')
+      ) {
+        const nowIso = new Date().toISOString();
+        const added = parsedRosterPreview.map((row, idx) => ({
+          membershipId: `mem-csv-${Date.now()}-${idx}`,
+          teamId: activeTeam.brand.teamId,
+          role: 'ATHLETE' as const,
+          invitedName: row.invitedName,
+          invitedEmail: row.invitedEmail,
+          invitedPhone: row.invitedPhone,
+          squadGroup: row.squadGroup || defaultSquadForImport,
+          eventGroup: row.eventGroup,
+          graduationYear: row.graduationYear,
+          isMinorU18: row.isMinorU18,
+          parentGuardianEmail: row.parentGuardianEmail,
+          status: 'INVITED' as const,
+          invitedAt: nowIso,
+          inviteToken: `demo-csv-${Date.now()}-${idx}`,
+        }));
+        const updatedTeam: TeamSummaryWithRole = {
+          ...activeTeam,
+          memberships: [...activeTeam.memberships, ...added],
+        };
+        onTeamsUpdated(
+          myTeams.map((t) =>
+            t.brand.teamId === updatedTeam.brand.teamId ? updatedTeam : t
+          ),
+          updatedTeam.brand.teamId
+        );
+        setRawRosterInput('');
+        onBannerMessage({
+          tone: 'success',
+          text: `Imported ${added.length} athletes from CSV into ${activeTeam.brand.shortName}.`,
+        });
+        return;
+      }
       const resp = await fetch(
         `/api/teams/${encodeURIComponent(activeTeam.brand.teamId)}/invites/bulk`,
         {
@@ -247,11 +286,12 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           />
           <button
             type="button"
+            data-testid="import-roster-csv-btn"
             onClick={() => csvFileInputRef.current?.click()}
             className="ap-btn-secondary rounded-full min-h-[44px] sm:!min-h-[36px] px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Upload .CSV</span>
+            <span>Import Roster CSV</span>
           </button>
 
           <button
@@ -401,6 +441,18 @@ export const TeamBulkRosterImporter: React.FC<TeamBulkRosterImporterProps> = ({
           </div>
         </div>
       )}
+
+      <TeamRosterExternalReconciler
+        activeTeam={activeTeam}
+        myTeams={myTeams}
+        originUrl={originUrl}
+        isDemoTeam={
+          activeTeam.brand.teamId.startsWith('demo_') ||
+          activeTeam.brand.teamId.startsWith('demo-')
+        }
+        onTeamsUpdated={onTeamsUpdated}
+        onBannerMessage={(msg) => onBannerMessage(msg)}
+      />
     </div>
   );
 };

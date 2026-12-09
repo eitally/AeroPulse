@@ -21,6 +21,9 @@ import type {
 const BrandGuidePage = lazyWithRetry(() => import('./BrandGuidePage'), {
   chunkKey: 'BrandGuidePage',
 });
+const MerchStorePage = lazyWithRetry(() => import('./MerchStorePage'), {
+  chunkKey: 'MerchStorePage',
+});
 const ShareWorkoutPage = lazyWithRetry(() => import('./ShareWorkoutPage'), {
   chunkKey: 'ShareWorkoutPage',
 });
@@ -66,6 +69,7 @@ export interface PublicStandaloneRoutesProps {
   delegatedPassCode: string | null;
   isFanRoute: boolean;
   isBrandRoute: boolean;
+  isMerchRoute: boolean;
   isShareRoute: boolean;
   showAuthGate: boolean;
   hasWorkspace: boolean;
@@ -87,6 +91,7 @@ export interface PublicStandaloneRoutesProps {
   closeDelegatedPass: () => void;
   closeFanView: () => void;
   closeBrand: (tab?: ActiveTab) => void;
+  closeMerch: (tab?: ActiveTab) => void;
   sharedWorkout: SharedWorkoutPayload | null;
   athleteProfile: AthleteProfile;
   distanceUnit: DistanceUnit;
@@ -283,6 +288,27 @@ export const PublicStandaloneRoutes: React.FC<PublicStandaloneRoutesProps> = (pr
             onToggleDark={props.onToggleDark}
             hasActiveWorkspace={props.hasWorkspace}
             onExitBrand={() => props.closeBrand(props.hasWorkspace ? props.activeTab : undefined)}
+          />
+        </React.Suspense>
+      </IconContext.Provider>
+    );
+  }
+
+  if (props.isMerchRoute) {
+    return (
+      <IconContext.Provider value={{ weight: 'duotone' }}>
+        <React.Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center text-xs font-mono">
+              Loading MeetReady Merch…
+            </div>
+          }
+        >
+          <MerchStorePage
+            isDark={props.isDark}
+            onToggleDark={props.onToggleDark}
+            hasActiveWorkspace={props.hasWorkspace}
+            onExitMerch={() => props.closeMerch(props.hasWorkspace ? props.activeTab : undefined)}
           />
         </React.Suspense>
       </IconContext.Provider>

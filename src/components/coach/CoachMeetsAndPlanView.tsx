@@ -119,6 +119,7 @@ const DOMAIN_FILTER_OPTIONS: ReadonlyArray<{ id: 'MY_SCOPE' | 'ALL' | CoachEvent
 export interface CoachMeetsAndPlanViewProps {
   subView: MeetsPlanSubView;
   onSelectSubView: (view: MeetsPlanSubView) => void;
+  coachScopeControl?: React.ReactNode;
   showRelayOptimizer: boolean;
   allowedEventGroups?: CoachEventGroup[];
   activeTeam: TeamSummaryWithRole | null;
@@ -160,6 +161,7 @@ export interface CoachMeetsAndPlanViewProps {
 export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
   subView,
   onSelectSubView,
+  coachScopeControl,
   showRelayOptimizer,
   allowedEventGroups,
   activeTeam,
@@ -752,6 +754,7 @@ export const CoachMeetsAndPlanView: React.FC<CoachMeetsAndPlanViewProps> = ({
             Meet Report
           </button>
         </div>
+        {coachScopeControl}
       </div>
 
       {/* SCREEN 3: MEET REPORT */}

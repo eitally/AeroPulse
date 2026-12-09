@@ -2199,10 +2199,7 @@ async function upsertTeamEventRsvpPostgresAsync(params) {
   }
 }
 
-// src/physiology/stravaLoadCalibration.ts
-var STRAVA_LOAD_MODEL_VERSION = 4;
-var BANISTER_CTL_DECAY = Math.exp(-1 / 42);
-var BANISTER_ATL_DECAY = Math.exp(-1 / 7);
+// src/utils/dateIso.ts
 function getLocalDateIso(date = /* @__PURE__ */ new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -2217,6 +2214,11 @@ function shiftIsoDate(isoDate, deltaDays) {
   dt.setUTCDate(dt.getUTCDate() + deltaDays);
   return dt.toISOString().slice(0, 10);
 }
+
+// src/physiology/stravaLoadCalibration.ts
+var STRAVA_LOAD_MODEL_VERSION = 4;
+var BANISTER_CTL_DECAY = Math.exp(-1 / 42);
+var BANISTER_ATL_DECAY = Math.exp(-1 / 7);
 function isEBikeActivityText(rawSportType, name) {
   const combined = `${rawSportType || ""} ${name || ""}`;
   return /e[-_]?bike|e[-_]?mtb|emountainbike/i.test(combined);
@@ -8516,6 +8518,184 @@ function generateVerifiedRacePassport(input) {
   };
 }
 
+// src/utils/storageKeys.ts
+var STORAGE_KEYS = {
+  // Auth & Session
+  LOGGED_OUT: "aeropulse_logged_out",
+  AUTH_GATE_PASSED: "aeropulse_auth_gate_passed",
+  SESSION_TOKEN: "aeropulse_session_token",
+  SESSION_ACTIVE_HINT: "thresh_session_active_hint",
+  BOOT_SNAPSHOT: "thresh_boot_snapshot_v1",
+  STORE_OWNER_ATHLETE_ID: "aeropulse_store_owner_athlete_id",
+  CALIBRATED: "aeropulse_calibrated_v1",
+  OAUTH_JUST_CONNECTED: "aeropulse_oauth_just_connected",
+  OAUTH_RESULT: "aeropulse_oauth_result_v1",
+  // Provider Credentials & Identity
+  STRAVA_ACCESS_TOKEN: "aeropulse_strava_access_token",
+  STRAVA_REFRESH_TOKEN: "aeropulse_strava_refresh_token",
+  STRAVA_EXPIRES_AT: "aeropulse_strava_expires_at",
+  STRAVA_CLIENT_ID: "aeropulse_strava_client_id",
+  STRAVA_CLIENT_SECRET: "aeropulse_strava_client_secret",
+  STRAVA_ATHLETE_ID: "aeropulse_strava_athlete_id",
+  STRAVA_ATHLETE_NAME: "aeropulse_strava_athlete_name",
+  STRAVA_ATHLETE_WEIGHT_KG: "aeropulse_strava_athlete_weight_kg",
+  STRAVA_ATHLETE_FTP: "aeropulse_strava_athlete_ftp",
+  STRAVA_SYNC_POLICY: "aeropulse_strava_sync_policy",
+  STRAVA_BACKFILL_DONE: "aeropulse_strava_backfill_v4_done",
+  STRAVA_BACKFILL_PREFIX: "aeropulse_strava_backfill_v4_",
+  INTERVALS_API_KEY: "aeropulse_intervals_api_key",
+  INTERVALS_ATHLETE_ID: "aeropulse_intervals_athlete_id",
+  INTERVALS_ATHLETE_NAME: "aeropulse_intervals_athlete_name",
+  GARMIN_PERSONAL_API_KEY: "aeropulse_garmin_personal_api_key",
+  GARMIN_BEARER_TOKEN: "aeropulse_garmin_bearer_token",
+  GARMIN_OAUTH1_TOKEN: "aeropulse_garmin_oauth1_token",
+  GARMIN_OAUTH1_SECRET: "aeropulse_garmin_oauth1_secret",
+  GARMIN_ATHLETE_NAME: "aeropulse_garmin_athlete_name",
+  GARMIN_AUTH_METHOD: "aeropulse_garmin_auth_method",
+  WAHOO_CONNECTED: "aeropulse_wahoo_connected",
+  WAHOO_ATHLETE_ID: "aeropulse_wahoo_athlete_id",
+  WAHOO_ATHLETE_NAME: "aeropulse_wahoo_athlete_name",
+  POLAR_CONNECTED: "aeropulse_polar_connected",
+  POLAR_ATHLETE_ID: "aeropulse_polar_athlete_id",
+  POLAR_ATHLETE_NAME: "aeropulse_polar_athlete_name",
+  COROS_CONNECTED: "aeropulse_coros_connected",
+  COROS_ATHLETE_ID: "aeropulse_coros_athlete_id",
+  COROS_ATHLETE_NAME: "aeropulse_coros_athlete_name",
+  GEMINI_API_KEY: "aeropulse_gemini_api_key",
+  MAP_TILE_API_KEY: "aeropulse_map_tile_api_key",
+  MAP_TILE_PROVIDER: "aeropulse_map_tile_provider",
+  // User & Team Workspace Data
+  TARGET_GOALS: "aeropulse_target_goals",
+  ANNUAL_MILEAGE_GOALS: "aeropulse_annual_mileage_goals",
+  SELF_PRIVACY_SETTINGS: "aeropulse_self_privacy_settings",
+  CONNECTED_ATHLETES: "aeropulse_connected_athletes_v1",
+  CUSTOM_CHARTS: "aeropulse_custom_charts",
+  DISMISS_STRAVA_BANNER: "aeropulse_dismiss_strava_banner",
+  MY_TEAMS: "thresh_my_teams_v1",
+  ACTIVE_TEAM_ID: "thresh_active_team_id_v1",
+  PERSONAL_MODE: "thresh_personal_mode_v1",
+  CLOUD_STATE_UPDATED_AT: "thresh_cloud_state_updated_at",
+  SESSION_CHECKINS: "thresh_session_checkins_v1",
+  PRIMARY_SPORT: "thresh_primary_sport",
+  QUICK_LOGS: "thresh_quick_logs_v1",
+  SAMPLE_DEMO_ACTIVE: "thresh_sample_demo_active",
+  DISMISS_WELCOME_FORK: "thresh_dismiss_welcome_fork_v1",
+  TODAY_DEEP_DIVE_OPEN: "thresh_today_deep_dive_open",
+  TRACKSIDE_STOPWATCH: "thresh_trackside_stopwatch_v1",
+  STOPWATCH_OUTBOX: "thresh_stopwatch_outbox_v1",
+  STOPWATCH_OUTBOX_DEAD_LETTER: "thresh_stopwatch_outbox_dead_letter_v1",
+  FIELD_EVENTS_OUTBOX: "thresh_field_events_outbox_v1",
+  CHAT_OUTBOX: "thresh_chat_outbox_v1",
+  MEET_DAY_PACKETS_LOCAL: "thresh_meet_day_packets_v1",
+  WALKON_STOPWATCH_LOGS: "thresh_walkon_stopwatch_logs_v1",
+  CLOUD_STATE_DIRTY: "aeropulse_cloud_state_dirty_v1",
+  BEDTIME_REMINDER: "thresh_bedtime_reminder_v1",
+  PENDING_SHARED_WORKOUT: "thresh_pending_shared_workout_v1",
+  DAILY_SORENESS_PREFIX: "thresh_daily_soreness_v1:",
+  TEAM_VENUES_PREFIX: "thresh_team_venues_v1:",
+  // Session Storage
+  PENDING_TEAM_JOIN: "thresh_pending_team_join_v1",
+  PENDING_BILLING_CHECKOUT: "thresh_pending_billing_checkout_v1",
+  ONBOARDING_ROLE: "thresh_onboarding_role",
+  ONBOARDING_PARENT_INTENT: "thresh_onboarding_parent_intent",
+  ONBOARDING_IMPORTED_RACES: "thresh_onboarding_imported_races_v1",
+  OPEN_PLAN_COHORT: "thresh_open_plan_cohort",
+  // Device Preferences (Preserved Across Sign Out)
+  THEME_DARK: "thresh_theme_dark",
+  THEME_DAYTIME: "thresh_daytime_palette",
+  THEME_POLICY: "thresh_sundown_policy",
+  DUSK_MODE: "thresh_dusk_mode",
+  DISTANCE_UNIT: "thresh_distance_unit",
+  DISTANCE_UNIT_USER_SET: "thresh_distance_unit_user_set",
+  PLAIN_LANGUAGE: "thresh_plain_language",
+  STOPWATCH_SHORTCUTS: "thresh_stopwatch_shortcuts_v1",
+  TEXT_SCALE: "meetready_text_scale"
+};
+var DEVICE_PREFERENCE_KEYS = /* @__PURE__ */ new Set([
+  STORAGE_KEYS.THEME_DARK,
+  STORAGE_KEYS.THEME_DAYTIME,
+  STORAGE_KEYS.THEME_POLICY,
+  STORAGE_KEYS.DUSK_MODE,
+  STORAGE_KEYS.DISTANCE_UNIT,
+  STORAGE_KEYS.DISTANCE_UNIT_USER_SET,
+  STORAGE_KEYS.PLAIN_LANGUAGE,
+  STORAGE_KEYS.STOPWATCH_SHORTCUTS,
+  STORAGE_KEYS.TEXT_SCALE
+]);
+var EXPLICIT_USER_STORAGE_KEYS = [
+  STORAGE_KEYS.ONBOARDING_IMPORTED_RACES,
+  STORAGE_KEYS.ONBOARDING_PARENT_INTENT,
+  STORAGE_KEYS.LOGGED_OUT,
+  STORAGE_KEYS.AUTH_GATE_PASSED,
+  STORAGE_KEYS.SESSION_TOKEN,
+  STORAGE_KEYS.SESSION_ACTIVE_HINT,
+  STORAGE_KEYS.BOOT_SNAPSHOT,
+  STORAGE_KEYS.STORE_OWNER_ATHLETE_ID,
+  STORAGE_KEYS.CALIBRATED,
+  STORAGE_KEYS.OAUTH_JUST_CONNECTED,
+  STORAGE_KEYS.OAUTH_RESULT,
+  STORAGE_KEYS.STRAVA_ACCESS_TOKEN,
+  STORAGE_KEYS.STRAVA_REFRESH_TOKEN,
+  STORAGE_KEYS.STRAVA_EXPIRES_AT,
+  STORAGE_KEYS.STRAVA_CLIENT_ID,
+  STORAGE_KEYS.STRAVA_CLIENT_SECRET,
+  STORAGE_KEYS.STRAVA_ATHLETE_ID,
+  STORAGE_KEYS.STRAVA_ATHLETE_NAME,
+  STORAGE_KEYS.STRAVA_ATHLETE_WEIGHT_KG,
+  STORAGE_KEYS.STRAVA_ATHLETE_FTP,
+  STORAGE_KEYS.STRAVA_SYNC_POLICY,
+  STORAGE_KEYS.STRAVA_BACKFILL_DONE,
+  STORAGE_KEYS.INTERVALS_API_KEY,
+  STORAGE_KEYS.INTERVALS_ATHLETE_ID,
+  STORAGE_KEYS.INTERVALS_ATHLETE_NAME,
+  STORAGE_KEYS.GARMIN_PERSONAL_API_KEY,
+  STORAGE_KEYS.GARMIN_BEARER_TOKEN,
+  STORAGE_KEYS.GARMIN_OAUTH1_TOKEN,
+  STORAGE_KEYS.GARMIN_OAUTH1_SECRET,
+  STORAGE_KEYS.GARMIN_ATHLETE_NAME,
+  STORAGE_KEYS.GARMIN_AUTH_METHOD,
+  STORAGE_KEYS.WAHOO_CONNECTED,
+  STORAGE_KEYS.WAHOO_ATHLETE_ID,
+  STORAGE_KEYS.WAHOO_ATHLETE_NAME,
+  STORAGE_KEYS.POLAR_CONNECTED,
+  STORAGE_KEYS.POLAR_ATHLETE_ID,
+  STORAGE_KEYS.POLAR_ATHLETE_NAME,
+  STORAGE_KEYS.COROS_CONNECTED,
+  STORAGE_KEYS.COROS_ATHLETE_ID,
+  STORAGE_KEYS.COROS_ATHLETE_NAME,
+  STORAGE_KEYS.GEMINI_API_KEY,
+  STORAGE_KEYS.MAP_TILE_API_KEY,
+  STORAGE_KEYS.MAP_TILE_PROVIDER,
+  STORAGE_KEYS.TARGET_GOALS,
+  STORAGE_KEYS.ANNUAL_MILEAGE_GOALS,
+  STORAGE_KEYS.SELF_PRIVACY_SETTINGS,
+  STORAGE_KEYS.CONNECTED_ATHLETES,
+  STORAGE_KEYS.CUSTOM_CHARTS,
+  STORAGE_KEYS.DISMISS_STRAVA_BANNER,
+  STORAGE_KEYS.MY_TEAMS,
+  STORAGE_KEYS.ACTIVE_TEAM_ID,
+  STORAGE_KEYS.PERSONAL_MODE,
+  STORAGE_KEYS.CLOUD_STATE_UPDATED_AT,
+  STORAGE_KEYS.SESSION_CHECKINS,
+  STORAGE_KEYS.PRIMARY_SPORT,
+  STORAGE_KEYS.QUICK_LOGS,
+  STORAGE_KEYS.SAMPLE_DEMO_ACTIVE,
+  STORAGE_KEYS.DISMISS_WELCOME_FORK,
+  STORAGE_KEYS.TODAY_DEEP_DIVE_OPEN,
+  STORAGE_KEYS.TRACKSIDE_STOPWATCH,
+  STORAGE_KEYS.STOPWATCH_OUTBOX,
+  STORAGE_KEYS.STOPWATCH_OUTBOX_DEAD_LETTER,
+  STORAGE_KEYS.FIELD_EVENTS_OUTBOX,
+  STORAGE_KEYS.CHAT_OUTBOX,
+  STORAGE_KEYS.MEET_DAY_PACKETS_LOCAL,
+  STORAGE_KEYS.WALKON_STOPWATCH_LOGS,
+  STORAGE_KEYS.CLOUD_STATE_DIRTY,
+  STORAGE_KEYS.BEDTIME_REMINDER,
+  STORAGE_KEYS.PENDING_SHARED_WORKOUT,
+  STORAGE_KEYS.PENDING_BILLING_CHECKOUT
+];
+var EXPLICIT_USER_STORAGE_KEY_SET = new Set(EXPLICIT_USER_STORAGE_KEYS);
+
 // src/utils/fitWorkoutEncoder.ts
 var FIT_CRC_TABLE = [
   0,
@@ -12355,7 +12535,9 @@ function projectTeamSummaryForCaller(doc, callerSid, originUrl) {
     })() : {},
     teamMessages: visibleTeamMessages,
     messagingPolicy: resolvedMessagingPolicy,
-    ...visibleCustomSubgroups.length > 0 ? { customSubgroups: visibleCustomSubgroups } : {}
+    ...visibleCustomSubgroups.length > 0 ? { customSubgroups: visibleCustomSubgroups } : {},
+    ...Array.isArray(doc.seasons) && doc.seasons.length > 0 ? { seasons: doc.seasons } : {},
+    ...doc.activeSeasonId ? { activeSeasonId: doc.activeSeasonId } : {}
   };
 }
 async function loadTeamDocsForCaller(callerSid) {
@@ -16380,6 +16562,198 @@ async function requestAdditionalParentChildLink(params) {
     });
     return {
       ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
+    };
+  });
+}
+function buildSeasonRosterSnapshot(memberships) {
+  return memberships.filter((m) => m.status !== "REVOKED").map((m) => ({
+    membershipId: m.membershipId,
+    invitedName: m.invitedName,
+    role: m.role,
+    squadGroup: m.squadGroup || "Varsity",
+    ...m.eventGroup ? { eventGroup: m.eventGroup } : {},
+    ...typeof m.graduationYear === "number" ? { gradYear: m.graduationYear } : {},
+    status: m.status,
+    ...m.seedMarkOrFtp ? { seedMarkOrFtp: m.seedMarkOrFtp } : {}
+  }));
+}
+function normalizeSeasonCodeInput(raw, fallbackDiscipline) {
+  const s = String(raw || "").trim().toUpperCase();
+  if (s === "FALL_XC" || s === "WINTER_INDOOR" || s === "SPRING_TRACK" || s === "SUMMER_CLUB" || s === "CUSTOM") {
+    return s;
+  }
+  return fallbackDiscipline === "CROSS_COUNTRY" ? "FALL_XC" : "SPRING_TRACK";
+}
+function ensureTeamSeasonsSeeded(doc) {
+  if (Array.isArray(doc.seasons) && doc.seasons.length > 0) {
+    return doc.seasons;
+  }
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const initialSnapshot = buildSeasonRosterSnapshot(doc.memberships);
+  const seasonCode = doc.brand.programDiscipline === "CROSS_COUNTRY" ? "FALL_XC" : "SPRING_TRACK";
+  const defaultSeason = {
+    seasonId: `season-init-${doc.brand.teamId}`,
+    label: doc.brand.seasonLabel?.trim() || `${(/* @__PURE__ */ new Date()).getFullYear()} Active Season`,
+    seasonCode,
+    programDiscipline: doc.brand.programDiscipline || "TRACK_FIELD",
+    startDate: doc.brand.createdAt?.slice(0, 10) || nowIso.slice(0, 10),
+    isActive: true,
+    rosterSnapshot: initialSnapshot,
+    totalAthletes: initialSnapshot.filter((m) => m.role === "ATHLETE").length,
+    createdAt: doc.brand.createdAt || nowIso
+  };
+  doc.seasons = [defaultSeason];
+  doc.activeSeasonId = defaultSeason.seasonId;
+  return doc.seasons;
+}
+async function createTeamSeason(params) {
+  const cleanLabel = String(params.label || "").trim().slice(0, 80);
+  if (cleanLabel.length < 2) {
+    return { ok: false, statusCode: 400, error: "Enter a season label (e.g. Spring 2027 Track)." };
+  }
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: "Team not found." };
+    }
+    const actor = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status === "ACTIVE"
+    );
+    if (!actor || !canManageTeamGovernanceRole(actor.role)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: "Only Head Coaches or Organization Admins can create or switch team seasons."
+      };
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const seasons = ensureTeamSeasonsSeeded(doc).map((s) => ({ ...s }));
+    const setActive = params.setActive !== false;
+    const archiveCurrentActive = params.archiveCurrentActive !== false;
+    const snapshot = buildSeasonRosterSnapshot(doc.memberships);
+    if (setActive && archiveCurrentActive) {
+      for (const s of seasons) {
+        if (s.isActive) {
+          s.isActive = false;
+          s.archivedAt = nowIso;
+          s.rosterSnapshot = snapshot;
+          s.totalAthletes = snapshot.filter((m) => m.role === "ATHLETE").length;
+        }
+      }
+    }
+    const programDiscipline = sanitizeProgramDiscipline(params.programDiscipline) || doc.brand.programDiscipline || "TRACK_FIELD";
+    const newSeason = {
+      seasonId: `season-${crypto13.randomBytes(4).toString("hex")}`,
+      label: cleanLabel,
+      seasonCode: normalizeSeasonCodeInput(params.seasonCode, programDiscipline),
+      programDiscipline,
+      ...params.startDate ? { startDate: String(params.startDate).slice(0, 10) } : { startDate: nowIso.slice(0, 10) },
+      ...params.endDate ? { endDate: String(params.endDate).slice(0, 10) } : {},
+      isActive: setActive,
+      ...!setActive ? { archivedAt: nowIso } : {},
+      rosterSnapshot: snapshot,
+      totalAthletes: snapshot.filter((m) => m.role === "ATHLETE").length,
+      createdAt: nowIso
+    };
+    doc.seasons = [newSeason, ...seasons];
+    if (setActive) {
+      doc.activeSeasonId = newSeason.seasonId;
+      doc.brand.seasonLabel = cleanLabel;
+      doc.brand.programDiscipline = programDiscipline;
+    }
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: "TEAM_SEASON_CREATED",
+      targetId: newSeason.seasonId,
+      metadata: {
+        label: newSeason.label,
+        seasonCode: newSeason.seasonCode,
+        isActive: newSeason.isActive,
+        totalAthletes: newSeason.totalAthletes
+      }
+    });
+    return {
+      ok: true,
+      season: newSeason,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
+    };
+  });
+}
+async function updateTeamSeasonLifecycle(params) {
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: "Team not found." };
+    }
+    const actor = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status === "ACTIVE"
+    );
+    if (!actor || !canManageTeamGovernanceRole(actor.role)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: "Only Head Coaches or Organization Admins can toggle season lifecycle."
+      };
+    }
+    const seasons = ensureTeamSeasonsSeeded(doc).map((s) => ({ ...s }));
+    const target = seasons.find((s) => s.seasonId === params.seasonId);
+    if (!target) {
+      return { ok: false, statusCode: 404, error: "Season not found." };
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const snapshot = buildSeasonRosterSnapshot(doc.memberships);
+    if (params.isActive) {
+      for (const s of seasons) {
+        if (s.seasonId !== target.seasonId && s.isActive) {
+          s.isActive = false;
+          s.archivedAt = nowIso;
+          s.rosterSnapshot = snapshot;
+          s.totalAthletes = snapshot.filter((m) => m.role === "ATHLETE").length;
+        }
+      }
+      target.isActive = true;
+      delete target.archivedAt;
+      if (params.refreshSnapshot) {
+        target.rosterSnapshot = snapshot;
+        target.totalAthletes = snapshot.filter((m) => m.role === "ATHLETE").length;
+      }
+      doc.activeSeasonId = target.seasonId;
+      doc.brand.seasonLabel = target.label;
+    } else {
+      target.isActive = false;
+      target.archivedAt = nowIso;
+      target.rosterSnapshot = snapshot;
+      target.totalAthletes = snapshot.filter((m) => m.role === "ATHLETE").length;
+      if (doc.activeSeasonId === target.seasonId) {
+        doc.activeSeasonId = seasons.find((s) => s.isActive)?.seasonId;
+      }
+    }
+    doc.seasons = seasons;
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: target.isActive ? "TEAM_SEASON_ACTIVATED" : "TEAM_SEASON_ARCHIVED",
+      targetId: target.seasonId,
+      metadata: {
+        label: target.label,
+        totalAthletes: target.totalAthletes
+      }
+    });
+    return {
+      ok: true,
+      season: target,
       team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl)
     };
   });
@@ -22987,6 +23361,110 @@ programAndFamilyRouter.get(
       res.status(200).send(buf);
     } catch {
       res.status(404).end();
+    }
+  }
+);
+programAndFamilyRouter.post(
+  "/api/teams/:teamId/seasons",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `team_season_create:${claims.sid}:${getClientRateLimitIp(req)}`,
+        20,
+        15 * 6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: "Too many requests. Please try again shortly." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = req.body || {};
+      const result = await createTeamSeason({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        originUrl,
+        label: typeof body.label === "string" ? body.label : "",
+        seasonCode: typeof body.seasonCode === "string" ? body.seasonCode : void 0,
+        programDiscipline: typeof body.programDiscipline === "string" ? body.programDiscipline : void 0,
+        startDate: typeof body.startDate === "string" ? body.startDate : void 0,
+        endDate: typeof body.endDate === "string" ? body.endDate : void 0,
+        setActive: typeof body.setActive === "boolean" ? body.setActive : true,
+        archiveCurrentActive: typeof body.archiveCurrentActive === "boolean" ? body.archiveCurrentActive : true
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || "Could not create team season."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.status(201).json({
+        ok: true,
+        season: result.season,
+        team: result.team,
+        teams
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to create team season."
+      });
+    }
+  }
+);
+programAndFamilyRouter.patch(
+  "/api/teams/:teamId/seasons/:seasonId",
+  async (req, res) => {
+    try {
+      const claims = getVerifiedSessionClaims(req);
+      if (!claims?.sid || !isCanonicalAuthenticatedClaims(claims)) {
+        res.status(401).json({ ok: false, error: "Authentication required." });
+        return;
+      }
+      const rl = await checkDistributedRateLimitAsync(
+        `team_season_patch:${claims.sid}:${getClientRateLimitIp(req)}`,
+        30,
+        15 * 6e4
+      );
+      if (!rl.allowed) {
+        res.status(429).json({ ok: false, error: "Too many requests. Please try again shortly." });
+        return;
+      }
+      const originUrl = resolveTrustedRequestOrigin(req);
+      const body = req.body || {};
+      const result = await updateTeamSeasonLifecycle({
+        callerSid: claims.sid,
+        teamId: String(req.params.teamId || ""),
+        seasonId: String(req.params.seasonId || ""),
+        originUrl,
+        isActive: Boolean(body.isActive),
+        refreshSnapshot: Boolean(body.refreshSnapshot)
+      });
+      if (!result.ok || !result.team) {
+        res.status(result.statusCode || 400).json({
+          ok: false,
+          error: result.error || "Could not update team season."
+        });
+        return;
+      }
+      const teams = await listTeamsForUser(claims.sid, originUrl);
+      res.json({
+        ok: true,
+        season: result.season,
+        team: result.team,
+        teams
+      });
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to update team season."
+      });
     }
   }
 );
@@ -37765,10 +38243,12 @@ analyticsRouter.get("/api/analytics/summary", async (req, res) => {
 // server/routers/publicMeetRouter.ts
 import express24 from "express";
 
-// src/utils/publicMeetRoute.ts
+// src/utils/publicMeetSlug.ts
 function sanitizePublicMeetSlug(raw) {
   return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 72);
 }
+
+// src/utils/publicMeetRoute.ts
 function sanitizeFieldPassCode(raw) {
   return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 32);
 }
@@ -42964,7 +43444,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-08T05:33:53Z" ? "2026-12-08T05:33:53Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-09T15:02:21Z" ? "2026-12-09T15:02:21Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

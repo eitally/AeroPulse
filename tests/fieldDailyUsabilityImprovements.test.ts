@@ -651,7 +651,7 @@ describe('Field Daily Usability Improvements', () => {
         pendingTimingSubmissionsCount: 3,
       })
     );
-    expect(coachHtml).toContain('data-testid="coach-compact-header"');
+    expect(coachHtml).not.toContain('data-testid="coach-compact-header"');
     expect(coachHtml).not.toContain('data-testid="coach-open-wizard-btn"');
 
     const practiceHomeHtml = renderToStaticMarkup(

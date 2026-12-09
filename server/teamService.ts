@@ -32,6 +32,7 @@ import {
   hashToken,
   mintScopedParentConsentToken,
   canProgramWorkoutsRole,
+  canManageTeamGovernanceRole,
   canViewSafeguardingMedicalRole,
   loadDirectory,
   loadTeamDocRaw,
@@ -59,6 +60,7 @@ import type {
   CoachDataSharingTier,
   CoachEventGroup,
   DistanceUnit,
+  HistoricalSeasonRosterMember,
   PracticeVenueGeofence,
   TeamBrandConfig,
   TeamExternalSyncConfig,
@@ -66,6 +68,8 @@ import type {
   TeamMembershipRecord,
   TeamOrgType,
   TeamProgramDiscipline,
+  TeamSeasonCode,
+  TeamSeasonRecord,
   TeamSummaryWithRole,
 } from '../src/types.ts';
 
@@ -2160,6 +2164,260 @@ export async function requestAdditionalParentChildLink(params: {
     });
     return {
       ok: true,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+    };
+  });
+}
+
+function buildSeasonRosterSnapshot(
+  memberships: StoredMembershipInternal[]
+): HistoricalSeasonRosterMember[] {
+  return memberships
+    .filter((m) => m.status !== 'REVOKED')
+    .map((m) => ({
+      membershipId: m.membershipId,
+      invitedName: m.invitedName,
+      role: m.role,
+      squadGroup: m.squadGroup || 'Varsity',
+      ...(m.eventGroup ? { eventGroup: m.eventGroup } : {}),
+      ...(typeof m.graduationYear === 'number' ? { gradYear: m.graduationYear } : {}),
+      status: m.status,
+      ...(m.seedMarkOrFtp ? { seedMarkOrFtp: m.seedMarkOrFtp } : {}),
+    }));
+}
+
+function normalizeSeasonCodeInput(
+  raw: unknown,
+  fallbackDiscipline?: TeamProgramDiscipline
+): TeamSeasonCode {
+  const s = String(raw || '').trim().toUpperCase();
+  if (
+    s === 'FALL_XC' ||
+    s === 'WINTER_INDOOR' ||
+    s === 'SPRING_TRACK' ||
+    s === 'SUMMER_CLUB' ||
+    s === 'CUSTOM'
+  ) {
+    return s;
+  }
+  return fallbackDiscipline === 'CROSS_COUNTRY' ? 'FALL_XC' : 'SPRING_TRACK';
+}
+
+function ensureTeamSeasonsSeeded(doc: StoredTeamDocument): TeamSeasonRecord[] {
+  if (Array.isArray(doc.seasons) && doc.seasons.length > 0) {
+    return doc.seasons;
+  }
+  const nowIso = new Date().toISOString();
+  const initialSnapshot = buildSeasonRosterSnapshot(doc.memberships);
+  const seasonCode: TeamSeasonCode =
+    doc.brand.programDiscipline === 'CROSS_COUNTRY' ? 'FALL_XC' : 'SPRING_TRACK';
+  const defaultSeason: TeamSeasonRecord = {
+    seasonId: `season-init-${doc.brand.teamId}`,
+    label: doc.brand.seasonLabel?.trim() || `${new Date().getFullYear()} Active Season`,
+    seasonCode,
+    programDiscipline: doc.brand.programDiscipline || 'TRACK_FIELD',
+    startDate: doc.brand.createdAt?.slice(0, 10) || nowIso.slice(0, 10),
+    isActive: true,
+    rosterSnapshot: initialSnapshot,
+    totalAthletes: initialSnapshot.filter((m) => m.role === 'ATHLETE').length,
+    createdAt: doc.brand.createdAt || nowIso,
+  };
+  doc.seasons = [defaultSeason];
+  doc.activeSeasonId = defaultSeason.seasonId;
+  return doc.seasons;
+}
+
+export async function createTeamSeason(params: {
+  callerSid: string;
+  teamId: string;
+  originUrl: string;
+  label: string;
+  seasonCode?: string;
+  programDiscipline?: TeamProgramDiscipline;
+  startDate?: string;
+  endDate?: string;
+  setActive?: boolean;
+  archiveCurrentActive?: boolean;
+}): Promise<{
+  ok: boolean;
+  statusCode?: number;
+  season?: TeamSeasonRecord;
+  team?: TeamSummaryWithRole | null;
+  error?: string;
+}> {
+  const cleanLabel = String(params.label || '').trim().slice(0, 80);
+  if (cleanLabel.length < 2) {
+    return { ok: false, statusCode: 400, error: 'Enter a season label (e.g. Spring 2027 Track).' };
+  }
+
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: 'Team not found.' };
+    }
+    const actor = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status === 'ACTIVE'
+    );
+    if (!actor || !canManageTeamGovernanceRole(actor.role)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Only Head Coaches or Organization Admins can create or switch team seasons.',
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const seasons = ensureTeamSeasonsSeeded(doc).map((s) => ({ ...s }));
+    const setActive = params.setActive !== false;
+    const archiveCurrentActive = params.archiveCurrentActive !== false;
+    const snapshot = buildSeasonRosterSnapshot(doc.memberships);
+
+    if (setActive && archiveCurrentActive) {
+      for (const s of seasons) {
+        if (s.isActive) {
+          s.isActive = false;
+          s.archivedAt = nowIso;
+          s.rosterSnapshot = snapshot;
+          s.totalAthletes = snapshot.filter((m) => m.role === 'ATHLETE').length;
+        }
+      }
+    }
+
+    const programDiscipline =
+      sanitizeProgramDiscipline(params.programDiscipline) ||
+      doc.brand.programDiscipline ||
+      'TRACK_FIELD';
+
+    const newSeason: TeamSeasonRecord = {
+      seasonId: `season-${crypto.randomBytes(4).toString('hex')}`,
+      label: cleanLabel,
+      seasonCode: normalizeSeasonCodeInput(params.seasonCode, programDiscipline),
+      programDiscipline,
+      ...(params.startDate ? { startDate: String(params.startDate).slice(0, 10) } : { startDate: nowIso.slice(0, 10) }),
+      ...(params.endDate ? { endDate: String(params.endDate).slice(0, 10) } : {}),
+      isActive: setActive,
+      ...(!setActive ? { archivedAt: nowIso } : {}),
+      rosterSnapshot: snapshot,
+      totalAthletes: snapshot.filter((m) => m.role === 'ATHLETE').length,
+      createdAt: nowIso,
+    };
+
+    doc.seasons = [newSeason, ...seasons];
+    if (setActive) {
+      doc.activeSeasonId = newSeason.seasonId;
+      doc.brand.seasonLabel = cleanLabel;
+      doc.brand.programDiscipline = programDiscipline;
+    }
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: 'TEAM_SEASON_CREATED',
+      targetId: newSeason.seasonId,
+      metadata: {
+        label: newSeason.label,
+        seasonCode: newSeason.seasonCode,
+        isActive: newSeason.isActive,
+        totalAthletes: newSeason.totalAthletes,
+      },
+    });
+    return {
+      ok: true,
+      season: newSeason,
+      team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
+    };
+  });
+}
+
+export async function updateTeamSeasonLifecycle(params: {
+  callerSid: string;
+  teamId: string;
+  seasonId: string;
+  originUrl: string;
+  isActive: boolean;
+  refreshSnapshot?: boolean;
+}): Promise<{
+  ok: boolean;
+  statusCode?: number;
+  season?: TeamSeasonRecord;
+  team?: TeamSummaryWithRole | null;
+  error?: string;
+}> {
+  return withTeamRowLock(params.teamId, async () => {
+    const doc = await loadTenantVaultAsync<StoredTeamDocument | null>(
+      teamDocVaultKey(params.teamId),
+      null
+    );
+    if (!doc) {
+      return { ok: false, statusCode: 404, error: 'Team not found.' };
+    }
+    const actor = doc.memberships.find(
+      (m) => m.userSid === params.callerSid && m.status === 'ACTIVE'
+    );
+    if (!actor || !canManageTeamGovernanceRole(actor.role)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'Only Head Coaches or Organization Admins can toggle season lifecycle.',
+      };
+    }
+
+    const seasons = ensureTeamSeasonsSeeded(doc).map((s) => ({ ...s }));
+    const target = seasons.find((s) => s.seasonId === params.seasonId);
+    if (!target) {
+      return { ok: false, statusCode: 404, error: 'Season not found.' };
+    }
+
+    const nowIso = new Date().toISOString();
+    const snapshot = buildSeasonRosterSnapshot(doc.memberships);
+
+    if (params.isActive) {
+      for (const s of seasons) {
+        if (s.seasonId !== target.seasonId && s.isActive) {
+          s.isActive = false;
+          s.archivedAt = nowIso;
+          s.rosterSnapshot = snapshot;
+          s.totalAthletes = snapshot.filter((m) => m.role === 'ATHLETE').length;
+        }
+      }
+      target.isActive = true;
+      delete target.archivedAt;
+      if (params.refreshSnapshot) {
+        target.rosterSnapshot = snapshot;
+        target.totalAthletes = snapshot.filter((m) => m.role === 'ATHLETE').length;
+      }
+      doc.activeSeasonId = target.seasonId;
+      doc.brand.seasonLabel = target.label;
+    } else {
+      target.isActive = false;
+      target.archivedAt = nowIso;
+      target.rosterSnapshot = snapshot;
+      target.totalAthletes = snapshot.filter((m) => m.role === 'ATHLETE').length;
+      if (doc.activeSeasonId === target.seasonId) {
+        doc.activeSeasonId = seasons.find((s) => s.isActive)?.seasonId;
+      }
+    }
+
+    doc.seasons = seasons;
+    doc.updatedAt = nowIso;
+    await saveTeamDocRaw(params.teamId, doc);
+    await appendAuditLogAsync({
+      teamId: params.teamId,
+      actorSid: params.callerSid,
+      action: target.isActive ? 'TEAM_SEASON_ACTIVATED' : 'TEAM_SEASON_ARCHIVED',
+      targetId: target.seasonId,
+      metadata: {
+        label: target.label,
+        totalAthletes: target.totalAthletes,
+      },
+    });
+    return {
+      ok: true,
+      season: target,
       team: projectTeamSummaryForCaller(doc, params.callerSid, params.originUrl),
     };
   });

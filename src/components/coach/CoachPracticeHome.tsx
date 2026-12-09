@@ -38,6 +38,7 @@ const DesktopLiveDossierRail = lazyWithRetry(
 
 export interface CoachPracticeHomeProps {
   todayIso: string;
+  coachScopeControl?: React.ReactNode;
   activeTeam: TeamSummaryWithRole | null;
   myTeams: TeamSummaryWithRole[];
   connectedAthletesOnly: ConnectedAthleteRecord[];
@@ -93,6 +94,7 @@ function formatHomeTimestamp(iso: string): string {
 
 export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
   todayIso,
+  coachScopeControl,
   activeTeam,
   myTeams,
   connectedAthletesOnly,
@@ -294,9 +296,12 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Coach Home</span>
           </button>
-          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-            Daily Roll Call &amp; Weather Alerts
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {coachScopeControl}
+            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+              Daily Roll Call &amp; Weather Alerts
+            </span>
+          </div>
         </div>
 
         <WorkspaceErrorBoundary fallbackTitle="Daily Practice Ops" restoreTab="coach">
@@ -380,7 +385,8 @@ export const CoachPracticeHome: React.FC<CoachPracticeHomeProps> = ({
                   ) : null}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {coachScopeControl}
                 <button
                   type="button"
                   data-testid="coach-today-time-practice-btn"

@@ -56,6 +56,7 @@ import {
 } from '../physiology/swimZones';
 import {
   BUILTIN_WORKOUT_LIBRARY,
+  CLIPBOARD_RUNNING_QUICK_PRESETS,
   INTENSITY_SHORT_LABEL,
   INTENSITY_TO_ZONE,
   LIBRARY_CATEGORY_CHIPS,
@@ -71,6 +72,16 @@ import {
   COACH_EVENT_GROUP_OPTIONS,
   normalizeCoachEventGroup,
 } from '../physiology/teamOnboardingEngine';
+import {
+  EVENT_GROUP_QUICK_PRESETS,
+  buildTechnicalBlocksSummary,
+  buildTechnicalWorkoutSyntax,
+  estimateTechnicalDurationAndLoad,
+  getEventGroupPrescriptionMode,
+  type TechnicalWorkoutBlock,
+} from '../physiology/eventGroupWorkoutPresets';
+import { EventGroupWorkoutBlockEditor } from './coach/EventGroupWorkoutBlockEditor';
+import { WorkoutDailyCoveragePanel } from './coach/WorkoutDailyCoveragePanel';
 import { resolveWorkspaceSportAndRoleScope } from '../utils/workspaceScope';
 import { ActionTooltip } from './ui/ActionTooltip';
 import {
@@ -223,6 +234,35 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   const [libraryFilter, setLibraryFilter] = useState<'ALL' | TeamWorkoutLibraryCategory>('ALL');
   const [isSavingLibrary, setIsSavingLibrary] = useState(false);
   const [deletingLibraryId, setDeletingLibraryId] = useState<string | null>(null);
+  const [technicalBlocks, setTechnicalBlocks] = useState<TechnicalWorkoutBlock[]>([]);
+
+  const prescriptionMode = useMemo(
+    () =>
+      clipboardSport === 'Running'
+        ? getEventGroupPrescriptionMode(audienceMode)
+        : 'DISTANCE_PACE',
+    [clipboardSport, audienceMode]
+  );
+
+  useEffect(() => {
+    if (prescriptionMode === 'DISTANCE_PACE') return;
+    const selectedGroup = normalizeCoachEventGroup(audienceMode);
+    if (!selectedGroup) return;
+    const firstPreset = EVENT_GROUP_QUICK_PRESETS.find((p) => p.group === selectedGroup);
+    if (firstPreset) {
+      setTechnicalBlocks(
+        firstPreset.blocks.map((b, idx) => ({
+          ...b,
+          id: `tech-${firstPreset.id}-${idx}-${Date.now()}`,
+        }))
+      );
+      if (!titleManuallyEdited) {
+        setWorkoutTitle(firstPreset.title);
+      }
+      setLocationName(firstPreset.locationName);
+      setLocationCategory(firstPreset.locationCategory);
+    }
+  }, [prescriptionMode, audienceMode, titleManuallyEdited]);
 
   const workspaceScope = useMemo(
     () =>
@@ -361,6 +401,28 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       };
     }
 
+    if (prescriptionMode !== 'DISTANCE_PACE' && technicalBlocks.length > 0) {
+      const techEst = estimateTechnicalDurationAndLoad(technicalBlocks, prescriptionMode);
+      const setsSummary = buildTechnicalBlocksSummary(technicalBlocks, prescriptionMode);
+      const techSyntax = buildTechnicalWorkoutSyntax(technicalBlocks);
+      const fallbackTrackSpec: TrackWorkoutSpec = {
+        repCount: Math.max(1, technicalBlocks[0]?.repsPerSet || 4),
+        repDistanceMeters: 100,
+        zoneCode: 'FR',
+        podIntensity: 'RACE_400M',
+        restDurationSecs: 180,
+        waveMode: stopwatchWaveMode,
+        sets: [],
+      };
+      return {
+        workoutSyntax: techSyntax,
+        plannedDurationSecs: techEst.plannedDurationSecs,
+        plannedLoad: techEst.plannedLoad,
+        trackSpec: fallbackTrackSpec,
+        setsSummary,
+      };
+    }
+
     const isCycling = clipboardSport === 'Cycling';
     const isStrength = clipboardSport === 'Strength';
     const lines: string[] = [];
@@ -494,6 +556,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
     wuPreset,
     cdPreset,
     sets,
+    prescriptionMode,
+    technicalBlocks,
     multiSetPreview,
     stopwatchWaveMode,
     selfProfile.swimCssSecsPer100m,
@@ -1397,43 +1461,15 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Quick Presets (Compact Mobile-Friendly Picker) + Optional Paste Shorthand */}
       {(() => {
-        const quickPresets = [
-          {
-            label: '800/Mile Combo',
-            text: '2mi warm-up, 2x200m at 800m pace, 4x800m at mile pace, 2x200m at 400m pace, 2mi cooldown',
-          },
-          {
-            label: '5×1000m + 200s',
-            text: '2mi warm-up, 5x1000m at CV pace (60s jog), 4x200m at 800m pace (200m jog), 2mi cooldown',
-          },
-          {
-            label: '8×400m',
-            text: '1.5mi warm-up, 8x400m at mile pace (90s jog), 1.5mi cooldown',
-          },
-          {
-            label: '6×30m Flys',
-            text: '6x30m flys (4m rest)',
-          },
-          {
-            label: '4×60m Blocks',
-            text: '4x60m blocks (4m rest)',
-          },
-          {
-            label: 'Park Threshold (Off-Track)',
-            text: '2mi WU, 1x4800m @ threshold (3m stretch), 1mi CD',
-            presetLocation:
-              savedVenues.find((v) => v.category === 'XC_COURSE')?.name || 'Local Park',
-            presetCategory: 'XC_COURSE' as PracticeVenueCategory,
-            presetTitle: '2mi WU + Stretch + 3mi Threshold + 1mi CD',
-          },
-          {
-            label: 'Road Easy + Strides',
-            text: '4mi easy run, 6x100m strides (60s jog)',
-            presetLocation: 'Campus Loop',
-            presetCategory: 'ROAD_CAMPUS' as PracticeVenueCategory,
-            presetTitle: 'Easy Road Run + 6×100m Strides',
-          },
-        ];
+        const quickPresets = CLIPBOARD_RUNNING_QUICK_PRESETS.map((tpl) =>
+          tpl.label.includes('Off-Track')
+            ? {
+                ...tpl,
+                presetLocation:
+                  savedVenues.find((v) => v.category === 'XC_COURSE')?.name || tpl.presetLocation,
+              }
+            : tpl
+        );
         return (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1487,7 +1523,12 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         setActivePresetLabel(tpl.label);
                         setShorthandInput(tpl.text);
                         applyShorthandText(tpl.text);
-                        if ('presetLocation' in tpl && tpl.presetLocation) {
+                        if (
+                          'presetLocation' in tpl &&
+                          tpl.presetLocation &&
+                          tpl.presetCategory &&
+                          tpl.presetTitle
+                        ) {
                           setLocationName(tpl.presetLocation);
                           setLocationCategory(tpl.presetCategory);
                           setWorkoutTitle(tpl.presetTitle);
@@ -1842,7 +1883,20 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         )}
       </div>
 
-      {/* Structured Working Sets (Collapsible summary bar; auto-expands on shorthand parse or Add Set) */}
+      {/* Event-Group-Adaptive Prescription vs Distance Running Sets */}
+      {prescriptionMode !== 'DISTANCE_PACE' && normalizeCoachEventGroup(audienceMode) ? (
+        <EventGroupWorkoutBlockEditor
+          group={normalizeCoachEventGroup(audienceMode)!}
+          mode={prescriptionMode}
+          blocks={technicalBlocks}
+          onChangeBlocks={setTechnicalBlocks}
+          onApplyPresetMeta={(meta) => {
+            if (!titleManuallyEdited) setWorkoutTitle(meta.title);
+            setLocationName(meta.locationName);
+            setLocationCategory(meta.locationCategory);
+          }}
+        />
+      ) : (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -2095,6 +2149,25 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         </div>
         )}
       </div>
+      )}
+
+      <WorkoutDailyCoveragePanel
+        workoutDate={workoutDate}
+        activeTeam={activeTeam}
+        connectedAthletes={connectedAthletes}
+        audienceMode={audienceMode}
+        selectedAthleteIds={selectedAthleteIds}
+        onSelectUnassignedAthlete={(athleteId) => {
+          setAudienceMode('INDIVIDUAL');
+          setSelectedAthleteIds((prev) =>
+            prev.includes(athleteId) ? prev : [...prev, athleteId]
+          );
+        }}
+        onSelectAllUnassigned={(athleteIds) => {
+          setAudienceMode('INDIVIDUAL');
+          setSelectedAthleteIds(athleteIds);
+        }}
+      />
 
       {/* Optional Athlete Tweak Disclosure */}
       {activeTeam && activeTeam.memberships.some((m) => m.role === 'ATHLETE') && (

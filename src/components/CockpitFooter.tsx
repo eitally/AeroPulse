@@ -43,6 +43,12 @@ export const CockpitFooter: React.FC<CockpitFooterProps> = ({
             Guide
           </button>
           <a
+            href="/merch"
+            className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
+          >
+            Merch
+          </a>
+          <a
             href="/privacy"
             className="mr-action-quiet !min-h-[44px] !min-w-[44px] sm:!min-h-[32px] sm:!min-w-0 !text-xs"
           >

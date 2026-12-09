@@ -795,6 +795,56 @@ export const SchoolAthleteWorkspace: React.FC<SchoolAthleteWorkspaceProps> = ({
           onTeamsUpdated={onTeamsUpdated}
           onLaunchDelegatedTiming={onLaunchDelegatedTiming}
         />
+
+        {Array.isArray(activeTeam.seasons) && activeTeam.seasons.length > 0 && (
+          <details
+            data-testid="athlete-season-history"
+            className="mr-open-surface p-4 space-y-2 text-xs"
+          >
+            <summary className="cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 font-bold text-ap-ink dark:text-ap-chalk">
+              <span>Team Season History ({activeTeam.seasons.length})</span>
+              <span className="font-mono text-2xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                Current &amp; archived rosters
+              </span>
+            </summary>
+            <div className="pt-2 space-y-2 divide-y divide-[var(--mr-wb-hairline)]">
+              {activeTeam.seasons.map((season) => (
+                <div key={season.seasonId} className="pt-2 first:pt-0 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
+                      {season.label}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
+                        season.isActive
+                          ? 'ap-status-prime'
+                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                      }`}
+                    >
+                      {season.isActive ? 'ACTIVE' : 'HISTORICAL'} · {season.totalAthletes} athletes
+                    </span>
+                  </div>
+                  {season.rosterSnapshot.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {season.rosterSnapshot
+                        .filter((r) => r.role === 'ATHLETE')
+                        .slice(0, 12)
+                        .map((r) => (
+                          <span
+                            key={`${season.seasonId}-ath-${r.membershipId}`}
+                            className="rounded-full bg-[var(--mr-wb-inset)] px-2 py-0.5 text-2xs text-ap-muted dark:text-ap-muted-dark"
+                          >
+                            {r.invitedName}
+                            {r.eventGroup ? ` (${r.eventGroup})` : ''}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
       </div>
     </div>

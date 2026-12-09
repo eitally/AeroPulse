@@ -38,6 +38,10 @@ const TeamManagementPanel = lazyWithRetry(
   () => import('../TeamManagementPanel').then((m) => ({ default: m.TeamManagementPanel })),
   { chunkKey: 'TeamManagementPanel', restoreTab: 'coach' }
 );
+const TeamSeasonManagerPanel = lazyWithRetry(
+  () => import('../team/TeamSeasonManagerPanel').then((m) => ({ default: m.TeamSeasonManagerPanel })),
+  { chunkKey: 'TeamSeasonManagerPanel', restoreTab: 'coach' }
+);
 const AthleticTrainerInjuryHub = lazyWithRetry(
   () =>
     import('./AthleticTrainerInjuryHub').then((m) => ({
@@ -59,6 +63,7 @@ type InternalTeamHubTab = 'ROSTER' | 'READINESS' | 'HEALTH' | 'SETTINGS';
 export interface CoachTeamHubViewProps {
   subView: TeamHubSubView;
   onSelectSubView: (view: TeamHubSubView) => void;
+  coachScopeControl?: React.ReactNode;
   activeInjuryBadgeCount: number;
   flaggedTriageCount?: number;
   todayIso: string;
@@ -98,6 +103,7 @@ function stripTeamMemPrefix(id: string): string {
 export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   subView,
   onSelectSubView,
+  coachScopeControl,
   activeInjuryBadgeCount,
   flaggedTriageCount,
   todayIso,
@@ -548,6 +554,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             <span>Settings &amp; Staff</span>
           </button>
         </div>
+        {coachScopeControl}
       </div>
 
       {activeTab === 'HEALTH' && (
@@ -599,6 +606,43 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       {activeTab === 'ROSTER' && (
         <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
           <div className="lg:col-span-8 space-y-3 min-w-0">
+            {activeTeam?.seasons && activeTeam.seasons.length > 0 && (
+              <div
+                data-testid="roster-active-season-bar"
+                className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+                    Season:
+                  </span>
+                  <span className="font-bold text-ap-ink dark:text-ap-chalk">
+                    {(activeTeam.seasons.find((s) => s.isActive) || activeTeam.seasons[0]).label}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-mono text-2xs font-bold ${
+                      activeTeam.seasons.some((s) => s.isActive)
+                        ? 'ap-status-prime'
+                        : 'ap-status-caution'
+                    }`}
+                  >
+                    {activeTeam.seasons.some((s) => s.isActive) ? 'Active' : 'Inactive'}
+                  </span>
+                  {activeTeam.seasons.filter((s) => !s.isActive).length > 0 && (
+                    <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                      · {activeTeam.seasons.filter((s) => !s.isActive).length} archived
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  data-testid="roster-manage-seasons-link"
+                  onClick={() => selectTab('SETTINGS')}
+                  className="text-2xs font-semibold ap-text-brand hover:underline cursor-pointer"
+                >
+                  Manage Seasons &amp; History →
+                </button>
+              </div>
+            )}
             {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
               <section
                 data-testid="coach-pending-parent-links-card"
@@ -868,6 +912,19 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
               </section>
             );
           })()}
+
+          <WorkspaceErrorBoundary fallbackTitle="Seasons & Roster History" restoreTab="coach">
+            <Suspense fallback={null}>
+              {activeTeam && (
+                <TeamSeasonManagerPanel
+                  activeTeam={activeTeam}
+                  myTeams={myTeams}
+                  isDemoTeam={isSampleDemoMode || activeTeam.brand.teamId.startsWith('demo_') || activeTeam.brand.teamId.startsWith('demo-')}
+                  onTeamsUpdated={onTeamsUpdated}
+                />
+              )}
+            </Suspense>
+          </WorkspaceErrorBoundary>
 
           <WorkspaceErrorBoundary fallbackTitle="Team Settings & Staff" restoreTab="coach">
             <Suspense

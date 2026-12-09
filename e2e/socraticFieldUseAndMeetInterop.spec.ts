@@ -67,9 +67,9 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     await page.goto('/?demo=1&sample=coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
-    // 0. 1-Line Compact Coach Header & Top-Level Coach Desk Tab
-    const compactHeader = page.getByTestId('coach-compact-header');
-    await expect(compactHeader).toBeVisible();
+    // 0. Inline Coach Scope Selector (no separate vertical compact header) & Top-Level Coach Desk Tab
+    await expect(page.getByTestId('coach-compact-header')).toHaveCount(0);
+    await expect(page.getByTestId('coach-scope-lens-select')).toBeVisible();
     await expect(page.getByTestId('coach-subtab-desk')).toBeVisible();
     await expect(page.getByTestId('coach-open-wizard-btn')).toHaveCount(0);
     await page.getByTestId('coach-subtab-desk').click();

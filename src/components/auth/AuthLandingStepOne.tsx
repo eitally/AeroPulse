@@ -1068,6 +1068,12 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
               Brand &amp; Style Guide
             </a>
             <a
+              href="/merch"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
+            >
+              Merch
+            </a>
+            <a
               href="/privacy"
               className="min-h-[44px] sm:min-h-[32px] inline-flex items-center text-ap-ink/85 dark:text-ap-chalk/85 hover:underline"
             >

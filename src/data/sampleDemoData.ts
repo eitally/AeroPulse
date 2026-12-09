@@ -37,23 +37,83 @@ function shiftDateIso(baseIso: string, deltaDays: number): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+// Genuine OpenStreetMap road-snapped 12.55-mile Peninsula loop (Stanford -> Junipero Serra -> Dish/Alpine -> Sand Hill -> Arboretum -> Palo Alto)
+const REAL_PENINSULA_LONG_ROAD_COORDS: [number, number][] = [
+  [37.43576, -122.15971], [37.43554, -122.15819], [37.43006, -122.15197], [37.42965, -122.1529],
+  [37.4295, -122.15457], [37.42809, -122.1566], [37.42678, -122.15877], [37.42696, -122.15941],
+  [37.42668, -122.15962], [37.42549, -122.1601], [37.42445, -122.16053], [37.42419, -122.16066],
+  [37.42286, -122.1613], [37.4227, -122.16165], [37.4224, -122.1626], [37.42258, -122.16388],
+  [37.42292, -122.1654], [37.4217, -122.16798], [37.4207, -122.16771], [37.4196, -122.1673],
+  [37.41958, -122.16924], [37.41978, -122.17023], [37.41914, -122.17253], [37.41947, -122.17556],
+  [37.42077, -122.178], [37.42196, -122.18244], [37.42215, -122.18541], [37.42409, -122.18948],
+  [37.42448, -122.19176], [37.42263, -122.19174], [37.42016, -122.191], [37.41859, -122.19139],
+  [37.41605, -122.19011], [37.41455, -122.1911], [37.41383, -122.19282], [37.41354, -122.19261],
+  [37.41528, -122.19505], [37.41515, -122.1976], [37.41504, -122.19988], [37.4155, -122.20249],
+  [37.41637, -122.20479], [37.41759, -122.20498], [37.418, -122.20376], [37.41875, -122.20313],
+  [37.41976, -122.2029], [37.42021, -122.20445], [37.42106, -122.20413], [37.4212, -122.20583],
+  [37.42178, -122.20669], [37.42296, -122.20803], [37.42253, -122.20917], [37.42274, -122.2105],
+  [37.42305, -122.21242], [37.4246, -122.21156], [37.42446, -122.20841], [37.42518, -122.20818],
+  [37.42583, -122.20749], [37.42654, -122.207], [37.42713, -122.20643], [37.42748, -122.20544],
+  [37.42855, -122.20545], [37.42919, -122.20525], [37.42967, -122.20448], [37.42992, -122.20307],
+  [37.43045, -122.20264], [37.43159, -122.2017], [37.43137, -122.20079], [37.43067, -122.19947],
+  [37.43154, -122.19811], [37.43233, -122.19746], [37.4325, -122.19524], [37.43194, -122.1949],
+  [37.43138, -122.19382], [37.43091, -122.19272], [37.43135, -122.19209], [37.43266, -122.19027],
+  [37.43325, -122.18971], [37.43494, -122.1882], [37.43672, -122.1869], [37.43755, -122.18797],
+  [37.43998, -122.18595], [37.44225, -122.18405], [37.44368, -122.18285], [37.44349, -122.18188],
+  [37.44245, -122.1799], [37.44192, -122.17889], [37.44145, -122.17741], [37.44206, -122.1759],
+  [37.4429, -122.17562], [37.44435, -122.17493], [37.44573, -122.17318], [37.44651, -122.17223],
+  [37.44632, -122.17114], [37.44311, -122.16696], [37.43939, -122.16258], [37.43721, -122.1601],
+  [37.43576, -122.15971],
+];
+
+const REAL_PENINSULA_SHORT_ROAD_COORDS: [number, number][] = [
+  [37.43576, -122.15971], [37.43559, -122.15825], [37.43071, -122.15272], [37.42967, -122.15256],
+  [37.429, -122.15532], [37.4272, -122.15799], [37.42549, -122.1601], [37.42321, -122.16096],
+  [37.42244, -122.16329], [37.42287, -122.16565], [37.42168, -122.16802], [37.42261, -122.16961],
+  [37.42302, -122.17328], [37.42516, -122.17297], [37.42551, -122.17442], [37.42602, -122.17686],
+  [37.42686, -122.18125], [37.4284, -122.18162], [37.42844, -122.18331], [37.42671, -122.18443],
+  [37.42985, -122.18433], [37.43189, -122.18565], [37.42893, -122.18975], [37.43116, -122.19124],
+  [37.43266, -122.19027], [37.43455, -122.18854], [37.43665, -122.18677], [37.43901, -122.18676],
+  [37.44119, -122.18494], [37.44358, -122.18293], [37.44268, -122.18033], [37.44161, -122.177],
+  [37.4429, -122.17562], [37.44485, -122.17454], [37.44687, -122.17205], [37.44262, -122.16628],
+  [37.43939, -122.16258], [37.43576, -122.15971],
+];
+
+function sampleRoadRouteAtProgress(
+  waypoints: [number, number][],
+  progress: number
+): [number, number] {
+  const safeProg = Math.max(0, Math.min(1, progress));
+  const scaled = safeProg * (waypoints.length - 1);
+  const idx0 = Math.min(waypoints.length - 2, Math.floor(scaled));
+  const frac = scaled - idx0;
+  const [lat0, lng0] = waypoints[idx0];
+  const [lat1, lng1] = waypoints[idx0 + 1];
+  return [
+    Number((lat0 + (lat1 - lat0) * frac).toFixed(5)),
+    Number((lng0 + (lng1 - lng0) * frac).toFixed(5)),
+  ];
+}
+
 function buildParkLoopRoute(
-  centerLat: number,
-  centerLng: number,
-  radiusLat: number,
-  radiusLng: number,
-  points = 48
+  isLongOrRoad = false,
+  isTrack = false
 ): [number, number][] {
-  const coords: [number, number][] = [];
-  for (let i = 0; i <= points; i++) {
-    const theta = (i / points) * Math.PI * 2;
-    const harmonic = 1 + 0.08 * Math.sin(3 * theta);
-    coords.push([
-      Number((centerLat + Math.sin(theta) * radiusLat * harmonic).toFixed(5)),
-      Number((centerLng + Math.cos(theta) * radiusLng * harmonic).toFixed(5)),
-    ]);
+  if (isTrack) {
+    // True Stanford Cobb Track & Angell Field 400m stadium oval orientation
+    const coords: [number, number][] = [];
+    for (let i = 0; i <= 40; i++) {
+      const th = (i / 40) * Math.PI * 2;
+      coords.push([
+        Number((37.43458 + Math.sin(th) * 0.00055).toFixed(5)),
+        Number((-122.15946 + Math.cos(th) * 0.00095).toFixed(5)),
+      ]);
+    }
+    return coords;
   }
-  return coords;
+  return isLongOrRoad
+    ? REAL_PENINSULA_LONG_ROAD_COORDS
+    : REAL_PENINSULA_SHORT_ROAD_COORDS;
 }
 
 type StreamProfileShape =
@@ -202,10 +262,19 @@ function buildSample1HzStream(opts: {
     heartrate.push(hr);
     cadence.push(cad);
     altitude.push(elevNow);
-    latlng.push([
-      Number((opts.centerLat + 0.009 * Math.sin(theta)).toFixed(5)),
-      Number((opts.centerLng + 0.012 * Math.cos(theta)).toFixed(5)),
-    ]);
+    latlng.push(
+      opts.profileShape === 'TRACK_400S' || opts.profileShape === 'TIME_TRIAL_5K'
+        ? [
+            Number((37.43458 + 0.00055 * Math.sin(theta * 2)).toFixed(5)),
+            Number((-122.15946 + 0.00095 * Math.cos(theta * 2)).toFixed(5)),
+          ]
+        : sampleRoadRouteAtProgress(
+            opts.targetDistanceMeters > 14000
+              ? REAL_PENINSULA_LONG_ROAD_COORDS
+              : REAL_PENINSULA_SHORT_ROAD_COORDS,
+            prog
+          )
+    );
   }
 
   // Scale integrated velocity & cumulative distance to match template distanceMeters accurately
@@ -1586,6 +1655,77 @@ export function buildSampleDemoCoachSquad(baseDateIso?: string): TeamSummaryWith
     fieldMarkLogs,
     teamMessages,
     messagingPolicy,
+    activeSeasonId: 'demo-season-spring-2027-track',
+    seasons: [
+      {
+        seasonId: 'demo-season-spring-2027-track',
+        label: 'Spring 2027 Track & Field',
+        seasonCode: 'SPRING_TRACK',
+        programDiscipline: 'XC_AND_TRACK',
+        startDate: shiftDateIso(todayIso, -45),
+        isActive: true,
+        rosterSnapshot: athleteMembers.map((m) => ({
+          membershipId: m.membershipId,
+          invitedName: m.invitedName,
+          role: m.role,
+          squadGroup: m.squadGroup,
+          eventGroup: m.eventGroup,
+          gradYear: m.graduationYear,
+          status: m.status,
+          seedMarkOrFtp: m.seedMarkOrFtp,
+        })),
+        totalAthletes: athleteMembers.length,
+        createdAt: `${shiftDateIso(todayIso, -45)}T08:00:00Z`,
+      },
+      {
+        seasonId: 'demo-season-winter-2026-indoor',
+        label: 'Indoor Winter 2026-2027',
+        seasonCode: 'WINTER_INDOOR',
+        programDiscipline: 'TRACK_FIELD',
+        startDate: '2026-12-01',
+        endDate: '2027-02-15',
+        isActive: false,
+        archivedAt: `${shiftDateIso(todayIso, -46)}T18:00:00Z`,
+        rosterSnapshot: athleteMembers.slice(0, 6).map((m) => ({
+          membershipId: m.membershipId,
+          invitedName: m.invitedName,
+          role: m.role,
+          squadGroup: m.squadGroup,
+          eventGroup: m.eventGroup,
+          gradYear: m.graduationYear,
+          status: 'ACTIVE',
+          seedMarkOrFtp: m.seedMarkOrFtp,
+        })),
+        totalAthletes: 6,
+        createdAt: '2026-12-01T08:00:00Z',
+      },
+      {
+        seasonId: 'demo-season-fall-2026-xc',
+        label: 'Fall 2026 Cross Country',
+        seasonCode: 'FALL_XC',
+        programDiscipline: 'CROSS_COUNTRY',
+        startDate: '2026-08-18',
+        endDate: '2026-11-28',
+        isActive: false,
+        archivedAt: '2026-11-28T20:00:00Z',
+        rosterSnapshot: athleteMembers
+          .filter((m) => m.eventGroup === 'DISTANCE' || m.eventGroup === 'MID_DISTANCE')
+          .map((m) => ({
+            membershipId: m.membershipId,
+            invitedName: m.invitedName,
+            role: m.role,
+            squadGroup: m.squadGroup,
+            eventGroup: m.eventGroup,
+            gradYear: m.graduationYear,
+            status: 'ACTIVE',
+            seedMarkOrFtp: m.seedMarkOrFtp,
+          })),
+        totalAthletes: athleteMembers.filter(
+          (m) => m.eventGroup === 'DISTANCE' || m.eventGroup === 'MID_DISTANCE'
+        ).length,
+        createdAt: '2026-08-18T08:00:00Z',
+      },
+    ],
   };
 }
 
@@ -2142,10 +2282,14 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
     },
   ];
 
-  const loopCoords = buildParkLoopRoute(37.4275, -122.1697, 0.011, 0.014);
+  const loopCoords = buildParkLoopRoute(false, false);
 
   const activities: UnifiedActivity[] = rawTemplates.map((tpl) => {
     const dateIso = shiftDateIso(todayIso, tpl.offsetDays);
+    const tplRouteCoords = buildParkLoopRoute(
+      tpl.distanceMeters >= 14000,
+      tpl.subType === 'Track'
+    );
     const targetAvgMps =
       tpl.distanceMeters > 0 && tpl.movingTimeSecs > 0
         ? tpl.distanceMeters / tpl.movingTimeSecs
@@ -2226,7 +2370,7 @@ export function buildSampleDemoDataset(anchorDateIso?: string): SampleDemoDatase
         ...(tpl.sport === 'Running' ? { pace: tpl.zonePowerOrPace } : {}),
       },
       stravaPrCount: tpl.official5k ? 2 : 0,
-      routeLatLngs: loopCoords,
+      routeLatLngs: tplRouteCoords || loopCoords,
       startLatLng: loopCoords[0],
       endLatLng: loopCoords[loopCoords.length - 1],
       segmentEfforts:
