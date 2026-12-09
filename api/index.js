@@ -1,9 +1,9 @@
 // server/vercelApp.ts
 import "dotenv/config";
-import express28 from "express";
+import express29 from "express";
 
 // server/apiRouter.ts
-import express26 from "express";
+import express27 from "express";
 
 // server/securityUtils.ts
 import crypto from "crypto";
@@ -43365,9 +43365,443 @@ healthBiometricsRouter.delete(
   }
 );
 
+// server/routers/merchRouter.ts
+import crypto31 from "crypto";
+import express26 from "express";
+
+// src/data/merchCatalog.ts
+var MERCH_CATALOG_PRODUCTS = [
+  {
+    id: "tee-track-asphalt",
+    sku: "MR-TEE-01",
+    name: "Trackside Technical Tee",
+    category: "APPAREL",
+    priceUsd: 34,
+    subtitle: 'Left-chest M \xB7 MeetReady crest \xB7 Back: "EVERY SPLIT. ZERO WATCHES." + QR link',
+    details: "Lightweight moisture-wicking athletic knit. Private-labeled neck print with zero external manufacturer branding. Meets NFHS < 2.25 sq in chest mark rules.",
+    colors: [
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
+      { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" },
+      { name: "Infield Pine", hex: "#1E4D36", inkHex: "#F6F3EC" }
+    ],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    garmentType: "TEE",
+    nfhsCompliant: true,
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Inside-neck private-label print + MeetReady white-label packing slip"
+  },
+  {
+    id: "qzip-infield-pine",
+    sku: "MR-QZ-02",
+    name: "Infield Pine Coach Quarter-Zip",
+    category: "APPAREL",
+    priceUsd: 68,
+    subtitle: "Embroidered two-tone M \xB7 MeetReady crest \xB7 Brushed French terry stretch",
+    details: "Built for 6:00 AM course walks and foggy invitational warmups. Custom embroidered crest on left chest plus subtle MeetReady yoke wordmark with woven neck label.",
+    colors: [
+      { name: "Infield Pine", hex: "#1E4D36", inkHex: "#F6F3EC" },
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" }
+    ],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    garmentType: "QZIP",
+    nfhsCompliant: true,
+    fulfillmentChannel: "APLIIQ",
+    privateLabelSpec: "Apliiq Brands private-label woven neck label + plain mailer"
+  },
+  {
+    id: "cap-performance",
+    sku: "MR-CAP-03",
+    name: "MeetReady Performance Cap",
+    category: "HEADWEAR",
+    priceUsd: 32,
+    subtitle: "Laser-perforated crown \xB7 Full M \xB7 MeetReady lockup embroidery",
+    details: "Sweat-wicking unstructured performance crown paired cleanly with the full MeetReady emblem & wordmark lockup embroidery (Class 25 distinctiveness compliant).",
+    colors: [
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" },
+      { name: "Mondo Clay", hex: "#B83A24", inkHex: "#FFFFFF" }
+    ],
+    sizes: ["One Size"],
+    garmentType: "CAP",
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Flat embroidery + Printful neutral white-label return slip",
+    requiresWordmarkLockup: true
+  },
+  {
+    id: "visor-coach",
+    sku: "MR-VIS-04",
+    name: "Finish Chute Sun Visor",
+    category: "HEADWEAR",
+    priceUsd: 28,
+    subtitle: "Glare-reducing underbrim \xB7 Full M \xB7 MeetReady front lockup",
+    details: "Low-glare matte dark undervisor engineered for bright afternoon sprint finals and XC finish chutes, embroidered with full MeetReady wordmark lockup.",
+    colors: [
+      { name: "Stadium Chalk", hex: "#F6F3EC", inkHex: "#121413" },
+      { name: "Track Asphalt", hex: "#121413", inkHex: "#F6F3EC" }
+    ],
+    sizes: ["One Size"],
+    garmentType: "VISOR",
+    fulfillmentChannel: "PRINTFUL",
+    privateLabelSpec: "Flat embroidery + Printful neutral white-label return slip",
+    requiresWordmarkLockup: true
+  },
+  {
+    id: "banner-mesh-10x3",
+    sku: "MR-BNR-05",
+    name: "10ft \xD7 3ft Wind-Slit Track Fence Banner",
+    category: "TRACKSIDE",
+    priceUsd: 95,
+    subtitle: '13oz matte 70/30 mesh vinyl \xB7 Brass grommets every 24"',
+    details: "Glare-free fence mesh featuring a high-contrast stadium-sun QR block linking visiting coaches & parents straight to your live Meet Companion.",
+    colors: [{ name: "Track Asphalt / Mondo Clay", hex: "#121413", inkHex: "#F6F3EC" }],
+    sizes: ["10ft \xD7 3ft"],
+    garmentType: "BANNER",
+    fulfillmentChannel: "LOCAL_PRINT_OPS",
+    privateLabelSpec: "13oz 70/30 matte wind-slit mesh + PMS 809 C / Mondo Clay direct dropship"
+  },
+  {
+    id: "kit-clipboard-stickers",
+    sku: "MR-KIT-06",
+    name: "Coach Split Clipboard & 50\xD7 Vinyl Stickers",
+    category: "TRACKSIDE",
+    priceUsd: 22,
+    subtitle: "10mil glare-free split pouches + UV weatherproof vinyls",
+    details: "Pack of 10 matte laminated 4-up clipboard sleeves and 50 weatherproof die-cut crests with peel-off backing links.",
+    colors: [{ name: "Mondo Clay & Pine", hex: "#B83A24", inkHex: "#FFFFFF" }],
+    sizes: ["Standard Pack"],
+    garmentType: "CLIPBOARD",
+    fulfillmentChannel: "LOCAL_PRINT_OPS",
+    privateLabelSpec: "Unbranded poly kit mailer \xB7 custom back-liner QR batch"
+  }
+];
+var SKU_INDEX = new Map(
+  MERCH_CATALOG_PRODUCTS.map((p) => [p.sku, p])
+);
+function findMerchProductBySku(sku) {
+  return SKU_INDEX.get(String(sku || "").trim().toUpperCase());
+}
+function escapeCsvCell2(val) {
+  const s = String(val ?? "").replace(/\r?\n/g, " ").trim();
+  return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function buildWhiteLabelFulfillmentCsv(params) {
+  const header = [
+    "OrderRef",
+    "FulfillmentChannel",
+    "SKU",
+    "ProductName",
+    "Color",
+    "Size",
+    "Quantity",
+    "UnitPriceUSD",
+    "LineTotalUSD",
+    "PrivateLabelSpec",
+    "RecipientName",
+    "RecipientEmail",
+    "TeamOrSchool",
+    "Address1",
+    "City",
+    "State",
+    "Zip",
+    "Country"
+  ].join(",");
+  const rows = params.items.map(
+    (item) => [
+      params.orderRef,
+      item.product.fulfillmentChannel,
+      item.product.sku,
+      item.product.name,
+      item.color,
+      item.size,
+      item.quantity,
+      item.product.priceUsd,
+      item.lineTotalUsd,
+      item.product.privateLabelSpec,
+      params.recipient.name,
+      params.recipient.email,
+      params.recipient.teamName || "",
+      params.recipient.address1,
+      params.recipient.city,
+      params.recipient.stateCode,
+      params.recipient.zip,
+      params.recipient.countryCode
+    ].map(escapeCsvCell2).join(",")
+  );
+  return [header, ...rows].join("\n");
+}
+
+// server/routers/merchRouter.ts
+var merchRouter = express26.Router();
+function sanitizeShortText(raw, maxLen) {
+  return String(raw ?? "").trim().replace(/\s+/g, " ").slice(0, maxLen);
+}
+function parsePrintfulVariantMap() {
+  const raw = (process.env.PRINTFUL_VARIANT_MAP_JSON || "").trim();
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    const out = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const n = Number(v);
+      if (Number.isInteger(n) && n > 0) {
+        out[k.trim().toUpperCase()] = n;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+function resolvePrintfulVariantId(variantMap, item) {
+  const specificKey = `${item.sku}|${item.color}|${item.size}`.toUpperCase();
+  const sizeKey = `${item.sku}|${item.size}`.toUpperCase();
+  return variantMap[specificKey] || variantMap[sizeKey] || variantMap[item.sku.toUpperCase()];
+}
+merchRouter.get("/api/merch/status", (_req, res) => {
+  res.json({
+    ok: true,
+    printfulConfigured: Boolean((process.env.PRINTFUL_API_KEY || "").trim()),
+    apliiqConfigured: Boolean(
+      (process.env.APLIIQ_API_KEY || "").trim() && (process.env.APLIIQ_API_URL || "").trim()
+    ),
+    resendConfigured: isResendConfigured(),
+    whiteLabelGuarantee: true
+  });
+});
+merchRouter.post("/api/merch/orders", async (req, res) => {
+  try {
+    const rl = await checkDistributedRateLimitAsync(
+      `merch_order:${getClientRateLimitIp(req)}`,
+      15,
+      15 * 6e4
+    );
+    if (!rl.allowed) {
+      res.status(429).json({
+        ok: false,
+        error: "Too many kit order requests. Please wait a few minutes before retrying."
+      });
+      return;
+    }
+    const body = req.body || {};
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    if (rawItems.length === 0 || rawItems.length > 25) {
+      res.status(400).json({
+        ok: false,
+        error: "Select between 1 and 25 catalog items before submitting an order kit."
+      });
+      return;
+    }
+    const validatedItems = [];
+    for (const raw of rawItems) {
+      const row = raw || {};
+      const sku = sanitizeShortText(row.sku, 32).toUpperCase();
+      const product = findMerchProductBySku(sku);
+      if (!product) {
+        res.status(400).json({ ok: false, error: `Unknown merch SKU: ${sku}` });
+        return;
+      }
+      const quantity = Math.floor(Number(row.quantity || 1));
+      if (!Number.isFinite(quantity) || quantity < 1 || quantity > 50) {
+        res.status(400).json({
+          ok: false,
+          error: `Quantity for ${product.name} must be between 1 and 50.`
+        });
+        return;
+      }
+      const color = sanitizeShortText(row.color, 60) || product.colors[0]?.name || "Default";
+      const size = sanitizeShortText(row.size, 24) || product.sizes[0] || "Standard";
+      validatedItems.push({
+        sku: product.sku,
+        color,
+        size,
+        quantity,
+        product,
+        lineTotalUsd: product.priceUsd * quantity
+      });
+    }
+    const rawRecipient = body.recipient || {};
+    const recipient = {
+      name: sanitizeShortText(rawRecipient.name, 80),
+      email: sanitizeShortText(rawRecipient.email, 120).toLowerCase(),
+      phone: sanitizeShortText(rawRecipient.phone, 32) || void 0,
+      teamName: sanitizeShortText(rawRecipient.teamName, 80) || void 0,
+      address1: sanitizeShortText(rawRecipient.address1, 120),
+      city: sanitizeShortText(rawRecipient.city, 64),
+      stateCode: sanitizeShortText(rawRecipient.stateCode, 16).toUpperCase(),
+      zip: sanitizeShortText(rawRecipient.zip, 20),
+      countryCode: sanitizeShortText(rawRecipient.countryCode, 4).toUpperCase() || "US",
+      notes: sanitizeShortText(rawRecipient.notes, 300) || void 0
+    };
+    if (recipient.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.email) || recipient.address1.length < 4 || recipient.city.length < 2 || recipient.stateCode.length < 2 || recipient.zip.length < 3) {
+      res.status(400).json({
+        ok: false,
+        error: "Enter valid name, email, street address, city, state, and ZIP code."
+      });
+      return;
+    }
+    const estimatedTotalUsd = validatedItems.reduce(
+      (sum, line) => sum + line.lineTotalUsd,
+      0
+    );
+    const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
+    const orderRef = `MR-ORD-${dateSlug}-${crypto31.randomBytes(3).toString("hex").toUpperCase()}`;
+    const apliiqBatchCsv = buildWhiteLabelFulfillmentCsv({
+      orderRef,
+      recipient,
+      items: validatedItems
+    });
+    const routing = [];
+    const printfulItems = validatedItems.filter(
+      (i) => i.product.fulfillmentChannel === "PRINTFUL"
+    );
+    let printfulDraftId;
+    if (printfulItems.length > 0) {
+      const printfulApiKey = (process.env.PRINTFUL_API_KEY || "").trim();
+      const variantMap = parsePrintfulVariantMap();
+      const mappedPrintfulItems = printfulItems.map((line) => ({
+        variant_id: resolvePrintfulVariantId(variantMap, line),
+        quantity: line.quantity,
+        retail_price: line.product.priceUsd.toFixed(2),
+        name: `${line.product.name} (${line.color} \xB7 ${line.size})`
+      })).filter((i) => typeof i.variant_id === "number" && i.variant_id > 0);
+      let submittedPrintful = false;
+      if (printfulApiKey && mappedPrintfulItems.length === printfulItems.length) {
+        const autoConfirm = process.env.PRINTFUL_AUTO_CONFIRM === "true";
+        const endpoint = `https://api.printful.com/orders${autoConfirm ? "?confirm=true" : ""}`;
+        const storeId = (process.env.PRINTFUL_STORE_ID || "").trim();
+        const headers = {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${printfulApiKey}`,
+          ...storeId ? { "X-PF-Store-Id": storeId } : {}
+        };
+        const pfResp = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            external_id: orderRef,
+            shipping: "STANDARD",
+            recipient: {
+              name: recipient.name,
+              address1: recipient.address1,
+              city: recipient.city,
+              state_code: recipient.stateCode,
+              country_code: recipient.countryCode,
+              zip: recipient.zip,
+              email: recipient.email,
+              ...recipient.phone ? { phone: recipient.phone } : {}
+            },
+            items: mappedPrintfulItems,
+            packing_slip: {
+              email: "merch@meetready.app",
+              message: "MeetReady \u2014 Every split. Zero watches. White-label direct dispatch.",
+              logo_url: "https://meetready.app/brand/meetready-lockup-light-2x.png",
+              store_name: "MeetReady",
+              custom_order_id: orderRef
+            }
+          })
+        });
+        const pfJson = await pfResp.json().catch(() => ({}));
+        if (pfResp.ok && pfJson.result?.id) {
+          submittedPrintful = true;
+          printfulDraftId = String(pfJson.result.id);
+        }
+      }
+      routing.push({
+        channel: "PRINTFUL",
+        status: submittedPrintful ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
+        ...printfulDraftId ? { externalOrderId: printfulDraftId } : {},
+        itemCount: printfulItems.reduce((n, l) => n + l.quantity, 0)
+      });
+    }
+    const apliiqItems = validatedItems.filter(
+      (i) => i.product.fulfillmentChannel === "APLIIQ"
+    );
+    let apliiqOrderId;
+    if (apliiqItems.length > 0) {
+      const apliiqKey = (process.env.APLIIQ_API_KEY || "").trim();
+      const apliiqUrl = (process.env.APLIIQ_API_URL || "").trim();
+      let submittedApliiq = false;
+      if (apliiqKey && /^https:\/\//i.test(apliiqUrl)) {
+        const aqResp = await fetch(apliiqUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apliiqKey}`
+          },
+          body: JSON.stringify({
+            externalOrderId: orderRef,
+            whiteLabel: true,
+            brandLabel: "MeetReady Private-Label Woven Neck Tag",
+            recipient,
+            items: apliiqItems.map((l) => ({
+              sku: l.sku,
+              name: l.product.name,
+              color: l.color,
+              size: l.size,
+              quantity: l.quantity
+            }))
+          })
+        });
+        const aqJson = await aqResp.json().catch(() => ({}));
+        if (aqResp.ok && aqJson.id) {
+          submittedApliiq = true;
+          apliiqOrderId = String(aqJson.id);
+        }
+      }
+      routing.push({
+        channel: "APLIIQ",
+        status: submittedApliiq ? "SUBMITTED_API" : "QUEUED_CSV_BATCH",
+        ...apliiqOrderId ? { externalOrderId: apliiqOrderId } : {},
+        itemCount: apliiqItems.reduce((n, l) => n + l.quantity, 0)
+      });
+    }
+    const localItems = validatedItems.filter(
+      (i) => i.product.fulfillmentChannel === "LOCAL_PRINT_OPS"
+    );
+    if (localItems.length > 0) {
+      routing.push({
+        channel: "LOCAL_PRINT_OPS",
+        status: "QUEUED_CSV_BATCH",
+        itemCount: localItems.reduce((n, l) => n + l.quantity, 0)
+      });
+    }
+    let emailDispatched = false;
+    if (isResendConfigured()) {
+      const opsEmail = sanitizeShortText(process.env.MERCH_OPS_EMAIL, 120) || "merch@meetready.app";
+      const lineHtml = validatedItems.map(
+        (i) => `<li><code>${escapeHtml(i.sku)}</code> (${escapeHtml(i.product.fulfillmentChannel)}): <strong>${escapeHtml(i.product.name)}</strong> \u2014 ${escapeHtml(i.color)}, ${escapeHtml(i.size)} \xD7 ${i.quantity} ($${i.lineTotalUsd})</li>`
+      ).join("");
+      const emailRes = await sendEmailViaResend({
+        to: opsEmail,
+        subject: `[MeetReady Merch] ${orderRef} \xB7 $${estimatedTotalUsd} \xB7 ${recipient.teamName || recipient.name}`,
+        html: `<p><strong>White-Label Kit Request ${escapeHtml(orderRef)}</strong></p><ul>${lineHtml}</ul><p>Estimated Total: <strong>$${estimatedTotalUsd}</strong></p><pre>${escapeHtml(apliiqBatchCsv)}</pre>`,
+        text: `MeetReady White-Label Kit Request ${orderRef}
+Total: $${estimatedTotalUsd}
+
+${apliiqBatchCsv}`
+      });
+      emailDispatched = emailRes.delivered;
+    }
+    res.status(201).json({
+      ok: true,
+      orderRef,
+      estimatedTotalUsd,
+      routing,
+      apliiqBatchCsv,
+      ...printfulDraftId ? { printfulDraftId } : {},
+      ...apliiqOrderId ? { apliiqOrderId } : {},
+      emailDispatched
+    });
+  } catch (err) {
+    res.status(400).json({
+      ok: false,
+      error: err instanceof Error ? err.message : "Unable to process white-label merch order."
+    });
+  }
+});
+
 // server/apiRouter.ts
 var SERVER_BOOT_ISO = (/* @__PURE__ */ new Date()).toISOString();
-var apiRouter = express26.Router();
+var apiRouter = express27.Router();
 var SAFE_CSRF_METHODS = /* @__PURE__ */ new Set(["GET", "HEAD", "OPTIONS"]);
 function isOriginAllowedForCsrf(req, rawOrigin) {
   const safeOrigin = resolveSafeOrigin(rawOrigin);
@@ -43423,7 +43857,7 @@ function csrfOriginCheckMiddleware(req, res, next) {
 }
 apiRouter.use(securityHeadersMiddleware);
 apiRouter.use(csrfOriginCheckMiddleware);
-apiRouter.use(express26.urlencoded({ extended: false }));
+apiRouter.use(express27.urlencoded({ extended: false }));
 apiRouter.use((req, res, next) => {
   responseByReq.set(req, res);
   requestContext.run(req, () => {
@@ -43444,7 +43878,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-09T15:02:21Z" ? "2026-12-09T15:02:21Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-09T15:39:18Z" ? "2026-12-09T15:39:18Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",
@@ -43521,12 +43955,13 @@ apiRouter.use(webhookRouter);
 apiRouter.use(analyticsRouter);
 apiRouter.use(publicMeetRouter);
 apiRouter.use(healthBiometricsRouter);
+apiRouter.use(merchRouter);
 
 // server/routers/ogPreviewRouter.ts
 import fs10 from "node:fs";
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
-import express27 from "express";
+import express28 from "express";
 
 // src/utils/shareWorkoutCodec.ts
 var FORBIDDEN_RAW_TELEMETRY_KEYS = [
@@ -43876,7 +44311,7 @@ function buildFieldPassOgMetadata(passCode, pass) {
   };
 }
 function createOgPreviewRouter(options = {}) {
-  const router = express27.Router();
+  const router = express28.Router();
   let cachedHtmlShell = options.htmlShell ?? null;
   const getHtmlShell = () => {
     if (cachedHtmlShell !== null) {
@@ -43994,10 +44429,10 @@ function createOgPreviewRouter(options = {}) {
 var ogPreviewRouter = createOgPreviewRouter();
 
 // server/vercelApp.ts
-var app = express28();
+var app = express29();
 app.disable("x-powered-by");
 app.use(
-  express28.json({
+  express29.json({
     limit: "2mb",
     reviver: strava64BitJsonReviver,
     verify: (req, _res, buf) => {

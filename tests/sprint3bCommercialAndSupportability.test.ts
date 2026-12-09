@@ -810,8 +810,8 @@ describe('Sprint 3B: Funnel Telemetry, Support Diagnostics & Commercialization P
         'utf8'
       );
       expect(adHtml).toContain('id="legalThemeBtn"');
-      expect(adHtml).toContain('data-theme-choice="light"');
-      expect(adHtml).toContain('data-theme-choice="dark"');
+      expect(adHtml).toContain('aria-label="Toggle color theme"');
+      expect(adHtml).not.toContain('data-theme-choice=');
       expect(adHtml).not.toContain('Midnight Slate');
       expect(adHtml).not.toContain('Daylight');
       expect(adHtml).toContain('/api/analytics/event');

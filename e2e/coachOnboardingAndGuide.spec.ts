@@ -129,9 +129,7 @@ test.describe('Simplified Coach Onboarding & Illustrated Coach Guide (Desktop & 
     const initiallyDark = await page.evaluate(() =>
       document.documentElement.classList.contains('dark')
     );
-    await themeBtn
-      .locator(`[data-theme-choice="${initiallyDark ? 'light' : 'dark'}"]`)
-      .click();
+    await themeBtn.click();
     await expect
       .poll(async () =>
         page.evaluate(() => document.documentElement.classList.contains('dark'))

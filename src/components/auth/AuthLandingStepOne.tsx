@@ -397,65 +397,54 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
             </span>
           </a>
 
-          <nav className="flex items-center gap-1.5 sm:gap-4 shrink-0" aria-label="Primary actions">
-            <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tracking-tight">
+          <nav className="flex items-center gap-1.5 sm:gap-3 shrink-0" aria-label="Primary actions">
+            <div className="flex items-center gap-1 text-xs font-semibold tracking-tight">
               <a
-                href="#for-coaches"
-                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                href="/for-athletic-directors"
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center px-2.5 lg:px-3 py-1.5 lg:py-2 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
-                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                    ? 'text-ap-ink dark:text-ap-chalk hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                    : 'text-[#F6F3EC] hover:bg-white/[0.10] hover:text-[#D8FF2A]'
                 }`}
               >
-                Coaches
+                Schools &amp; ADs
               </a>
               <a
                 href="#for-individual-athletes"
-                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
-                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
+                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
                 }`}
               >
                 Individual Athletes
               </a>
               <a
-                href="#for-school-athletes"
-                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                href="/docs/coach.html"
+                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
-                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
+                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
                 }`}
               >
-                School Athletes
+                Guides
               </a>
               <a
-                href="#for-parents-and-fans"
-                className={`px-2.5 py-2 whitespace-nowrap transition-colors ${
+                href="/procurement"
+                className={`hidden lg:inline-flex px-3 py-2 rounded-full whitespace-nowrap transition-colors ${
                   isHeaderScrolled
-                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#D8FF2A]'
-                    : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
+                    ? 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-[#F6F3EC]'
+                    : 'text-[#F6F3EC]/90 hover:text-[#D8FF2A]'
                 }`}
               >
-                Parents &amp; Fans
+                Trust &amp; PO Pack
               </a>
             </div>
-
-            <a
-              href="/for-athletic-directors"
-              className={`hidden sm:inline-flex min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 items-center text-xs sm:text-sm font-bold whitespace-nowrap transition-colors ${
-                isHeaderScrolled
-                  ? 'text-ap-ink dark:text-ap-chalk hover:text-ap-clay dark:hover:text-[#D8FF2A]'
-                  : 'text-[#F6F3EC] hover:text-[#D8FF2A]'
-              }`}
-            >
-              Schools &amp; ADs
-            </a>
 
             <button
               type="button"
               onClick={handleJumpToSignIn}
-              className={`min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] px-4 rounded-full border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 isHeaderScrolled
                   ? 'border-ap-ink dark:border-[#F6F3EC] bg-ap-ink text-[#F6F3EC] dark:bg-[#F6F3EC] dark:text-[#121413]'
                   : 'border-[#F6F3EC]/45 bg-[#121413]/55 text-[#F6F3EC] hover:bg-[#121413]/80'
@@ -469,9 +458,9 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 type="button"
                 onClick={onToggleDark}
                 aria-label="Toggle color theme"
-                className={`min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 rounded-md border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                className={`min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] p-0 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
                   isHeaderScrolled
-                    ? 'border-ap-frame/25 dark:border-white/20 hover:bg-ap-inset dark:hover:bg-ap-carbon text-ap-ink dark:text-ap-chalk'
+                    ? 'border-ap-frame/25 dark:border-white/20 bg-ap-inset/70 dark:bg-white/[0.08] text-ap-ink dark:text-ap-chalk'
                     : 'border-[#F6F3EC]/35 bg-[#121413]/45 hover:bg-[#121413]/75 text-[#F6F3EC]'
                 }`}
                 title={
@@ -483,7 +472,7 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
                 }
               >
                 {isDark ? (
-                  <Sun className="w-4 h-4 text-[#D8FF2A]" weight="fill" />
+                  <Sun className="w-4 h-4 text-[#FBBF24]" weight="fill" />
                 ) : (
                   <Moon
                     className={`w-4 h-4 ${isHeaderScrolled ? 'text-ap-ink dark:text-ap-chalk' : 'text-[#F6F3EC]'}`}

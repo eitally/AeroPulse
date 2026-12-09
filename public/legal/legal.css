@@ -277,45 +277,57 @@ html.dark .legal-header {
   background: var(--bg-surface);
 }
 
-.legal-theme-switch {
+.legal-theme-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-recessed);
+  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border-radius: 9999px;
-  background: var(--bg-recessed);
-  gap: 2px;
-}
-
-html.dark .legal-theme-switch {
-  background: rgba(0, 0, 0, 0.44);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.legal-theme-opt {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 0.75rem;
-  font-weight: 600;
+  justify-content: center;
   cursor: pointer;
-  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.legal-theme-opt[aria-pressed='true'] {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-weight: 700;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10);
+.legal-theme-icon-btn:hover {
+  border-color: var(--accent-link);
 }
 
-html.dark .legal-theme-opt[aria-pressed='true'] {
-  background: #2b312e;
-  color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.22);
+.legal-theme-icon-btn .icon-sun {
+  display: none;
+}
+
+.legal-theme-icon-btn .icon-moon {
+  display: block;
+}
+
+html.dark .legal-theme-icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fbbf24;
+}
+
+html.dark .legal-theme-icon-btn .icon-sun {
+  display: block;
+}
+
+html.dark .legal-theme-icon-btn .icon-moon {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .legal-theme-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .legal-btn-primary {
@@ -552,16 +564,18 @@ tr:last-child td {
   }
 
   .legal-nav {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     overflow-x: auto;
     width: 100%;
     max-width: 100%;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    gap: 0.35rem;
   }
 
-  .legal-nav::-webkit-scrollbar {
-    display: none;
+  .legal-nav-link,
+  .legal-btn {
+    min-height: 38px;
+    padding: 0.35rem 0.72rem;
+    font-size: 0.78rem;
   }
 }
 

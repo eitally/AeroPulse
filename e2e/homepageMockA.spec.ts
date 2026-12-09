@@ -180,9 +180,9 @@ test.describe('MeetReady Homepage v3 — Editorial Split Stage (Desktop & Mobile
     expect(overflowDark).toBe(false);
 
     // Footer links remain present
-    await expect(page.locator('a[href="/privacy"]').first()).toBeVisible();
-    await expect(page.locator('a[href="/terms"]').first()).toBeVisible();
-    await expect(page.locator('a[href="/procurement"]').first()).toBeVisible();
+    await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/terms"]')).toBeVisible();
+    await expect(page.locator('footer a[href="/procurement"]')).toBeVisible();
     await expect(page.locator('footer')).toContainText('Track, Field & Cross Country');
     await expect(page.locator('footer a[href="/for-athletic-directors"]')).toHaveCount(0);
 

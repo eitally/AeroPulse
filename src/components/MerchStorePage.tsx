@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import {
+  MERCH_CATALOG_PRODUCTS,
+  type MerchCatalogProduct,
+  type MerchFulfillmentChannel,
+} from '../data/merchCatalog';
 import { AeroPulseLogo } from './AeroPulseLogo';
-import { CaretLeft, Check, Moon, Sun } from './icons/PhosphorIcons';
+import { CaretLeft, Check, Download, Moon, Send, Sun, Trash } from './icons/PhosphorIcons';
 
 export interface MerchStorePageProps {
   isDark: boolean;
@@ -9,115 +14,7 @@ export interface MerchStorePageProps {
   onExitMerch: () => void;
 }
 
-export interface MerchCatalogProduct {
-  id: string;
-  sku: string;
-  name: string;
-  category: 'APPAREL' | 'HEADWEAR' | 'TRACKSIDE';
-  priceUsd: number;
-  subtitle: string;
-  details: string;
-  colors: Array<{ name: string; hex: string; inkHex: string }>;
-  sizes: string[];
-  garmentType: 'TEE' | 'QZIP' | 'CAP' | 'VISOR' | 'BANNER' | 'CLIPBOARD';
-  nfhsCompliant?: boolean;
-}
-
-export const MERCH_CATALOG_PRODUCTS: MerchCatalogProduct[] = [
-  {
-    id: 'tee-track-asphalt',
-    sku: 'MR-TEE-01',
-    name: 'Trackside Technical Tee',
-    category: 'APPAREL',
-    priceUsd: 34,
-    subtitle: 'Left-chest M crest · Back: "EVERY SPLIT. ZERO WATCHES." + QR link',
-    details:
-      'Lightweight moisture-wicking athletic knit. Private-labeled neck print with zero external manufacturer branding. Meets NFHS < 2.25 sq in chest mark rules.',
-    colors: [
-      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
-      { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
-      { name: 'Infield Pine', hex: '#1E4D36', inkHex: '#F6F3EC' },
-    ],
-    sizes: ['S', 'M', 'L', 'XL', '2XL'],
-    garmentType: 'TEE',
-    nfhsCompliant: true,
-  },
-  {
-    id: 'qzip-infield-pine',
-    sku: 'MR-QZ-02',
-    name: 'Infield Pine Coach Quarter-Zip',
-    category: 'APPAREL',
-    priceUsd: 68,
-    subtitle: 'Embroidered two-tone M crest · Brushed French terry stretch',
-    details:
-      'Built for 6:00 AM course walks and foggy invitational warmups. Custom embroidered crest on left chest plus subtle MeetReady yoke wordmark.',
-    colors: [
-      { name: 'Infield Pine', hex: '#1E4D36', inkHex: '#F6F3EC' },
-      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
-    ],
-    sizes: ['S', 'M', 'L', 'XL', '2XL'],
-    garmentType: 'QZIP',
-    nfhsCompliant: true,
-  },
-  {
-    id: 'cap-performance',
-    sku: 'MR-CAP-03',
-    name: 'MeetReady Performance Cap',
-    category: 'HEADWEAR',
-    priceUsd: 32,
-    subtitle: 'Laser-perforated crown · Mondo Clay + Chalk embroidered crest',
-    details:
-      'Sweat-wicking unstructured performance crown paired cleanly with the full MeetReady emblem & wordmark embroidery.',
-    colors: [
-      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
-      { name: 'Mondo Clay', hex: '#B83A24', inkHex: '#FFFFFF' },
-    ],
-    sizes: ['One Size'],
-    garmentType: 'CAP',
-  },
-  {
-    id: 'visor-coach',
-    sku: 'MR-VIS-04',
-    name: 'Finish Chute Sun Visor',
-    category: 'HEADWEAR',
-    priceUsd: 28,
-    subtitle: 'Glare-reducing underbrim · Quick-dry terry browband',
-    details:
-      'Low-glare matte dark undervisor engineered for bright afternoon sprint finals and XC finish chutes.',
-    colors: [
-      { name: 'Stadium Chalk', hex: '#F6F3EC', inkHex: '#121413' },
-      { name: 'Track Asphalt', hex: '#121413', inkHex: '#F6F3EC' },
-    ],
-    sizes: ['One Size'],
-    garmentType: 'VISOR',
-  },
-  {
-    id: 'banner-mesh-10x3',
-    sku: 'MR-BNR-05',
-    name: '10ft × 3ft Wind-Slit Track Fence Banner',
-    category: 'TRACKSIDE',
-    priceUsd: 95,
-    subtitle: '13oz matte 70/30 mesh vinyl · Brass grommets every 24"',
-    details:
-      'Glare-free fence mesh featuring a high-contrast stadium-sun QR block linking visiting coaches & parents straight to your live Meet Companion.',
-    colors: [{ name: 'Track Asphalt / Mondo Clay', hex: '#121413', inkHex: '#F6F3EC' }],
-    sizes: ['10ft × 3ft'],
-    garmentType: 'BANNER',
-  },
-  {
-    id: 'kit-clipboard-stickers',
-    sku: 'MR-KIT-06',
-    name: 'Coach Split Clipboard & 50× Vinyl Stickers',
-    category: 'TRACKSIDE',
-    priceUsd: 22,
-    subtitle: '10mil glare-free split pouches + UV weatherproof vinyls',
-    details:
-      'Pack of 10 matte laminated 4-up clipboard sleeves and 50 weatherproof die-cut crests with peel-off backing links.',
-    colors: [{ name: 'Mondo Clay & Pine', hex: '#B83A24', inkHex: '#FFFFFF' }],
-    sizes: ['Standard Pack'],
-    garmentType: 'CLIPBOARD',
-  },
-];
+export { MERCH_CATALOG_PRODUCTS, type MerchCatalogProduct };
 
 const MerchProductIllustration: React.FC<{
   product: MerchCatalogProduct;
@@ -249,8 +146,45 @@ const MerchProductIllustration: React.FC<{
           NFHS Meet Compliant
         </span>
       )}
+      {product.requiresWordmarkLockup && (
+        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B83A24]/12 text-[#9E2E1A] dark:bg-[#F07A65]/15 dark:text-[#FCA5A5]">
+          Full M · MeetReady Lockup
+        </span>
+      )}
     </div>
   );
+};
+
+interface MerchBagLine {
+  key: string;
+  sku: string;
+  name: string;
+  color: string;
+  size: string;
+  priceUsd: number;
+  quantity: number;
+  fulfillmentChannel: MerchFulfillmentChannel;
+}
+
+interface MerchOrderReceipt {
+  orderRef: string;
+  estimatedTotalUsd: number;
+  routing: Array<{
+    channel: MerchFulfillmentChannel;
+    status: 'SUBMITTED_API' | 'QUEUED_CSV_BATCH';
+    externalOrderId?: string;
+    itemCount: number;
+  }>;
+  apliiqBatchCsv: string;
+  printfulDraftId?: string;
+  apliiqOrderId?: string;
+  emailDispatched?: boolean;
+}
+
+const CHANNEL_DISPLAY_LABEL: Record<MerchFulfillmentChannel, string> = {
+  PRINTFUL: 'Printful White-Label',
+  APLIIQ: 'Apliiq Private-Label',
+  LOCAL_PRINT_OPS: 'Trackside Print Ops',
 };
 
 export const MerchStorePage: React.FC<MerchStorePageProps> = ({
@@ -262,10 +196,18 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | MerchCatalogProduct['category']>('ALL');
   const [selectedColorById, setSelectedColorById] = useState<Record<string, number>>({});
   const [selectedSizeById, setSelectedSizeById] = useState<Record<string, string>>({});
-  const [bagItems, setBagItems] = useState<
-    Array<{ sku: string; name: string; color: string; size: string; priceUsd: number }>
-  >([]);
+  const [bagItems, setBagItems] = useState<MerchBagLine[]>([]);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [address1, setAddress1] = useState('');
+  const [city, setCity] = useState('');
+  const [stateCode, setStateCode] = useState('CA');
+  const [zip, setZip] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [orderReceipt, setOrderReceipt] = useState<MerchOrderReceipt | null>(null);
 
   const visibleProducts = useMemo(
     () =>
@@ -275,8 +217,13 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
     [categoryFilter]
   );
 
+  const bagItemCount = useMemo(
+    () => bagItems.reduce((sum, item) => sum + item.quantity, 0),
+    [bagItems]
+  );
+
   const bagTotal = useMemo(
-    () => bagItems.reduce((sum, item) => sum + item.priceUsd, 0),
+    () => bagItems.reduce((sum, item) => sum + item.priceUsd * item.quantity, 0),
     [bagItems]
   );
 
@@ -284,29 +231,111 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
     const colorIdx = selectedColorById[product.id] ?? 0;
     const chosenColor = product.colors[colorIdx] || product.colors[0];
     const chosenSize = selectedSizeById[product.id] || product.sizes[0];
-    setBagItems((prev) => [
-      ...prev,
-      {
-        sku: product.sku,
-        name: product.name,
-        color: chosenColor.name,
-        size: chosenSize,
-        priceUsd: product.priceUsd,
-      },
-    ]);
+    const lineKey = `${product.sku}|${chosenColor.name}|${chosenSize}`;
+    setOrderReceipt(null);
+    setSubmitError(null);
+    setBagItems((prev) => {
+      const existing = prev.find((l) => l.key === lineKey);
+      if (existing) {
+        return prev.map((l) =>
+          l.key === lineKey ? { ...l, quantity: Math.min(50, l.quantity + 1) } : l
+        );
+      }
+      return [
+        ...prev,
+        {
+          key: lineKey,
+          sku: product.sku,
+          name: product.name,
+          color: chosenColor.name,
+          size: chosenSize,
+          priceUsd: product.priceUsd,
+          quantity: 1,
+          fulfillmentChannel: product.fulfillmentChannel,
+        },
+      ];
+    });
     setOrderNotice(`Added ${product.name} (${chosenColor.name} · ${chosenSize}) to kit.`);
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (bagItems.length === 0 || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const resp = await fetch('/api/merch/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: bagItems.map((l) => ({
+            sku: l.sku,
+            color: l.color,
+            size: l.size,
+            quantity: l.quantity,
+          })),
+          recipient: {
+            name: recipientName,
+            email: recipientEmail,
+            teamName,
+            address1,
+            city,
+            stateCode,
+            zip,
+            countryCode: 'US',
+          },
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      } & Partial<MerchOrderReceipt>;
+      if (!resp.ok || !data.ok || !data.orderRef) {
+        setSubmitError(data.error || 'Could not submit white-label kit order.');
+        return;
+      }
+      setOrderReceipt({
+        orderRef: data.orderRef,
+        estimatedTotalUsd: data.estimatedTotalUsd ?? bagTotal,
+        routing: data.routing || [],
+        apliiqBatchCsv: data.apliiqBatchCsv || '',
+        printfulDraftId: data.printfulDraftId,
+        apliiqOrderId: data.apliiqOrderId,
+        emailDispatched: data.emailDispatched,
+      });
+      setBagItems([]);
+      setOrderNotice(`Order ${data.orderRef} queued cleanly for white-label fulfillment.`);
+    } catch {
+      setSubmitError('Network error submitting white-label order.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadReceiptCsv = () => {
+    if (!orderReceipt?.apliiqBatchCsv) return;
+    const blob = new Blob([orderReceipt.apliiqBatchCsv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${orderReceipt.orderRef}-white-label-batch.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const mailtoOrderHref = useMemo(() => {
     const summary = bagItems
-      .map((i, idx) => `${idx + 1}. ${i.sku} — ${i.name} (${i.color}, ${i.size}) — $${i.priceUsd}`)
+      .map(
+        (i, idx) =>
+          `${idx + 1}. ${i.sku} — ${i.name} (${i.color}, ${i.size}) × ${i.quantity} — $${i.priceUsd * i.quantity}`
+      )
       .join('\n');
-    const subject = encodeURIComponent(`MeetReady Trackside Merch Order (${bagItems.length} items)`);
+    const subject = encodeURIComponent(`MeetReady Trackside Merch Order (${bagItemCount} items)`);
     const body = encodeURIComponent(
       `Hi MeetReady Merch Desk,\n\nPlease fulfill my white-label trackside apparel & kit order:\n\n${summary}\n\nEstimated Total: $${bagTotal}\n\nShipping Address & Team Name (if applicable):\n`
     );
     return `mailto:merch@meetready.app?subject=${subject}&body=${body}`;
-  }, [bagItems, bagTotal]);
+  }, [bagItems, bagItemCount, bagTotal]);
 
   return (
     <div
@@ -486,38 +515,252 @@ export const MerchStorePage: React.FC<MerchStorePageProps> = ({
           })}
         </div>
 
-        {(bagItems.length > 0 || orderNotice) && (
-          <section className="mr-open-surface p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-sm font-bold text-ap-ink dark:text-ap-chalk">
-                <Check className="w-4 h-4 ap-ink-emerald" />
-                <span>
-                  Kit Request ({bagItems.length} {bagItems.length === 1 ? 'item' : 'items'} · $
-                  {bagTotal})
-                </span>
+        {(bagItems.length > 0 || orderNotice || orderReceipt) && (
+          <section
+            data-testid="merch-checkout-panel"
+            className="mr-open-surface p-5 sm:p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-ap-ink dark:text-ap-chalk">
+                  <Check className="w-4 h-4 ap-ink-emerald" />
+                  <span>
+                    {orderReceipt
+                      ? `White-Label Order Confirmed · ${orderReceipt.orderRef}`
+                      : `Kit Request (${bagItemCount} ${bagItemCount === 1 ? 'item' : 'items'} · $${bagTotal})`}
+                  </span>
+                </div>
+                {orderNotice && (
+                  <p className="text-xs text-ap-muted dark:text-ap-muted-dark">{orderNotice}</p>
+                )}
               </div>
-              {orderNotice && (
-                <p className="text-xs text-ap-muted dark:text-ap-muted-dark">{orderNotice}</p>
+
+              {bagItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBagItems([]);
+                    setOrderNotice(null);
+                  }}
+                  className="ap-btn-secondary !min-h-[38px] px-3.5 text-xs font-semibold cursor-pointer"
+                >
+                  Clear Kit
+                </button>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setBagItems([]);
-                  setOrderNotice(null);
-                }}
-                className="ap-btn-secondary !min-h-[44px] px-4 text-xs font-semibold cursor-pointer"
+
+            {orderReceipt && (
+              <div
+                data-testid="merch-order-receipt"
+                className="rounded-2xl ap-card-inset p-4 space-y-3 text-xs"
               >
-                Clear
-              </button>
-              <a
-                href={mailtoOrderHref}
-                className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold inline-flex items-center"
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-ap-ink dark:text-ap-chalk">
+                    Ref {orderReceipt.orderRef} · Total ${orderReceipt.estimatedTotalUsd}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="merch-download-csv-btn"
+                    onClick={handleDownloadReceiptCsv}
+                    className="ap-btn-secondary !min-h-[36px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download Apliiq/Printful Batch CSV</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {orderReceipt.routing.map((route) => (
+                    <span
+                      key={route.channel}
+                      className="px-2.5 py-1 rounded-full font-mono text-2xs font-semibold ap-status-prime"
+                    >
+                      {CHANNEL_DISPLAY_LABEL[route.channel]} ·{' '}
+                      {route.status === 'SUBMITTED_API'
+                        ? `API Submitted (#${route.externalOrderId})`
+                        : `White-Label Batch Queued (${route.itemCount})`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {bagItems.length > 0 && (
+              <form
+                onSubmit={(e) => void handleSubmitOrder(e)}
+                data-testid="merch-checkout-form"
+                className="space-y-4"
               >
-                Submit White-Label Order ({bagItems.length}) →
-              </a>
-            </div>
+                <div className="divide-y divide-[var(--mr-wb-hairline)]">
+                  {bagItems.map((line) => (
+                    <div
+                      key={line.key}
+                      className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-ap-ink dark:text-ap-chalk">
+                          {line.name}{' '}
+                          <span className="font-mono font-normal text-ap-muted dark:text-ap-muted-dark">
+                            ({line.color} · {line.size})
+                          </span>
+                        </div>
+                        <div className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark">
+                          {line.sku} · {CHANNEL_DISPLAY_LABEL[line.fulfillmentChannel]}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`Decrease quantity for ${line.name}`}
+                          onClick={() =>
+                            setBagItems((prev) =>
+                              prev
+                                .map((l) =>
+                                  l.key === line.key ? { ...l, quantity: l.quantity - 1 } : l
+                                )
+                                .filter((l) => l.quantity > 0)
+                            )
+                          }
+                          className="w-8 h-8 rounded-full bg-[var(--mr-wb-inset)] font-mono font-bold cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="font-mono font-bold tabular-nums w-6 text-center">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Increase quantity for ${line.name}`}
+                          onClick={() =>
+                            setBagItems((prev) =>
+                              prev.map((l) =>
+                                l.key === line.key
+                                  ? { ...l, quantity: Math.min(50, l.quantity + 1) }
+                                  : l
+                              )
+                            )
+                          }
+                          className="w-8 h-8 rounded-full bg-[var(--mr-wb-inset)] font-mono font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                        <span className="font-mono font-bold tabular-nums w-14 text-right">
+                          ${line.priceUsd * line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${line.name}`}
+                          onClick={() =>
+                            setBagItems((prev) => prev.filter((l) => l.key !== line.key))
+                          }
+                          className="p-1.5 text-ap-muted hover:text-[#DC2626] cursor-pointer"
+                        >
+                          <Trash className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs pt-2 border-t border-[var(--mr-wb-hairline)]">
+                  <input
+                    required
+                    type="text"
+                    data-testid="merch-ship-name"
+                    aria-label="Full Name"
+                    placeholder="Full Name *"
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    required
+                    type="email"
+                    data-testid="merch-ship-email"
+                    aria-label="Email"
+                    placeholder="Email *"
+                    value={recipientEmail}
+                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    type="text"
+                    aria-label="School or Club Name"
+                    placeholder="School / Team Name (optional)"
+                    value={teamName}
+                    onChange={(e) => setTeamName(e.target.value)}
+                    className="sm:col-span-4 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    required
+                    type="text"
+                    data-testid="merch-ship-address"
+                    aria-label="Street Address"
+                    placeholder="Street Address *"
+                    value={address1}
+                    onChange={(e) => setAddress1(e.target.value)}
+                    className="sm:col-span-6 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    required
+                    type="text"
+                    data-testid="merch-ship-city"
+                    aria-label="City"
+                    placeholder="City *"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="sm:col-span-3 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    required
+                    type="text"
+                    data-testid="merch-ship-state"
+                    aria-label="State"
+                    placeholder="State *"
+                    value={stateCode}
+                    onChange={(e) => setStateCode(e.target.value)}
+                    className="sm:col-span-1 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2 text-ap-ink dark:text-ap-chalk"
+                  />
+                  <input
+                    required
+                    type="text"
+                    data-testid="merch-ship-zip"
+                    aria-label="ZIP Code"
+                    placeholder="ZIP *"
+                    value={zip}
+                    onChange={(e) => setZip(e.target.value)}
+                    className="sm:col-span-2 min-h-[42px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-ap-ink dark:text-ap-chalk"
+                  />
+                </div>
+
+                {submitError && (
+                  <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    {submitError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <a
+                    href={mailtoOrderHref}
+                    className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark hover:underline"
+                  >
+                    Or open draft in Email Client
+                  </a>
+                  <button
+                    type="submit"
+                    data-testid="merch-submit-order-btn"
+                    disabled={isSubmitting}
+                    className="ap-btn-primary !min-h-[44px] px-5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>
+                      {isSubmitting
+                        ? 'Submitting to White-Label Queue…'
+                        : `Place White-Label Order (${bagItemCount} · $${bagTotal})`}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
           </section>
         )}
       </main>

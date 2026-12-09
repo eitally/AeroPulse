@@ -106,3 +106,23 @@ Public school districts and Athletic Directors pay via annual Purchase Orders an
 - [x] **Public Trust Routes Healthy:** Automated `npm run check:prod` verifies HTTP `200` on `/procurement`, `/for-athletic-directors`, `/privacy`, `/terms`, and `/subprocessors`.
 - [ ] **Countersigned IRS Form W-9 (Private Entity Tax File):** Keep your signed local PDF with EIN/SSN and remittance details outside Git and attach to AP replies from `procurement@meetready.app`.
 - [ ] **Optional Error Telemetry (`SENTRY_DSN`):** [`server/observability.ts`](../../server/observability.ts) automatically activates live field error reporting when `SENTRY_DSN` is set in Vercel Production env vars.
+
+---
+
+## 5. White-Label Merch Fulfillment (`Printful` + `Apliiq` + `/merch`)
+
+The `/merch` catalog and order API ([`server/routers/merchRouter.ts`](../../server/routers/merchRouter.ts), [`src/data/merchCatalog.ts`](../../src/data/merchCatalog.ts)) support true unbranded white-label fulfillment across two partners plus local print/pack fallback:
+
+- **Printful (`PRINTFUL` channel — Tees, Caps, Visors, UV Stickers):** Uses `POST https://api.printful.com/orders` with a `packing_slip` payload (`store_name: "MeetReady"`, `email: "merch@meetready.app"`) and custom inside neck-label variant mapping so zero third-party supplier branding appears in boxes.
+- **Apliiq Brands (`APLIIQ` channel — Woven-Label Quarter-Zips & Track Windbreakers):** Supports optional `APLIIQ_API_KEY` REST submission alongside an immediate downloadable `apliiqBatchCsv` batch fulfillment manifest returned with every `/merch` order receipt.
+- **Local Print Ops (`LOCAL_PRINT_OPS` — Fence Mesh Banners & Laminated 4-Up Clipboards):** Dispatches an itemized ops confirmation to `MERCH_OPS_EMAIL` via Resend when `RESEND_API_KEY` is configured.
+
+| Variable | Environment | Purpose |
+| :--- | :--- | :--- |
+| `PRINTFUL_API_KEY` | Production | OAuth / Private API token for Printful white-label order creation (`packing_slip` enabled). |
+| `PRINTFUL_STORE_ID` | Production | Printful `X-PF-Store-Id` numeric store identifier for multi-store accounts. |
+| `PRINTFUL_VARIANT_MAP_JSON` | Production | JSON map of `"SKU\|COLOR\|SIZE"`, `"SKU\|SIZE"`, or `"SKU"` -> numeric Printful `variant_id` for draft/confirmed order lines. |
+| `PRINTFUL_AUTO_CONFIRM` | Production | Set `"true"` to immediately charge/submit Printful orders (`?confirm=true`); leave unset/`"false"` to create reviewable drafts. |
+| `APLIIQ_API_KEY` | Production | Apliiq Brands private-label API bearer token for woven-tag quarter-zips and outerwear. |
+| `APLIIQ_API_URL` | Production | Optional override for Apliiq Brands order endpoint. |
+| `MERCH_OPS_EMAIL` | Production | Ops notification inbox for white-label PO & custom batch manifests (defaults to `merch@meetready.app`). |

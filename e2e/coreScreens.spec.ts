@@ -500,7 +500,7 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
       // Toggle Docs Theme
       const themeBtn = page.locator('#themeBtn');
       await expect(themeBtn).toBeVisible();
-      await themeBtn.locator('[data-theme-choice="dark"]').click();
+      await themeBtn.click();
 
       await expect(page.locator('html')).toHaveClass(/dark/);
       await page.screenshot({

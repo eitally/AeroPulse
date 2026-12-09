@@ -280,9 +280,9 @@
       align-items: center;
       gap: 0.55rem;
       flex: 1;
-      max-width: 780px;
+      max-width: 960px;
       justify-content: flex-end;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
     .search-input {
       flex: 1;
@@ -312,7 +312,7 @@
       align-items: center;
       justify-content: center;
       padding: 0.5rem 0.9rem;
-      border-radius: 10px;
+      border-radius: 9999px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-recessed);
       color: var(--text-primary);
@@ -339,22 +339,36 @@
       border-color: #D8FF2A;
     }
     #themeBtn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0;
+      border-radius: 9999px;
       background: var(--bg-surface);
       color: var(--text-primary);
       border: 1px solid var(--border-hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
+    #themeBtn .icon-sun { display: none; }
+    #themeBtn .icon-moon { display: block; }
     #themeBtn:hover {
       border-color: var(--accent-cobalt);
     }
     html.dark #themeBtn {
       background: rgba(255, 255, 255, 0.08);
-      color: #F6F3EC;
+      color: #FBBF24;
       border: 1px solid rgba(255, 255, 255, 0.24);
     }
+    html.dark #themeBtn .icon-sun { display: block; }
+    html.dark #themeBtn .icon-moon { display: none; }
     html.dark #themeBtn:hover {
       background: rgba(255, 255, 255, 0.14);
       border-color: #D8FF2A;
-      color: #D8FF2A;
     }
     .layout {
       display: grid;
@@ -599,12 +613,14 @@
         placeholder="Search metrics, VDOT pods, NCAA, API (/)..."
         aria-label="Search documentation"
       />
-      <div id="themeBtn" role="group" aria-label="Color theme">
-        <button type="button" class="doc-theme-opt" data-theme-choice="light" aria-pressed="true">Light</button>
-        <button type="button" class="doc-theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
-      </div>
+      <a href="/for-athletic-directors" class="btn">Schools &amp; ADs</a>
+      <a href="/#for-individual-athletes" class="btn">Individual Athletes</a>
       <a href="/docs/coach.html" class="btn">Coach Guide</a>
-      <a href="/brand" class="btn">Brand &amp; Style Guide</a>
+      <a href="/procurement" class="btn">Trust &amp; PO Pack</a>
+      <button type="button" id="themeBtn" aria-label="Toggle color theme" title="Toggle Light / Dark Mode">
+        <svg class="icon-moon" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23Z"/></svg>
+        <svg class="icon-sun" width="17" height="17" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
+      </button>
       <a href="/" class="btn btn-primary">← Back to MeetReady</a>
     </div>
   </header>
@@ -1103,12 +1119,14 @@
       </section>
 
       <footer style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;font-size:0.8125rem;color:var(--text-muted);">
-        <span><strong>MeetReady</strong> · Track, Field &amp; Cross Country Team Platform · Zero Ads · Not medical advice</span>
+        <span><strong>Golden Gate Strategies, LLC (d/b/a MeetReady)</strong> · Zero Ads · Not medical advice</span>
         <div style="display:flex;flex-wrap:wrap;gap:0.9rem;">
+          <a href="/brand" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Brand Guide</a>
+          <a href="/merch" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Merch</a>
           <a href="/privacy" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Privacy</a>
           <a href="/terms" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Terms</a>
           <a href="/subprocessors" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Subprocessors</a>
-          <a href="/procurement" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">District &amp; NCAA Pack</a>
+          <a href="/support" style="color:var(--accent-cobalt);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;">Support</a>
         </div>
       </footer>
     </main>
@@ -1123,22 +1141,18 @@
 
     function syncThemeBtn() {
       const isDark = document.documentElement.classList.contains('dark');
-      themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
-        const isDarkOpt = el.getAttribute('data-theme-choice') === 'dark';
-        el.setAttribute('aria-pressed', String(isDark ? isDarkOpt : !isDarkOpt));
-      });
+      themeBtn.setAttribute('aria-pressed', String(isDark));
+      themeBtn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
     }
     syncThemeBtn();
 
-    themeBtn.querySelectorAll('[data-theme-choice]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const nextDark = el.getAttribute('data-theme-choice') === 'dark';
-        document.documentElement.classList.toggle('dark', nextDark);
-        try {
-          localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
-        } catch (e) {}
-        syncThemeBtn();
-      });
+    themeBtn.addEventListener('click', () => {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('thresh_theme_dark', nextDark ? '1' : '0');
+      } catch (e) {}
+      syncThemeBtn();
     });
 
     window.addEventListener('keydown', (e) => {
