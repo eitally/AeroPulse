@@ -78,13 +78,13 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
   return (
     <section
       data-testid="today-last-run-strip"
-      className="mr-open-surface p-4 sm:p-5 flex flex-col justify-between gap-3.5 h-full"
+      className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 flex flex-col justify-between gap-3.5 h-full"
     >
       {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--ap-card-border)]">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h2 className="font-sans font-semibold tracking-[-0.015em] text-lg sm:text-xl text-ap-ink dark:text-ap-chalk truncate">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--mr-wb-hairline)]">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h2 className="font-sans font-semibold tracking-[-0.015em] text-lg sm:text-xl text-ap-ink dark:text-ap-chalk truncate max-w-full">
               {activity.name}
             </h2>
             <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark tabular-nums">
@@ -123,50 +123,50 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
 
       {/* Hairline Ruled KPI Broadsheet */}
       {hasDistance ? (
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--ap-card-border)] sm:divide-x sm:divide-[var(--ap-card-border)] font-mono tabular-nums text-xs">
-          <div className="px-1.5 sm:px-2.5 sm:first:pl-0 min-w-0">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-2 sm:gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--mr-wb-hairline)] sm:divide-x sm:divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-xs">
+          <div className="px-1 sm:px-2.5 sm:first:pl-0 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Distance</div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {formatDistance(activity.distanceMeters || 0, distanceUnit, 2)}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
+          <div className="px-1 sm:px-2.5 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Time</div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {formatDuration(activity.movingTimeSecs || 0)}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
+          <div className="px-1 sm:px-2.5 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">
               {activity.sportCategory === 'Cycling' ? 'Speed' : 'Pace'}
             </div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {paceOrSpeed}
             </div>
             {gapDisplay && (
-              <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
+              <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5 truncate">
                 GAP {gapDisplay}
               </div>
             )}
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
+          <div className="px-1 sm:px-2.5 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Elev</div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {elevDisplay}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
+          <div className="px-1 sm:px-2.5 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">HR / Max</div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {activity.avgHr || '—'}/{activity.maxHr || '—'}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 sm:last:pr-0 min-w-0">
+          <div className="px-1 sm:px-2.5 sm:last:pr-0 min-w-0">
             <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Load / Drift</div>
-            <div className="font-sans font-extrabold text-xl sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+            <div className="font-sans font-extrabold text-lg sm:text-2xl leading-none tracking-tight text-ap-ink dark:text-ap-chalk mt-1 truncate">
               {Math.round(activity.trainingLoad || 0)} TSS
             </div>
-            <div className="text-xs ap-ink-emerald mt-0.5">
+            <div className="text-xs ap-ink-emerald mt-0.5 truncate">
               {typeof activity.aerobicDecouplingPct === 'number'
                 ? `${activity.aerobicDecouplingPct.toFixed(1)}%`
                 : 'Coupled'}
@@ -174,27 +174,27 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--ap-card-border)] sm:divide-x sm:divide-[var(--ap-card-border)] font-mono tabular-nums text-xs">
-          <div className="px-1.5 sm:px-2.5 sm:first:pl-0 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Time</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 sm:gap-x-3 gap-y-2.5 py-2.5 border-y border-[var(--mr-wb-hairline)] sm:divide-x sm:divide-[var(--mr-wb-hairline)] font-mono tabular-nums text-xs">
+          <div className="px-1 sm:px-2.5 sm:first:pl-0 min-w-0">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Time</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {formatDuration(activity.movingTimeSecs || 0)}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Load</div>
+          <div className="px-1 sm:px-2.5 min-w-0">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Load</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {Math.round(activity.trainingLoad || 0)} TSS
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">Avg HR</div>
+          <div className="px-1 sm:px-2.5 min-w-0">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">Avg HR</div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
               {activity.avgHr ? `${Math.round(activity.avgHr)} bpm` : '—'}
             </div>
           </div>
-          <div className="px-1.5 sm:px-2.5 sm:last:pr-0 min-w-0">
-            <div className="font-sans text-[11px] text-ap-muted dark:text-ap-muted-dark">
+          <div className="px-1 sm:px-2.5 sm:last:pr-0 min-w-0">
+            <div className="font-sans text-xs text-ap-muted dark:text-ap-muted-dark">
               {hasCalories ? 'Calories' : 'Max HR'}
             </div>
             <div className="font-extrabold text-lg sm:text-xl leading-none text-ap-ink dark:text-ap-chalk mt-1">
@@ -233,7 +233,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
             </div>
 
             {topSegments.length > 0 && (
-              <div className="pt-2 border-t border-[var(--ap-card-border)] space-y-1 text-xs">
+              <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-sans text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                     Top Segments
@@ -248,7 +248,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                     </button>
                   )}
                 </div>
-                <div className="divide-y divide-[var(--ap-card-border)]">
+                <div className="mr-mobile-divider-list">
                   {topSegments.map((seg) => {
                     const isPr = seg.prRank === 1;
                     return (
@@ -258,11 +258,11 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                         onClick={() =>
                           setSelectedSegId(selectedSegId === seg.segmentId ? null : seg.segmentId)
                         }
-                        className="w-full min-h-[44px] sm:min-h-[30px] px-2 py-1 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
+                        className="mr-mobile-divider-row w-full px-1.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2 min-w-0">
                           <span
-                            className={`w-6 text-left font-mono text-[11px] font-extrabold shrink-0 ${
+                            className={`w-6 text-left font-mono text-xs font-extrabold shrink-0 ${
                               isPr ? 'ap-text-brand' : 'text-ap-muted dark:text-ap-muted-dark'
                             }`}
                           >
@@ -289,7 +289,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
         >
           {/* Zones Panel */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--ap-card-border)] pb-1">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--mr-wb-hairline)] pb-1">
               <span className="font-sans text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                 {availableZoneTabs.length > 1 ? 'Intensity Zones' : 'HR Zones'}
               </span>
@@ -349,7 +349,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
 
           {/* Pacing & Peaks Compact Diagnostic Line (Balances column density cleanly) */}
           {(pacingPeek.pacingVerdict || pacingPeek.peakEfforts.length > 0) && (
-            <div className="pt-2 border-t border-[var(--ap-card-border)] text-[11px] font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <div className="pt-2 border-t border-[var(--mr-wb-hairline)] text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark flex flex-wrap items-center gap-x-2.5 gap-y-1">
               {pacingPeek.pacingVerdict && (
                 <strong className="text-ap-ink dark:text-ap-chalk">
                   {pacingPeek.pacingVerdict}
@@ -368,9 +368,9 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
 
           {/* Hairline Segments Fallback when Activity Has No Map */}
           {!hasMapRoute && topSegments.length > 0 && (
-            <div className="pt-2 border-t border-[var(--ap-card-border)] space-y-1 text-xs">
-              <div className="flex items-center justify-between font-mono">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
+            <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-sans text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
                   Top Segments
                 </span>
                 {(activity.segmentEfforts?.length || 0) > 3 && (
@@ -383,7 +383,7 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                   </button>
                 )}
               </div>
-              <div className="divide-y divide-[var(--ap-card-border)]">
+              <div className="mr-mobile-divider-list">
                 {topSegments.map((seg) => {
                   const isPr = seg.prRank === 1;
                   return (
@@ -393,11 +393,11 @@ export const TodayLatestActivityCard: React.FC<TodayLatestActivityCardProps> = (
                       onClick={() =>
                         setSelectedSegId(selectedSegId === seg.segmentId ? null : seg.segmentId)
                       }
-                      className="w-full min-h-[44px] sm:min-h-[30px] px-2 py-1 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
+                      className="mr-mobile-divider-row w-full px-1.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-6 text-left font-mono text-[11px] font-extrabold shrink-0 ${
+                          className={`w-6 text-left font-mono text-xs font-extrabold shrink-0 ${
                             isPr ? 'ap-text-brand' : 'text-ap-muted dark:text-ap-muted-dark'
                           }`}
                         >

@@ -1,5 +1,7 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import { InteractiveRouteMap } from '../activities/activityLazyViews';
+import { MobileBottomSheet } from '../MobileBottomSheet';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { formatDistance, formatDuration, formatPace } from '../../utils/formatters';
 import type {
   AthleteGearItem,
@@ -84,6 +86,8 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
     );
   }, [activeGear, activity]);
 
+  const isMobile = useIsMobileViewport(768);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const [rpe, setRpe] = useState<number>(6);
   const [legFeel, setLegFeel] = useState<'FRESH' | 'NORMAL' | 'HEAVY'>('NORMAL');
   const [painOpen, setPainOpen] = useState<boolean>(false);
@@ -132,16 +136,243 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
         gearId: chosenGear?.id,
         gearName: chosenGear?.name,
       });
+      setMobileSheetOpen(false);
     } finally {
       setSaving(false);
     }
   };
 
+  const summaryMetrics = [
+    (activity.distanceMeters || 0) > 100
+      ? formatDistance(activity.distanceMeters, distanceUnit, 2)
+      : null,
+    formatDuration(activity.movingTimeSecs || 0),
+    paceDisplay,
+    activity.avgHr ? `${Math.round(activity.avgHr)} bpm` : null,
+    activity.trainingLoad ? `${Math.round(activity.trainingLoad)} TSS` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <section
       data-testid="today-pending-checkin-card"
-      className="mr-open-surface overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
+      className="mr-open-surface mr-mobile-flat-card overflow-hidden"
     >
+      {/* Mobile (<768px): Single compact 1-tap prompt bar -> opens MobileBottomSheet */}
+      <div className="md:hidden">
+        <button
+          type="button"
+          data-testid="today-pending-checkin-open-sheet"
+          onClick={() => setMobileSheetOpen(true)}
+          className="w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--mr-wb-inset)]/60 transition-colors"
+        >
+          <span className="min-w-0 flex-1 flex items-center gap-2.5">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 block">
+              <span className="block text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate leading-snug">
+                {activity.name}
+              </span>
+              <span className="block text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
+                {summaryMetrics}
+              </span>
+            </span>
+          </span>
+          <span className="ap-btn-primary !min-h-[36px] !px-3.5 !py-1 text-xs font-semibold whitespace-nowrap shrink-0 pointer-events-none">
+            Check In →
+          </span>
+        </button>
+
+        {isMobile && (
+          <MobileBottomSheet
+            isOpen={mobileSheetOpen}
+            onClose={() => setMobileSheetOpen(false)}
+            testId="today-pending-checkin-sheet"
+            title="Post-Session Check-In"
+            subtitle={`${activity.name} · ${summaryMetrics}`}
+            footer={
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid="today-pending-checkin-skip"
+                    onClick={() => {
+                      setMobileSheetOpen(false);
+                      onDismiss(activity.id);
+                    }}
+                    className="mr-action-quiet !min-h-[44px] !px-3"
+                  >
+                    Skip
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileSheetOpen(false);
+                      onOpenStudio(activity);
+                    }}
+                    className="mr-action-quiet !min-h-[44px] !px-3"
+                  >
+                    Inspect
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  data-testid="today-checkin-save-btn"
+                  disabled={saving}
+                  onClick={() => void handleSave()}
+                  className="ap-btn-primary !min-h-[44px] px-5 py-2 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                >
+                  {saving ? 'Saving…' : 'Save Check-In'}
+                </button>
+              </div>
+            }
+          >
+            <div className="space-y-4">
+              {/* RPE 1-10 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                    Session Effort (RPE)
+                  </span>
+                  <span className="font-mono text-xs font-semibold tabular-nums ap-text-brand">
+                    {rpe} / 10
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                    const selected = rpe === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        data-testid={`today-checkin-rpe-${n}`}
+                        aria-pressed={selected}
+                        onClick={() => setRpe(n)}
+                        className={`min-h-[44px] rounded-full inline-flex items-center justify-center font-mono text-sm font-semibold tabular-nums transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Legs + Soreness */}
+              <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-2.5">
+                <span className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                  How did your legs feel?
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="mr-segmented-control flex-1 min-w-0">
+                    {(['FRESH', 'NORMAL', 'HEAVY'] as const).map((lf) => {
+                      const active = legFeel === lf;
+                      return (
+                        <button
+                          key={lf}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setLegFeel(lf)}
+                          className="mr-segmented-btn"
+                        >
+                          {lf === 'FRESH' ? 'Fresh' : lf === 'HEAVY' ? 'Weak' : 'Normal'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={painOpen}
+                    onClick={() => setPainOpen((p) => !p)}
+                    className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                      painOpen
+                        ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                        : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+                    }`}
+                  >
+                    + Soreness
+                  </button>
+                </div>
+
+                {painOpen && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {PAIN_AREAS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={painArea === p.id}
+                        onClick={() => setPainArea(p.id)}
+                        className={`min-h-[44px] px-3.5 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                          painArea === p.id
+                            ? 'bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)]'
+                            : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Gear & Notes */}
+              <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="today-checkin-gear-select-mobile"
+                    className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  >
+                    Gear Used
+                  </label>
+                  <select
+                    id="today-checkin-gear-select-mobile"
+                    data-testid="today-checkin-gear-select"
+                    value={selectedGearId}
+                    onChange={(e) => setSelectedGearId(e.target.value)}
+                    className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+                  >
+                    <option value="">None selected</option>
+                    {activeGear.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} ({g.type === 'BIKE' ? 'Bike' : 'Shoe'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="today-checkin-notes-mobile"
+                    className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+                  >
+                    Session Notes
+                  </label>
+                  <input
+                    id="today-checkin-notes-mobile"
+                    type="text"
+                    data-testid="today-checkin-notes-input"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Pacing, weather, feel (optional)…"
+                    className="mr-input w-full min-h-[44px] px-3 py-2 text-sm placeholder:text-ap-muted focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </MobileBottomSheet>
+        )}
+      </div>
+
+      {/* Desktop (md+): Full inline RPE + Legs + Gear + Notes form preserved */}
+      {!isMobile && (
+        <div className="hidden md:grid grid-cols-1 lg:grid-cols-[240px_1fr]">
       {/* Left: Compact Short-Blend HR Route Preview (when GPS exists) */}
       {hasMapRoute ? (
         <div className="hidden lg:block border-r border-[var(--mr-wb-hairline)] bg-[var(--mr-wb-inset)] min-h-[150px]">
@@ -351,6 +582,8 @@ export const TodayPendingCheckInCard: React.FC<TodayPendingCheckInCardProps> = (
           </button>
         </div>
       </div>
+        </div>
+      )}
     </section>
   );
 };

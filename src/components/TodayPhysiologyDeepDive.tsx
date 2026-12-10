@@ -308,7 +308,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     return (
       <div
         data-testid="strava-90d-history-cue"
-        className="mr-open-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+        className="mr-open-surface mr-mobile-flat-card px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
       >
         <div className="flex items-center gap-2 text-ap-ink dark:text-ap-chalk">
           <Database className="w-4 h-4 ap-text-brand shrink-0" />
@@ -335,7 +335,11 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
     <section
       data-testid={standalone ? 'standalone-progress-view' : 'today-physiology-deep-dive'}
       aria-label="Progress and Physiology Analytics"
-      className={standalone ? 'space-y-4' : 'mr-open-surface p-4 sm:p-5 space-y-4'}
+      className={
+        standalone
+          ? 'space-y-4'
+          : 'mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-3 sm:space-y-4'
+      }
     >
       <div
         data-testid={standalone ? 'today-physiology-deep-dive' : undefined}
@@ -432,13 +436,13 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 className="grid grid-cols-1 lg:grid-cols-12 gap-4"
               >
                 {showRunningRacePredictor && (
-                  <section className="lg:col-span-6 mr-open-surface p-5 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                  <section className="lg:col-span-6 mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-3 border-t md:border-t-0 border-[var(--mr-wb-hairline)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2">
-                        <Timer className="w-4 h-4 ap-ink-emerald" />
+                        <Timer className="w-4 h-4 ap-ink-emerald shrink-0" />
                         <span>Race Time Outlook</span>
                       </h2>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {racePredictions.thresholdPaceSecsPerKm > 0 && (
                           <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
                             LT2 {formatPace(racePredictions.thresholdPaceSecsPerKm, distanceUnit)}
@@ -449,7 +453,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                           <button
                             type="button"
                             onClick={onOpenOfficialRaceModal}
-                            className="min-h-[44px] sm:min-h-[30px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[30px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer whitespace-nowrap"
                           >
                             + Log Race
                           </button>
@@ -462,21 +466,21 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                       className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums"
                     >
                       {racePredictions.predictions.map((ev) => (
-                        <div key={ev.id} className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                        <div key={ev.id} className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5 min-w-0">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                            <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark truncate">
                               {ev.label}
                             </span>
                             {ev.previouslyRun && (
-                              <span className="text-[10px] font-semibold ap-ink-emerald">
+                              <span className="text-xs font-semibold ap-ink-emerald shrink-0">
                                 Run
                               </span>
                             )}
                           </div>
-                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {ev.predictedFormatted}
                           </div>
-                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
                             {ev.previousBestFormatted
                               ? `Best ${ev.previousBestFormatted}`
                               : ev.paceSecsPerKm > 0
@@ -492,7 +496,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                 <section
                   className={`${
                     showRunningRacePredictor ? 'lg:col-span-6' : 'lg:col-span-12'
-                  } mr-open-surface p-5 flex flex-col justify-between gap-4`}
+                  } mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 flex flex-col justify-between gap-4 border-t md:border-t-0 border-[var(--mr-wb-hairline)]`}
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -575,7 +579,7 @@ const TodayPhysiologyDeepDiveInner: React.FC<TodayPhysiologyDeepDiveProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
+                  <div className="pt-2 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
                     <span>
                       {totalsAndPolarization.count} sessions ·{' '}
                       {formatDistance(totalsAndPolarization.totalDistMeters, distanceUnit, 1)} ·{' '}

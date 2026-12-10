@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useModalDialog } from '../hooks/useModalDialog';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
@@ -8,9 +9,11 @@ import {
   ExternalLink,
   MapPin,
   MessageSquare,
+  Plus,
   RotateCcw,
   Search,
   Send,
+  SlidersHorizontal,
   Sparkles,
   ThumbsUp,
   Timer,
@@ -77,6 +80,7 @@ import {
   isSteadySessionForWholeDrift,
 } from '../physiology/workoutExecutionEngine';
 import { PageGuideTrigger } from './ui/PageGuideTrigger';
+import { MobileBottomSheet } from './MobileBottomSheet';
 
 interface ActivitiesViewProps {
   activities: UnifiedActivity[];
@@ -132,13 +136,16 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   inspectorOnly = false,
   onOpenCompareView,
 }) => {
-  const isMobile = useIsMobileViewport();
+  const isMobile = useIsMobileViewport(768);
   const authCtx = useOptionalSessionAuth();
   const wsCtx = useOptionalTelemetryWorkspace();
   const teamCtx = useOptionalTeamCoach();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [yearFilter, setYearFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'DATE_DESC' | 'DATE_ASC' | 'DIST_DESC' | 'LOAD_DESC'>('DATE_DESC');
+  const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState<boolean>(false);
+  const [mobileActionsSheetOpen, setMobileActionsSheetOpen] = useState<boolean>(false);
   const [minDistFilter, setMinDistFilter] = useState<string>('');
   const [maxPaceMinsFilter, setMaxPaceMinsFilter] = useState<string>('');
   const [minSpeedFilter, setMinSpeedFilter] = useState<string>('');
@@ -396,7 +403,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
       }
     }
 
-    return activities.filter((act) => {
+    const filtered = activities.filter((act) => {
       if (selectedSport !== 'ALL' && act.sportCategory !== selectedSport) return false;
       if (envFilter !== 'COMBINED' && act.environment !== envFilter) return false;
       if (yearFilter !== 'ALL' && !act.startDateLocal.startsWith(yearFilter)) return false;
@@ -443,6 +450,17 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
       }
       return true;
     });
+
+    if (sortBy === 'DATE_ASC') {
+      return [...filtered].sort((a, b) => a.startDateLocal.localeCompare(b.startDateLocal));
+    }
+    if (sortBy === 'DIST_DESC') {
+      return [...filtered].sort((a, b) => (b.distanceMeters || 0) - (a.distanceMeters || 0));
+    }
+    if (sortBy === 'LOAD_DESC') {
+      return [...filtered].sort((a, b) => (b.trainingLoad || 0) - (a.trainingLoad || 0));
+    }
+    return filtered;
   }, [
     activities,
     selectedSport,
@@ -457,7 +475,32 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
     minLoadFilter,
     rpeStatusFilter,
     gearFilter,
+    sortBy,
   ]);
+
+  const activeMobileFilterCount =
+    (selectedSport !== 'ALL' ? 1 : 0) +
+    (envFilter !== 'COMBINED' ? 1 : 0) +
+    (yearFilter !== 'ALL' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0) +
+    (hasActiveMetricFilters ? 1 : 0) +
+    (sortBy !== 'DATE_DESC' ? 1 : 0);
+
+  const resetAllFilters = () => {
+    onSelectSport('ALL');
+    onSelectEnvFilter('COMBINED');
+    setYearFilter('ALL');
+    setSearchQuery('');
+    setMinDistFilter('');
+    setMaxPaceMinsFilter('');
+    setMinSpeedFilter('');
+    setMinMaxHrFilter('');
+    setMinLoadFilter('');
+    setRpeStatusFilter('ALL');
+    setGearFilter('ALL');
+    setSortBy('DATE_DESC');
+    setVisibleLimit(60);
+  };
 
   // Resolve Workout A & Workout B from activities list (so updated streams automatically propagate)
   const compareActivityA = useMemo(
@@ -697,70 +740,144 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
   return (
     <div className={inspectorOnly ? undefined : 'space-y-4'}>
       {!inspectorOnly && (
-        <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
-              Activities
-            </h1>
-            <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
-              {filteredActivities.length.toLocaleString()} workouts
-            </span>
-          </div>
-
+        <>
+          {/* Mobile (<768px): Single-line <=48px header toolbar (Title + Filter + Actions) */}
           <div
-            data-tour-anchor="activities-view-switcher"
-            className="flex flex-wrap items-center gap-2"
+            data-testid="mobile-activities-header"
+            className="md:hidden h-12 flex items-center justify-between gap-2 px-1"
           >
-            <div
-              role="tablist"
-              aria-label="Activities views"
-              className="mr-pill-group"
-            >
-              <button
-                type="button"
-                role="tab"
-                data-testid="activities-mode-studio"
-                aria-selected={activeWorkspace === 'STUDIO'}
-                onClick={() => setActiveWorkspace('STUDIO')}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
-              >
-                Session Detail
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-testid="activities-mode-log"
-                aria-selected={activeWorkspace === 'LOG'}
-                onClick={() => setActiveWorkspace('LOG')}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
-              >
-                All Workouts ({filteredActivities.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-testid="activities-mode-compare"
-                aria-selected={activeWorkspace === 'COMPARE'}
-                onClick={handleActivateSplitCompare}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
-              >
-                Compare
-              </button>
-            </div>
-
-            {onOpenOfficialRaceModal && (
-              <button
-                type="button"
-                onClick={onOpenOfficialRaceModal}
-                className="min-h-[44px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-opacity"
-              >
-                Log Race
-              </button>
+            {activeWorkspace === 'LOG' ? (
+              <div className="flex items-baseline gap-2 min-w-0">
+                <h1 className="font-sans font-bold tracking-[-0.025em] text-xl leading-none text-ap-ink dark:text-ap-chalk truncate">
+                  Runs
+                </h1>
+                <span className="text-xs font-mono font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
+                  {filteredActivities.length.toLocaleString()}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  data-testid="mobile-activities-back-btn"
+                  onClick={() => setActiveWorkspace('LOG')}
+                  className="min-h-[44px] px-3 rounded-full bg-[var(--mr-wb-inset)] text-xs font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Runs</span>
+                </button>
+                <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                  {activeWorkspace === 'STUDIO'
+                    ? 'Session Detail'
+                    : activeWorkspace === 'COMPARE'
+                      ? 'Compare'
+                      : activeWorkspace === 'MAP_KUDOS'
+                        ? 'Routes'
+                        : 'Segments'}
+                </span>
+              </div>
             )}
 
-            <PageGuideTrigger pageId="activities" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="mobile-activities-filter-btn"
+                onClick={() => setMobileFilterSheetOpen(true)}
+                aria-label="Filter and search runs"
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors ${
+                  activeMobileFilterCount > 0
+                    ? 'bg-[var(--ap-school-accent,#B83A24)]/12 ap-text-brand'
+                    : 'bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>Filter</span>
+                {activeMobileFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--ap-school-accent,#B83A24)] text-[var(--ap-school-accent-ink,#FFFFFF)] font-mono text-xs font-bold leading-none">
+                    {activeMobileFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="mobile-activities-actions-btn"
+                onClick={() => setMobileActionsSheetOpen(true)}
+                aria-label="Actions and views"
+                className="ap-btn-primary !min-h-[44px] !min-w-[44px] !px-3 !py-1.5 text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" weight="bold" />
+                <span>Actions</span>
+              </button>
+            </div>
           </div>
-        </div>
+
+          {/* Desktop (md+): Full Activities header & view switcher preserved */}
+          <div className="hidden md:flex px-1 pt-1 flex-wrap items-center justify-between gap-3">
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
+                Activities
+              </h1>
+              <span className="text-xs font-medium tabular-nums text-ap-muted dark:text-ap-muted-dark">
+                {filteredActivities.length.toLocaleString()} workouts
+              </span>
+            </div>
+
+            <div
+              data-tour-anchor="activities-view-switcher"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <div
+                role="tablist"
+                aria-label="Activities views"
+                className="mr-pill-group"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="activities-mode-studio"
+                  aria-selected={activeWorkspace === 'STUDIO'}
+                  onClick={() => setActiveWorkspace('STUDIO')}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                >
+                  Session Detail
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="activities-mode-log"
+                  aria-selected={activeWorkspace === 'LOG'}
+                  onClick={() => setActiveWorkspace('LOG')}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                >
+                  All Workouts ({filteredActivities.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="activities-mode-compare"
+                  aria-selected={activeWorkspace === 'COMPARE'}
+                  onClick={handleActivateSplitCompare}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                >
+                  Compare
+                </button>
+              </div>
+
+              {onOpenOfficialRaceModal && (
+                <button
+                  type="button"
+                  onClick={onOpenOfficialRaceModal}
+                  className="min-h-[44px] sm:min-h-[32px] px-3.5 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-opacity"
+                >
+                  Log Race
+                </button>
+              )}
+
+              <PageGuideTrigger pageId="activities" />
+            </div>
+          </div>
+        </>
       )}
 
       {!inspectorOnly && isStudioMode && (
@@ -837,8 +954,48 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
 
       {!inspectorOnly && !isStudioMode && (
         <>
-      {/* Filter & Summary KPI Strip */}
-      <section className="relative z-20 mr-open-surface p-5 space-y-4">
+      {/* Mobile-only archive import progress/banner when active */}
+      {archiveImportProgress && (
+        <div className="md:hidden rounded-2xl bg-[var(--mr-wb-inset)] px-4 py-3 space-y-2 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
+            <span className="truncate">
+              Extracting ({archiveImportProgress.processed}/{archiveImportProgress.total}):{' '}
+              {archiveImportProgress.currentFileName}
+            </span>
+            <span>{archiveImportProgress.importedCount} imported</span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-emerald-950/15 dark:bg-emerald-400/20 overflow-hidden">
+            <div
+              className="h-full bg-[#B83A24] dark:bg-ap-volt transition-all duration-150"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(
+                    (archiveImportProgress.processed / Math.max(1, archiveImportProgress.total)) *
+                      100
+                  )
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {!archiveImportProgress && archiveImportBanner && (
+        <div className="md:hidden rounded-2xl ap-status-prime px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-medium">
+          <span>{archiveImportBanner}</span>
+          <button
+            type="button"
+            onClick={() => setArchiveImportBanner(null)}
+            className="mr-action-quiet !min-h-[44px] !px-2.5 !text-xs font-mono"
+          >
+            Dismiss ×
+          </button>
+        </div>
+      )}
+
+      {/* Desktop (md+): Filter & Summary KPI Strip */}
+      {!isMobile && (
+      <section className="hidden md:block relative z-20 mr-open-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
@@ -1227,7 +1384,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
         )}
 
         {/* Filtered Rollup Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs tabular-nums">
+        <div className="hidden md:grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1 text-xs tabular-nums">
           <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3.5 py-2.5">
             <span className="text-ap-muted dark:text-ap-muted-dark block">Workouts</span>
             <span className="text-lg font-bold text-ap-ink dark:text-ap-chalk">
@@ -1260,6 +1417,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* ==========================================================================
           WORKSPACE 2: STRAVA KUDOS FEED & INTERACTIVE GPS ROUTE MAP EXPLORER
@@ -1323,7 +1481,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           WORKSPACE 1: HIGH-DENSITY ACTIVITY LOG TABLE + MATCHED RUNS & RIDES CLUSTER
          ========================================================================== */}
       {activeWorkspace === 'LOG' && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {/* Strava-Style "Matched Runs & Rides" Longitudinal Route/Course Progression Panel */}
           {(() => {
             const clusterMap = new Map<
@@ -1378,7 +1536,7 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             const latestAttempt = activeCluster.attempts[0];
 
             return (
-              <details className="group rounded-2xl bg-[var(--mr-wb-surface)]">
+              <details className="order-2 md:order-1 group rounded-2xl bg-[var(--mr-wb-surface)] mr-mobile-flat-card">
                 <summary className="list-none cursor-pointer px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 select-none">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#B83A24] dark:text-[#E05238]">
@@ -1494,19 +1652,14 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
             );
           })()}
 
-        <section className="mr-open-surface overflow-hidden">
+        <section className="order-1 md:order-2 mr-open-surface mr-mobile-flat-card overflow-hidden">
         {filteredActivities.length === 0 ? (
-          <div className="p-10 text-center space-y-3">
+          <div className="p-8 sm:p-10 text-center space-y-3">
             <p className="text-sm text-ap-muted dark:text-ap-muted-dark">
               No workouts match your current Sport ({selectedSport}), Year ({yearFilter}), and Environment ({envFilter}) filters.
             </p>
             <button
-              onClick={() => {
-                onSelectSport('ALL');
-                onSelectEnvFilter('COMBINED');
-                setYearFilter('ALL');
-                setSearchQuery('');
-              }}
+              onClick={resetAllFilters}
               className="ap-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !py-2 !text-xs font-medium"
             >
               Reset All Filters
@@ -1514,14 +1667,12 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
           </div>
         ) : (
           <div>
-            {/* Mobile Stacked Cards (RT-23 / UX-09: zero 8-column horizontal clipping on phones) */}
+            {/* Mobile (<768px): Crisp hairline divider list rows so >=3 workouts appear above the fold */}
             <div
               data-testid="activities-mobile-cards"
-              className="md:hidden divide-y divide-[var(--mr-wb-hairline)]"
+              className="md:hidden mr-mobile-divider-list"
             >
               {filteredActivities.slice(0, visibleLimit).map((act) => {
-                const isCompareA = compareIdA === act.id;
-                const isCompareB = compareIdB === act.id;
                 const isPaceSport = Boolean(
                   act.avgPaceSecsPerKm &&
                     (act.sportCategory === 'Running' ||
@@ -1541,87 +1692,58 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
                       act.subType
                     )
                   : act.normalizedPower
-                    ? `NP ${act.normalizedPower}W`
-                    : '—';
+                    ? `${act.normalizedPower}W`
+                    : act.avgHr > 0
+                      ? `${act.avgHr} bpm`
+                      : '—';
+                const primaryMeasure =
+                  act.distanceMeters > 0
+                    ? formatDistance(act.distanceMeters, distanceUnit, 1)
+                    : formatDuration(act.movingTimeSecs);
+                const sportShort =
+                  act.sportCategory === 'Running'
+                    ? 'Run'
+                    : act.sportCategory === 'Cycling'
+                      ? 'Ride'
+                      : act.sportCategory;
                 return (
-                  <div
+                  <button
                     key={`mob-${act.id}`}
-                    className="p-3.5 space-y-2"
+                    type="button"
+                    onClick={() => {
+                      setStudioSelectedActivityId(act.id);
+                      setActiveWorkspace('STUDIO');
+                      onSelectActivity(act);
+                    }}
+                    className="mr-mobile-divider-row w-full px-3.5 py-2.5 text-left hover:bg-[var(--mr-wb-inset)]/60 cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStudioSelectedActivityId(act.id);
-                        setActiveWorkspace('STUDIO');
-                        onSelectActivity(act);
-                      }}
-                      className="w-full text-left min-h-[44px] space-y-1.5 cursor-pointer rounded-xl"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm text-ap-ink dark:text-ap-chalk leading-snug">
-                            {act.name}
-                          </div>
-                          <div className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark mt-0.5">
-                            {act.startDateLocal.slice(0, 10)} · {act.sportCategory} ·{' '}
-                            {act.environment === 'INDOOR' ? 'Indoor' : 'Outdoor'}
-                          </div>
-                        </div>
-                        <span className="shrink-0 font-mono text-xs font-bold ap-ink-sky">
-                          {act.trainingLoad} TSS
-                        </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate leading-snug">
+                        {act.name}
                       </div>
-                      <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
-                        <div>
-                          <span className="block text-ap-muted dark:text-ap-muted-dark">Dist / Time</span>
-                          <span className="font-semibold">
-                            {act.distanceMeters > 0
-                              ? formatDistance(act.distanceMeters, distanceUnit, 1)
-                              : formatDuration(act.movingTimeSecs)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block text-ap-muted dark:text-ap-muted-dark">Output</span>
-                          <span className="font-semibold">{outputSummary}</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block text-ap-muted dark:text-ap-muted-dark">Avg HR</span>
-                          <span className="font-semibold">
-                            {act.avgHr > 0 ? `${act.avgHr} bpm` : '—'}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                    <div className="flex items-center justify-between gap-2 pt-1 text-xs font-mono">
-                      <span className="text-ap-muted dark:text-ap-muted-dark truncate">
-                        {act.sourceBadges.join(' + ')}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleAssignToCompareSlot(act, 'A')}
-                          aria-label={`Set ${act.name} as Workout A`}
-                          className={`${
-                            isCompareA ? 'ap-btn-primary' : 'ap-btn-secondary'
-                          } !min-h-[44px] !min-w-[44px] !px-3 font-mono !text-xs font-bold`}
-                        >
-                          A
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAssignToCompareSlot(act, 'B')}
-                          aria-label={`Set ${act.name} as Workout B`}
-                          className={`${
-                            isCompareB
-                              ? 'ap-btn-primary !bg-amber-500 !text-ap-obsidian'
-                              : 'ap-btn-secondary'
-                          } !min-h-[44px] !min-w-[44px] !px-3 font-mono !text-xs font-bold`}
-                        >
-                          B
-                        </button>
+                      <div className="text-xs font-mono tabular-nums text-ap-muted dark:text-ap-muted-dark truncate mt-0.5">
+                        {act.startDateLocal.slice(0, 10)} · {sportShort}
+                        {act.environment === 'INDOOR' ? ' · Indoor' : ''}
+                        {act.avgHr > 0 && (isPaceSport || act.normalizedPower)
+                          ? ` · ${act.avgHr} bpm`
+                          : ''}
+                        {act.officialRaceData
+                          ? ` · ${formatRaceTimingBadgeLabel(act.officialRaceData, act)}`
+                          : ''}
                       </div>
                     </div>
-                  </div>
+
+                    <div className="shrink-0 text-right font-mono tabular-nums">
+                      <div className="text-sm font-bold text-ap-ink dark:text-ap-chalk leading-snug">
+                        {primaryMeasure}
+                      </div>
+                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-0.5">
+                        {outputSummary} · {Math.round(act.trainingLoad)} TSS
+                      </div>
+                    </div>
+
+                    <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                  </button>
                 );
               })}
             </div>
@@ -1911,6 +2033,396 @@ const ActivitiesViewInner: React.FC<ActivitiesViewProps> = ({
         segmentHistoryBySegmentId={segmentHistoryBySegmentId}
         repeatedSegmentsList={repeatedSegmentsList}
       />
+
+      {/* Mobile Filter & Search Sheet (<768px) */}
+      {isMobile && (
+        <>
+      <MobileBottomSheet
+        isOpen={mobileFilterSheetOpen}
+        onClose={() => setMobileFilterSheetOpen(false)}
+        testId="mobile-activities-filter-sheet"
+        title="Filter & Search Runs"
+        subtitle={`${filteredActivities.length.toLocaleString()} of ${activities.length.toLocaleString()} workouts`}
+        footer={
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="mr-action-quiet !min-h-[44px] !px-3.5"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFilterSheetOpen(false)}
+              className="ap-btn-primary !min-h-[44px] px-5 py-2 text-xs font-semibold cursor-pointer"
+            >
+              Show {filteredActivities.length.toLocaleString()} Runs
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {/* Search */}
+          <div className="space-y-1">
+            <label
+              htmlFor="mobile-activities-search"
+              className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+            >
+              Search
+            </label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="mobile-activities-search"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search workouts, routes, gear..."
+                className="mr-input w-full min-h-[44px] !pl-9 !pr-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Sort & Primary Facets */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label
+                htmlFor="mobile-activities-sort"
+                className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              >
+                Sort
+              </label>
+              <select
+                id="mobile-activities-sort"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as 'DATE_DESC' | 'DATE_ASC' | 'DIST_DESC' | 'LOAD_DESC'
+                  )
+                }
+                className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+              >
+                <option value="DATE_DESC">Newest First</option>
+                <option value="DATE_ASC">Oldest First</option>
+                <option value="DIST_DESC">Longest Distance</option>
+                <option value="LOAD_DESC">Highest Load (TSS)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="mobile-activities-sport"
+                className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              >
+                Sport
+              </label>
+              <select
+                id="mobile-activities-sport"
+                value={selectedSport}
+                onChange={(e) => {
+                  onSelectSport(e.target.value as SportCategory | 'ALL');
+                  setVisibleLimit(60);
+                }}
+                className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+              >
+                <option value="ALL">All Sports</option>
+                <option value="Running">Running</option>
+                <option value="Cycling">Cycling</option>
+                <option value="Swimming">Swimming</option>
+                <option value="Strength">Strength</option>
+                <option value="Multisport">Cross-Train / Hike / Row</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="mobile-activities-env"
+                className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              >
+                Environment
+              </label>
+              <select
+                id="mobile-activities-env"
+                value={envFilter}
+                onChange={(e) => {
+                  onSelectEnvFilter(e.target.value as EnvironmentFilter);
+                  setVisibleLimit(60);
+                }}
+                className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+              >
+                <option value="COMBINED">All Env ({modalityCounts.all})</option>
+                <option value="OUTDOOR">Outdoor ({modalityCounts.outdoor})</option>
+                <option value="INDOOR">Indoor ({modalityCounts.indoor})</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="mobile-activities-year"
+                className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk"
+              >
+                Year
+              </label>
+              <select
+                id="mobile-activities-year"
+                value={yearFilter}
+                onChange={(e) => {
+                  setYearFilter(e.target.value);
+                  setVisibleLimit(60);
+                }}
+                className="mr-input w-full min-h-[44px] px-3 py-2 text-sm font-mono cursor-pointer"
+              >
+                <option value="ALL">All Years ({activities.length})</option>
+                {availableYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* More Metric Filters */}
+          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
+            <span className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+              More Filters
+            </span>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <label className="space-y-1">
+                <span className="block text-ap-muted dark:text-ap-muted-dark">
+                  Min Distance ({distanceUnit})
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={minDistFilter}
+                  onChange={(e) => setMinDistFilter(e.target.value)}
+                  placeholder={`0 ${distanceUnit}`}
+                  className="mr-input w-full min-h-[44px] px-3 py-2 text-sm font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-ap-muted dark:text-ap-muted-dark">Max Pace</span>
+                <input
+                  type="text"
+                  value={maxPaceMinsFilter}
+                  onChange={(e) => setMaxPaceMinsFilter(e.target.value)}
+                  placeholder="6:30"
+                  className="mr-input w-full min-h-[44px] px-3 py-2 text-sm font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-ap-muted dark:text-ap-muted-dark">Min Load (TSS)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="10"
+                  value={minLoadFilter}
+                  onChange={(e) => setMinLoadFilter(e.target.value)}
+                  placeholder="TSS"
+                  className="mr-input w-full min-h-[44px] px-3 py-2 text-sm font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-ap-muted dark:text-ap-muted-dark">Check-In Status</span>
+                <select
+                  value={rpeStatusFilter}
+                  onChange={(e) =>
+                    setRpeStatusFilter(e.target.value as 'ALL' | 'LOGGED' | 'UNLOGGED')
+                  }
+                  className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+                >
+                  <option value="ALL">All RPE</option>
+                  <option value="LOGGED">Logged RPE/Notes</option>
+                  <option value="UNLOGGED">Unlogged</option>
+                </select>
+              </label>
+            </div>
+            {(wsCtx?.effectiveGearItems || []).length > 0 && (
+              <label className="block space-y-1 text-xs">
+                <span className="block text-ap-muted dark:text-ap-muted-dark">Gear</span>
+                <select
+                  value={gearFilter}
+                  onChange={(e) => setGearFilter(e.target.value)}
+                  className="mr-input w-full min-h-[44px] px-3 py-2 text-sm cursor-pointer"
+                >
+                  <option value="ALL">All Gear</option>
+                  {(wsCtx?.effectiveGearItems || []).map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
+      </MobileBottomSheet>
+
+      {/* Mobile + Actions & Views Sheet (<768px) */}
+      <MobileBottomSheet
+        isOpen={mobileActionsSheetOpen}
+        onClose={() => setMobileActionsSheetOpen(false)}
+        testId="mobile-activities-actions-sheet"
+        title="Actions & Views"
+        subtitle="Log sessions, import files, or switch view"
+      >
+        <div className="space-y-4">
+          {onImportParsedActivity && athleteProfile && (
+            <div className="pb-2 border-b border-[var(--mr-wb-hairline)]">
+              <QuickRunLoggerCard
+                compact
+                distanceUnit={distanceUnit}
+                athleteProfile={athleteProfile}
+                onSaveRun={(act) => {
+                  onImportParsedActivity(act);
+                  setMobileActionsSheetOpen(false);
+                }}
+              />
+            </div>
+          )}
+
+          <div className="mr-mobile-divider-list">
+            {onOpenOfficialRaceModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileActionsSheetOpen(false);
+                  onOpenOfficialRaceModal();
+                }}
+                className="mr-mobile-divider-row w-full text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>
+                    <span className="block text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                      Log Race
+                    </span>
+                    <span className="block text-xs text-ap-muted dark:text-ap-muted-dark">
+                      Track, XC, or road official chip times
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              </button>
+            )}
+
+            {onOpenTracksideStopwatch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileActionsSheetOpen(false);
+                  onOpenTracksideStopwatch();
+                }}
+                className="mr-mobile-divider-row w-full text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <Timer className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span>
+                    <span className="block text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                      Time Session
+                    </span>
+                    <span className="block text-xs text-ap-muted dark:text-ap-muted-dark">
+                      Open 0.01s trackside split stopwatch
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              </button>
+            )}
+
+            <label className="mr-mobile-divider-row w-full text-left cursor-pointer">
+              <span className="inline-flex items-center gap-3 min-w-0">
+                <Upload className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+                <span>
+                  <span className="block text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                    Import
+                  </span>
+                  <span className="block text-xs text-ap-muted dark:text-ap-muted-dark">
+                    .FIT, .GPX, .TCX, or bulk .ZIP archive
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              <input
+                type="file"
+                multiple
+                accept=".fit,.fit.gz,.gpx,.gpx.gz,.tcx,.tcx.gz,.zip,.json"
+                onChange={(e) => {
+                  setMobileActionsSheetOpen(false);
+                  handleWorkoutFileUpload(e);
+                }}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="pt-2 border-t border-[var(--mr-wb-hairline)] space-y-1">
+            <span className="block text-xs font-semibold text-ap-muted dark:text-ap-muted-dark pb-1">
+              Switch View
+            </span>
+            <div className="mr-mobile-divider-list">
+              <button
+                type="button"
+                data-testid="mobile-activities-action-studio"
+                onClick={() => {
+                  setActiveWorkspace('STUDIO');
+                  setMobileActionsSheetOpen(false);
+                }}
+                className="mr-mobile-divider-row w-full text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <Sparkles className="w-4 h-4 ap-ink-emerald shrink-0" />
+                  <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                    Session Detail
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                data-testid="mobile-activities-action-compare"
+                onClick={() => {
+                  setMobileActionsSheetOpen(false);
+                  handleActivateSplitCompare();
+                }}
+                className="mr-mobile-divider-row w-full text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <Columns2 className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+                  <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                    Compare Sessions
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                data-testid="mobile-activities-action-log"
+                onClick={() => {
+                  setActiveWorkspace('LOG');
+                  setMobileActionsSheetOpen(false);
+                }}
+                className="mr-mobile-divider-row w-full text-left cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <MapPin className="w-4 h-4 text-ap-muted shrink-0" />
+                  <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                    All Workouts ({filteredActivities.length})
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted shrink-0" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </MobileBottomSheet>
+        </>
+      )}
     </div>
   );
 };

@@ -213,7 +213,7 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
     return (
       <div
         data-testid="today-post-session-empty"
-        className="mr-telemetry-sheet p-4 sm:p-5 space-y-3"
+        className="mr-telemetry-sheet mr-mobile-flat-card p-3.5 sm:p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -240,21 +240,18 @@ export const TodayPostSessionCard: React.FC<TodayPostSessionCardProps> = ({
   return (
     <div className="space-y-2.5">
       {todayAndRecentSessions.length > 1 && (
-        <div className="border-b border-[var(--ap-card-border)] pb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="border-b border-[var(--mr-wb-hairline)] pb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-mono tabular-nums text-ap-ink dark:text-ap-chalk">
             <strong className="font-sans">Day Total:</strong> {aggregateDaySummary}
           </span>
-          <div className="mr-detent-bank inline-flex items-center p-0.5 text-xs font-semibold">
+          <div className="mr-detent-bank inline-flex items-center max-w-full overflow-x-auto p-0.5 text-xs font-semibold">
             {todayAndRecentSessions.map((sess, idx) => (
               <button
                 key={sess.id}
                 type="button"
+                aria-pressed={idx === activeIdx}
                 onClick={() => setActiveIdx(idx)}
-                className={`min-h-[36px] sm:min-h-[28px] px-2.5 py-0.5 rounded cursor-pointer ${
-                  idx === activeIdx
-                    ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink'
-                    : 'text-ap-muted dark:text-ap-muted-dark'
-                }`}
+                className="mr-detent-btn !min-h-[44px] sm:!min-h-[28px] !rounded-full px-3 py-0.5 cursor-pointer whitespace-nowrap"
               >
                 {sess.sportCategory} · {sess.name}
               </button>
