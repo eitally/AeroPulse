@@ -507,7 +507,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
 
           {isMobileViewport ? (
             <div className="w-full flex items-center gap-2">
-              <div className="mr-segmented-control flex-1 min-w-0" role="group" aria-label="PMC date range">
+              <div className="mr-segmented-control !grid grid-cols-5 flex-1 min-w-0" role="group" aria-label="PMC date range">
                 {(
                   [
                     { id: '7D', label: '7d' },

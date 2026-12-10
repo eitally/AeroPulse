@@ -71,6 +71,8 @@ export function shouldShowCoachWorkspaceSwitch(params: {
   const isCoachStaff =
     params.myTeams.length > 0 ? hasStaffTeam : params.hasCoachOnboardingRole;
   if (!isCoachStaff) return false;
+  // Never strand a coach/staff member who landed on an athlete tab
+  if (params.activeTab !== 'coach') return true;
   const hasDualTeamRole = params.myTeams.some((t) => t.myRole === 'ATHLETE');
   if (params.hasPersonalAthleteTelemetry === undefined) {
     return true;

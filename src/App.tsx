@@ -24,7 +24,7 @@ import { OnboardingTooltipTour, resetOnboardingTourSeen } from './components/ui/
 import { CockpitStageBanners } from './components/CockpitStageBanners';
 import { WorkspaceRouter } from './components/WorkspaceRouter';
 import { CockpitFooter } from './components/CockpitFooter';
-import { MobileDock } from './components/MobileDock';
+import { MobileDock, MobileSamplePreviewStrip } from './components/MobileDock';
 import { CockpitModals, type TeamMessagesOpenRequest } from './components/CockpitModals';
 import { SessionAuthProvider } from './contexts/SessionAuthContext';
 import { TelemetryWorkspaceProvider } from './contexts/TelemetryWorkspaceContext';
@@ -346,21 +346,11 @@ export default function App() {
   const athleteProfileRef = useRef<AthleteProfile>(athleteProfile);
   const redactedStravaCountRef = useRef<number>(0);
 
-  useEffect(() => {
-    activitiesRef.current = activities;
-  }, [activities]);
-  useEffect(() => {
-    wellnessDaysRef.current = wellnessDays;
-  }, [wellnessDays]);
-  useEffect(() => {
-    plannedEventsRef.current = plannedEvents;
-  }, [plannedEvents]);
-  useEffect(() => {
-    gearItemsRef.current = gearItems;
-  }, [gearItems]);
-  useEffect(() => {
-    athleteProfileRef.current = athleteProfile;
-  }, [athleteProfile]);
+  useEffect(() => { activitiesRef.current = activities; }, [activities]);
+  useEffect(() => { wellnessDaysRef.current = wellnessDays; }, [wellnessDays]);
+  useEffect(() => { plannedEventsRef.current = plannedEvents; }, [plannedEvents]);
+  useEffect(() => { gearItemsRef.current = gearItems; }, [gearItems]);
+  useEffect(() => { athleteProfileRef.current = athleteProfile; }, [athleteProfile]);
 
   // Persisted Annual Mileage & Target Race Goals (purge any legacy seed goal-1/2/3 dummy goals)
   const [annualMileageGoals, setAnnualMileageGoals] = useState<AnnualMileageGoal[]>(() => {
@@ -438,22 +428,11 @@ export default function App() {
       ) {
         return;
       }
-      if (e.key === '1') {
-        e.preventDefault();
-        setActiveTab('fitness');
-      } else if (e.key === '2') {
-        e.preventDefault();
-        setActiveTab('activities');
-      } else if (e.key === '3') {
-        e.preventDefault();
-        setActiveTab('calendar');
-      } else if (e.key === '4') {
-        e.preventDefault();
-        setActiveTab('trends');
-      } else if (e.key === '5') {
-        e.preventDefault();
-        setActiveTab('totals');
-      }
+      if (e.key === '1') { e.preventDefault(); setActiveTab('fitness'); }
+      else if (e.key === '2') { e.preventDefault(); setActiveTab('activities'); }
+      else if (e.key === '3') { e.preventDefault(); setActiveTab('calendar'); }
+      else if (e.key === '4') { e.preventDefault(); setActiveTab('trends'); }
+      else if (e.key === '5') { e.preventDefault(); setActiveTab('totals'); }
     };
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
@@ -1750,51 +1729,14 @@ export default function App() {
                 </div>
               )}
               {isSampleBannerSlotActive && !dismissedMobileSampleStrip && (
-                <div
-                  data-testid="mobile-sample-preview-strip"
-                  role="status"
-                  aria-live="polite"
-                  className="md:hidden h-9 max-h-[36px] mx-2 mt-1 px-3 rounded-full bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 whitespace-nowrap overflow-hidden"
-                >
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
-                      aria-hidden="true"
-                    />
-                    <span>Sample</span>
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        exitSampleDemoMode();
-                        if (activeTab !== 'coach') {
-                          void handleLaunchStravaOAuth('cloud');
-                        }
-                      }}
-                      className="h-7 px-2.5 rounded-full bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] text-xs font-bold whitespace-nowrap cursor-pointer"
-                    >
-                      Connect
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Exit Demo"
-                      onClick={() => exitSampleDemoMode()}
-                      className="h-7 px-2 rounded-full text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer"
-                    >
-                      Exit
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Dismiss sample preview banner"
-                      onClick={() => setDismissedMobileSampleStrip(true)}
-                      className="h-7 w-7 inline-flex items-center justify-center rounded-full text-xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
+                <MobileSamplePreviewStrip
+                  onConnect={() => {
+                    exitSampleDemoMode();
+                    if (activeTab !== 'coach') void handleLaunchStravaOAuth('cloud');
+                  }}
+                  onExit={() => exitSampleDemoMode()}
+                  onDismiss={() => setDismissedMobileSampleStrip(true)}
+                />
               )}
               <div className={isSampleBannerSlotActive ? 'mr-stage-banners-sample-active' : undefined}>
               <CockpitStageBanners

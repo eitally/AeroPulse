@@ -670,38 +670,19 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 mr-open-surface ap-card-clay-top p-3 sm:p-4 space-y-2.5 min-w-0`}
       >
         {/* HUD Row 1: High-Glare Seiko / Karoo Track Master Clock + Gun + Undo + Chute + Reset */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
-            <div
-              data-testid="stopwatch-master-clock"
-              className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
-                stopwatchRunning
-                  ? 'ring-2 ring-ap-clay/60 text-ap-clay dark:ring-[#D8FF2A]/60 dark:text-[#D8FF2A]'
-                  : 'text-ap-ink dark:text-[#F6F3EC]'
-              }`}
-            >
-              {formatStopwatchClockMs(stopwatchElapsedMs)}
-            </div>
-
-            {(!isMobileViewport || (!stopwatchRunning && stopwatchElapsedMs === 0)) && (
-              <div className="sm:hidden flex-1 flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleGunToggle}
-                  className={
-                    stopwatchRunning
-                      ? 'min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
-                      : 'ap-btn-primary rounded-full min-h-[44px] w-full max-w-[160px] px-4 text-xs font-bold cursor-pointer'
-                  }
-                >
-                  <Play className="w-4 h-4" weight="fill" />
-                  <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
-                </button>
-              </div>
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            data-testid="stopwatch-master-clock"
+            className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
+              stopwatchRunning
+                ? 'ring-2 ring-ap-clay/60 text-ap-clay dark:ring-[#D8FF2A]/60 dark:text-[#D8FF2A]'
+                : 'text-ap-ink dark:text-[#F6F3EC]'
+            }`}
+          >
+            {formatStopwatchClockMs(stopwatchElapsedMs)}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end flex-1 sm:flex-initial">
             {(!isMobileViewport || (!stopwatchRunning && stopwatchElapsedMs === 0)) && (
               <>
                 <ActionTooltip
@@ -717,9 +698,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                     type="button"
                     data-testid="stopwatch-gun-btn"
                     onPointerDown={() => {
-                      if (stopwatchRunning && isMobileViewport) {
-                        handleStartHudHoldPause();
-                      }
+                      if (stopwatchRunning && isMobileViewport) handleStartHudHoldPause();
                     }}
                     onPointerUp={cancelHudHoldPause}
                     onPointerLeave={cancelHudHoldPause}
@@ -735,22 +714,16 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                       }
                       handleGunToggle();
                     }}
-                    className={`${
+                    className={
                       stopwatchRunning
                         ? 'min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
-                        : 'hidden sm:inline-flex ap-btn-primary rounded-full min-h-[44px] px-4 text-xs cursor-pointer'
-                    }`}
+                        : 'ap-btn-primary rounded-full min-h-[44px] px-4 text-xs font-bold cursor-pointer'
+                    }
                   >
                     {stopwatchRunning ? (
                       <>
                         <Pause className="w-4 h-4" weight="fill" />
-                        <span>
-                          {isMobileViewport
-                            ? isHoldingHudPause
-                              ? 'Hold to Pause...'
-                              : 'Hold to Pause'
-                            : 'Pause'}
-                        </span>
+                        <span>{isMobileViewport ? (isHoldingHudPause ? 'Hold to Pause...' : 'Hold to Pause') : 'Pause'}</span>
                       </>
                     ) : (
                       <>
