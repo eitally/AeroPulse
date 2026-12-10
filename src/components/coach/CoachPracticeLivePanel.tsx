@@ -22,8 +22,9 @@ import type {
 } from '../TracksideStopwatchView';
 import type { StopwatchOutboxFlushResult, StopwatchSaveResult } from '../../utils/stopwatchTeamSync';
 import { MeetDayTrackInstrument } from './MeetDayTrackInstrument';
+import { MobileBottomSheet } from '../MobileBottomSheet';
 import { ActionTooltip } from '../ui/ActionTooltip';
-import { CheckCircle2, Search, Target, Timer } from '../icons/PhosphorIcons';
+import { Check, CheckCircle2, Search, SlidersHorizontal, Target, Timer } from '../icons/PhosphorIcons';
 
 const PRACTICE_LIVE_CLOCK_STORAGE_KEY = 'meetready_practice_live_clock_v1';
 
@@ -218,6 +219,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
 
   const [selectedPod, setSelectedPod] = useState<string>('ALL');
   const [athleteSearch, setAthleteSearch] = useState<string>('');
+  const [showMobileFilterSheet, setShowMobileFilterSheet] = useState<boolean>(false);
   const [showAllPracticeRunners, setShowAllPracticeRunners] = useState<boolean>(false);
   const [selectedFieldCode, setSelectedFieldCode] = useState<string>(() =>
     defaultEventGroup === 'THROWS'
@@ -623,12 +625,15 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
     .slice(0, 4)
     .toUpperCase();
 
+  const activeMobileFilterCount =
+    (selectedPod !== 'ALL' ? 1 : 0) + (athleteSearch.trim() ? 1 : 0);
+
   return (
-    <div data-testid="coach-practice-live-panel" className="space-y-4">
-      {/* Unified Today's Practice Header: Linked Directly to Today's Workout + Pod Filter + Surface Switch */}
-      <div className="mr-open-surface p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="min-w-0">
+    <div data-testid="coach-practice-live-panel" className="space-y-2.5 md:space-y-4">
+      {/* Unified Today's Practice Header: 1-line Mobile Top Bar + Sheet / Full Desktop Toolbar */}
+      <div className="mr-open-surface mr-mobile-flat-card px-2.5 py-2 md:p-5 md:space-y-3.5">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="hidden md:block min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full ap-status-info font-mono text-2xs font-semibold">
                 {isActiveWorkoutToday
@@ -651,7 +656,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
           <div
             role="tablist"
             aria-label="Practice timing instrument"
-            className="mr-pill-group flex-wrap max-w-full shrink-0"
+            className="mr-segmented-control min-w-0 shrink"
           >
             <ActionTooltip tip="Time track intervals and repeats with our live oval chronometer and tap-to-split lane strips.">
               <button
@@ -660,10 +665,13 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 data-testid="practice-mode-track"
                 aria-selected={practiceSurface === 'TRACK'}
                 onClick={() => setPracticeSurface('TRACK')}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
               >
-                <Timer className="w-3.5 h-3.5" />
-                <span>{isXcOnlyTeam ? 'Practice Timer' : 'Track Timer'}</span>
+                <Timer className="w-3.5 h-3.5 shrink-0" />
+                <span className="md:hidden">{isXcOnlyTeam ? 'Timer' : 'Track'}</span>
+                <span className="hidden md:inline">
+                  {isXcOnlyTeam ? 'Practice Timer' : 'Track Timer'}
+                </span>
               </button>
             </ActionTooltip>
             {!isXcOnlyTeam && (
@@ -674,10 +682,11 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                   data-testid="practice-mode-field"
                   aria-selected={practiceSurface === 'FIELD'}
                   onClick={() => setPracticeSurface('FIELD')}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
                 >
-                  <Target className="w-3.5 h-3.5" />
-                  <span>Field Marks</span>
+                  <Target className="w-3.5 h-3.5 shrink-0" />
+                  <span className="md:hidden">Field</span>
+                  <span className="hidden md:inline">Field Marks</span>
                 </button>
               </ActionTooltip>
             )}
@@ -688,16 +697,46 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 data-testid="practice-mode-advanced"
                 aria-selected={practiceSurface === 'ADVANCED_STOPWATCH'}
                 onClick={() => setPracticeSurface('ADVANCED_STOPWATCH')}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                className="mr-segmented-btn min-h-[44px] md:min-h-[34px] px-2.5 md:px-3"
               >
-                <span>Multi-Pod Waves</span>
+                <span className="md:hidden">Waves</span>
+                <span className="hidden md:inline">Multi-Pod Waves</span>
               </button>
             </ActionTooltip>
           </div>
+
+          <button
+            type="button"
+            data-testid="mobile-practice-filter-btn"
+            onClick={() => setShowMobileFilterSheet(true)}
+            className="md:hidden ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand shrink-0" />
+            <span>Filter</span>
+            {activeMobileFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-ap-clay text-[#F6F3EC] font-mono text-2xs leading-none">
+                {activeMobileFilterCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Workout Selector + Training Pod Filter */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
+        {/* Mobile (<768px) 1-line Today's Workout Summary */}
+        <div className="md:hidden flex items-center justify-between gap-2 pt-1.5 mt-1.5 border-t border-[var(--mr-wb-hairline)] text-xs min-w-0">
+          <span className="font-bold text-ap-ink dark:text-ap-chalk truncate min-w-0">
+            {activeWorkout?.name || "Today's Practice"}
+          </span>
+          <span className="font-mono text-2xs text-ap-muted dark:text-ap-muted-dark tabular-nums shrink-0">
+            {practiceSurface === 'FIELD'
+              ? `${selectedFieldCode} · ${filteredAthletes.length} ath`
+              : `${repCount}×${repDistanceMeters}m · ${
+                  selectedPod === 'ALL' ? `${filteredAthletes.length} ath` : selectedPod
+                }`}
+          </span>
+        </div>
+
+        {/* Desktop (md+) Workout Selector + Training Pod Filter */}
+        <div className="hidden md:flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
           {practiceWorkouts.length > 0 ? (
             <label className="flex items-center gap-1.5 text-xs max-w-full min-w-0">
               <span className="text-2xs font-medium text-ap-muted dark:text-ap-muted-dark shrink-0">
@@ -828,7 +867,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
             }
           />
           {filteredAthletes.length > DEFAULT_VISIBLE_PRACTICE_ATHLETES && (
-            <div className="flex items-center justify-between gap-2 rounded-xl ap-card-inset px-3.5 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)] md:border-t-0 md:rounded-xl md:ap-card-inset px-1 md:px-3.5 py-2 text-xs">
               <span className="font-mono text-ap-muted dark:text-ap-muted-dark">
                 Showing {visiblePracticeAthletes.length} of {filteredAthletes.length} athletes
               </span>
@@ -836,7 +875,7 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
                 type="button"
                 data-testid="practice-show-all-athletes-btn"
                 onClick={() => setShowAllPracticeRunners((v) => !v)}
-                className="ap-btn-secondary min-h-[44px] sm:!min-h-[34px] px-3 text-xs font-bold cursor-pointer"
+                className="ap-btn-secondary rounded-full min-h-[44px] md:!min-h-[34px] px-3 text-xs font-bold cursor-pointer"
               >
                 {showAllPracticeRunners
                   ? `Collapse to ${DEFAULT_VISIBLE_PRACTICE_ATHLETES}`
@@ -905,6 +944,190 @@ export const CoachPracticeLivePanel: React.FC<CoachPracticeLivePanelProps> = ({
           />
         </Suspense>
       )}
+      <MobileBottomSheet
+        isOpen={showMobileFilterSheet}
+        onClose={() => setShowMobileFilterSheet(false)}
+        testId="mobile-practice-filter-sheet"
+        title="Practice Filter & Waves"
+        subtitle={activeWorkout?.name || "Today's Practice"}
+        footer={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowMobileFilterSheet(false);
+                onOpenBuildWorkout();
+              }}
+              className="ap-btn-secondary rounded-full flex-1 min-h-[44px] text-xs font-semibold cursor-pointer"
+            >
+              Build / Edit Plan
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMobileFilterSheet(false)}
+              className="ap-btn-primary rounded-full flex-1 min-h-[44px] text-xs font-bold cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-ap-muted dark:text-ap-muted-dark">
+              Timing Instrument
+            </div>
+            <div className="mr-mobile-divider-list">
+              {(
+                [
+                  {
+                    id: 'TRACK' as const,
+                    label: isXcOnlyTeam ? 'Practice Timer' : 'Track Timer',
+                    desc: 'Live oval clock & tap-to-split lane rows',
+                  },
+                  ...(!isXcOnlyTeam
+                    ? [
+                        {
+                          id: 'FIELD' as const,
+                          label: 'Field Marks',
+                          desc: 'Jumps, throws & vault progression sheet',
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'ADVANCED_STOPWATCH' as const,
+                    label: 'Multi-Pod Waves',
+                    desc: 'Staggered waves, finish chute & lane physics',
+                  },
+                ]
+              ).map((opt) => {
+                const active = practiceSurface === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setPracticeSurface(opt.id);
+                      setShowMobileFilterSheet(false);
+                    }}
+                    className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-ap-ink dark:text-ap-chalk">
+                        {opt.label}
+                      </div>
+                      <div className="text-xs text-ap-muted dark:text-ap-muted-dark">
+                        {opt.desc}
+                      </div>
+                    </div>
+                    {active && <Check className="w-4 h-4 ap-text-brand shrink-0" weight="bold" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--mr-wb-hairline)] space-y-3">
+            {practiceWorkouts.length > 0 ? (
+              <label className="flex flex-col gap-1 text-xs">
+                <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Today&apos;s Workout
+                </span>
+                <select
+                  data-testid="mobile-practice-workout-select"
+                  value={activeWorkout?.id || ''}
+                  onChange={(e) => {
+                    setSelectedWorkoutId(e.target.value);
+                    handleReset();
+                  }}
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-semibold text-ap-ink dark:text-ap-chalk"
+                >
+                  {practiceWorkouts.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.date})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMobileFilterSheet(false);
+                  onOpenBuildWorkout();
+                }}
+                className="ap-btn-secondary rounded-full w-full min-h-[44px] px-4 text-xs font-semibold cursor-pointer"
+              >
+                + Create Today&apos;s Workout
+              </button>
+            )}
+
+            {podOptions.length > 0 && practiceSurface !== 'ADVANCED_STOPWATCH' && (
+              <label className="flex flex-col gap-1 text-xs">
+                <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Training Pod
+                </span>
+                <select
+                  data-testid="mobile-practice-pod-filter"
+                  value={selectedPod}
+                  onChange={(e) => {
+                    setSelectedPod(e.target.value);
+                    setShowAllPracticeRunners(false);
+                  }}
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-semibold text-ap-ink dark:text-ap-chalk"
+                >
+                  <option value="ALL">All Pods ({connectedAthletes.length})</option>
+                  {podOptions.map((pod) => (
+                    <option key={pod} value={pod}>
+                      {pod}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {practiceSurface !== 'ADVANCED_STOPWATCH' && connectedAthletes.length > 0 && (
+              <label className="flex flex-col gap-1 text-xs">
+                <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Find Athlete
+                </span>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-ap-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    data-testid="mobile-practice-athlete-search"
+                    aria-label="Filter practice athletes by name"
+                    value={athleteSearch}
+                    onChange={(e) => setAthleteSearch(e.target.value)}
+                    placeholder={`Search ${filteredAthletes.length} athletes…`}
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] pl-9 pr-3 text-sm font-medium text-ap-ink dark:text-ap-chalk focus:outline-none focus:ring-2 focus:ring-[var(--ap-school-accent)]/30"
+                  />
+                </div>
+              </label>
+            )}
+
+            {practiceSurface === 'FIELD' && (
+              <label className="flex flex-col gap-1 text-xs">
+                <span className="font-semibold text-ap-muted dark:text-ap-muted-dark">
+                  Field Event
+                </span>
+                <select
+                  data-testid="mobile-practice-field-event-select"
+                  value={selectedFieldCode}
+                  onChange={(e) => setSelectedFieldCode(e.target.value)}
+                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-sm font-semibold text-ap-ink dark:text-ap-chalk"
+                >
+                  {PRACTICE_FIELD_EVENTS.map((ev) => (
+                    <option key={ev.code} value={ev.code}>
+                      {ev.label} ({ev.code})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
+      </MobileBottomSheet>
     </div>
   );
 };
