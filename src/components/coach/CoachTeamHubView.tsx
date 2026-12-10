@@ -671,7 +671,25 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       activeTeam.brand.teamId.startsWith('demo_') ||
       activeTeam.brand.teamId.startsWith('demo-');
     if (isDemo) {
-      setMobileAuditEntries([]);
+      setMobileAuditEntries([
+        {
+          eventId: 'demo-audit-1',
+          createdAt: activeTeam.brand.createdAt,
+          teamId: activeTeam.brand.teamId,
+          actorSid: activeTeam.myMembershipId,
+          action: 'TEAM_CREATED',
+          metadata: { orgType: activeTeam.brand.orgType, safeSportShield: true },
+        },
+        {
+          eventId: 'demo-audit-2',
+          createdAt: new Date().toISOString(),
+          teamId: activeTeam.brand.teamId,
+          actorSid: activeTeam.myMembershipId,
+          action: 'GUARDIAN_SAFETY_ALERT_SENT',
+          targetId: 'demo-mem-ath-02',
+          metadata: { category: 'PAIN_FLAG', painLocation: 'SHIN', ccGuardian: true },
+        },
+      ]);
       setMobileAuditError(null);
       return;
     }
@@ -1699,14 +1717,21 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
                 <div key={ev.eventId} className="py-2.5 space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
-                      {ev.action.replace(/_/g, ' ')}
+                      {ev.action === 'TEAM_CREATED'
+                        ? 'Team Created'
+                        : ev.action === 'GUARDIAN_SAFETY_ALERT_SENT'
+                          ? 'Safety Alert Sent (Guardian CC)'
+                          : ev.action
+                              .replace(/_/g, ' ')
+                              .toLowerCase()
+                              .replace(/\b\w/g, (c) => c.toUpperCase())}
                     </span>
                     <span className="font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
                       {ev.createdAt.slice(0, 10)}
                     </span>
                   </div>
                   <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
-                    Actor: {ev.actorSid || 'System'}
+                    {ev.action} · Actor: {ev.actorSid || 'System'}
                   </div>
                 </div>
               ))}
