@@ -25,5 +25,5 @@
     "strict": true,
     "noEmit": true
   },
-  "exclude": ["dist", "api/index.js"]
+  "exclude": ["dist", "api/index.js", "ios", "android"]
 }

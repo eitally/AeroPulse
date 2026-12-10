@@ -9,6 +9,16 @@ import {
   type VdotPodRosterInput,
 } from '../../physiology/scholasticEngine';
 import { countPendingStopwatchOutboxEntries } from '../../utils/stopwatchTeamSync';
+import {
+  acquireNativeKeepAwake,
+  isNativeCapacitorApp,
+  releaseNativeKeepAwake,
+  triggerNativeHaptic,
+} from '../../utils/nativeMobileBridge';
+import {
+  registerNativeTracksideActionListener,
+  setNativeVolumeButtonSplitsEnabled,
+} from '../../utils/nativeHardwarePlugins';
 import type {
   TracksideStopwatchLaunchPreset,
   WakeLockSentinelLike,
@@ -81,7 +91,9 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [wakeLockState, setWakeLockState] = useState<'ACTIVE' | 'IDLE' | 'UNSUPPORTED'>(() =>
-    typeof navigator !== 'undefined' && 'wakeLock' in navigator ? 'IDLE' : 'UNSUPPORTED'
+    isNativeCapacitorApp() || (typeof navigator !== 'undefined' && 'wakeLock' in navigator)
+      ? 'IDLE'
+      : 'UNSUPPORTED'
   );
 
   const wakeLockSentinelRef = useRef<WakeLockSentinelLike | null>(null);
@@ -140,9 +152,10 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     return () => window.clearTimeout(timer);
   }, [copiedCsv, setCopiedCsv]);
 
-  // Screen Wake Lock API: keep display awake immediately while Stopwatch is active & recover after visibility changes
+  // Screen Wake Lock API + Native KeepAwake: keep display awake while Stopwatch is active
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
+    const isNative = isNativeCapacitorApp();
+    if (!isNative && (typeof navigator === 'undefined' || !('wakeLock' in navigator))) {
       setWakeLockState('UNSUPPORTED');
       return;
     }
@@ -164,12 +177,24 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
     const acquireLock = async () => {
       if (!wakeLockEnabled) {
         detachSentinel();
+        if (isNative) {
+          await releaseNativeKeepAwake().catch(() => {});
+        }
         if (wakeLockSentinelRef.current && !wakeLockSentinelRef.current.released) {
           await wakeLockSentinelRef.current.release().catch(() => {});
         }
         wakeLockSentinelRef.current = null;
         if (!cancelled) setWakeLockState('IDLE');
         return;
+      }
+      if (isNative) {
+        try {
+          await acquireNativeKeepAwake();
+          if (!cancelled) setWakeLockState('ACTIVE');
+          return;
+        } catch {
+          // fall through to Web WakeLock if available
+        }
       }
       try {
         const nav = navigator as Navigator & {
@@ -205,12 +230,35 @@ export function useTracksideLifecycleEffects(params: UseTracksideLifecycleEffect
       cancelled = true;
       document.removeEventListener('visibilitychange', handleVisibility);
       detachSentinel();
+      if (isNative) {
+        void releaseNativeKeepAwake().catch(() => {});
+      }
       if (wakeLockSentinelRef.current && !wakeLockSentinelRef.current.released) {
         void wakeLockSentinelRef.current.release().catch(() => {});
         wakeLockSentinelRef.current = null;
       }
     };
   }, [wakeLockEnabled]);
+
+  // Native Trackside Hardware Bridge: Live Activity / Notification actions + Volume-button Chute splits
+  useEffect(() => {
+    if (!isNativeCapacitorApp()) return;
+    void setNativeVolumeButtonSplitsEnabled(true);
+    const unsubscribe = registerNativeTracksideActionListener((ev) => {
+      if (ev.action === 'CHUTE_TAP' || ev.action === 'VOLUME_UP' || ev.action === 'VOLUME_DOWN') {
+        if (!showChuteBar) setShowChuteBar(true);
+        handleChuteTap();
+        triggerNativeHaptic('MEDIUM');
+      } else if (ev.action === 'TOGGLE_PAUSE') {
+        handleGunToggle();
+        triggerNativeHaptic('WARNING');
+      }
+    });
+    return () => {
+      unsubscribe();
+      void setNativeVolumeButtonSplitsEnabled(false);
+    };
+  }, [handleChuteTap, handleGunToggle, showChuteBar, setShowChuteBar]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {

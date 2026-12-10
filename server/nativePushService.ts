@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import http2 from 'node:http2';
 import type { PublicMeetWeatherStatus, PushDispatchPayload } from '../src/types.ts';
 import {
   loadTenantVaultAsync,
@@ -152,47 +153,288 @@ export async function subscribeNativeTokenToMeetTopic(params: {
   });
 }
 
-async function sendViaFcmLegacyOrV1(
-  device: StoredNativePushDevice,
-  payload: PushDispatchPayload
-): Promise<{ ok: boolean; invalidToken?: boolean }> {
-  const fcmKey = process.env.FCM_SERVER_KEY?.trim();
-  if (!fcmKey) {
-    return { ok: false };
-  }
-  const resp = await fetch('https://fcm.googleapis.com/fcm/send', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `key=${fcmKey}`,
+interface FcmServiceAccountJson {
+  project_id?: string;
+  client_email?: string;
+  private_key?: string;
+}
+
+let cachedApnsJwt: { jwt: string; expiresAtMs: number; keyFingerprint: string } | null = null;
+let cachedFcmAccessToken: { token: string; expiresAtMs: number; clientEmail: string } | null = null;
+
+function normalizePem(raw: string): string {
+  return raw.replace(/\\n/g, '\n').trim();
+}
+
+export function buildApnsPayload(payload: PushDispatchPayload) {
+  return {
+    aps: {
+      alert: {
+        title: payload.title,
+        body: payload.body,
+      },
+      sound: 'default',
+      'interruption-level': payload.isEmergency ? 'time-sensitive' : 'active',
     },
-    body: JSON.stringify({
-      to: device.token,
-      priority: payload.isEmergency ? 'high' : 'normal',
+    url: payload.url || '/',
+    tag: payload.tag || 'meetready',
+    isEmergency: payload.isEmergency ? '1' : '0',
+  };
+}
+
+export function buildFcmV1Message(deviceToken: string, payload: PushDispatchPayload) {
+  return {
+    message: {
+      token: deviceToken,
       notification: {
         title: payload.title,
         body: payload.body,
-        sound: 'default',
       },
       data: {
         url: payload.url || '/',
         tag: payload.tag || 'meetready',
         isEmergency: payload.isEmergency ? '1' : '0',
       },
+      android: {
+        priority: payload.isEmergency ? 'HIGH' : 'NORMAL',
+        notification: {
+          channel_id: payload.isEmergency
+            ? 'meetready_emergency_safety'
+            : 'meetready_team_updates',
+          sound: 'default',
+        },
+      },
+    },
+  };
+}
+
+export function createApnsProviderJwt(opts: {
+  keyId: string;
+  teamId: string;
+  privateKeyPem: string;
+  nowEpochSec?: number;
+}): string {
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'ES256', kid: opts.keyId.trim() }),
+    'utf8'
+  ).toString('base64url');
+  const iat = Math.floor(opts.nowEpochSec ?? Date.now() / 1000);
+  const claims = Buffer.from(
+    JSON.stringify({ iss: opts.teamId.trim(), iat }),
+    'utf8'
+  ).toString('base64url');
+  const signingInput = `${header}.${claims}`;
+  const sig = crypto.sign('sha256', Buffer.from(signingInput, 'utf8'), {
+    key: normalizePem(opts.privateKeyPem),
+    dsaEncoding: 'ieee-p1363',
+  });
+  return `${signingInput}.${sig.toString('base64url')}`;
+}
+
+function getCachedApnsProviderJwt(keyId: string, teamId: string, privateKeyPem: string): string {
+  const fingerprint = `${keyId}:${teamId}:${privateKeyPem.slice(0, 32)}`;
+  const now = Date.now();
+  if (
+    cachedApnsJwt &&
+    cachedApnsJwt.keyFingerprint === fingerprint &&
+    now < cachedApnsJwt.expiresAtMs
+  ) {
+    return cachedApnsJwt.jwt;
+  }
+  const jwt = createApnsProviderJwt({ keyId, teamId, privateKeyPem });
+  cachedApnsJwt = {
+    jwt,
+    expiresAtMs: now + 50 * 60 * 1000,
+    keyFingerprint: fingerprint,
+  };
+  return jwt;
+}
+
+async function sendViaApnsHttp2(
+  device: StoredNativePushDevice,
+  payload: PushDispatchPayload
+): Promise<{ ok: boolean; invalidToken?: boolean }> {
+  const keyId = process.env.APNS_KEY_ID?.trim();
+  const teamId = process.env.APNS_TEAM_ID?.trim();
+  const privateKey = process.env.APNS_PRIVATE_KEY?.trim();
+  if (!keyId || !teamId || !privateKey) {
+    return { ok: false };
+  }
+  const topic = process.env.APNS_BUNDLE_ID?.trim() || 'app.meetready.mobile';
+  const authority =
+    process.env.APNS_USE_SANDBOX === 'true'
+      ? 'https://api.sandbox.push.apple.com'
+      : 'https://api.push.apple.com';
+
+  const providerJwt = getCachedApnsProviderJwt(keyId, teamId, privateKey);
+  const bodyStr = JSON.stringify(buildApnsPayload(payload));
+
+  return await new Promise<{ ok: boolean; invalidToken?: boolean }>((resolve) => {
+    let settled = false;
+    const finish = (res: { ok: boolean; invalidToken?: boolean }) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+    const client = http2.connect(authority);
+    client.on('error', () => {
+      client.close();
+      finish({ ok: false });
+    });
+
+    const req = client.request({
+      ':method': 'POST',
+      ':path': `/3/device/${encodeURIComponent(device.token)}`,
+      authorization: `bearer ${providerJwt}`,
+      'apns-topic': topic,
+      'apns-push-type': 'alert',
+      'apns-priority': payload.isEmergency ? '10' : '5',
+      'content-type': 'application/json',
+    });
+
+    let statusCode = 0;
+    const chunks: Buffer[] = [];
+    req.setTimeout(10_000, () => {
+      req.close();
+      client.close();
+      finish({ ok: false });
+    });
+    req.on('response', (headers) => {
+      statusCode = Number(headers[':status'] || 0);
+    });
+    req.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      client.close();
+      if (statusCode === 200) {
+        finish({ ok: true });
+        return;
+      }
+      let reason = '';
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { reason?: string };
+        reason = String(parsed.reason || '');
+      } catch {
+        // ignore parse failure
+      }
+      const invalidToken =
+        statusCode === 410 ||
+        (statusCode === 400 && (reason === 'BadDeviceToken' || reason === 'Unregistered'));
+      finish({ ok: false, invalidToken });
+    });
+    req.on('error', () => {
+      client.close();
+      finish({ ok: false });
+    });
+    req.end(bodyStr);
+  });
+}
+
+async function getFcmOAuth2AccessToken(sa: FcmServiceAccountJson): Promise<string | null> {
+  const clientEmail = String(sa.client_email || '').trim();
+  const privateKey = normalizePem(String(sa.private_key || ''));
+  if (!clientEmail || !privateKey) return null;
+
+  const now = Date.now();
+  if (
+    cachedFcmAccessToken &&
+    cachedFcmAccessToken.clientEmail === clientEmail &&
+    now < cachedFcmAccessToken.expiresAtMs
+  ) {
+    return cachedFcmAccessToken.token;
+  }
+
+  const iat = Math.floor(now / 1000);
+  const exp = iat + 3600;
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' }), 'utf8').toString(
+    'base64url'
+  );
+  const claimSet = Buffer.from(
+    JSON.stringify({
+      iss: clientEmail,
+      scope: 'https://www.googleapis.com/auth/firebase.messaging',
+      aud: 'https://oauth2.googleapis.com/token',
+      exp,
+      iat,
+    }),
+    'utf8'
+  ).toString('base64url');
+  const signingInput = `${header}.${claimSet}`;
+  const sig = crypto
+    .sign('RSA-SHA256', Buffer.from(signingInput, 'utf8'), privateKey)
+    .toString('base64url');
+  const assertion = `${signingInput}.${sig}`;
+
+  const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
     }),
   });
-  if (!resp.ok) {
-    return { ok: false, invalidToken: resp.status === 404 || resp.status === 410 };
-  }
-  const body = (await resp.json().catch(() => ({}))) as {
-    failure?: number;
-    results?: Array<{ error?: string }>;
+  if (!tokenResp.ok) return null;
+  const tokenJson = (await tokenResp.json().catch(() => ({}))) as {
+    access_token?: string;
+    expires_in?: number;
   };
-  const firstErr = body.results?.[0]?.error;
-  if (firstErr === 'NotRegistered' || firstErr === 'InvalidRegistration') {
-    return { ok: false, invalidToken: true };
+  if (!tokenJson.access_token) return null;
+  const ttlMs = Math.max(60, (tokenJson.expires_in || 3600) - 300) * 1000;
+  cachedFcmAccessToken = {
+    token: tokenJson.access_token,
+    expiresAtMs: now + ttlMs,
+    clientEmail,
+  };
+  return tokenJson.access_token;
+}
+
+async function sendViaFcmHttpV1(
+  device: StoredNativePushDevice,
+  payload: PushDispatchPayload
+): Promise<{ ok: boolean; invalidToken?: boolean }> {
+  const rawSa = process.env.FCM_SERVICE_ACCOUNT_JSON?.trim();
+  if (!rawSa) {
+    return { ok: false };
   }
-  return { ok: !body.failure };
+  let sa: FcmServiceAccountJson;
+  try {
+    sa = JSON.parse(rawSa) as FcmServiceAccountJson;
+  } catch {
+    return { ok: false };
+  }
+  const projectId = String(sa.project_id || '').trim();
+  if (!projectId) return { ok: false };
+
+  const accessToken = await getFcmOAuth2AccessToken(sa);
+  if (!accessToken) return { ok: false };
+
+  const resp = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(buildFcmV1Message(device.token, payload)),
+    }
+  );
+  if (resp.ok) {
+    return { ok: true };
+  }
+  const errBody = (await resp.json().catch(() => ({}))) as {
+    error?: {
+      status?: string;
+      details?: Array<{ errorCode?: string }>;
+    };
+  };
+  const fcmCode = errBody.error?.details?.find((d) => d.errorCode)?.errorCode;
+  const invalidToken =
+    resp.status === 404 ||
+    fcmCode === 'UNREGISTERED' ||
+    (resp.status === 400 && fcmCode === 'INVALID_ARGUMENT');
+  return { ok: false, invalidToken };
 }
 
 export async function dispatchNativePushToDevices(params: {
@@ -200,7 +442,11 @@ export async function dispatchNativePushToDevices(params: {
   payload: PushDispatchPayload;
   isQuietHours?: boolean;
 }): Promise<{ deliveredCount: number; invalidTokens: string[] }> {
-  const sender: NativePushSenderFn = testNativePushSenderOverride || sendViaFcmLegacyOrV1;
+  const defaultSender: NativePushSenderFn = (device, payload) =>
+    device.platform === 'ios'
+      ? sendViaApnsHttp2(device, payload)
+      : sendViaFcmHttpV1(device, payload);
+  const sender: NativePushSenderFn = testNativePushSenderOverride || defaultSender;
   let deliveredCount = 0;
   const invalidTokens: string[] = [];
 

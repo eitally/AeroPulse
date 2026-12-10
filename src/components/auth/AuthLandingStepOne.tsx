@@ -38,7 +38,18 @@ import {
 import {
   isNativeCapacitorApp,
   openNativeOAuthUrl,
+  persistNativeSessionToken,
 } from '../../utils/nativeMobileBridge';
+import {
+  createNativePkceChallenge,
+  exchangeNativeAuthCode,
+  setNativeTransportToken,
+} from '../../utils/nativeApiTransport';
+import {
+  isNativeAppleSignInAvailable,
+  openNativeSystemAuthSession,
+  signInWithAppleNative,
+} from '../../utils/nativeHardwarePlugins';
 
 export interface AuthLandingStepOneProps {
   formId: string;
@@ -276,7 +287,11 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       if (currentJoinContext?.joinCode) qs.set('joinCode', currentJoinContext.joinCode);
       if (currentJoinContext?.slug) qs.set('slug', currentJoinContext.slug);
       if (currentJoinContext?.inviteToken) qs.set('inviteToken', currentJoinContext.inviteToken);
-      if (isNativeCapacitorApp()) qs.set('native', '1');
+      if (isNativeCapacitorApp()) {
+        qs.set('native', '1');
+        const pkce = await createNativePkceChallenge();
+        qs.set('codeChallenge', pkce.codeChallenge);
+      }
       const query = qs.toString();
       const res = await fetch(`/api/auth/google/url${query ? `?${query}` : ''}`, {
         credentials: 'include',
@@ -285,7 +300,25 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       const targetUrl = data.url || data.authUrl;
       const devMockTarget = data.devMockUrl || data.devMockLoginUrl;
       if (res.ok && data.configured && targetUrl) {
-        if (await openNativeOAuthUrl(targetUrl)) return;
+        if (isNativeCapacitorApp()) {
+          const authSession = await openNativeSystemAuthSession(targetUrl, 'meetready');
+          if (authSession.handled) {
+            if (authSession.callbackUrl) {
+              try {
+                const cbUrl = new URL(authSession.callbackUrl);
+                const code = cbUrl.searchParams.get('code')?.trim();
+                if (code) {
+                  await exchangeNativeAuthCode(code);
+                }
+                window.location.assign('/?auth_just_signed_in=1');
+              } catch {
+                // listener handles navigation if needed
+              }
+            }
+            return;
+          }
+          if (await openNativeOAuthUrl(targetUrl)) return;
+        }
         window.location.href = targetUrl;
         return;
       }
@@ -312,11 +345,44 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       // ignore
     }
     try {
+      if (isNativeCapacitorApp() && (await isNativeAppleSignInAvailable())) {
+        const appleResult = await signInWithAppleNative();
+        if (appleResult?.identityToken) {
+          const nativeRes = await fetch('/api/auth/apple/native', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              identityToken: appleResult.identityToken,
+              fullName: appleResult.fullName,
+            }),
+          });
+          const nativeData = (await nativeRes.json().catch(() => ({}))) as {
+            ok?: boolean;
+            sessionToken?: string;
+            error?: string;
+          };
+          if (nativeRes.ok && nativeData.ok && nativeData.sessionToken) {
+            setNativeTransportToken(nativeData.sessionToken);
+            await persistNativeSessionToken(nativeData.sessionToken);
+            const nextPath = currentJoinContext?.slug
+              ? `/join/${encodeURIComponent(currentJoinContext.slug)}?auth_just_signed_in=1`
+              : '/?auth_just_signed_in=1';
+            window.location.assign(nextPath);
+            return;
+          }
+          setJoinError(nativeData.error || 'Unable to complete native Sign in with Apple.');
+          return;
+        }
+      }
       const qs = new URLSearchParams();
       if (currentJoinContext?.joinCode) qs.set('joinCode', currentJoinContext.joinCode);
       if (currentJoinContext?.slug) qs.set('slug', currentJoinContext.slug);
       if (currentJoinContext?.inviteToken) qs.set('inviteToken', currentJoinContext.inviteToken);
-      if (isNativeCapacitorApp()) qs.set('native', '1');
+      if (isNativeCapacitorApp()) {
+        qs.set('native', '1');
+        const pkce = await createNativePkceChallenge();
+        qs.set('codeChallenge', pkce.codeChallenge);
+      }
       const query = qs.toString();
       const res = await fetch(`/api/auth/apple/url${query ? `?${query}` : ''}`, {
         credentials: 'include',
@@ -325,7 +391,23 @@ export const AuthLandingStepOne: React.FC<AuthLandingStepOneProps> = ({
       const targetUrl = data.url || data.authUrl;
       const devMockTarget = data.devMockUrl || data.devMockLoginUrl;
       if (res.ok && data.configured && targetUrl) {
-        if (await openNativeOAuthUrl(targetUrl)) return;
+        if (isNativeCapacitorApp()) {
+          const authSession = await openNativeSystemAuthSession(targetUrl, 'meetready');
+          if (authSession.handled) {
+            if (authSession.callbackUrl) {
+              try {
+                const cbUrl = new URL(authSession.callbackUrl);
+                const code = cbUrl.searchParams.get('code')?.trim();
+                if (code) await exchangeNativeAuthCode(code);
+                window.location.assign('/?auth_just_signed_in=1');
+              } catch {
+                // listener handles fallback
+              }
+            }
+            return;
+          }
+          if (await openNativeOAuthUrl(targetUrl)) return;
+        }
         window.location.href = targetUrl;
         return;
       }

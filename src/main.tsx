@@ -7,6 +7,8 @@ import {
 } from './utils/lazyWithRetry';
 import { hydrateSavedTextScale } from './utils/textScale';
 import { applyTeamSchoolTheme } from './utils/teamThemeEngine';
+import { isNativeCapacitorApp } from './utils/nativeMobileBridge';
+import { installNativeApiTransport } from './utils/nativeApiTransport';
 import './index.css';
 
 stripChunkReloadQueryParam();
@@ -14,8 +16,18 @@ installVitePreloadErrorRecovery();
 hydrateSavedTextScale();
 applyTeamSchoolTheme(null);
 
-createRoot(document.getElementById('root')!).render(
-  <WorkspaceErrorBoundary fallbackTitle="Reload MeetReady Workspace">
-    <App />
-  </WorkspaceErrorBoundary>
-);
+function mountMeetReadyApp(): void {
+  createRoot(document.getElementById('root')!).render(
+    <WorkspaceErrorBoundary fallbackTitle="Reload MeetReady Workspace">
+      <App />
+    </WorkspaceErrorBoundary>
+  );
+}
+
+if (isNativeCapacitorApp()) {
+  void installNativeApiTransport()
+    .catch(() => undefined)
+    .finally(() => mountMeetReadyApp());
+} else {
+  mountMeetReadyApp();
+}

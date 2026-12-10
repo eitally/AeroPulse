@@ -223,6 +223,7 @@ function issueOAuthStateToken(input) {
     inviteToken: input.inviteToken,
     userId: input.userId,
     codeVerifier: input.codeVerifier,
+    codeChallenge: input.codeChallenge,
     exp: Date.now() + OAUTH_STATE_TTL_MS
   };
   const payload = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
@@ -337,6 +338,12 @@ function getVerifiedSessionClaims(req) {
   const cookieToken = cookies[SESSION_COOKIE_NAME] || cookies[LEGACY_SESSION_COOKIE_NAME];
   if (cookieToken) {
     const verified = decodeAndVerifyToken(cookieToken);
+    if (verified) return verified;
+  }
+  const authHeader = String(req.headers.authorization || "").trim();
+  const bearerToken = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+  if (bearerToken) {
+    const verified = decodeAndVerifyToken(bearerToken);
     if (verified) return verified;
   }
   const headerToken = String(req.headers["x-session-token"] || "").trim();
@@ -13460,6 +13467,7 @@ import { generateVAPIDKeys, sendNotification } from "web-push";
 
 // server/nativePushService.ts
 import crypto10 from "crypto";
+import http2 from "node:http2";
 var testNativePushSenderOverride = null;
 function nativePushUserVaultKey(userSid) {
   return `native_push_${sanitizeTenantId(userSid)}`;
@@ -13549,44 +13557,229 @@ async function subscribeNativeTokenToMeetTopic(params) {
     return { ok: true, subscriberCount: next.length };
   });
 }
-async function sendViaFcmLegacyOrV1(device, payload) {
-  const fcmKey = process.env.FCM_SERVER_KEY?.trim();
-  if (!fcmKey) {
-    return { ok: false };
-  }
-  const resp = await fetch("https://fcm.googleapis.com/fcm/send", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `key=${fcmKey}`
+var cachedApnsJwt = null;
+var cachedFcmAccessToken = null;
+function normalizePem(raw) {
+  return raw.replace(/\\n/g, "\n").trim();
+}
+function buildApnsPayload(payload) {
+  return {
+    aps: {
+      alert: {
+        title: payload.title,
+        body: payload.body
+      },
+      sound: "default",
+      "interruption-level": payload.isEmergency ? "time-sensitive" : "active"
     },
-    body: JSON.stringify({
-      to: device.token,
-      priority: payload.isEmergency ? "high" : "normal",
+    url: payload.url || "/",
+    tag: payload.tag || "meetready",
+    isEmergency: payload.isEmergency ? "1" : "0"
+  };
+}
+function buildFcmV1Message(deviceToken, payload) {
+  return {
+    message: {
+      token: deviceToken,
       notification: {
         title: payload.title,
-        body: payload.body,
-        sound: "default"
+        body: payload.body
       },
       data: {
         url: payload.url || "/",
         tag: payload.tag || "meetready",
         isEmergency: payload.isEmergency ? "1" : "0"
+      },
+      android: {
+        priority: payload.isEmergency ? "HIGH" : "NORMAL",
+        notification: {
+          channel_id: payload.isEmergency ? "meetready_emergency_safety" : "meetready_team_updates",
+          sound: "default"
+        }
       }
+    }
+  };
+}
+function createApnsProviderJwt(opts) {
+  const header = Buffer.from(
+    JSON.stringify({ alg: "ES256", kid: opts.keyId.trim() }),
+    "utf8"
+  ).toString("base64url");
+  const iat = Math.floor(opts.nowEpochSec ?? Date.now() / 1e3);
+  const claims = Buffer.from(
+    JSON.stringify({ iss: opts.teamId.trim(), iat }),
+    "utf8"
+  ).toString("base64url");
+  const signingInput = `${header}.${claims}`;
+  const sig = crypto10.sign("sha256", Buffer.from(signingInput, "utf8"), {
+    key: normalizePem(opts.privateKeyPem),
+    dsaEncoding: "ieee-p1363"
+  });
+  return `${signingInput}.${sig.toString("base64url")}`;
+}
+function getCachedApnsProviderJwt(keyId, teamId, privateKeyPem) {
+  const fingerprint = `${keyId}:${teamId}:${privateKeyPem.slice(0, 32)}`;
+  const now = Date.now();
+  if (cachedApnsJwt && cachedApnsJwt.keyFingerprint === fingerprint && now < cachedApnsJwt.expiresAtMs) {
+    return cachedApnsJwt.jwt;
+  }
+  const jwt = createApnsProviderJwt({ keyId, teamId, privateKeyPem });
+  cachedApnsJwt = {
+    jwt,
+    expiresAtMs: now + 50 * 60 * 1e3,
+    keyFingerprint: fingerprint
+  };
+  return jwt;
+}
+async function sendViaApnsHttp2(device, payload) {
+  const keyId = process.env.APNS_KEY_ID?.trim();
+  const teamId = process.env.APNS_TEAM_ID?.trim();
+  const privateKey = process.env.APNS_PRIVATE_KEY?.trim();
+  if (!keyId || !teamId || !privateKey) {
+    return { ok: false };
+  }
+  const topic = process.env.APNS_BUNDLE_ID?.trim() || "app.meetready.mobile";
+  const authority = process.env.APNS_USE_SANDBOX === "true" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
+  const providerJwt = getCachedApnsProviderJwt(keyId, teamId, privateKey);
+  const bodyStr = JSON.stringify(buildApnsPayload(payload));
+  return await new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+    const client = http2.connect(authority);
+    client.on("error", () => {
+      client.close();
+      finish({ ok: false });
+    });
+    const req = client.request({
+      ":method": "POST",
+      ":path": `/3/device/${encodeURIComponent(device.token)}`,
+      authorization: `bearer ${providerJwt}`,
+      "apns-topic": topic,
+      "apns-push-type": "alert",
+      "apns-priority": payload.isEmergency ? "10" : "5",
+      "content-type": "application/json"
+    });
+    let statusCode = 0;
+    const chunks = [];
+    req.setTimeout(1e4, () => {
+      req.close();
+      client.close();
+      finish({ ok: false });
+    });
+    req.on("response", (headers) => {
+      statusCode = Number(headers[":status"] || 0);
+    });
+    req.on("data", (chunk) => {
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      client.close();
+      if (statusCode === 200) {
+        finish({ ok: true });
+        return;
+      }
+      let reason = "";
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        reason = String(parsed.reason || "");
+      } catch {
+      }
+      const invalidToken = statusCode === 410 || statusCode === 400 && (reason === "BadDeviceToken" || reason === "Unregistered");
+      finish({ ok: false, invalidToken });
+    });
+    req.on("error", () => {
+      client.close();
+      finish({ ok: false });
+    });
+    req.end(bodyStr);
+  });
+}
+async function getFcmOAuth2AccessToken(sa) {
+  const clientEmail = String(sa.client_email || "").trim();
+  const privateKey = normalizePem(String(sa.private_key || ""));
+  if (!clientEmail || !privateKey) return null;
+  const now = Date.now();
+  if (cachedFcmAccessToken && cachedFcmAccessToken.clientEmail === clientEmail && now < cachedFcmAccessToken.expiresAtMs) {
+    return cachedFcmAccessToken.token;
+  }
+  const iat = Math.floor(now / 1e3);
+  const exp = iat + 3600;
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" }), "utf8").toString(
+    "base64url"
+  );
+  const claimSet = Buffer.from(
+    JSON.stringify({
+      iss: clientEmail,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      exp,
+      iat
+    }),
+    "utf8"
+  ).toString("base64url");
+  const signingInput = `${header}.${claimSet}`;
+  const sig = crypto10.sign("RSA-SHA256", Buffer.from(signingInput, "utf8"), privateKey).toString("base64url");
+  const assertion = `${signingInput}.${sig}`;
+  const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
     })
   });
-  if (!resp.ok) {
-    return { ok: false, invalidToken: resp.status === 404 || resp.status === 410 };
+  if (!tokenResp.ok) return null;
+  const tokenJson = await tokenResp.json().catch(() => ({}));
+  if (!tokenJson.access_token) return null;
+  const ttlMs = Math.max(60, (tokenJson.expires_in || 3600) - 300) * 1e3;
+  cachedFcmAccessToken = {
+    token: tokenJson.access_token,
+    expiresAtMs: now + ttlMs,
+    clientEmail
+  };
+  return tokenJson.access_token;
+}
+async function sendViaFcmHttpV1(device, payload) {
+  const rawSa = process.env.FCM_SERVICE_ACCOUNT_JSON?.trim();
+  if (!rawSa) {
+    return { ok: false };
   }
-  const body = await resp.json().catch(() => ({}));
-  const firstErr = body.results?.[0]?.error;
-  if (firstErr === "NotRegistered" || firstErr === "InvalidRegistration") {
-    return { ok: false, invalidToken: true };
+  let sa;
+  try {
+    sa = JSON.parse(rawSa);
+  } catch {
+    return { ok: false };
   }
-  return { ok: !body.failure };
+  const projectId = String(sa.project_id || "").trim();
+  if (!projectId) return { ok: false };
+  const accessToken = await getFcmOAuth2AccessToken(sa);
+  if (!accessToken) return { ok: false };
+  const resp = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`
+      },
+      body: JSON.stringify(buildFcmV1Message(device.token, payload))
+    }
+  );
+  if (resp.ok) {
+    return { ok: true };
+  }
+  const errBody = await resp.json().catch(() => ({}));
+  const fcmCode = errBody.error?.details?.find((d) => d.errorCode)?.errorCode;
+  const invalidToken = resp.status === 404 || fcmCode === "UNREGISTERED" || resp.status === 400 && fcmCode === "INVALID_ARGUMENT";
+  return { ok: false, invalidToken };
 }
 async function dispatchNativePushToDevices(params) {
-  const sender = testNativePushSenderOverride || sendViaFcmLegacyOrV1;
+  const defaultSender = (device, payload) => device.platform === "ios" ? sendViaApnsHttp2(device, payload) : sendViaFcmHttpV1(device, payload);
+  const sender = testNativePushSenderOverride || defaultSender;
   let deliveredCount = 0;
   const invalidTokens = [];
   for (const device of params.devices) {
@@ -28829,6 +29022,49 @@ async function verifyAppleIdTokenAsync(idToken, expectedAudiences) {
 // server/routers/authRouter.ts
 var authRouter = express16.Router();
 var PENDING_DOB_TTL_MS = 15 * 60 * 1e3;
+var NATIVE_AUTH_CODE_TTL_MS = 60 * 1e3;
+function nativeAuthCodeVaultKey(code) {
+  const hash = crypto26.createHash("sha256").update(code).digest("hex").slice(0, 32);
+  return `native_auth_code_${hash}`;
+}
+async function issueNativeAuthCodeAsync(params) {
+  const code = crypto26.randomBytes(32).toString("base64url");
+  const record = {
+    sessionToken: params.sessionToken,
+    ...params.codeChallenge ? { codeChallenge: params.codeChallenge } : {},
+    expiresAt: Date.now() + NATIVE_AUTH_CODE_TTL_MS
+  };
+  await saveTenantVaultAsync(nativeAuthCodeVaultKey(code), record);
+  return code;
+}
+async function redeemNativeAuthCodeAsync(params) {
+  const cleanCode = String(params.code || "").trim();
+  if (!cleanCode || cleanCode.length < 16 || cleanCode.length > 256) {
+    return { ok: false, status: 400, error: "Missing or invalid native authorization code." };
+  }
+  const vaultKey = nativeAuthCodeVaultKey(cleanCode);
+  return withVaultLock(vaultKey, async () => {
+    const record = await loadTenantVaultAsync(vaultKey, null);
+    await saveTenantVaultAsync(vaultKey, null);
+    if (!record || !record.sessionToken) {
+      return { ok: false, status: 401, error: "Native authorization code is invalid or already redeemed." };
+    }
+    if (!record.expiresAt || Date.now() > record.expiresAt) {
+      return { ok: false, status: 401, error: "Native authorization code has expired." };
+    }
+    if (record.codeChallenge) {
+      const verifier = String(params.codeVerifier || "").trim();
+      if (!verifier) {
+        return { ok: false, status: 400, error: "Missing PKCE codeVerifier." };
+      }
+      const derivedChallenge = crypto26.createHash("sha256").update(verifier).digest("base64url");
+      if (!timingSafeStringEqual(derivedChallenge, record.codeChallenge)) {
+        return { ok: false, status: 401, error: "PKCE codeVerifier verification failed." };
+      }
+    }
+    return { ok: true, sessionToken: record.sessionToken };
+  });
+}
 async function savePendingSignupDob(key, birthMonthYear) {
   if (!birthMonthYear) return;
   await saveTenantVaultAsync(key, {
@@ -28918,11 +29154,15 @@ function resolveGoogleCallbackUrl(req) {
   }
   return `${reqOrigin}/api/auth/google/callback`;
 }
-function buildAuthReturnRedirectUrl(stateClaims, nativeSessionToken) {
-  if (stateClaims?.mode === "native" && nativeSessionToken) {
+function buildAuthReturnRedirectUrl(stateClaims, nativeSessionToken, nativeAuthCode) {
+  if (stateClaims?.mode === "native" && (nativeAuthCode || nativeSessionToken)) {
     const params2 = new URLSearchParams();
     params2.set("auth_just_signed_in", "1");
-    params2.set("sessionToken", nativeSessionToken);
+    if (nativeAuthCode) {
+      params2.set("code", nativeAuthCode);
+    } else if (nativeSessionToken) {
+      params2.set("sessionToken", nativeSessionToken);
+    }
     if (stateClaims.slug) params2.set("slug", stateClaims.slug);
     if (stateClaims.joinCode && !stateClaims.slug) params2.set("join", stateClaims.joinCode);
     if (stateClaims.inviteToken) params2.set("t", stateClaims.inviteToken);
@@ -29234,9 +29474,12 @@ authRouter.get("/api/auth/google/url", async (req, res) => {
   const joinCode = String(req.query.joinCode || req.query.join || "").trim().slice(0, 32) || void 0;
   const slug = String(req.query.slug || "").trim().slice(0, 64) || void 0;
   const inviteToken = String(req.query.inviteToken || req.query.t || "").trim().slice(0, 96) || void 0;
+  const isNativeMode = req.query.native === "1";
+  const codeChallenge = isNativeMode ? String(req.query.codeChallenge || "").trim().slice(0, 128) || void 0 : void 0;
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: req.query.flow || "redirect",
-    mode: req.query.native === "1" ? "native" : void 0,
+    mode: isNativeMode ? "native" : void 0,
+    codeChallenge,
     joinCode,
     slug,
     inviteToken
@@ -29269,7 +29512,14 @@ authRouter.get("/api/auth/google/callback", async (req, res) => {
   const stateClaims = verifyOAuthStateToken(state);
   const cookieNonce = getOAuthStateCookieNonce(req);
   clearOAuthStateCookie(res);
-  if (!stateClaims || !cookieNonce || !timingSafeStringEqual(stateClaims.nonce, cookieNonce)) {
+  const isNativePkceFlow = stateClaims?.mode === "native" && Boolean(stateClaims.codeChallenge);
+  const cookieValid = Boolean(
+    stateClaims && cookieNonce && timingSafeStringEqual(stateClaims.nonce, cookieNonce)
+  );
+  const cookieMismatchIfPresent = Boolean(
+    stateClaims && cookieNonce && !timingSafeStringEqual(stateClaims.nonce, cookieNonce)
+  );
+  if (!stateClaims || cookieMismatchIfPresent || !cookieValid && !isNativePkceFlow) {
     return res.redirect("/?auth_error=invalid_state_csrf");
   }
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -29321,7 +29571,11 @@ authRouter.get("/api/auth/google/callback", async (req, res) => {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
     }
     const { sessionToken } = await finalizeUserAuthentication(req, res, user);
-    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+    const nativeAuthCode = stateClaims.mode === "native" ? await issueNativeAuthCodeAsync({
+      sessionToken,
+      codeChallenge: stateClaims.codeChallenge
+    }) : void 0;
+    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken, nativeAuthCode));
   } catch (err) {
     console.error("[MeetReady Auth] Google callback processing error:", err);
     return res.redirect("/?auth_error=internal_error");
@@ -29355,9 +29609,12 @@ authRouter.get("/api/auth/apple/url", async (req, res) => {
   const joinCode = String(req.query.joinCode || req.query.join || "").trim().slice(0, 32) || void 0;
   const slug = String(req.query.slug || "").trim().slice(0, 64) || void 0;
   const inviteToken = String(req.query.inviteToken || req.query.t || "").trim().slice(0, 96) || void 0;
+  const isNativeMode = req.query.native === "1";
+  const codeChallenge = isNativeMode ? String(req.query.codeChallenge || "").trim().slice(0, 128) || void 0 : void 0;
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: req.query.flow || "redirect",
-    mode: req.query.native === "1" ? "native" : void 0,
+    mode: isNativeMode ? "native" : void 0,
+    codeChallenge,
     joinCode,
     slug,
     inviteToken
@@ -29454,7 +29711,11 @@ authRouter.post("/api/auth/apple/callback", async (req, res) => {
       user = await updateUserBirthMonthYear(user.id, ageCheck.birthMonthYear) || user;
     }
     const { sessionToken } = await finalizeUserAuthentication(req, res, user);
-    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+    const nativeAuthCode = stateClaims.mode === "native" ? await issueNativeAuthCodeAsync({
+      sessionToken,
+      codeChallenge: stateClaims.codeChallenge
+    }) : void 0;
+    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken, nativeAuthCode));
   } catch (err) {
     console.error("[MeetReady Auth] Apple callback processing error:", err);
     return res.redirect(303, "/?auth_error=internal_error");
@@ -30026,6 +30287,28 @@ authRouter.post("/api/auth/birth-month", async (req, res) => {
   }
   await finalizeUserAuthentication(req, res, updated);
   return res.json({ ok: true, user: updated });
+});
+authRouter.post("/api/auth/native/exchange", async (req, res) => {
+  const clientIp = getClientRateLimitIp(req);
+  const ipRate = await checkDistributedRateLimitAsync(`native_ex_${clientIp}`, 30, 10 * 60 * 1e3);
+  if (!ipRate.allowed) {
+    return res.status(429).json({ ok: false, error: "Too many code exchange attempts. Please wait." });
+  }
+  const code = String(req.body?.code || "").trim();
+  const codeVerifier = typeof req.body?.codeVerifier === "string" ? req.body.codeVerifier.trim() : void 0;
+  const redeemed = await redeemNativeAuthCodeAsync({ code, codeVerifier });
+  if (!redeemed.ok) {
+    return res.status(redeemed.status).json({ ok: false, error: redeemed.error });
+  }
+  return res.json({ ok: true, sessionToken: redeemed.sessionToken });
+});
+authRouter.post("/api/auth/native/refresh", async (req, res) => {
+  const claims = getVerifiedSessionClaims(req);
+  if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
+    return res.status(401).json({ ok: false, error: "Authenticated session required." });
+  }
+  const sessionToken = issueSessionToken(claims.sub, claims.sid, claims.authLevel || "verified");
+  return res.json({ ok: true, sessionToken });
 });
 authRouter.delete("/api/auth/account", async (req, res) => {
   const confirmVal = String(req.body?.confirm || req.query.confirm || "").trim().toUpperCase();
@@ -44254,7 +44537,7 @@ apiRouter.get("/api/health", async (_req, res) => {
   const pgHealth = await checkPostgresHealthAsync(2e3);
   const ok = pgHealth.configured ? pgHealth.healthy === true : true;
   const env = process.env;
-  const buildTimestamp = "2026-12-09T22:18:27Z" ? "2026-12-09T22:18:27Z" : SERVER_BOOT_ISO;
+  const buildTimestamp = "2026-12-10T00:08:40Z" ? "2026-12-10T00:08:40Z" : SERVER_BOOT_ISO;
   res.status(ok ? 200 : 503).json({
     ok,
     status: ok ? "ok" : "degraded",

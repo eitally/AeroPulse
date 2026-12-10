@@ -123,10 +123,12 @@ interface CapacitorRuntime {
     Share?: CapacitorSharePlugin;
     Preferences?: CapacitorPreferencesPlugin;
     SecureStoragePlugin?: CapacitorPreferencesPlugin;
+    MeetReadySecureAuth?: CapacitorPreferencesPlugin;
     PushNotifications?: CapacitorPushNotificationsPlugin;
     App?: CapacitorAppPlugin;
     Health?: CapacitorHealthPlugin;
     HealthKit?: CapacitorHealthPlugin;
+    MeetReadyHealth?: CapacitorHealthPlugin;
   };
 }
 
@@ -167,7 +169,7 @@ const NATIVE_SESSION_STORAGE_KEY = 'meetready_native_session_token_v1';
 
 function getSecureKvPlugin(): CapacitorPreferencesPlugin | null {
   const plugins = getCapacitorRuntime()?.Plugins;
-  return plugins?.SecureStoragePlugin || plugins?.Preferences || null;
+  return plugins?.MeetReadySecureAuth || plugins?.SecureStoragePlugin || plugins?.Preferences || null;
 }
 
 export async function persistNativeSessionToken(token: string): Promise<void> {
@@ -597,7 +599,7 @@ export function registerNativeUrlOpenListener(onUrlOpen: (url: string) => void):
 export function isNativeHealthBridgeAvailable(): boolean {
   if (!isNativeCapacitorApp()) return false;
   const plugins = getCapacitorRuntime()?.Plugins;
-  return Boolean(plugins?.Health || plugins?.HealthKit);
+  return Boolean(plugins?.MeetReadyHealth || plugins?.Health || plugins?.HealthKit);
 }
 
 export async function readNativeHealthRecoveryDays(days = 14): Promise<{
@@ -610,7 +612,7 @@ export async function readNativeHealthRecoveryDays(days = 14): Promise<{
     ? 'HEALTH_CONNECT'
     : 'APPLE_HEALTHKIT';
   const plugins = getCapacitorRuntime()?.Plugins;
-  const healthPlugin = plugins?.Health || plugins?.HealthKit;
+  const healthPlugin = plugins?.MeetReadyHealth || plugins?.Health || plugins?.HealthKit;
   if (!isNativeCapacitorApp() || !healthPlugin) {
     return {
       ok: false,

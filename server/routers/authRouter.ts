@@ -10,6 +10,7 @@ import {
   clearOAuthStateCookie,
   setSessionCookie,
   clearSessionCookie,
+  issueSessionToken,
   getVerifiedSessionClaims,
   isCanonicalAuthenticatedClaims,
   isProductionDeployment,
@@ -36,6 +37,7 @@ import {
   isUserDeletedTombstoneAsync,
   loadTenantVaultAsync,
   saveTenantVaultAsync,
+  withVaultLock,
 } from '../tokenVault.ts';
 import {
   autoLinkPendingTeamInvitesByEmail,
@@ -84,6 +86,65 @@ import {
 export const authRouter = express.Router();
 
 const PENDING_DOB_TTL_MS = 15 * 60 * 1000;
+const NATIVE_AUTH_CODE_TTL_MS = 60 * 1000;
+
+interface StoredNativeAuthCode {
+  sessionToken: string;
+  codeChallenge?: string;
+  expiresAt: number;
+}
+
+function nativeAuthCodeVaultKey(code: string): string {
+  const hash = crypto.createHash('sha256').update(code).digest('hex').slice(0, 32);
+  return `native_auth_code_${hash}`;
+}
+
+export async function issueNativeAuthCodeAsync(params: {
+  sessionToken: string;
+  codeChallenge?: string;
+}): Promise<string> {
+  const code = crypto.randomBytes(32).toString('base64url');
+  const record: StoredNativeAuthCode = {
+    sessionToken: params.sessionToken,
+    ...(params.codeChallenge ? { codeChallenge: params.codeChallenge } : {}),
+    expiresAt: Date.now() + NATIVE_AUTH_CODE_TTL_MS,
+  };
+  await saveTenantVaultAsync(nativeAuthCodeVaultKey(code), record);
+  return code;
+}
+
+export async function redeemNativeAuthCodeAsync(params: {
+  code: string;
+  codeVerifier?: string;
+}): Promise<{ ok: true; sessionToken: string } | { ok: false; status: number; error: string }> {
+  const cleanCode = String(params.code || '').trim();
+  if (!cleanCode || cleanCode.length < 16 || cleanCode.length > 256) {
+    return { ok: false, status: 400, error: 'Missing or invalid native authorization code.' };
+  }
+  const vaultKey = nativeAuthCodeVaultKey(cleanCode);
+  return withVaultLock(vaultKey, async () => {
+    const record = await loadTenantVaultAsync<StoredNativeAuthCode | null>(vaultKey, null);
+    // Single-use: invalidate immediately regardless of outcome
+    await saveTenantVaultAsync(vaultKey, null);
+    if (!record || !record.sessionToken) {
+      return { ok: false, status: 401, error: 'Native authorization code is invalid or already redeemed.' };
+    }
+    if (!record.expiresAt || Date.now() > record.expiresAt) {
+      return { ok: false, status: 401, error: 'Native authorization code has expired.' };
+    }
+    if (record.codeChallenge) {
+      const verifier = String(params.codeVerifier || '').trim();
+      if (!verifier) {
+        return { ok: false, status: 400, error: 'Missing PKCE codeVerifier.' };
+      }
+      const derivedChallenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+      if (!timingSafeStringEqual(derivedChallenge, record.codeChallenge)) {
+        return { ok: false, status: 401, error: 'PKCE codeVerifier verification failed.' };
+      }
+    }
+    return { ok: true, sessionToken: record.sessionToken };
+  });
+}
 
 async function savePendingSignupDob(key: string, birthMonthYear?: string): Promise<void> {
   if (!birthMonthYear) return;
@@ -202,12 +263,17 @@ function resolveGoogleCallbackUrl(req: Request): string {
 
 function buildAuthReturnRedirectUrl(
   stateClaims?: { joinCode?: string; slug?: string; inviteToken?: string; mode?: string } | null,
-  nativeSessionToken?: string
+  nativeSessionToken?: string,
+  nativeAuthCode?: string
 ): string {
-  if (stateClaims?.mode === 'native' && nativeSessionToken) {
+  if (stateClaims?.mode === 'native' && (nativeAuthCode || nativeSessionToken)) {
     const params = new URLSearchParams();
     params.set('auth_just_signed_in', '1');
-    params.set('sessionToken', nativeSessionToken);
+    if (nativeAuthCode) {
+      params.set('code', nativeAuthCode);
+    } else if (nativeSessionToken) {
+      params.set('sessionToken', nativeSessionToken);
+    }
     if (stateClaims.slug) params.set('slug', stateClaims.slug);
     if (stateClaims.joinCode && !stateClaims.slug) params.set('join', stateClaims.joinCode);
     if (stateClaims.inviteToken) params.set('t', stateClaims.inviteToken);
@@ -587,9 +653,15 @@ authRouter.get('/api/auth/google/url', async (req: Request, res: Response) => {
   const inviteToken =
     String(req.query.inviteToken || req.query.t || '').trim().slice(0, 96) || undefined;
 
+  const isNativeMode = req.query.native === '1';
+  const codeChallenge = isNativeMode
+    ? String(req.query.codeChallenge || '').trim().slice(0, 128) || undefined
+    : undefined;
+
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: (req.query.flow as 'popup' | 'redirect') || 'redirect',
-    mode: req.query.native === '1' ? 'native' : undefined,
+    mode: isNativeMode ? 'native' : undefined,
+    codeChallenge,
     joinCode,
     slug,
     inviteToken,
@@ -628,12 +700,21 @@ authRouter.get('/api/auth/google/callback', async (req: Request, res: Response) 
     return res.redirect(`/?auth_error=${encodeURIComponent(error || 'missing_code')}`);
   }
 
-  // Validate state token against required HttpOnly cookie nonce
+  // Validate state token against required HttpOnly cookie nonce (or signed PKCE challenge for native system browsers)
   const stateClaims = verifyOAuthStateToken(state);
   const cookieNonce = getOAuthStateCookieNonce(req);
   clearOAuthStateCookie(res);
 
-  if (!stateClaims || !cookieNonce || !timingSafeStringEqual(stateClaims.nonce, cookieNonce)) {
+  const isNativePkceFlow =
+    stateClaims?.mode === 'native' && Boolean(stateClaims.codeChallenge);
+  const cookieValid = Boolean(
+    stateClaims && cookieNonce && timingSafeStringEqual(stateClaims.nonce, cookieNonce)
+  );
+  const cookieMismatchIfPresent = Boolean(
+    stateClaims && cookieNonce && !timingSafeStringEqual(stateClaims.nonce, cookieNonce)
+  );
+
+  if (!stateClaims || cookieMismatchIfPresent || (!cookieValid && !isNativePkceFlow)) {
     return res.redirect('/?auth_error=invalid_state_csrf');
   }
 
@@ -707,8 +788,15 @@ authRouter.get('/api/auth/google/callback', async (req: Request, res: Response) 
 
     // 4. Set HttpOnly session & encrypted user cookies & auto-link team rosters by email
     const { sessionToken } = await finalizeUserAuthentication(req, res, user);
+    const nativeAuthCode =
+      stateClaims.mode === 'native'
+        ? await issueNativeAuthCodeAsync({
+            sessionToken,
+            codeChallenge: stateClaims.codeChallenge,
+          })
+        : undefined;
 
-    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+    return res.redirect(buildAuthReturnRedirectUrl(stateClaims, sessionToken, nativeAuthCode));
   } catch (err) {
     console.error('[MeetReady Auth] Google callback processing error:', err);
     return res.redirect('/?auth_error=internal_error');
@@ -752,9 +840,15 @@ authRouter.get('/api/auth/apple/url', async (req: Request, res: Response) => {
   const inviteToken =
     String(req.query.inviteToken || req.query.t || '').trim().slice(0, 96) || undefined;
 
+  const isNativeMode = req.query.native === '1';
+  const codeChallenge = isNativeMode
+    ? String(req.query.codeChallenge || '').trim().slice(0, 128) || undefined
+    : undefined;
+
   const { stateToken, nonce } = issueOAuthStateToken({
     flow: (req.query.flow as 'popup' | 'redirect') || 'redirect',
-    mode: req.query.native === '1' ? 'native' : undefined,
+    mode: isNativeMode ? 'native' : undefined,
+    codeChallenge,
     joinCode,
     slug,
     inviteToken,
@@ -882,7 +976,14 @@ authRouter.post('/api/auth/apple/callback', async (req: Request, res: Response) 
     }
 
     const { sessionToken } = await finalizeUserAuthentication(req, res, user);
-    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken));
+    const nativeAuthCode =
+      stateClaims.mode === 'native'
+        ? await issueNativeAuthCodeAsync({
+            sessionToken,
+            codeChallenge: stateClaims.codeChallenge,
+          })
+        : undefined;
+    return res.redirect(303, buildAuthReturnRedirectUrl(stateClaims, sessionToken, nativeAuthCode));
   } catch (err) {
     console.error('[MeetReady Auth] Apple callback processing error:', err);
     return res.redirect(303, '/?auth_error=internal_error');
@@ -1598,6 +1699,38 @@ authRouter.post('/api/auth/birth-month', async (req: Request, res: Response) => 
   }
   await finalizeUserAuthentication(req, res, updated);
   return res.json({ ok: true, user: updated });
+});
+
+/**
+ * POST /api/auth/native/exchange
+ * Exchanges a 60s single-use PKCE authorization code from meetready://auth-callback for a Bearer session token.
+ */
+authRouter.post('/api/auth/native/exchange', async (req: Request, res: Response) => {
+  const clientIp = getClientRateLimitIp(req);
+  const ipRate = await checkDistributedRateLimitAsync(`native_ex_${clientIp}`, 30, 10 * 60 * 1000);
+  if (!ipRate.allowed) {
+    return res.status(429).json({ ok: false, error: 'Too many code exchange attempts. Please wait.' });
+  }
+  const code = String(req.body?.code || '').trim();
+  const codeVerifier = typeof req.body?.codeVerifier === 'string' ? req.body.codeVerifier.trim() : undefined;
+  const redeemed = await redeemNativeAuthCodeAsync({ code, codeVerifier });
+  if (!redeemed.ok) {
+    return res.status(redeemed.status).json({ ok: false, error: redeemed.error });
+  }
+  return res.json({ ok: true, sessionToken: redeemed.sessionToken });
+});
+
+/**
+ * POST /api/auth/native/refresh
+ * Issues a rolling refreshed Bearer session token for an authenticated native mobile session.
+ */
+authRouter.post('/api/auth/native/refresh', async (req: Request, res: Response) => {
+  const claims = getVerifiedSessionClaims(req);
+  if (!claims || !isCanonicalAuthenticatedClaims(claims)) {
+    return res.status(401).json({ ok: false, error: 'Authenticated session required.' });
+  }
+  const sessionToken = issueSessionToken(claims.sub, claims.sid, claims.authLevel || 'verified');
+  return res.json({ ok: true, sessionToken });
 });
 
 /**

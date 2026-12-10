@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MeetReady</string>
+    <string name="title_activity_main">MeetReady</string>
+    <string name="package_name">app.meetready.mobile</string>
+    <string name="custom_url_scheme">app.meetready.mobile</string>
+</resources>

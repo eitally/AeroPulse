@@ -25,6 +25,11 @@ import {
   registerNativeUrlOpenListener,
   syncNativeStatusBar,
 } from '../utils/nativeMobileBridge';
+import {
+  clearNativeTransportToken,
+  exchangeNativeAuthCode,
+  setNativeTransportToken,
+} from '../utils/nativeApiTransport';
 
 interface UseAppPersistenceAndPushBridgeParams {
   isSampleDemoMode: boolean;
@@ -248,40 +253,45 @@ export function useAppPersistenceAndPushBridge({
   // Native Keychain/Preferences session mirror + Universal Link / OAuth deep-link handler
   useEffect(() => {
     if (!isNativeCapacitorApp()) return;
-    void hydrateNativeSessionToken();
+    void hydrateNativeSessionToken().then((token) => {
+      if (token) setNativeTransportToken(token);
+    });
     const unsubscribeUrl = registerNativeUrlOpenListener((rawUrl) => {
-      try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol === 'meetready:' && parsed.hostname === 'auth-callback') {
-          const token = parsed.searchParams.get('sessionToken')?.trim();
-          if (token) {
-            try {
-              window.localStorage.setItem('aeropulse_session_token', token);
-            } catch {
-              // ignore
+      void (async () => {
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.protocol === 'meetready:' && parsed.hostname === 'auth-callback') {
+            const authCode = parsed.searchParams.get('code')?.trim();
+            if (authCode) {
+              await exchangeNativeAuthCode(authCode);
+            } else {
+              const token = parsed.searchParams.get('sessionToken')?.trim();
+              if (token) {
+                setNativeTransportToken(token);
+                void persistNativeSessionToken(token);
+              }
             }
-            void persistNativeSessionToken(token);
+            void closeNativeOAuthBrowser();
+            const slug = parsed.searchParams.get('slug');
+            const nextParams = new URLSearchParams();
+            nextParams.set('auth_just_signed_in', '1');
+            const joinCode = parsed.searchParams.get('join');
+            const invTok = parsed.searchParams.get('t');
+            if (joinCode && !slug) nextParams.set('join', joinCode);
+            if (invTok) nextParams.set('t', invTok);
+            const nextPath = slug
+              ? `/join/${encodeURIComponent(slug)}?${nextParams.toString()}`
+              : `/?${nextParams.toString()}`;
+            navigateSpaPath(nextPath);
+            return;
           }
-          void closeNativeOAuthBrowser();
-          const slug = parsed.searchParams.get('slug');
-          const nextParams = new URLSearchParams();
-          nextParams.set('auth_just_signed_in', '1');
-          const joinCode = parsed.searchParams.get('join');
-          const invTok = parsed.searchParams.get('t');
-          if (joinCode && !slug) nextParams.set('join', joinCode);
-          if (invTok) nextParams.set('t', invTok);
-          const nextPath = slug
-            ? `/join/${encodeURIComponent(slug)}?${nextParams.toString()}`
-            : `/?${nextParams.toString()}`;
-          navigateSpaPath(nextPath);
-          return;
+          if (parsed.pathname && parsed.pathname !== '/') {
+            navigateSpaPath(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+          }
+        } catch {
+          // ignore malformed deep link
         }
-        if (parsed.pathname && parsed.pathname !== '/') {
-          navigateSpaPath(`${parsed.pathname}${parsed.search}${parsed.hash}`);
-        }
-      } catch {
-        // ignore malformed deep link
-      }
+      })();
     });
     return () => unsubscribeUrl();
   }, []);
@@ -289,13 +299,17 @@ export function useAppPersistenceAndPushBridge({
   useEffect(() => {
     if (!isNativeCapacitorApp() || isSampleDemoMode) return;
     if (isSessionLoggedOut) {
+      clearNativeTransportToken();
       void clearNativeSessionToken();
       return;
     }
     if (hasEnteredWorkspace && typeof window !== 'undefined') {
       try {
         const token = window.localStorage.getItem('aeropulse_session_token')?.trim();
-        if (token) void persistNativeSessionToken(token);
+        if (token) {
+          setNativeTransportToken(token);
+          void persistNativeSessionToken(token);
+        }
       } catch {
         // ignore
       }

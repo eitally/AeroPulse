@@ -60,6 +60,7 @@ export interface OAuthStateClaims {
   inviteToken?: string;
   userId?: string;
   codeVerifier?: string;
+  codeChallenge?: string;
   exp: number;
 }
 
@@ -194,6 +195,7 @@ export function issueOAuthStateToken(
     inviteToken: input.inviteToken,
     userId: input.userId,
     codeVerifier: input.codeVerifier,
+    codeChallenge: input.codeChallenge,
     exp: Date.now() + OAUTH_STATE_TTL_MS,
   };
   const payload = Buffer.from(JSON.stringify(claims), 'utf8').toString('base64url');
@@ -366,6 +368,14 @@ export function getVerifiedSessionClaims(req?: Request): VerifiedSessionClaims |
   const cookieToken = cookies[SESSION_COOKIE_NAME] || cookies[LEGACY_SESSION_COOKIE_NAME];
   if (cookieToken) {
     const verified = decodeAndVerifyToken(cookieToken);
+    if (verified) return verified;
+  }
+  const authHeader = String(req.headers.authorization || '').trim();
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  if (bearerToken) {
+    const verified = decodeAndVerifyToken(bearerToken);
     if (verified) return verified;
   }
   const headerToken = String(req.headers['x-session-token'] || '').trim();

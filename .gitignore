@@ -8,3 +8,16 @@ playwright-report/
 *.log
 .env*
 !.env.example
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/google-services.json
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
