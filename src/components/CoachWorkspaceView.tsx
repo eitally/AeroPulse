@@ -714,7 +714,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
         aria-label="Coach Scope Lens"
         value={coachLensId}
         onChange={(e) => setCoachLensId(e.target.value)}
-        className="h-[44px] sm:h-[36px] py-1 leading-tight max-w-[230px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
+        className="h-[44px] sm:h-[36px] py-1 leading-tight w-full md:w-auto max-w-full md:max-w-[230px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer transition-colors"
       >
         {isScopedSelfCoach && (
           <option value="MY_SCOPE">
@@ -738,7 +738,7 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
 
   return (
     <div
-      className={`space-y-4 max-w-[1200px] mx-auto w-full lg:max-w-[1240px] ${broadsheetWatermarkClass}`}
+      className={`space-y-2.5 md:space-y-4 max-w-[1200px] mx-auto w-full lg:max-w-[1240px] min-w-0 overflow-x-clip ${broadsheetWatermarkClass}`}
       data-testid="coach-workspace-view"
     >
       {/* 1. COACH HOME (PANEL LINKS, ALERTS, MESSAGING) */}
@@ -816,14 +816,18 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
 
       {/* 2. UNIFIED TRAINING HUB (Today's Practice Timing/Field Marks | Training Calendar | Build Workout) */}
       {isTrainingWorkspace && (
-        <div data-testid="coach-workouts-screen" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-            <div role="tablist" aria-label="Training workspace views" className="mr-pill-group flex-wrap">
+        <div data-testid="coach-workouts-screen" className="space-y-2 md:space-y-3">
+          <div className="flex items-center justify-between gap-2 md:pb-1">
+            <div
+              role="tablist"
+              aria-label="Training workspace views"
+              className="mr-segmented-control w-full md:w-auto"
+            >
               {(
                 [
-                  { id: 'LIVE', label: "Today's Practice" },
-                  { id: 'PLAN', label: 'Training Calendar' },
-                  { id: 'BUILDER', label: 'Build Workout' },
+                  { id: 'LIVE', label: "Today's Practice", shortLabel: 'Timer' },
+                  { id: 'PLAN', label: 'Training Calendar', shortLabel: 'Cal' },
+                  { id: 'BUILDER', label: 'Build Workout', shortLabel: 'Build' },
                 ] as const
               ).map((tab) => {
                 const isSelected = activeTrainingSubView === tab.id;
@@ -838,14 +842,17 @@ export const CoachWorkspaceView: React.FC<CoachWorkspaceViewProps> = ({
                       setTrainingSubView(tab.id);
                       setSubTab('WORKOUTS');
                     }}
-                    className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[34px]"
                   >
-                    {tab.label}
+                    <span className="md:hidden">{tab.shortLabel}</span>
+                    <span className="hidden md:inline">{tab.label}</span>
                   </button>
                 );
               })}
             </div>
-            {coachScopeControl}
+            {coachScopeControl && (
+              <div className="hidden md:block shrink-0">{coachScopeControl}</div>
+            )}
           </div>
 
           {activeTrainingSubView === 'LIVE' && (

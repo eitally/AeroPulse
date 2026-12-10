@@ -648,7 +648,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
   };
 
   return (
-    <div className="space-y-3 pb-32 md:pb-6">
+    <div className="space-y-3 pb-36 md:pb-6 min-w-0 max-w-full overflow-x-clip">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
@@ -667,19 +667,38 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
       />
 
       <section
-        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 mr-open-surface ap-card-clay-top p-3 sm:p-4 space-y-2.5`}
+        className={`relative ${showToolsDrawer ? '' : 'md:sticky md:top-[60px]'} z-20 mr-open-surface ap-card-clay-top p-3 sm:p-4 space-y-2.5 min-w-0`}
       >
-        {/* HUD Row 1: High-Glare Seiko / Karoo Track Master Clock + Gun + Undo + Chute */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div
-            data-testid="stopwatch-master-clock"
-            className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
-              stopwatchRunning
-                ? 'ring-2 ring-ap-clay/60 text-ap-clay dark:ring-[#D8FF2A]/60 dark:text-[#D8FF2A]'
-                : 'text-ap-ink dark:text-[#F6F3EC]'
-            }`}
-          >
-            {formatStopwatchClockMs(stopwatchElapsedMs)}
+        {/* HUD Row 1: High-Glare Seiko / Karoo Track Master Clock + Gun + Undo + Chute + Reset */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+            <div
+              data-testid="stopwatch-master-clock"
+              className={`rounded-2xl bg-[var(--mr-wb-inset,#F4F1EA)] dark:bg-[#0B0D0C] px-4 sm:px-6 py-2 sm:py-2.5 font-mono text-3xl sm:text-5xl font-extrabold tabular-nums tracking-tight shrink-0 ${
+                stopwatchRunning
+                  ? 'ring-2 ring-ap-clay/60 text-ap-clay dark:ring-[#D8FF2A]/60 dark:text-[#D8FF2A]'
+                  : 'text-ap-ink dark:text-[#F6F3EC]'
+              }`}
+            >
+              {formatStopwatchClockMs(stopwatchElapsedMs)}
+            </div>
+
+            {(!isMobileViewport || (!stopwatchRunning && stopwatchElapsedMs === 0)) && (
+              <div className="sm:hidden flex-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleGunToggle}
+                  className={
+                    stopwatchRunning
+                      ? 'min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
+                      : 'ap-btn-primary rounded-full min-h-[44px] w-full max-w-[160px] px-4 text-xs font-bold cursor-pointer'
+                  }
+                >
+                  <Play className="w-4 h-4" weight="fill" />
+                  <span>{stopwatchElapsedMs > 0 ? 'Resume' : 'Start Gun'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
@@ -716,11 +735,11 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                       }
                       handleGunToggle();
                     }}
-                    className={
+                    className={`${
                       stopwatchRunning
                         ? 'min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-full ap-status-caution font-bold text-xs cursor-pointer select-none'
-                        : 'ap-btn-primary rounded-full min-h-[44px] px-4 text-xs cursor-pointer'
-                    }
+                        : 'hidden sm:inline-flex ap-btn-primary rounded-full min-h-[44px] px-4 text-xs cursor-pointer'
+                    }`}
                   >
                     {stopwatchRunning ? (
                       <>
@@ -774,6 +793,27 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                   </ActionTooltip>
                 )}
               </>
+            )}
+
+            {!stopwatchRunning && hasActiveSession && (
+              <button
+                type="button"
+                data-testid="stopwatch-hud-reset-btn"
+                onClick={() => {
+                  if (!confirmReset) {
+                    setConfirmReset(true);
+                    return;
+                  }
+                  resetStopwatch();
+                  setConfirmReset(false);
+                  setSaveFeedbackMsg(null);
+                }}
+                className={`rounded-full min-h-[44px] px-3.5 text-xs font-semibold cursor-pointer ${
+                  confirmReset ? 'ap-status-strained font-bold' : 'ap-btn-secondary'
+                }`}
+              >
+                {confirmReset ? 'Confirm Reset' : 'Reset'}
+              </button>
             )}
 
             {(stopwatchRunning || stopwatchElapsedMs > 0) && (
@@ -841,11 +881,11 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
         </div>
 
         {/* Always-Visible Compact View Switcher & Tools Bar (accessible on 390px while clock is running) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
           <div
             role="group"
             aria-label="Stopwatch Split Layout"
-            className="mr-pill-group shrink-0"
+            className="mr-segmented-control shrink-0"
           >
             <ActionTooltip tip="Large thumb-friendly runner cards — best for timing a live track workout or heat on phone/tablet.">
               <button
@@ -853,7 +893,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                 data-testid="stopwatch-view-cards"
                 aria-pressed={viewMode === 'CARDS'}
                 onClick={() => setViewMode('CARDS')}
-                className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 cursor-pointer ${
+                className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${
                   viewMode === 'CARDS' ? 'is-active' : ''
                 }`}
               >
@@ -867,7 +907,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
                 data-testid="stopwatch-view-matrix"
                 aria-pressed={viewMode === 'MATRIX'}
                 onClick={() => setViewMode('MATRIX')}
-                className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 cursor-pointer ${
+                className={`mr-segmented-btn min-h-[44px] md:min-h-[36px] px-3 ${
                   viewMode === 'MATRIX' ? 'is-active' : ''
                 }`}
               >
@@ -883,7 +923,7 @@ export const TracksideStopwatchView: React.FC<TracksideStopwatchViewProps> = ({
               data-testid="stopwatch-tools-btn"
               aria-expanded={showToolsDrawer}
               onClick={() => setShowToolsDrawer((prev) => !prev)}
-              className={`min-h-[44px] sm:!min-h-[36px] px-3.5 rounded-full font-mono text-2xs font-semibold cursor-pointer shrink-0 ml-auto ${
+              className={`min-h-[44px] md:!min-h-[36px] px-3.5 rounded-full font-mono text-2xs font-semibold cursor-pointer shrink-0 ml-auto ${
                 showToolsDrawer ? 'ap-status-info font-bold' : 'ap-btn-secondary'
               }`}
             >

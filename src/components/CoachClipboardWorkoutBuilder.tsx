@@ -82,6 +82,7 @@ import {
 } from '../physiology/eventGroupWorkoutPresets';
 import { EventGroupWorkoutBlockEditor } from './coach/EventGroupWorkoutBlockEditor';
 import { WorkoutDailyCoveragePanel } from './coach/WorkoutDailyCoveragePanel';
+import { MobileBottomSheet } from './MobileBottomSheet';
 import { resolveWorkspaceSportAndRoleScope } from '../utils/workspaceScope';
 import { ActionTooltip } from './ui/ActionTooltip';
 import {
@@ -213,6 +214,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   >({});
   const [copiedSheet, setCopiedSheet] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showMobileActionsSheet, setShowMobileActionsSheet] = useState(false);
   const [showMetaDetailsMobile, setShowMetaDetailsMobile] = useState<boolean>(false);
   const [showQuickPresetsMenu, setShowQuickPresetsMenu] = useState<boolean>(false);
   const [activePresetLabel, setActivePresetLabel] = useState<string | null>(null);
@@ -917,6 +919,21 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
     window.setTimeout(() => setCopiedSheet(false), 2500);
   };
 
+  const handlePrintPodSheet = () => {
+    openPrintablePodClipboardWindow({
+      workoutTitle:
+        (titleManuallyEdited ? workoutTitle.trim() : '') ||
+        builtWorkout.setsSummary ||
+        workoutTitle,
+      dateStr: workoutDate,
+      repDistanceMeters: builtWorkout.trackSpec.repDistanceMeters,
+      repCount: builtWorkout.trackSpec.repCount,
+      recoveryLabel: sets[0]?.restLabel || '60s jog',
+      pods: multiSetPreview.map((p) => p.basePod),
+      teamName: activeTeam?.brand.name || 'MeetReady Squad',
+    });
+  };
+
   const libraryTemplates = useMemo<Array<TeamWorkoutLibraryTemplate & { isBuiltin?: boolean }>>(() => {
     const saved = (activeTeam?.workoutLibrary || []).map((t) => ({ ...t, isBuiltin: false }));
     const savedNames = new Set(saved.map((t) => t.name.toLowerCase()));
@@ -1116,10 +1133,10 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
   return (
     <section
       data-testid="coach-clipboard-builder"
-      className="rounded-2xl liquid-glass p-3 sm:p-4 space-y-3"
+      className="mr-open-surface mr-mobile-flat-card p-3 sm:p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <h2 className="text-base sm:text-lg font-extrabold text-ap-ink dark:text-ap-chalk">
             New Workout
           </h2>
@@ -1130,12 +1147,12 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             onChange={(e) => setWorkoutDate(e.target.value)}
             className="min-h-[44px] sm:min-h-[34px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 font-mono text-xs text-ap-ink dark:text-ap-chalk"
           />
-          <div className="mr-pill-group flex-wrap text-xs font-semibold">
+          <div className="mr-segmented-control text-xs font-semibold">
             <button
               type="button"
               aria-pressed={clipboardSport === 'Running'}
               onClick={() => setClipboardSport('Running')}
-              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+              className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
             >
               <Footprints className="w-3 h-3" />
               <span>Track / Run</span>
@@ -1163,7 +1180,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   }))
                 );
               }}
-              className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+              className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
             >
               <Dumbbell className="w-3 h-3" />
               <span>Gym / Lift</span>
@@ -1174,7 +1191,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 data-testid="clipboard-multisport-expander"
                 aria-expanded={showMultisportButtons}
                 onClick={() => setShowMultisportGroup((prev) => !prev)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
               >
                 <span>{showMultisportButtons ? '− Multisport' : '+ Multisport'}</span>
               </button>
@@ -1190,7 +1207,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       setAudienceMode('ALL');
                     }
                   }}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
                 >
                   <Bike className="w-3 h-3" />
                   <span>Cycling</span>
@@ -1222,7 +1239,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     ]);
                     setShowManualSetRows(true);
                   }}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
                 >
                   <Waves className="w-3 h-3" />
                   <span>Swim</span>
@@ -1267,7 +1284,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                     ]);
                     setShowManualSetRows(true);
                   }}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
                 >
                   <Layers className="w-3 h-3" />
                   <span>Tri Brick</span>
@@ -1280,63 +1297,40 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         <div className="relative">
           <button
             type="button"
-            aria-expanded={showExportMenu}
-            onClick={() => setShowExportMenu((prev) => !prev)}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            data-testid="clipboard-export-more-btn"
+            aria-expanded={showExportMenu || showMobileActionsSheet}
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                setShowMobileActionsSheet(true);
+              } else {
+                setShowExportMenu((prev) => !prev);
+              }
+            }}
+            className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 ap-text-brand" />
-            <span>{copiedSheet ? 'Copied Sheet' : 'Export / Print'}</span>
+            <span>{copiedSheet ? 'Copied Sheet' : 'Export / More'}</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
           </button>
 
           {showExportMenu && (
-            <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  handleCopySheet();
-                  setShowExportMenu(false);
-                }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-              >
-                {copiedSheet ? (
-                  <Check className="w-3.5 h-3.5 text-[#059669]" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                <span>Copy Split Sheet</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openPrintablePodClipboardWindow({
-                    workoutTitle: workoutTitle.trim() || builtWorkout.setsSummary,
-                    dateStr: workoutDate,
-                    repDistanceMeters: builtWorkout.trackSpec.repDistanceMeters,
-                    repCount: builtWorkout.trackSpec.repCount,
-                    recoveryLabel: sets[0]?.restLabel || '60s jog',
-                    pods: multiSetPreview.map((p) => p.basePod),
-                    teamName: activeTeam?.brand.name || 'MeetReady Squad',
-                  });
-                  setShowExportMenu(false);
-                }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-              >
-                <ClipboardText className="w-3.5 h-3.5" />
-                <span>Print 4-Up Pod Sheet</span>
-              </button>
-              <button
-                type="button"
-                data-testid="clipboard-share-btn"
-                onClick={() => {
-                  handleShareWorkout();
-                  setShowExportMenu(false);
-                }}
-                className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-              >
-                <ShareNetwork className="w-3.5 h-3.5" />
-                <span>Share Link / PNG</span>
-              </button>
+            <div className="hidden md:block absolute right-0 mt-1.5 w-52 rounded-2xl bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] shadow-xl p-1.5 z-30 space-y-1 text-xs">
+              {[
+                { id: 'copy', label: 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />, onClick: handleCopySheet },
+                { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-3.5 h-3.5" />, onClick: handlePrintPodSheet },
+                { id: 'share', testId: 'clipboard-share-btn', label: 'Share Link / PNG', icon: <ShareNetwork className="w-3.5 h-3.5" />, onClick: handleShareWorkout },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={item.testId}
+                  onClick={() => { item.onClick(); setShowExportMenu(false); }}
+                  className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
               <CalendarWatchPushItems
                 options={{
                   name: workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout',
@@ -1354,39 +1348,33 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 onPushResult={(msg) => setAssignFeedback(msg)}
               />
               {(() => {
-                const watchExportItems = [
+                const buttons = [
                   { id: 'fit', label: 'Download .FIT', onClick: handleExportFit, show: true },
                   { id: 'zwo', label: 'Download .ZWO', onClick: handleExportZwo, show: true },
                   { id: 'erg', label: 'Download .ERG', onClick: handleExportErg, show: clipboardSport === 'Cycling' },
-                ].filter((item) => item.show);
-                const buttons = watchExportItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      item.onClick();
-                      setShowExportMenu(false);
-                    }}
-                    className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{item.label}</span>
-                  </button>
-                ));
-                if (complexityTier === 'ESSENTIALS') {
-                  return (
-                    <details
-                      data-testid="clipboard-watch-exports-details"
-                      className="pt-1 border-t border-[var(--mr-wb-hairline)]"
+                ]
+                  .filter((item) => item.show)
+                  .map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => { item.onClick(); setShowExportMenu(false); }}
+                      className="w-full min-h-[44px] sm:min-h-[34px] px-3 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.06] text-left font-semibold text-ap-ink dark:text-ap-chalk inline-flex items-center gap-2 cursor-pointer"
                     >
-                      <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
-                        Watch Exports (.FIT/.ZWO)
-                      </summary>
-                      <div className="space-y-1 pt-1">{buttons}</div>
-                    </details>
-                  );
-                }
-                return buttons;
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{item.label}</span>
+                    </button>
+                  ));
+                return complexityTier === 'ESSENTIALS' ? (
+                  <details data-testid="clipboard-watch-exports-details" className="pt-1 border-t border-[var(--mr-wb-hairline)]">
+                    <summary className="px-2 py-1 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark cursor-pointer">
+                      Watch Exports (.FIT/.ZWO)
+                    </summary>
+                    <div className="space-y-1 pt-1">{buttons}</div>
+                  </details>
+                ) : (
+                  buttons
+                );
               })()}
             </div>
           )}
@@ -1394,8 +1382,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       </div>
 
       {/* Audience & Event Group Chips */}
-      <div className="space-y-2">
-        <div className="mr-pill-group flex-wrap" role="group" aria-label="Target event group">
+      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
+        <div className="mr-segmented-control" role="group" aria-label="Target event group">
           {audienceChips.map((chip) => {
             const active = audienceMode === chip.id;
             return (
@@ -1405,7 +1393,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 data-testid={`clipboard-group-${chip.id}`}
                 aria-pressed={active}
                 onClick={() => setAudienceMode(chip.id)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
               >
                 {chip.label}
               </button>
@@ -1471,16 +1459,16 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             : tpl
         );
         return (
-          <div className="space-y-2">
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="mr-pill-group" role="group" aria-label="Quick presets and shorthand tools">
+              <div className="mr-segmented-control" role="group" aria-label="Quick presets and shorthand tools">
                 <button
                   type="button"
                   data-testid="clipboard-presets-toggle"
                   aria-expanded={showQuickPresetsMenu}
                   aria-pressed={showQuickPresetsMenu || Boolean(activePresetLabel)}
                   onClick={() => setShowQuickPresetsMenu((prev) => !prev)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px] inline-flex items-center gap-1.5"
                 >
                   <span>
                     Quick Presets{activePresetLabel ? ` · ${activePresetLabel}` : ''}
@@ -1495,7 +1483,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   aria-expanded={showShorthandBox}
                   aria-pressed={showShorthandBox}
                   onClick={() => setShowShorthandBox((prev) => !prev)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[34px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[34px]"
                 >
                   Paste Text
                 </button>
@@ -1641,12 +1629,12 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 </button>
               )}
             </div>
-            <div className="mr-pill-group flex-wrap" role="group" aria-label="Practice venue presets">
+            <div className="mr-segmented-control" role="group" aria-label="Practice venue presets">
               {mergedPlaces.map((place) => {
                 const isSelected =
                   trimmedLocation.toLowerCase() === place.label.toLowerCase();
                 return (
-                  <div key={place.label} className="inline-flex items-center">
+                  <div key={place.label} className="inline-flex items-center shrink-0">
                     <button
                       type="button"
                       aria-pressed={isSelected}
@@ -1657,7 +1645,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           setScheduledTime(place.defaultTime);
                         }
                       }}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[30px] text-2xs"
+                      className="mr-segmented-btn min-h-[44px] md:min-h-[30px] text-2xs"
                     >
                       <span>{place.label}</span>
                     </button>
@@ -1670,7 +1658,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                             removeSavedTeamLocation(activeTeam?.brand.teamId, place.label)
                           )
                         }
-                        className="min-h-[36px] min-w-[28px] px-1 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
+                        className="rounded-full min-h-[44px] min-w-[44px] md:min-h-[28px] md:min-w-[28px] px-1 text-2xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-white cursor-pointer"
                       >
                         ×
                       </button>
@@ -1684,11 +1672,11 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       })()}
 
       {/* Title, Date, Time, Practice Location & Warm-up / Cooldown */}
-      <div className="space-y-2">
+      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
         <button
           type="button"
           onClick={() => setShowMetaDetailsMobile((prev) => !prev)}
-          className="w-full min-h-[44px] sm:min-h-[38px] rounded-full bg-[var(--mr-wb-inset)] px-4 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+          className="w-full min-h-[44px] sm:min-h-[38px] md:rounded-full md:bg-[var(--mr-wb-inset)] px-1 md:px-4 py-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
         >
           <span className="truncate font-mono text-2xs">
             {titleManuallyEdited && workoutTitle.trim() ? workoutTitle : builtWorkout.setsSummary || workoutTitle} · {workoutDate}
@@ -1788,7 +1776,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 <div
                   role="group"
                   aria-label="Daily session slot"
-                  className="mr-pill-group text-2xs font-semibold"
+                  className="mr-segmented-control text-2xs font-semibold"
                 >
                   {(
                     [
@@ -1813,7 +1801,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                           setScheduledTime('15:45');
                         }
                       }}
-                      className="mr-pill-btn flex-1 min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn flex-1 min-h-[44px] md:min-h-[32px]"
                     >
                       {opt.label}
                     </button>
@@ -1897,7 +1885,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           }}
         />
       ) : (
-      <div className="space-y-2">
+      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold shrink-0">
@@ -1912,7 +1900,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               aria-expanded={showManualSetRows}
               onClick={() => setShowManualSetRows((prev) => !prev)}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{showManualSetRows ? 'Hide Sets' : 'Edit Sets'}</span>
               <ChevronDown
@@ -1923,7 +1911,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               type="button"
               data-testid="clipboard-add-set-btn"
               onClick={handleAddSet}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[34px] px-3 py-1 ap-text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Set</span>
@@ -1937,7 +1925,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             <div
               key={row.id}
               data-testid={`clipboard-set-row-${idx}`}
-              className="rounded-xl ap-card-inset p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center text-xs"
+              className="py-3 border-t border-[var(--mr-wb-hairline)] md:border-t-0 md:rounded-xl md:ap-card-inset md:p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center text-xs"
             >
               <label className="sm:col-span-2 flex flex-col gap-0.5 text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
                 <span>Reps</span>
@@ -2171,8 +2159,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
       {/* Optional Athlete Tweak Disclosure */}
       {activeTeam && activeTeam.memberships.some((m) => m.role === 'ATHLETE') && (
-        <details className="rounded-xl ap-card-inset px-3 py-2 text-xs">
-          <summary className="cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk select-none">
+        <details className="pt-2.5 border-t border-[var(--mr-wb-hairline)] md:border-t-0 md:rounded-xl md:ap-card-inset md:px-3 md:py-2 text-xs">
+          <summary className="min-h-[44px] md:min-h-0 flex items-center cursor-pointer font-semibold text-ap-ink dark:text-ap-chalk select-none">
             Individual Tweaks ({Object.keys(athleteOverrides).length} customized)
           </summary>
           <div className="pt-2 grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -2218,17 +2206,18 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
       )}
 
       {/* Primary Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             data-testid="clipboard-assign-workout-btn"
             disabled={isAssigning}
             onClick={() => void handleAssignWorkout()}
-            className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] px-4 py-2 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="ap-btn-primary rounded-full w-full md:w-auto !min-h-[44px] sm:!min-h-[40px] px-5 py-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Send className="w-4 h-4" weight="bold" />
-            <span>{isAssigning ? 'Assigning…' : 'Assign Workout'}</span>
+            <span className="md:hidden">{isAssigning ? 'Publishing…' : 'Publish Workout'}</span>
+            <span className="hidden md:inline">{isAssigning ? 'Assigning…' : 'Assign Workout'}</span>
           </button>
 
           {clipboardSport === 'Running' && (
@@ -2237,7 +2226,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                 type="button"
                 data-testid="clipboard-launch-stopwatch-btn"
                 onClick={handleLaunchStopwatch}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-4 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
               >
                 <Timer className="w-4 h-4 ap-text-brand" />
                 <span>Launch in Stopwatch</span>
@@ -2245,21 +2234,8 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               <button
                 type="button"
                 data-testid="clipboard-print-split-sheet-btn"
-                onClick={() => {
-                  openPrintablePodClipboardWindow({
-                    workoutTitle:
-                      (titleManuallyEdited ? workoutTitle.trim() : '') ||
-                      builtWorkout.setsSummary ||
-                      workoutTitle,
-                    dateStr: workoutDate,
-                    repDistanceMeters: builtWorkout.trackSpec.repDistanceMeters,
-                    repCount: builtWorkout.trackSpec.repCount,
-                    recoveryLabel: sets[0]?.restLabel || '60s jog',
-                    pods: multiSetPreview.map((p) => p.basePod),
-                    teamName: activeTeam?.brand.name || 'MeetReady Squad',
-                  });
-                }}
-                className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-3.5 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={handlePrintPodSheet}
+                className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-3.5 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
               >
                 <ClipboardText className="w-4 h-4 ap-text-brand" />
                 <span>Print Split Sheet</span>
@@ -2272,7 +2248,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
             data-testid="clipboard-save-library-btn"
             disabled={isSavingLibrary}
             onClick={() => void handleSaveToLibrary()}
-            className="ap-btn-secondary !min-h-[44px] sm:!min-h-[40px] px-3.5 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="hidden md:inline-flex ap-btn-secondary rounded-full !min-h-[40px] px-3.5 py-2 text-sm font-semibold items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4 ap-text-brand" />
             <span>{isSavingLibrary ? 'Saving…' : 'Save to Library'}</span>
@@ -2306,7 +2282,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
               <div
                 role="group"
                 aria-label="Stopwatch Wave Mode"
-                className="mr-pill-group text-xs font-semibold"
+                className="mr-segmented-control text-xs font-semibold"
               >
                 {(
                   [
@@ -2332,7 +2308,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                       type="button"
                       aria-pressed={stopwatchWaveMode === opt.id}
                       onClick={() => setStopwatchWaveMode(opt.id)}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn min-h-[44px] md:min-h-[32px]"
                     >
                       {opt.label}
                     </button>
@@ -2345,12 +2321,12 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           {showPodPreview && (
             <div
               data-testid="clipboard-pod-preview"
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"
+              className="mr-mobile-divider-list md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2"
             >
               {multiSetPreview.map((pod) => (
                 <div
                   key={pod.podId}
-                  className="rounded-xl ap-card-inset p-3 space-y-1.5 text-xs"
+                  className="py-2.5 md:rounded-xl md:ap-card-inset md:p-3 space-y-1.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-ap-ink dark:text-ap-chalk truncate">
@@ -2391,7 +2367,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
         >
           <div className="flex items-center gap-2 min-w-0">
             <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
-            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk group-hover:underline underline-offset-4">
+            <h3 className="text-xs sm:text-sm font-bold text-ap-ink dark:text-ap-chalk">
               Team Workout Library ({libraryTemplates.length})
             </h3>
           </div>
@@ -2402,7 +2378,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
 
         {showWorkoutLibrary && (
           <div className="space-y-2">
-            <div className="mr-pill-group flex-wrap" role="group" aria-label="Filter workout library">
+            <div className="mr-segmented-control" role="group" aria-label="Filter workout library">
               {LIBRARY_CATEGORY_CHIPS.filter(
                 (chip) =>
                   !isScholasticTrack ||
@@ -2414,18 +2390,18 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                   type="button"
                   aria-pressed={libraryFilter === chip.id}
                   onClick={() => setLibraryFilter(chip.id)}
-                  className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                  className="mr-segmented-btn min-h-[44px] md:min-h-[32px]"
                 >
                   {chip.label}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="mr-mobile-divider-list md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2">
               {filteredLibraryTemplates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="rounded-xl ap-card-inset p-3 flex flex-col justify-between gap-2 text-xs"
+                  className="py-2.5 md:rounded-xl md:ap-card-inset md:p-3 flex flex-col justify-between gap-2 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex items-start justify-between gap-2">
@@ -2463,7 +2439,7 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
                         type="button"
                         data-testid="library-load-template-btn"
                         onClick={() => handleLoadLibraryTemplate(tpl)}
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[30px] px-3 py-1 ap-text-brand text-2xs font-semibold cursor-pointer"
+                        className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[30px] px-3 py-1 ap-text-brand text-2xs font-semibold cursor-pointer"
                       >
                         Load
                       </button>
@@ -2475,6 +2451,47 @@ export const CoachClipboardWorkoutBuilder: React.FC<CoachClipboardWorkoutBuilder
           </div>
         )}
       </div>
+
+      <MobileBottomSheet
+        isOpen={showMobileActionsSheet}
+        onClose={() => setShowMobileActionsSheet(false)}
+        testId="mobile-clipboard-actions-sheet"
+        title="Workout Tools & Export"
+        subtitle={workoutTitle.trim() || builtWorkout.setsSummary || 'Coach Workout'}
+      >
+        <div className="mr-mobile-divider-list text-sm">
+          {[
+            ...(clipboardSport === 'Running'
+              ? [{ id: 'stopwatch', label: 'Launch in Stopwatch', icon: <Timer className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleLaunchStopwatch }]
+              : []),
+            { id: 'library', label: isSavingLibrary ? 'Saving to Library…' : 'Save to Team Library', icon: <Plus className="w-4 h-4 ap-text-brand shrink-0" />, disabled: isSavingLibrary, onClick: () => void handleSaveToLibrary() },
+            { id: 'copy', label: copiedSheet ? 'Copied Split Sheet' : 'Copy Split Sheet', icon: copiedSheet ? <Check className="w-4 h-4 text-[#059669] shrink-0" /> : <Copy className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleCopySheet },
+            { id: 'print', label: 'Print 4-Up Pod Sheet', icon: <ClipboardText className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handlePrintPodSheet },
+            { id: 'share', label: 'Share Link / PNG', icon: <ShareNetwork className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleShareWorkout },
+            { id: 'fit', label: 'Download .FIT', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportFit },
+            { id: 'zwo', label: 'Download .ZWO', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportZwo },
+            ...(clipboardSport === 'Cycling'
+              ? [{ id: 'erg', label: 'Download .ERG', icon: <Download className="w-4 h-4 ap-text-brand shrink-0" />, onClick: handleExportErg }]
+              : []),
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={'disabled' in item ? item.disabled : false}
+              onClick={() => {
+                setShowMobileActionsSheet(false);
+                item.onClick();
+              }}
+              className="mr-mobile-divider-row w-full text-left font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer disabled:opacity-50"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                {item.icon}
+                <span>{item.label}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </MobileBottomSheet>
     </section>
   );
 };

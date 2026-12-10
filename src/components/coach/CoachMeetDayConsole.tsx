@@ -576,7 +576,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
         <button
           type="button"
           onClick={onBackToPlanning}
-          className="ap-btn-primary !min-h-[42px] px-4 py-2 text-xs font-bold cursor-pointer"
+          className="ap-btn-primary rounded-full !min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
         >
           Go to Meet Planning
         </button>
@@ -601,11 +601,11 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
   const concurrentFieldItems = allQueueItems.filter((q) => q.kind === 'FIELD').slice(0, 2);
 
   return (
-    <div data-testid="coach-meet-day-console" className="space-y-3.5">
+    <div data-testid="coach-meet-day-console" className="space-y-3 md:space-y-3.5 min-w-0 overflow-x-clip">
       {/* Ambient Venue Pulse Ribbon — Concurrent Track & Field Awareness Without Clutter */}
       <div
         data-testid="meet-day-venue-pulse-ribbon"
-        className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3.5 py-2 flex flex-wrap items-center gap-3 text-xs"
+        className="rounded-xl bg-[#141514] text-[#F7F5F0] px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs min-w-0"
       >
         <span className="font-mono text-2xs font-bold uppercase tracking-widest text-ap-muted-dark">
           Live Venue
@@ -618,17 +618,17 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               setQueueFilter('ALL');
               setSelectedQueueId(runningTrackItem.id);
             }}
-            className="mr-action-quiet rounded-full inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] px-2.5 cursor-pointer"
+            className="mr-action-quiet rounded-full inline-flex items-center gap-2 font-bold text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] px-2.5 max-w-full cursor-pointer"
           >
-            <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent-dark,#E06B55)]" />
-            <span>
+            <span className="w-2 h-2 rounded-full bg-[var(--ap-school-accent-dark,#E06B55)] shrink-0" />
+            <span className="truncate">
               {runningTrackItem.eventCode} {runningTrackItem.heatOrFlightLabel}
             </span>
-            <span className="font-mono tabular-nums font-extrabold">
+            <span className="font-mono tabular-nums font-extrabold shrink-0">
               {formatClockTenths(elapsedMs)}
             </span>
             {activeItem?.id !== runningTrackItem.id && (
-              <span className="text-ap-muted-dark font-medium">Return</span>
+              <span className="text-ap-muted-dark font-medium shrink-0">Return</span>
             )}
           </button>
         ) : (
@@ -642,10 +642,10 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               setQueueFilter('ALL');
               setSelectedQueueId(fi.id);
             }}
-            className="mr-action-quiet rounded-full inline-flex items-center gap-1.5 text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] cursor-pointer border-l border-white/15 pl-3 pr-2.5"
+            className="mr-action-quiet rounded-full inline-flex items-center gap-1.5 text-[#F7F5F0] hover:bg-white/10 min-h-[44px] sm:min-h-[30px] max-w-full cursor-pointer border-l border-white/15 pl-3 pr-2.5"
           >
             <span className="font-semibold">{fi.eventCode}</span>
-            <span className="text-ap-muted-dark">
+            <span className="text-ap-muted-dark truncate">
               {fi.heatOrFlightLabel} ({fi.athletes.length})
             </span>
           </button>
@@ -653,9 +653,9 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
       </div>
 
       {/* Slim Calendar-Free Active Meet Header */}
-      <div className="rounded-2xl liquid-glass px-4 py-2.5 flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Trophy className="w-4 h-4 ap-text-brand shrink-0" />
+      <div className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass px-0.5 md:px-4 py-2 md:py-2.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0 flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+          <Trophy className="w-4 h-4 ap-text-brand shrink-0 hidden sm:inline" />
           {meets.length > 1 ? (
             <select
               aria-label="Select Active Meet"
@@ -667,7 +667,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                 setSaveFeedback(null);
                 onSelectMeet(e.target.value);
               }}
-              className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
+              className="w-full sm:w-auto max-w-full min-w-0 truncate min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 text-sm font-extrabold text-ap-ink dark:text-ap-chalk"
             >
               {meets.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -676,7 +676,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               ))}
             </select>
           ) : (
-            <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
+            <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk truncate">
               {selectedMeet.title}
             </span>
           )}
@@ -684,7 +684,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
             {formatMeetShortDate(selectedMeet.date)}
           </span>
           {selectedMeet.locationName && (
-            <span className="text-xs text-ap-muted dark:text-ap-muted-dark font-medium">
+            <span className="text-xs text-ap-muted dark:text-ap-muted-dark font-medium truncate max-w-full">
               · {selectedMeet.locationName}
             </span>
           )}
@@ -695,7 +695,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 ml-auto">
+        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
           {safeLiveUrl && (
             <a
               href={safeLiveUrl}
@@ -731,7 +731,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
       )}
 
       {queueItems.length === 0 ? (
-        <section className="rounded-2xl liquid-glass p-6 text-center space-y-2.5">
+        <section className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass p-4 md:p-6 text-center space-y-2.5">
           <div className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
             No Heats or Flights Entered for {selectedMeet.title}
           </div>
@@ -742,27 +742,27 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           <button
             type="button"
             onClick={onBackToPlanning}
-            className="ap-btn-primary !min-h-[40px] px-4 py-1.5 text-xs font-bold cursor-pointer"
+            className="ap-btn-primary rounded-full !min-h-[44px] px-4 py-1.5 text-xs font-bold cursor-pointer"
           >
             Add Entries in Meet Planning
           </button>
         </section>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start min-w-0">
           {/* LEFT 40% (lg:col-span-5): Blend 1 Order of Events WITH Athlete Names per Event */}
           <section
             data-testid="meet-day-order-of-events"
             aria-label="Order of Events"
-            className="lg:col-span-5 rounded-2xl liquid-glass overflow-hidden"
+            className="lg:col-span-5 min-w-0 mr-mobile-flat-card md:rounded-2xl md:liquid-glass overflow-hidden border-b border-[var(--mr-wb-hairline)] md:border-b-0"
           >
-            <div className="px-4 py-3 border-b-2 border-ap-ink dark:border-ap-chalk/40 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-1 md:px-4 py-2.5 md:py-3 border-b border-[var(--mr-wb-hairline)] md:border-b-2 md:border-ap-ink md:dark:border-ap-chalk/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
                 Order of Events ({queueItems.length})
               </h2>
               <div
                 role="group"
                 aria-label="Filter heats and flights"
-                className="mr-pill-group"
+                className="mr-segmented-control w-full sm:w-auto"
               >
                 {(
                   [
@@ -777,9 +777,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                     data-testid={`meet-day-filter-${tab.id.toLowerCase()}`}
                     aria-pressed={queueFilter === tab.id}
                     onClick={() => setQueueFilter(tab.id)}
-                    className={`mr-pill-btn min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-3 cursor-pointer ${
-                      queueFilter === tab.id ? 'is-active' : ''
-                    }`}
+                    className="mr-segmented-btn min-h-[44px] sm:min-h-[30px] px-3 cursor-pointer"
                   >
                     {tab.label}
                   </button>
@@ -787,7 +785,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
               </div>
             </div>
 
-            <div className="divide-y divide-ap-frame/15 dark:divide-ap-edge-dark max-h-[680px] overflow-y-auto">
+            <div className="divide-y divide-[var(--mr-wb-hairline)] max-h-[220px] md:max-h-[680px] overflow-y-auto">
               {visibleQueueItems.map((item, idx) => {
                 const isSelected = activeItem?.id === item.id;
                 const isDone = Boolean(completedHeatIds[item.id]);
@@ -802,7 +800,7 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
                     data-testid={`meet-day-queue-item-${idx}`}
                     aria-current={isSelected ? 'true' : undefined}
                     onClick={() => handleSelectQueueItem(item)}
-                    className={`w-full text-left px-4 py-3 transition-colors cursor-pointer space-y-1 ${
+                    className={`w-full text-left px-2 md:px-4 py-2.5 md:py-3 transition-colors cursor-pointer space-y-1 ${
                       isSelected
                         ? 'bg-[var(--ap-school-accent-tint)] border-l-4 border-l-[var(--ap-school-accent)]'
                         : 'hover:bg-ap-inset/60 dark:hover:bg-ap-turf'
@@ -847,9 +845,9 @@ export const CoachMeetDayConsole: React.FC<CoachMeetDayConsoleProps> = ({
           </section>
 
           {/* RIGHT 60% (lg:col-span-7): Bespoke Track Instrument OR Field Visualizer + Sheet */}
-          <section data-testid="meet-day-timing-stage" className="lg:col-span-7 space-y-3.5">
+          <section data-testid="meet-day-timing-stage" className="lg:col-span-7 min-w-0 space-y-3.5">
             {activeItem && activeItem.kind === 'FIELD' ? (
-              <div className="rounded-2xl liquid-glass p-3.5 space-y-2.5">
+              <div className="mr-mobile-flat-card md:rounded-2xl md:liquid-glass px-0.5 py-2 md:p-3.5 space-y-2.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ap-frame/15 dark:border-ap-edge-dark">
                   <span className="text-sm font-extrabold text-ap-ink dark:text-ap-chalk">
                     {activeItem.eventLabel} · {activeItem.divisionLabel}
