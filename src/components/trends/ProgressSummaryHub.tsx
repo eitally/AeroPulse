@@ -1712,7 +1712,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
             </span>
           </div>
 
-          <div role="group" aria-label="Summary period scope" className="mr-segmented-control w-full">
+          <div role="group" aria-label="Summary period scope" className="mr-segmented-control !grid grid-cols-4 w-full">
             {periodScopeOptions.map((item) => (
               <button
                 key={item.id}
@@ -1724,7 +1724,7 @@ export const ProgressSummaryHub: React.FC<ProgressSummaryHubProps> = ({
                   setSelectedBucket(null);
                   setSelectedHeatmapCell(null);
                 }}
-                className="mr-segmented-btn whitespace-nowrap"
+                className="mr-segmented-btn whitespace-nowrap !min-w-[44px]"
               >
                 {'shortLabel' in item ? item.shortLabel : item.label}
               </button>
