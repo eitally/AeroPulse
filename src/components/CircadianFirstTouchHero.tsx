@@ -18,6 +18,7 @@ import {
   WORKOUT_BLOCK_TYPES,
 } from './today/TodayWorkoutBlockEditor';
 import { TodayStatusBroadsheet } from './today/TodayStatusBroadsheet';
+import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import {
   TodayPendingCheckInCard,
   isActivityPendingRecentDebrief,
@@ -127,6 +128,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   isWorkbenchExpanded,
   onToggleWorkbench,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const wsCtx = useOptionalTelemetryWorkspace();
   const [dismissedCheckInIds, setDismissedCheckInIds] = useState<Set<string>>(() => new Set());
   const todayIso = useMemo(() => getLocalDateIso(), []);
@@ -434,7 +436,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
   return (
     <div className="space-y-5">
       {/* Open-Canvas Today Stage (Zero Outer Box Cage) */}
-      <section className="space-y-4">
+      <section className="space-y-3 sm:space-y-4">
 
         {/* Airy Editorial Header directly on the open canvas */}
         <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
@@ -445,7 +447,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
         </div>
 
         {/* Pure Single-View Today Stage */}
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {/* CONDITIONAL <48H PENDING DEBRIEF: Shown ONLY when latest activity is <48h old AND lacks RPE/notes */}
           {latestActivity &&
             isActivityPendingRecentDebrief(latestActivity, sessionCheckIns, dismissedCheckInIds) && (
@@ -481,7 +483,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               />
             )}
 
-          {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Readiness + Fitness/PMC/Race + Z1-Z6 Mix) */}
+          {/* STATUS-FIRST OPEN 3-COLUMN SURFACE (Desktop: 3 cols; Mobile <768px: Compact Readiness above Today's Workout) */}
           <TodayStatusBroadsheet
             productivity={productivity}
             orthopedicSummary={orthopedicSummary ?? null}
@@ -491,18 +493,19 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
             athleteProfile={athleteProfile}
             distanceUnit={distanceUnit}
             plainLanguageMode={plainLanguageMode}
+            sectionMode={isMobile ? 'READINESS_ONLY' : 'ALL'}
             onOpenDataSources={onOpenDataSources}
             onOpenProfile={onOpenAthleteProfileModal}
           />
 
             {/* SECOND ROW: Today's Workout (Left 7 cols) + Clickable Recent Sessions (Right 5 cols) */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 items-stretch">
             <div
               data-testid="today-plan-card"
               data-tour-anchor="today-prescription"
-              className="xl:col-span-7 mr-open-surface p-5 flex flex-col justify-between gap-4"
+              className="xl:col-span-7 mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
             >
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {/* Clean Modern Workout Heading + JOIN Time-Fit Selector */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
@@ -666,28 +669,28 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                           {isHotWeather ? '84°F (+4%)' : 'Optimal'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-4 gap-2 tabular-nums">
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 tabular-nums">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-2 py-2 sm:px-3 sm:py-2.5 min-w-0">
                           <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             400m
                           </div>
-                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-base sm:text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 400)}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-2 py-2 sm:px-3 sm:py-2.5 min-w-0">
                           <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             800m
                           </div>
-                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-base sm:text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {formatTrackSplitFromPacePerKm(primaryWorkPaceKm, 800)}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-2 py-2 sm:px-3 sm:py-2.5 min-w-0">
                           <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             {distanceUnit === 'mi' ? '1 mi' : '1 km'}
                           </div>
-                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-base sm:text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {formatPacePerUnit(
                               distanceUnit === 'mi'
                                 ? primaryWorkPaceKm * 1.609344
@@ -696,11 +699,11 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                             ).replace(`/${distanceUnit}`, '')}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-3 py-2.5">
+                        <div className="rounded-xl bg-[var(--mr-wb-inset)] px-2 py-2 sm:px-3 sm:py-2.5 min-w-0">
                           <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                             Easy
                           </div>
-                          <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5">
+                          <div className="text-base sm:text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
                             {formatPacePerUnit(
                               distanceUnit === 'mi' ? easyPaceKm * 1.609344 : easyPaceKm,
                               distanceUnit
@@ -754,7 +757,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                         type="button"
                         data-testid="hero-load-bike-alt-btn"
                         onClick={() => setLoadedBikeAlternative(true)}
-                        className="ap-btn-secondary !min-h-[34px] px-3 py-1 text-xs font-bold cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] px-3 py-1 text-xs font-bold cursor-pointer shrink-0"
                       >
                         Load Bike
                       </button>
@@ -929,7 +932,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
               <div
                 data-testid="today-recent-sessions-ledger"
                 data-tour-anchor="today-recent-sessions"
-                className="xl:col-span-5 mr-open-surface p-5 flex flex-col justify-between gap-3"
+                className="xl:col-span-5 mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -958,7 +961,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                     </div>
                   ) : (
                     <div className="space-y-0.5">
-                      <div className="px-2 grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 pb-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      <div className="px-1.5 sm:px-2 grid grid-cols-[42px_minmax(0,1fr)_40px_52px_36px_42px] sm:grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1 sm:gap-1.5 pb-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
                         <span>Date</span>
                         <span>Session</span>
                         <span className="text-center">Zones</span>
@@ -989,7 +992,7 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                                 ? `${exec.tooltip} · RPE ${rpeVal}/10`
                                 : exec.tooltip
                             }
-                            className="w-full min-h-[44px] sm:min-h-0 px-2 py-2.5 rounded-xl grid grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
+                            className="w-full min-h-[44px] sm:min-h-0 px-1.5 sm:px-2 py-2.5 rounded-xl grid grid-cols-[42px_minmax(0,1fr)_40px_52px_36px_42px] sm:grid-cols-[48px_minmax(0,1fr)_52px_58px_42px_46px] gap-1 sm:gap-1.5 items-center text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer tabular-nums"
                           >
                             <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
                               {(act.startDateLocal || '').slice(5, 10)}
@@ -1039,6 +1042,23 @@ export const CircadianFirstTouchHero: React.FC<CircadianFirstTouchHeroProps> = (
                 </div>
               </div>
             </div>
+
+          {/* Mobile (<768px): Fitness, Strain, Race Readiness & 7-Day Zone Mix sit cleanly below Today's Workout */}
+          {isMobile && (
+            <TodayStatusBroadsheet
+              productivity={productivity}
+              orthopedicSummary={orthopedicSummary ?? null}
+              studentGuardrail={studentGuardrail ?? null}
+              wellnessDays={wellnessDays}
+              activities={activities}
+              athleteProfile={athleteProfile}
+              distanceUnit={distanceUnit}
+              plainLanguageMode={plainLanguageMode}
+              sectionMode="SECONDARY_ONLY"
+              onOpenDataSources={onOpenDataSources}
+              onOpenProfile={onOpenAthleteProfileModal}
+            />
+          )}
         </div>
       </section>
     </div>

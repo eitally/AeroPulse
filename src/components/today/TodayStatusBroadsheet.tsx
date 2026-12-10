@@ -27,6 +27,7 @@ export interface TodayStatusBroadsheetProps {
   athleteProfile?: AthleteProfile | null;
   distanceUnit: DistanceUnit;
   plainLanguageMode?: boolean;
+  sectionMode?: 'ALL' | 'READINESS_ONLY' | 'SECONDARY_ONLY';
   onOpenDataSources?: () => void;
   onOpenProfile?: () => void;
 }
@@ -45,6 +46,7 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
   athleteProfile,
   distanceUnit,
   plainLanguageMode = false,
+  sectionMode = 'ALL',
   onOpenDataSources,
   onOpenProfile,
 }) => {
@@ -259,217 +261,174 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
         ? Math.round(productivity.hrv7dAvgMs * 1.09)
         : 0;
 
-  return (
-    <section
-      data-testid="today-readiness-panel"
-      className="mr-open-surface overflow-hidden grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] divide-y xl:divide-y-0 xl:divide-x divide-[var(--mr-wb-hairline)] items-stretch"
-    >
-      {/* COL 1: Morning Readiness (Same-Polarity Rings) + Biometrics + Aerobic Durability */}
-      <div
-        data-tour-anchor="today-morning-readiness"
-        className="p-5 flex flex-col justify-between gap-4"
+  const renderReadinessHeader = () => (
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
+        Morning Readiness
+      </h2>
+      <span
+        data-testid="morning-readiness-state-badge"
+        className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
+          isHighImpact
+            ? 'text-[#9E2E1A] dark:text-[#FCA5A5]'
+            : 'text-[#1E4D36] dark:text-[#6EE7B7]'
+        }`}
       >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
-              Morning Readiness
-            </h2>
-            <span
-              data-testid="morning-readiness-state-badge"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
-                isHighImpact
-                  ? 'text-[#9E2E1A] dark:text-[#FCA5A5]'
-                  : 'text-[#1E4D36] dark:text-[#6EE7B7]'
-              }`}
-            >
+        <span
+          aria-hidden="true"
+          className={`w-2 h-2 rounded-full ${
+            isHighImpact
+              ? 'bg-[#B83A24] dark:bg-[#F87171]'
+              : 'bg-[#1E4D36] dark:bg-[#34D399]'
+          }`}
+        />
+        {isCalibrating
+          ? 'Calibrating'
+          : isHighImpact
+            ? plainLanguageMode
+              ? 'High impact · Go easy'
+              : `High impact · ${impactAcwr.toFixed(2)}×`
+            : 'Ready to train'}
+      </span>
+    </div>
+  );
+
+  const renderReadinessDialRow = (compact = false) => (
+    <div className={`flex items-center ${compact ? 'gap-3' : 'gap-4'}`}>
+      <ReadinessDualArcDial
+        readinessScore={productivity.readinessScore}
+        isCalibrating={isCalibrating}
+        impactAcwr={impactAcwr > 0 ? impactAcwr : null}
+        hrvLatestMs={productivity.hrvLatestMs}
+        hrv7dAvgMs={productivity.hrv7dAvgMs}
+        sleepHours={productivity.sleepHoursLatest}
+        sleepScore={productivity.sleepScoreLatest}
+        rhrLatestBpm={productivity.rhrLatestBpm}
+        size="md"
+      />
+      <div className={`min-w-0 flex-1 ${compact ? 'space-y-1.5' : 'space-y-2'}`}>
+        <p
+          data-testid="readiness-guardrail-reconciliation"
+          className={`text-[13px] font-normal text-ap-ink dark:text-ap-chalk ${
+            compact ? 'leading-snug line-clamp-3' : 'leading-relaxed'
+          }`}
+        >
+          {isHighImpact
+            ? plainLanguageMode
+              ? `Your energy is high (${productivity.readinessScore}%), but your legs took heavy impact this week. Keep today low-impact or easy.`
+              : `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal. Protect lower legs today.`
+            : productivity.headlineWhy || 'Recovery and recent training load are aligned for today’s workout.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#1E4D36] dark:bg-[#34D399]" aria-hidden="true" />
+            {plainLanguageMode ? 'Energy' : 'Engine'}{' '}
+            {isCalibrating ? '—' : `${productivity.readinessScore}%`}
+          </span>
+          {legFreshnessPct !== null && (
+            <span className="inline-flex items-center gap-1">
               <span
+                className={`w-2 h-2 rounded-full ${legFreshnessPct < 45 ? 'bg-[#EF4444]' : 'bg-[#10B981]'}`}
                 aria-hidden="true"
-                className={`w-2 h-2 rounded-full ${
-                  isHighImpact
-                    ? 'bg-[#B83A24] dark:bg-[#F87171]'
-                    : 'bg-[#1E4D36] dark:bg-[#34D399]'
-                }`}
               />
-              {isCalibrating
-                ? 'Calibrating'
-                : isHighImpact
-                  ? plainLanguageMode
-                    ? 'High impact · Go easy'
-                    : `High impact · ${impactAcwr.toFixed(2)}×`
-                  : 'Ready to train'}
+              Legs {legFreshnessPct}%
+              {!plainLanguageMode ? ` (${impactAcwr.toFixed(2)}×)` : ''}
             </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <ReadinessDualArcDial
-              readinessScore={productivity.readinessScore}
-              isCalibrating={isCalibrating}
-              impactAcwr={impactAcwr > 0 ? impactAcwr : null}
-              hrvLatestMs={productivity.hrvLatestMs}
-              hrv7dAvgMs={productivity.hrv7dAvgMs}
-              sleepHours={productivity.sleepHoursLatest}
-              sleepScore={productivity.sleepScoreLatest}
-              rhrLatestBpm={productivity.rhrLatestBpm}
-              size="md"
-            />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p
-                data-testid="readiness-guardrail-reconciliation"
-                className="text-[13px] font-normal text-ap-ink dark:text-ap-chalk leading-relaxed"
-              >
-                {isHighImpact
-                  ? plainLanguageMode
-                    ? `Your energy is high (${productivity.readinessScore}%), but your legs took heavy impact this week. Keep today low-impact or easy.`
-                    : `Engine is primed (${productivity.readinessScore}%), but 7d leg impact is ${impactAcwr.toFixed(2)}× normal. Protect lower legs today.`
-                  : productivity.headlineWhy || 'Recovery and recent training load are aligned for today’s workout.'}
-              </p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ap-muted dark:text-ap-muted-dark tabular-nums">
-                <span>
-                  <span className="text-[#1E4D36] dark:text-[#34D399]">●</span>{' '}
-                  {plainLanguageMode ? 'Energy' : 'Engine'}{' '}
-                  {isCalibrating ? '—' : `${productivity.readinessScore}%`}
-                </span>
-                {legFreshnessPct !== null && (
-                  <span>
-                    <span className={legFreshnessPct < 45 ? 'text-[#EF4444]' : 'text-[#10B981]'}>
-                      ●
-                    </span>{' '}
-                    Legs {legFreshnessPct}%
-                    {!plainLanguageMode ? ` (${impactAcwr.toFixed(2)}×)` : ''}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Open Airy Biometrics + Durability Metrics (Unified Typographic Scale) */}
-        <div className="space-y-4 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
-          {hasWearableBiometrics ? (
-            <div className="grid grid-cols-3 gap-3 tabular-nums">
-              <div>
-                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">HRV</div>
-                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                  {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
-                </div>
-                {hrvCorridorLow > 0 && hrvCorridorHigh > 0 && (
-                  <div
-                    data-testid="today-hrv-normal-corridor"
-                    className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1"
-                  >
-                    Normal {hrvCorridorLow}–{hrvCorridorHigh}
-                  </div>
-                )}
-              </div>
-              <div>
-                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Sleep</div>
-                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                  {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
-                </div>
-                {productivity.sleepScoreLatest > 0 && (
-                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
-                    Score {productivity.sleepScoreLatest}
-                  </div>
-                )}
-              </div>
-              <div>
-                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Resting HR</div>
-                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                  {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm}` : '—'}
-                  {productivity.rhrLatestBpm > 0 && (
-                    <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark ml-1">bpm</span>
-                  )}
-                </div>
-                <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
-                  {productivity.rhrDeltaBpm === 0
-                    ? 'At baseline'
-                    : `${productivity.rhrDeltaBpm > 0 ? '+' : ''}${productivity.rhrDeltaBpm} vs base`}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div
-              data-testid="strava-only-readiness-summary"
-              className="space-y-2"
-            >
-              <div className="grid grid-cols-3 gap-3 tabular-nums">
-                <div>
-                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    {plainLanguageMode ? 'Freshness' : 'Form'}
-                  </div>
-                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                    {productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Fitness</div>
-                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                    {productivity.ctl.toFixed(0)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                    {plainLanguageMode ? '7d Effort' : '7d Load'}
-                  </div>
-                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
-                    {productivity.acuteLoad7d}
-                  </div>
-                </div>
-              </div>
-              {(onOpenDataSources || onOpenProfile) && (
-                <button
-                  type="button"
-                  data-testid="circadian-link-wearable-btn"
-                  onClick={onOpenDataSources || onOpenProfile}
-                  className="mr-action-quiet !justify-start !px-2.5 text-left text-xs font-medium"
-                >
-                  Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV
-                </button>
-              )}
-            </div>
           )}
-
-          {/* Aerobic Durability & Efficiency Row */}
-          <div className="grid grid-cols-2 gap-3 tabular-nums pt-3 border-t border-black/[0.04] dark:border-white/[0.05]">
-            <div className="flex flex-col justify-between">
-              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                {plainLanguageMode ? 'Aerobic Efficiency' : 'Aerobic Efficiency (EF)'}
-              </div>
-              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
-                {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
-                {typeof productivity.efDeltaPct === 'number' && (
-                  <span
-                    className={`ml-1.5 text-xs font-semibold ${
-                      productivity.efDeltaPct >= 0
-                        ? 'text-[#1E4D36] dark:text-[#34D399]'
-                        : 'text-[#B83A24]'
-                    }`}
-                  >
-                    {productivity.efDeltaPct >= 0 ? '+' : ''}
-                    {productivity.efDeltaPct.toFixed(1)}%
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-col justify-between">
-              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                {plainLanguageMode ? 'Heart Rate Drift' : 'Cardiac Drift (Pa:Hr)'}
-              </div>
-              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
-                {durabilityStats.avgDrift != null ? `${durabilityStats.avgDrift.toFixed(1)}%` : '< 5%'}
-                <span className="ml-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-                  {durabilityStats.avgDrift != null && durabilityStats.avgDrift > 5 ? 'Drifting' : 'Steady'}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
+    </div>
+  );
 
-      {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain (Pro) & Race Predictions */}
+  if (sectionMode === 'READINESS_ONLY') {
+    return (
+      <section
+        data-testid="today-readiness-panel"
+        className="mr-open-surface mr-mobile-flat-card p-3.5 space-y-2.5"
+      >
+        <div data-tour-anchor="today-morning-readiness" className="space-y-2.5">
+          {renderReadinessHeader()}
+          {renderReadinessDialRow(true)}
+          <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)]">
+            {hasWearableBiometrics ? (
+              <div className="grid grid-cols-4 gap-1.5 tabular-nums">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">HRV</div>
+                  <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                    {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs}ms` : '—'}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Sleep</div>
+                  <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                    {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">RHR</div>
+                  <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                    {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm}` : '—'}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">EF</div>
+                  <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                    {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div data-testid="strava-only-readiness-summary" className="space-y-2">
+                <div className="grid grid-cols-4 gap-1.5 tabular-nums">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                      {plainLanguageMode ? 'Fresh' : 'Form'}
+                    </div>
+                    <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                      {productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Fitness</div>
+                    <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                      {productivity.ctl.toFixed(0)}
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">7d Load</div>
+                    <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                      {productivity.acuteLoad7d}
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">EF</div>
+                    <div className="text-base font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-0.5 truncate">
+                      {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
+                    </div>
+                  </div>
+                </div>
+                {(onOpenDataSources || onOpenProfile) && (
+                  <button
+                    type="button"
+                    data-testid="circadian-link-wearable-btn"
+                    onClick={onOpenDataSources || onOpenProfile}
+                    className="mr-action-quiet !justify-start !px-2.5 text-left text-xs font-medium"
+                  >
+                    Link Garmin, Wahoo, Polar, or Intervals.icu for sleep &amp; HRV
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const renderFitnessColumn = () => (
       <div
         data-tour-anchor="today-fitness-pmc"
-        className="p-5 flex flex-col justify-between gap-4"
+        className="p-3.5 sm:p-5 flex flex-col justify-between gap-4"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -775,11 +734,12 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           )}
         </div>
       </div>
+  );
 
-      {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors (Pro) */}
+  const renderZoneMixColumn = () => (
       <div
         data-tour-anchor="today-zone-mix"
-        className="p-5 flex flex-col justify-between gap-4"
+        className="p-3.5 sm:p-5 flex flex-col justify-between gap-4"
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -901,6 +861,157 @@ export const TodayStatusBroadsheet: React.FC<TodayStatusBroadsheetProps> = ({
           </div>
         )}
       </div>
+  );
+
+  if (sectionMode === 'SECONDARY_ONLY') {
+    return (
+      <section className="mr-open-surface mr-mobile-flat-card overflow-hidden grid grid-cols-1 divide-y divide-[var(--mr-wb-hairline)]">
+        {renderFitnessColumn()}
+        {renderZoneMixColumn()}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-testid="today-readiness-panel"
+      className="mr-open-surface mr-mobile-flat-card overflow-hidden grid grid-cols-1 xl:grid-cols-[1.05fr_1.25fr_1.05fr] divide-y xl:divide-y-0 xl:divide-x divide-[var(--mr-wb-hairline)] items-stretch"
+    >
+      {/* COL 1: Morning Readiness (Same-Polarity Rings) + Biometrics + Aerobic Durability */}
+      <div
+        data-tour-anchor="today-morning-readiness"
+        className="p-5 flex flex-col justify-between gap-4"
+      >
+        <div className="space-y-4">
+          {renderReadinessHeader()}
+          {renderReadinessDialRow(false)}
+        </div>
+
+        {/* Open Airy Biometrics + Durability Metrics (Unified Typographic Scale) */}
+        <div className="space-y-4 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
+          {hasWearableBiometrics ? (
+            <div className="grid grid-cols-3 gap-3 tabular-nums">
+              <div>
+                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">HRV</div>
+                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                  {productivity.hrvLatestMs > 0 ? `${productivity.hrvLatestMs} ms` : '—'}
+                </div>
+                {hrvCorridorLow > 0 && hrvCorridorHigh > 0 && (
+                  <div
+                    data-testid="today-hrv-normal-corridor"
+                    className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1"
+                  >
+                    Normal {hrvCorridorLow}–{hrvCorridorHigh}
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Sleep</div>
+                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                  {productivity.sleepHoursLatest > 0 ? `${productivity.sleepHoursLatest}h` : '—'}
+                </div>
+                {productivity.sleepScoreLatest > 0 && (
+                  <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
+                    Score {productivity.sleepScoreLatest}
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Resting HR</div>
+                <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                  {productivity.rhrLatestBpm > 0 ? `${productivity.rhrLatestBpm}` : '—'}
+                  {productivity.rhrLatestBpm > 0 && (
+                    <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark ml-1">bpm</span>
+                  )}
+                </div>
+                <div className="text-xs text-ap-muted dark:text-ap-muted-dark mt-1">
+                  {productivity.rhrDeltaBpm === 0
+                    ? 'At baseline'
+                    : `${productivity.rhrDeltaBpm > 0 ? '+' : ''}${productivity.rhrDeltaBpm} vs base`}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div data-testid="strava-only-readiness-summary" className="space-y-2">
+              <div className="grid grid-cols-3 gap-3 tabular-nums">
+                <div>
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    {plainLanguageMode ? 'Freshness' : 'Form'}
+                  </div>
+                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                    {productivity.tsb > 0 ? `+${productivity.tsb.toFixed(0)}` : productivity.tsb.toFixed(0)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Fitness</div>
+                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                    {productivity.ctl.toFixed(0)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                    {plainLanguageMode ? '7d Effort' : '7d Load'}
+                  </div>
+                  <div className="text-[22px] font-bold tracking-tight leading-none text-ap-ink dark:text-ap-chalk mt-1.5">
+                    {productivity.acuteLoad7d}
+                  </div>
+                </div>
+              </div>
+              {(onOpenDataSources || onOpenProfile) && (
+                <button
+                  type="button"
+                  data-testid="circadian-link-wearable-btn"
+                  onClick={onOpenDataSources || onOpenProfile}
+                  className="mr-action-quiet !justify-start !px-2.5 text-left text-xs font-medium"
+                >
+                  Link Garmin, Wahoo, Polar, or Intervals.icu for overnight sleep &amp; HRV
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Aerobic Durability & Efficiency Row */}
+          <div className="grid grid-cols-2 gap-3 tabular-nums pt-3 border-t border-black/[0.04] dark:border-white/[0.05]">
+            <div className="flex flex-col justify-between">
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Aerobic Efficiency' : 'Aerobic Efficiency (EF)'}
+              </div>
+              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+                {durabilityStats.avgEf ? durabilityStats.avgEf.toFixed(2) : '—'}
+                {typeof productivity.efDeltaPct === 'number' && (
+                  <span
+                    className={`ml-1.5 text-xs font-semibold ${
+                      productivity.efDeltaPct >= 0
+                        ? 'text-[#1E4D36] dark:text-[#34D399]'
+                        : 'text-[#B83A24]'
+                    }`}
+                  >
+                    {productivity.efDeltaPct >= 0 ? '+' : ''}
+                    {productivity.efDeltaPct.toFixed(1)}%
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col justify-between">
+              <div className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                {plainLanguageMode ? 'Heart Rate Drift' : 'Cardiac Drift (Pa:Hr)'}
+              </div>
+              <div className="text-lg font-bold tracking-tight text-ap-ink dark:text-ap-chalk mt-1">
+                {durabilityStats.avgDrift != null ? `${durabilityStats.avgDrift.toFixed(1)}%` : '< 5%'}
+                <span className="ml-1.5 text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
+                  {durabilityStats.avgDrift != null && durabilityStats.avgDrift > 5 ? 'Drifting' : 'Steady'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* COL 2: Fitness, Interactive 42d PMC Scrub, 3-Channel Strain (Pro) & Race Predictions */}
+      {renderFitnessColumn()}
+
+      {/* COL 3: Standardized Z1-Z6 Zone Mix + Calibration Anchors (Pro) */}
+      {renderZoneMixColumn()}
     </section>
   );
 };

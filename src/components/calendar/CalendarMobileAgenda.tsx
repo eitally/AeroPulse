@@ -281,21 +281,21 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
             return (
               <div
                 key={`mob-wk-${week.weekIndex}`}
-                className="rounded-2xl mr-open-surface overflow-hidden"
+                className="rounded-2xl mr-open-surface mr-mobile-flat-card overflow-hidden max-md:border-t max-md:border-[var(--mr-wb-hairline)]"
               >
                 {/* Mobile Week Summary Header */}
-                <div className="p-3 bg-[var(--mr-wb-inset)]/60 border-b border-[var(--mr-wb-hairline)] space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-ap-ink dark:bg-ap-chalk text-ap-chalk dark:text-ap-ink text-xs font-extrabold font-mono">
+                <div className="px-3 py-2.5 border-b border-[var(--mr-wb-hairline)] space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-2.5 py-0.5 rounded-full bg-ap-ink dark:bg-ap-chalk text-ap-chalk dark:text-ap-ink text-xs font-extrabold font-mono shrink-0">
                         W{week.isoWeekNum}
                       </span>
-                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark whitespace-nowrap">
                         {formatHeaderDate(week.days[0]?.dateStr || todayIso)} –{' '}
                         {formatHeaderDate(week.days[week.days.length - 1]?.dateStr || todayIso)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       {onBatchCreatePlannedEvents && (
                         <button
                           type="button"
@@ -305,9 +305,9 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                               prev === week.weekIndex ? null : week.weekIndex
                             )
                           }
-                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
+                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="w-3.5 h-3.5 shrink-0" />
                           <span>Copy Week</span>
                         </button>
                       )}
@@ -318,7 +318,7 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                             `Analyze Week ${week.isoWeekNum} (${week.days[0]?.dateStr || todayIso} to ${week.days[week.days.length - 1]?.dateStr || todayIso}): Total time ${formatCompactDuration(week.totalDurationSecs)}, Load ${week.totalLoad}, Fitness ${eow ? Math.round(eow.ctl) : '-'}, Form ${tsbVal ?? '-'}, Zone focus ${week.weekZoneLabel}.`
                           )
                         }
-                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand cursor-pointer"
+                        className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs ap-text-brand whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         AI Coach
                       </button>
@@ -338,8 +338,8 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                       onClose={() => setCopyWeekIndex(null)}
                     />
                   )}
-                  <div className="grid grid-cols-4 gap-1.5 text-2xs font-mono">
-                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                  <div className="grid grid-cols-4 divide-x divide-[var(--mr-wb-hairline)] pt-2 border-t border-[var(--mr-wb-hairline)] text-2xs font-mono tabular-nums">
+                    <div className="pr-2">
                       <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Time</span>
                       <strong className="text-ap-ink dark:text-ap-chalk">
                         {week.totalDurationSecs > 0
@@ -347,17 +347,17 @@ export const CalendarMobileAgenda: React.FC<CalendarMobileAgendaProps> = ({
                           : '0m'}
                       </strong>
                     </div>
-                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                    <div className="px-2">
                       <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Load</span>
                       <strong className="text-ap-ink dark:text-ap-chalk">{week.totalLoad}</strong>
                     </div>
-                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                    <div className="px-2">
                       <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">CTL</span>
                       <strong className="text-[#0F766E] dark:text-[#2DD4BF]">
                         {eow ? Math.round(eow.ctl) : '—'}
                       </strong>
                     </div>
-                    <div className="px-2 py-1.5 rounded-xl bg-[var(--mr-wb-surface)]">
+                    <div className="pl-2">
                       <span className="text-2xs uppercase text-ap-muted dark:text-ap-muted-dark block">Form</span>
                       <strong className="ap-ink-emerald">
                         {tsbVal !== null ? (tsbVal > 0 ? `+${tsbVal}` : tsbVal) : '—'}
