@@ -221,16 +221,16 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
         <div
           className={
             inline
-              ? 'px-1 pt-1 flex flex-wrap items-center justify-between gap-3'
-              : 'px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2'
+              ? 'px-0.5 pt-0.5 md:px-1 md:pt-1 flex flex-wrap items-center justify-between gap-2.5 md:gap-3'
+              : 'px-4 py-3 border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2'
           }
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2
               id={headingId}
               className={
                 inline
-                  ? 'font-sans font-bold tracking-[-0.02em] text-xl sm:text-2xl leading-tight text-ap-ink dark:text-ap-chalk truncate'
+                  ? 'font-sans font-bold tracking-[-0.02em] text-lg sm:text-2xl leading-tight text-ap-ink dark:text-ap-chalk truncate'
                   : 'text-sm sm:text-base font-bold tracking-tight truncate'
               }
             >
@@ -244,7 +244,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
             <button
               type="button"
               onClick={onOpenProfileModal}
-              className="ap-btn-secondary !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[38px] px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Open Full Personal Settings
             </button>
@@ -264,12 +264,18 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
         <div
           className={
             inline
-              ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5 items-start text-xs pb-24 md:pb-6'
-              : 'flex-1 overflow-y-auto p-4 space-y-5 text-xs'
+              ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4 lg:gap-5 items-start text-xs pb-24 md:pb-6'
+              : 'flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5 text-xs'
           }
         >
           {/* LEFT SURFACE: Workspace, Themes, School Colors & Readability */}
-          <div className={inline ? 'mr-open-surface p-6 space-y-5 min-w-0' : 'space-y-4'}>
+          <div
+            className={
+              inline
+                ? 'mr-mobile-flat-card md:mr-open-surface px-0.5 py-1 md:p-6 space-y-4 md:space-y-5 min-w-0'
+                : 'space-y-4 min-w-0'
+            }
+          >
             {myTeams.length > 0 && (
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-ap-ink dark:text-ap-chalk">
@@ -300,7 +306,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN'))) && (
                 <div
                   data-testid="desk-program-discipline-card"
-                  className="rounded-2xl bg-[var(--mr-wb-inset)]/60 p-4 space-y-2.5"
+                  className="mr-mobile-flat-card md:rounded-2xl md:bg-[var(--mr-wb-inset)]/60 py-2.5 px-0.5 md:p-4 space-y-2.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
@@ -322,7 +328,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                           type="button"
                           data-testid="demo-program-mode-xc"
                           onClick={() => onSetDemoProgramDiscipline('CROSS_COUNTRY')}
-                          className="ap-btn-secondary !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold cursor-pointer shrink-0"
+                          className="ap-btn-secondary rounded-full !min-h-[44px] sm:!min-h-[36px] px-3.5 text-xs font-semibold cursor-pointer shrink-0"
                         >
                           Preview XC-Only Workspace
                         </button>
@@ -332,7 +338,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                   {activeTeam.brand.programDiscipline === 'CROSS_COUNTRY' &&
                     onOpenExpandToTrack &&
                     (activeTeam.myRole === 'HEAD_COACH' || activeTeam.myRole === 'ORG_ADMIN') && (
-                      <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-[var(--mr-wb-hairline)] flex flex-wrap items-center justify-between gap-2">
                         <p className="text-2xs text-ap-muted dark:text-ap-muted-dark flex-1 min-w-44">
                           Ready for winter or spring Track? Roll XC runners into Distance, batch-mark spring-sport athletes Off-Season, and optionally invite your school&apos;s Track Head Coach.
                         </p>
@@ -341,7 +347,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                             type="button"
                             data-testid="desk-expand-to-track-btn"
                             onClick={onOpenExpandToTrack}
-                            className="ap-btn-primary !min-h-[44px] sm:!min-h-[40px] px-4 text-xs font-bold cursor-pointer"
+                            className="ap-btn-primary rounded-full !min-h-[44px] sm:!min-h-[40px] px-4 text-xs font-bold cursor-pointer"
                           >
                             Expand to Track &amp; Field
                           </button>
@@ -350,7 +356,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                               type="button"
                               data-testid="demo-program-mode-combined"
                               onClick={() => onSetDemoProgramDiscipline('XC_AND_TRACK')}
-                              className="mr-action-quiet rounded-full text-2xs text-ap-muted dark:text-ap-muted-dark px-3 py-1 cursor-pointer"
+                              className="mr-action-quiet rounded-full min-h-[44px] sm:min-h-0 text-2xs text-ap-muted dark:text-ap-muted-dark px-3 py-1 cursor-pointer"
                             >
                               Reset Demo
                             </button>
@@ -363,7 +369,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
 
             {/* 5 Curated Modern Design Themes Gallery (Full Parity with Athlete Settings) */}
             {onSelectDesignTheme && (
-              <div className="space-y-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+              <div className="space-y-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
                 <div>
                   <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
                     Design Theme
@@ -372,7 +378,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     Fresh open-canvas atmosphere across Coach, Team, and Athlete views
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="divide-y divide-[var(--mr-wb-hairline)] md:divide-y-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-2">
                   {DESIGN_THEME_LIST.map((theme) => {
                     const active = designTheme === theme.id;
                     return (
@@ -382,13 +388,16 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                         data-testid={`desk-design-theme-${theme.id}`}
                         aria-pressed={active}
                         onClick={() => onSelectDesignTheme(theme.id)}
-                        className={`text-left p-3 rounded-2xl transition-all cursor-pointer ${
+                        className={`w-full min-h-[46px] text-left px-1.5 py-2.5 md:p-3 rounded-none md:rounded-2xl flex md:block items-center justify-between gap-3 transition-colors cursor-pointer ${
                           active
-                            ? 'ring-2 ring-[var(--ap-school-accent)] bg-[var(--mr-wb-inset)]/70'
-                            : 'bg-[var(--mr-wb-inset)]/40 hover:bg-[var(--mr-wb-inset)]/80'
+                            ? 'bg-[var(--mr-wb-inset)]/60 md:ring-2 md:ring-[var(--ap-school-accent)] md:bg-[var(--mr-wb-inset)]/70'
+                            : 'md:bg-[var(--mr-wb-inset)]/40 hover:bg-[var(--mr-wb-inset)]/60 md:hover:bg-[var(--mr-wb-inset)]/80'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk md:order-2 md:mt-1.5">
+                          {theme.name}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 md:order-1">
                           <div className="flex items-center gap-1">
                             {theme.previewSwatches.map((hex, i) => (
                               <span
@@ -402,9 +411,6 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                             <span className="text-2xs font-semibold ap-text-brand">Active</span>
                           )}
                         </div>
-                        <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
-                          {theme.name}
-                        </div>
                       </button>
                     );
                   })}
@@ -412,17 +418,17 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               </div>
             )}
 
-            <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            <div className="divide-y divide-[var(--mr-wb-hairline)]">
               {/* Light / Dark / Auto Appearance */}
               {onSelectSundownPolicy && (
-                <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
                   <div>
                     <div className="font-semibold text-ap-ink dark:text-ap-chalk">Appearance</div>
                     <div className="text-2xs text-ap-muted dark:text-ap-muted-dark">
                       Auto switches to Dark mode around local sunset (~{sunsetLabel12h})
                     </div>
                   </div>
-                  <div className="mr-pill-group">
+                  <div className="mr-segmented-control w-full sm:w-auto shrink-0">
                     {(
                       [
                         { id: 'DAYTIME_ONLY', label: 'Light' },
@@ -435,7 +441,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                         type="button"
                         aria-pressed={sundownPolicy === opt.id}
                         onClick={() => onSelectSundownPolicy(opt.id)}
-                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                        className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
                       >
                         {opt.label}
                       </button>
@@ -459,7 +465,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                         data-testid={`school-accent-preset-${preset.id}`}
                         aria-pressed={active}
                         onClick={() => handleSelectSchoolAccent(preset.lightHex)}
-                        className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-full text-2xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                           active
                             ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink shadow-xs'
                             : 'bg-[var(--mr-wb-inset)]/60 text-ap-ink dark:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
@@ -477,7 +483,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               </div>
 
               {/* Physiology & Pro Metrics */}
-              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 font-semibold text-ap-ink dark:text-ap-chalk">
                     <Activity className="w-3.5 h-3.5 ap-text-brand" />
@@ -490,7 +496,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 <div
                   role="group"
                   aria-label="Coach Workspace Complexity"
-                  className="mr-pill-group shrink-0"
+                  className="mr-segmented-control w-full sm:w-auto shrink-0"
                 >
                   <ActionTooltip tip="Plain clipboard language — hides CTL, TSB, D', VDOT, and TSS formulas for fast trackside scanning.">
                     <button
@@ -498,7 +504,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="coach-complexity-essentials"
                       aria-pressed={complexityTier === 'ESSENTIALS'}
                       onClick={() => onSetComplexityTier('ESSENTIALS')}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Simple
                     </button>
@@ -509,7 +515,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="coach-complexity-pro"
                       aria-pressed={complexityTier === 'PRO'}
                       onClick={() => onSetComplexityTier('PRO')}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Pro Metrics
                     </button>
@@ -518,7 +524,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
               </div>
 
               {/* Text Size */}
-              <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="py-3.5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="font-semibold text-ap-ink dark:text-ap-chalk">
                     Text Size (Trackside Readability)
@@ -530,7 +536,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 <div
                   role="group"
                   aria-label="Text Size Preference"
-                  className="mr-pill-group shrink-0"
+                  className="mr-segmented-control w-full sm:w-auto shrink-0"
                 >
                   <ActionTooltip tip="Default comfortable desktop & mobile sizing (100%).">
                     <button
@@ -538,7 +544,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="text-scale-standard-btn"
                       aria-pressed={textScale === 'standard'}
                       onClick={() => handleSelectTextScale('standard')}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Standard
                     </button>
@@ -549,7 +555,7 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       data-testid="text-scale-large-btn"
                       aria-pressed={textScale === 'large'}
                       onClick={() => handleSelectTextScale('large')}
-                      className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+                      className="mr-segmented-btn min-h-[44px] sm:min-h-[32px]"
                     >
                       Large (Trackside)
                     </button>
@@ -560,13 +566,19 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
           </div>
 
           {/* RIGHT SURFACE: Season Planning, Imports & Program Governance */}
-          <div className={inline ? 'mr-open-surface p-6 space-y-5 min-w-0' : 'space-y-4'}>
+          <div
+            className={
+              inline
+                ? 'mr-mobile-flat-card md:mr-open-surface px-0.5 py-1 md:p-6 space-y-4 md:space-y-5 min-w-0'
+                : 'space-y-4 min-w-0'
+            }
+          >
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk px-1">
                 Season Planning &amp; External Sync
               </div>
 
-              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)] md:border-0">
                 <button
                   type="button"
                   data-testid="coach-open-cohort-plan-builder"
@@ -574,13 +586,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     onClose();
                     onOpenCohortPlanBuilder();
                   }}
-                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Target className="w-4 h-4 ap-text-brand" />
-                    <span>Build Cohort Season Plan</span>
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <Target className="w-4 h-4 ap-text-brand shrink-0" />
+                    <span className="truncate">Build Cohort Season Plan</span>
                   </span>
-                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                     12-Week Arc →
                   </span>
                 </button>
@@ -592,25 +604,25 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     onClose();
                     onOpenExternalSync();
                   }}
-                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Globe className="w-4 h-4 ap-text-brand" weight="duotone" />
-                    <span>Athletic.net / TFRRS Sync</span>
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <Globe className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
+                    <span className="truncate">Athletic.net / TFRRS Sync</span>
                   </span>
-                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                     Roster &amp; PRs →
                   </span>
                 </button>
               </div>
             </div>
 
-            <div className="space-y-1.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+            <div className="space-y-1.5 pt-2">
               <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk px-1">
                 Program Setup, Billing &amp; Governance
               </div>
 
-              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)] md:border-0">
                 <button
                   type="button"
                   data-testid="coach-desk-open-team-admin-btn"
@@ -618,13 +630,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     onClose();
                     onOpenTeamStaffTab();
                   }}
-                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Users className="w-4 h-4 ap-text-brand" />
-                    <span>Branding, QR Poster, PO &amp; Staff</span>
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <Users className="w-4 h-4 ap-text-brand shrink-0" />
+                    <span className="truncate">Branding, QR Poster, PO &amp; Staff</span>
                   </span>
-                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                     Team →
                   </span>
                 </button>
@@ -636,13 +648,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                     onClose();
                     onOpenWizard();
                   }}
-                  className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Calendar className="w-4 h-4 ap-text-brand" />
-                    <span>60s Squad Setup Wizard</span>
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <Calendar className="w-4 h-4 ap-text-brand shrink-0" />
+                    <span className="truncate">60s Squad Setup Wizard</span>
                   </span>
-                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                  <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                     {activeTeam ? activeTeam.brand.joinCode : 'New Team'}
                   </span>
                 </button>
@@ -655,13 +667,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       onClose();
                       onOpenDistrictOverview?.();
                     }}
-                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Layers className="w-4 h-4 ap-text-brand" />
-                      <span>District Overview</span>
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Layers className="w-4 h-4 ap-text-brand shrink-0" />
+                      <span className="truncate">District Overview</span>
                     </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       AD Rollup →
                     </span>
                   </button>
@@ -675,13 +687,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       onClose();
                       onOpenCoachGuide();
                     }}
-                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <HelpCircle className="w-4 h-4 ap-text-brand" />
-                      <span>Illustrated Coach Guide</span>
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <HelpCircle className="w-4 h-4 ap-text-brand shrink-0" />
+                      <span className="truncate">Illustrated Coach Guide</span>
                     </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       Help →
                     </span>
                   </button>
@@ -694,13 +706,13 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                       onClose();
                       onOpenProfileModal();
                     }}
-                    className="w-full min-h-[46px] px-2.5 py-2.5 rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Shield className="w-4 h-4 ap-text-brand" />
-                      <span>Personal Settings, Zones, Gear &amp; Watches</span>
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Shield className="w-4 h-4 ap-text-brand shrink-0" />
+                      <span className="truncate">Personal Settings, Zones, Gear &amp; Watches</span>
                     </span>
-                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                    <span className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark shrink-0">
                       Settings
                     </span>
                   </button>
@@ -709,11 +721,11 @@ export const CoachDeskDrawer: React.FC<CoachDeskDrawerProps> = ({
                 <a
                   href="mailto:support@meetready.app?subject=MeetReady%20Coach%20Support"
                   data-testid="coach-desk-support-link"
-                  className="w-full min-h-[46px] px-3 py-2.5 rounded-full hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors"
+                  className="w-full min-h-[48px] px-1 md:px-2.5 py-3 md:py-2.5 rounded-none md:rounded-xl hover:bg-black/[0.03] dark:hover:bg-white/[0.05] flex items-center justify-between gap-2 text-xs font-semibold transition-colors"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <HelpCircle className="w-4 h-4 ap-text-brand" />
-                    <span>Support (support@meetready.app)</span>
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <HelpCircle className="w-4 h-4 ap-text-brand shrink-0" />
+                    <span className="truncate">Support (support@meetready.app)</span>
                   </span>
                   <ExternalLink className="w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark shrink-0" />
                 </a>

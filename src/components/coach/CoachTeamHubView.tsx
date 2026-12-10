@@ -6,6 +6,7 @@ import type {
   NcaaCaraSeasonSegment,
   PlannedWorkoutEvent,
   SessionCheckInRecord,
+  TeamAuditLogEntry,
   TeamMessageChannelScope,
   TeamSummaryWithRole,
   UnifiedActivity,
@@ -15,22 +16,36 @@ import {
   summarizeNcaaCaraWeeklyHours,
   type NcaaCaraCsvRow,
 } from '../../physiology/scholasticEngine';
+import {
+  COACH_EVENT_GROUP_OPTIONS,
+  doesCoachOwnAthlete,
+} from '../../physiology/teamOnboardingEngine';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import {
   memberHasEmergencyIce,
   openEmergencyIceBinderPrintWindow,
 } from '../../utils/emergencyIceBinderHelper';
-import { approveParentChildLinkApi } from '../../utils/teamLifecycleApi';
+import {
+  approveParentChildLinkApi,
+  fetchTeamAuditLogApi,
+} from '../../utils/teamLifecycleApi';
 import { WorkspaceErrorBoundary } from '../WorkspaceErrorBoundary';
+import { MobileBottomSheet } from '../MobileBottomSheet';
 import { CoachExecutionDigestPanel } from '../CoachExecutionDigestPanel';
 import {
   Activity,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Download,
+  Globe,
   HeartPulse,
+  Lock,
+  RefreshCw,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
+  UserPlus,
   Users,
 } from '../icons/PhosphorIcons';
 
@@ -148,6 +163,18 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
   const [hoveredAthleteId, setHoveredAthleteId] = useState<string | null>(null);
   const [pinnedAthleteId, setPinnedAthleteId] = useState<string | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
+
+  // Mobile (<768px) clean search, segmented pod filter, and tools sheet state
+  const [mobileSearchQuery, setMobileSearchQuery] = useState<string>('');
+  const [mobilePodFilter, setMobilePodFilter] = useState<
+    'ALL' | 'FLAGGED' | 'DIST' | 'SPRINTS' | 'FIELD'
+  >('ALL');
+  const [mobileToolsSheetOpen, setMobileToolsSheetOpen] = useState<boolean>(false);
+  const [mobileAuditSheetOpen, setMobileAuditSheetOpen] = useState<boolean>(false);
+  const [mobileAuditEntries, setMobileAuditEntries] = useState<TeamAuditLogEntry[]>([]);
+  const [mobileAuditLoading, setMobileAuditLoading] = useState<boolean>(false);
+  const [mobileAuditError, setMobileAuditError] = useState<string | null>(null);
+  const [mobileNotice, setMobileNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (prevParentSubViewRef.current !== subView) {
@@ -474,14 +501,214 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
     }
   };
 
+  const connectedByMemberId = useMemo(() => {
+    const map = new Map<string, ConnectedAthleteRecord>();
+    for (const ath of connectedAthletesOnly) {
+      map.set(ath.id, ath);
+      map.set(stripTeamMemPrefix(ath.id), ath);
+    }
+    return map;
+  }, [connectedAthletesOnly]);
+
+  const mobileRosterRows = useMemo(() => {
+    const injuryIds = new Set<string>();
+    for (const c of activeTeam?.injuryCases || []) {
+      if (c.rtpStage !== 'CLEARED') injuryIds.add(c.membershipId);
+    }
+    const cutoffMs = Date.parse(`${todayIso}T00:00:00Z`) - 6 * 86_400_000;
+    const isDemoTeamFlag = Boolean(
+      isSampleDemoMode ||
+        activeTeam?.brand.teamId.startsWith('demo_') ||
+        activeTeam?.brand.teamId.startsWith('demo-')
+    );
+
+    if (activeTeam) {
+      const athletes = activeTeam.memberships.filter(
+        (m) => m.role === 'ATHLETE' && m.status !== 'REVOKED' && m.status !== 'ALUMNI'
+      );
+      return athletes
+        .filter((m) =>
+          effectiveAllowedEventGroups && effectiveAllowedEventGroups.length > 0
+            ? doesCoachOwnAthlete({
+                coachEventGroups: effectiveAllowedEventGroups,
+                athleteEventGroup: m.eventGroup,
+                athleteMembershipId: m.membershipId,
+              })
+            : true
+        )
+        .map((m) => {
+          const connected = connectedByMemberId.get(m.membershipId);
+          const hasPain =
+            (m.liveSnapshot?.sessionCheckIns || []).some(
+              (chk) =>
+                chk.painFlag &&
+                Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs
+            ) ||
+            (connected?.sessionCheckIns || []).some(
+              (chk) =>
+                chk.painFlag &&
+                Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs
+            );
+          const missingIce = !memberHasEmergencyIce(m);
+          const awaitingParent = Boolean(
+            m.isMinorU18 && m.parentConsentStatus !== 'ACKNOWLEDGED'
+          );
+          const injured = m.status === 'INJURED' || injuryIds.has(m.membershipId);
+          const isFlagged = Boolean(injured || hasPain || missingIce || awaitingParent);
+          const eventGroup = m.eventGroup || connected?.eventGroup;
+          const podBucket: 'DIST' | 'SPRINTS' | 'FIELD' | 'OTHER' =
+            eventGroup === 'DISTANCE' || eventGroup === 'MID_DISTANCE'
+              ? 'DIST'
+              : eventGroup === 'SPRINTS' || eventGroup === 'HURDLES'
+                ? 'SPRINTS'
+                : eventGroup === 'JUMPS' || eventGroup === 'POLE_VAULT' || eventGroup === 'THROWS'
+                  ? 'FIELD'
+                  : 'OTHER';
+          const eventLabel =
+            COACH_EVENT_GROUP_OPTIONS.find((o) => o.id === eventGroup)?.shortLabel || 'All Events';
+          const statusTag = injured
+            ? 'Injured'
+            : hasPain
+              ? 'Pain Flag'
+              : awaitingParent
+                ? 'Awaiting Parent'
+                : missingIce
+                  ? 'Missing ICE'
+                  : m.status === 'INVITED' || m.status === 'OPENED'
+                    ? m.status === 'OPENED'
+                      ? 'Opened'
+                      : 'Invited'
+                    : null;
+          const rightSummary =
+            m.liveSnapshot?.verdictLabel ||
+            (m.seedMarkOrFtp ? m.seedMarkOrFtp : statusTag ? '' : 'Ready');
+          const joinUrl =
+            m.magicJoinUrl ||
+            (typeof window !== 'undefined'
+              ? `${window.location.origin}/join?code=${encodeURIComponent(activeTeam.brand.joinCode)}`
+              : '');
+
+          return {
+            id: m.membershipId,
+            connectedAthleteId: connected?.id || null,
+            name: m.invitedName,
+            subtitle: `${eventLabel}${m.squadGroup ? ` · ${m.squadGroup}` : ''}`,
+            statusTag,
+            rightSummary,
+            isFlagged,
+            podBucket,
+            joinUrl,
+            searchText: `${m.invitedName} ${m.squadGroup || ''} ${eventLabel}`.toLowerCase(),
+            isDemoTeamFlag,
+          };
+        });
+    }
+
+    return scopedConnectedAthletes.map((ath) => {
+      const eventGroup = ath.eventGroup;
+      const podBucket: 'DIST' | 'SPRINTS' | 'FIELD' | 'OTHER' =
+        eventGroup === 'DISTANCE' || eventGroup === 'MID_DISTANCE'
+          ? 'DIST'
+          : eventGroup === 'SPRINTS' || eventGroup === 'HURDLES'
+            ? 'SPRINTS'
+            : eventGroup === 'JUMPS' || eventGroup === 'POLE_VAULT' || eventGroup === 'THROWS'
+              ? 'FIELD'
+              : 'OTHER';
+      const eventLabel =
+        COACH_EVENT_GROUP_OPTIONS.find((o) => o.id === eventGroup)?.shortLabel || 'All Events';
+      const hasPain = (ath.sessionCheckIns || []).some(
+        (chk) =>
+          chk.painFlag &&
+          Date.parse(`${String(chk.date || '').slice(0, 10)}T12:00:00Z`) >= cutoffMs
+      );
+      const injured = ath.teamMemberStatus === 'INJURED';
+      return {
+        id: ath.id,
+        connectedAthleteId: ath.id,
+        name: ath.name,
+        subtitle: eventLabel,
+        statusTag: injured ? 'Injured' : hasPain ? 'Pain Flag' : null,
+        rightSummary: injured ? 'Out' : hasPain ? 'Review' : 'Ready',
+        isFlagged: Boolean(injured || hasPain),
+        podBucket,
+        joinUrl: '',
+        searchText: `${ath.name} ${eventLabel}`.toLowerCase(),
+        isDemoTeamFlag,
+      };
+    });
+  }, [
+    activeTeam,
+    connectedByMemberId,
+    effectiveAllowedEventGroups,
+    isSampleDemoMode,
+    scopedConnectedAthletes,
+    todayIso,
+  ]);
+
+  const filteredMobileRosterRows = useMemo(() => {
+    const q = mobileSearchQuery.trim().toLowerCase();
+    return mobileRosterRows.filter((row) => {
+      if (mobilePodFilter === 'FLAGGED' && !row.isFlagged) return false;
+      if (mobilePodFilter === 'DIST' && row.podBucket !== 'DIST') return false;
+      if (mobilePodFilter === 'SPRINTS' && row.podBucket !== 'SPRINTS') return false;
+      if (mobilePodFilter === 'FIELD' && row.podBucket !== 'FIELD') return false;
+      if (q && !row.searchText.includes(q)) return false;
+      return true;
+    });
+  }, [mobileRosterRows, mobilePodFilter, mobileSearchQuery]);
+
+  const mobileFlaggedCount = useMemo(
+    () => mobileRosterRows.filter((r) => r.isFlagged).length,
+    [mobileRosterRows]
+  );
+
+  const handleOpenMobileAuditLog = useCallback(async () => {
+    setMobileToolsSheetOpen(false);
+    setMobileAuditSheetOpen(true);
+    if (!activeTeam) return;
+    const isDemo =
+      isSampleDemoMode ||
+      activeTeam.brand.teamId.startsWith('demo_') ||
+      activeTeam.brand.teamId.startsWith('demo-');
+    if (isDemo) {
+      setMobileAuditEntries([]);
+      setMobileAuditError(null);
+      return;
+    }
+    setMobileAuditLoading(true);
+    setMobileAuditError(null);
+    try {
+      const res = await fetchTeamAuditLogApi(activeTeam.brand.teamId, 50);
+      setMobileAuditEntries(res.entries || []);
+    } catch (err) {
+      setMobileAuditError(err instanceof Error ? err.message : 'Unable to load audit log.');
+    } finally {
+      setMobileAuditLoading(false);
+    }
+  }, [activeTeam, isSampleDemoMode]);
+
+  const handleCopyMobileInviteLink = useCallback(async () => {
+    if (!activeTeam) return;
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://meetready.app';
+    const joinUrl = `${origin}/join?code=${encodeURIComponent(activeTeam.brand.joinCode)}`;
+    try {
+      await navigator.clipboard?.writeText(joinUrl);
+      setMobileNotice(`Copied join link (Code: ${activeTeam.brand.joinCode})`);
+    } catch {
+      setMobileNotice(`Team Join Code: ${activeTeam.brand.joinCode}`);
+    }
+    setMobileToolsSheetOpen(false);
+  }, [activeTeam]);
+
   return (
-    <div className="space-y-4">
-      {/* Segmented Pill Tab Rail */}
-      <div className="px-0.5 flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-3 md:space-y-4 min-w-0">
+      {/* Segmented Section Rail (Single-line on Mobile, Pill Rail on Desktop) */}
+      <div className="px-0.5 flex items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="Team Hub Sections"
-          className="mr-pill-group flex-wrap"
+          className="mr-segmented-control w-full md:w-auto"
         >
           <button
             type="button"
@@ -489,11 +716,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-roster"
             aria-selected={activeTab === 'ROSTER'}
             onClick={() => selectTab('ROSTER')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'ROSTER' ? 'is-active' : ''
-            }`}
+            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
-            <Users className="w-3.5 h-3.5" />
+            <Users className="w-3.5 h-3.5 hidden sm:inline" />
             <span>Roster</span>
             {activeAthleteCount > 0 && (
               <span className="font-mono text-2xs font-semibold tabular-nums opacity-75">
@@ -508,11 +733,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-readiness"
             aria-selected={activeTab === 'READINESS'}
             onClick={() => selectTab('READINESS')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'READINESS' ? 'is-active' : ''
-            }`}
+            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
-            <Activity className="w-3.5 h-3.5" />
+            <Activity className="w-3.5 h-3.5 hidden sm:inline" />
             <span>Readiness</span>
             {readinessAttentionCount > 0 && (
               <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
@@ -527,11 +750,9 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-health"
             aria-selected={activeTab === 'HEALTH'}
             onClick={() => selectTab('HEALTH')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'HEALTH' ? 'is-active' : ''
-            }`}
+            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
-            <HeartPulse className="w-3.5 h-3.5 text-[#B83A24] dark:text-[#D8FF2A]" />
+            <HeartPulse className="w-3.5 h-3.5 hidden sm:inline text-[#B83A24] dark:text-[#D8FF2A]" />
             <span>Injuries</span>
             {activeInjuryBadgeCount > 0 && (
               <span className="font-mono text-2xs font-bold tabular-nums text-[#9E2E1A] dark:text-[#FCA5A5]">
@@ -546,15 +767,17 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             data-testid="team-subview-settings"
             aria-selected={activeTab === 'SETTINGS'}
             onClick={() => selectTab('SETTINGS')}
-            className={`mr-pill-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'SETTINGS' ? 'is-active' : ''
-            }`}
+            className="mr-segmented-btn min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 cursor-pointer"
           >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Settings &amp; Staff</span>
+            <Settings className="w-3.5 h-3.5 hidden sm:inline" />
+            <span>
+              Settings<span className="hidden sm:inline"> &amp; Staff</span>
+            </span>
           </button>
         </div>
-        {coachScopeControl}
+        {coachScopeControl && (
+          <div className="hidden md:block shrink-0">{coachScopeControl}</div>
+        )}
       </div>
 
       {activeTab === 'HEALTH' && (
@@ -604,12 +827,12 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
       )}
 
       {activeTab === 'ROSTER' && (
-        <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-3 lg:space-y-0">
-          <div className="lg:col-span-8 space-y-3 min-w-0">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-5 items-start space-y-2.5 lg:space-y-0">
+          <div className="lg:col-span-8 space-y-2.5 md:space-y-3 min-w-0">
             {activeTeam?.seasons && activeTeam.seasons.length > 0 && (
               <div
                 data-testid="roster-active-season-bar"
-                className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
+                className="hidden md:flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-2xs uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
@@ -646,7 +869,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             {pendingParentLinks.length > 0 && rosterAthleteMembers.length > 0 && (
               <section
                 data-testid="coach-pending-parent-links-card"
-                className="mr-open-surface p-5 space-y-3"
+                className="mr-mobile-flat-card md:mr-open-surface px-0.5 py-2 md:p-5 space-y-3 border-b border-[var(--mr-wb-hairline)] md:border-b-0"
               >
                 <div className="flex items-center gap-2 text-xs font-extrabold text-ap-ink dark:text-ap-chalk">
                   <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
@@ -748,37 +971,165 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
               </section>
             )}
 
-            <WorkspaceErrorBoundary fallbackTitle="Team Roster" restoreTab="coach">
-              <Suspense
-                fallback={
-                  <div className="h-64 mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
-                    Loading Team Roster…
-                  </div>
-                }
-              >
-                <TeamManagementPanel
-                  selfName={primaryAthleteDisplayName}
-                  myTeams={myTeams}
-                  activeTeamId={activeTeamId}
-                  resendConfigured={resendConfigured}
-                  isSampleDemoMode={isSampleDemoMode}
-                  complexityTier={complexityTier}
-                  sectionMode="ROSTER_ONLY"
-                  initialShowCreateStudio={openCreateTeamOnSwitch}
-                  initialOpenBillingPlan={openBillingPlanOnRoster}
-                  onConsumedInitialBilling={onConsumedInitialBilling}
-                  onSelectActiveTeam={onSelectActiveTeam}
-                  onTeamsUpdated={onTeamsUpdated}
-                  onOpenClipboard={onOpenClipboard}
-                  onOpenExternalSync={onOpenExternalSync}
-                  onOpenPublicTeamHub={onOpenPublicTeamHub}
-                  onOpenExpandToTrack={onOpenExpandToTrack}
-                  onHoverRosterMember={handleHoverRosterMember}
-                  onSelectRosterMember={handleSelectRosterMember}
-                  activeRosterMemberId={activeRosterMemberId}
+            {/* Mobile (<768px) Focused Roster: 1-line Search + More Team Tools + Segmented Pod Filter + Hairline List */}
+            <div data-testid="mobile-team-roster-view" className="md:hidden space-y-2.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  data-testid="mobile-roster-search-input"
+                  aria-label="Search athletes"
+                  value={mobileSearchQuery}
+                  onChange={(e) => setMobileSearchQuery(e.target.value)}
+                  placeholder="Search athletes..."
+                  className="flex-1 min-w-0 min-h-[44px] rounded-full border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3.5 text-xs text-ap-ink dark:text-ap-chalk"
                 />
-              </Suspense>
-            </WorkspaceErrorBoundary>
+                <button
+                  type="button"
+                  data-testid="mobile-team-tools-btn"
+                  onClick={() => setMobileToolsSheetOpen(true)}
+                  className="ap-btn-secondary rounded-full !min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 ap-text-brand" />
+                  <span>More Team Tools</span>
+                </button>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Filter roster by pod"
+                className="mr-segmented-control w-full"
+              >
+                {(
+                  [
+                    { id: 'ALL', label: 'All' },
+                    {
+                      id: 'FLAGGED',
+                      label: mobileFlaggedCount > 0 ? `Flagged (${mobileFlaggedCount})` : 'Flagged',
+                    },
+                    { id: 'DIST', label: 'Dist' },
+                    { id: 'SPRINTS', label: 'Sprints' },
+                    { id: 'FIELD', label: 'Field' },
+                  ] as const
+                ).map((pod) => (
+                  <button
+                    key={pod.id}
+                    type="button"
+                    data-testid={`mobile-roster-pod-${pod.id.toLowerCase()}`}
+                    aria-pressed={mobilePodFilter === pod.id}
+                    onClick={() => setMobilePodFilter(pod.id)}
+                    className="mr-segmented-btn min-h-[44px] px-2.5 text-xs"
+                  >
+                    {pod.label}
+                  </button>
+                ))}
+              </div>
+
+              {mobileNotice && (
+                <div
+                  role="status"
+                  className="px-2 py-2 border-b border-[var(--mr-wb-hairline)] flex items-center justify-between gap-2 text-xs font-semibold ap-text-brand"
+                >
+                  <span className="truncate">{mobileNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNotice(null)}
+                    className="min-h-[44px] px-2.5 rounded-full text-xs text-ap-muted dark:text-ap-muted-dark shrink-0 cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {filteredMobileRosterRows.length === 0 ? (
+                <div className="py-8 px-2 text-center text-xs text-ap-muted dark:text-ap-muted-dark border-t border-[var(--mr-wb-hairline)]">
+                  No matching athletes. Try clearing your search or pod filter.
+                </div>
+              ) : (
+                <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)]">
+                  {filteredMobileRosterRows.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      data-testid={`mobile-roster-row-${row.id}`}
+                      onClick={() => {
+                        if (row.connectedAthleteId) {
+                          onQuickInspectDrawer(row.connectedAthleteId);
+                        } else if (row.joinUrl) {
+                          void navigator.clipboard?.writeText(row.joinUrl).catch(() => undefined);
+                          setMobileNotice(`Copied join link for ${row.name}`);
+                        }
+                      }}
+                      className="w-full min-h-[52px] px-1 py-2.5 flex items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--mr-wb-inset)]/40 cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-sm font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                            {row.name}
+                          </span>
+                          {row.statusTag && (
+                            <span
+                              className={`shrink-0 text-2xs font-mono font-bold ${
+                                row.statusTag === 'Injured' || row.statusTag === 'Pain Flag'
+                                  ? 'text-[#B83A24] dark:text-[#FCA5A5]'
+                                  : 'text-ap-muted dark:text-ap-muted-dark'
+                              }`}
+                            >
+                              · {row.statusTag}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+                          {row.subtitle}
+                        </div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        {row.rightSummary && (
+                          <span className="font-mono tabular-nums text-xs text-ap-muted dark:text-ap-muted-dark">
+                            {row.rightSummary}
+                          </span>
+                        )}
+                        <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop (md+) Full Team Management & Roster Table */}
+            <div className="hidden md:block">
+              <WorkspaceErrorBoundary fallbackTitle="Team Roster" restoreTab="coach">
+                <Suspense
+                  fallback={
+                    <div className="h-64 mr-open-surface flex items-center justify-center text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                      Loading Team Roster…
+                    </div>
+                  }
+                >
+                  <TeamManagementPanel
+                    selfName={primaryAthleteDisplayName}
+                    myTeams={myTeams}
+                    activeTeamId={activeTeamId}
+                    resendConfigured={resendConfigured}
+                    isSampleDemoMode={isSampleDemoMode}
+                    complexityTier={complexityTier}
+                    sectionMode="ROSTER_ONLY"
+                    initialShowCreateStudio={openCreateTeamOnSwitch}
+                    initialOpenBillingPlan={openBillingPlanOnRoster}
+                    onConsumedInitialBilling={onConsumedInitialBilling}
+                    onSelectActiveTeam={onSelectActiveTeam}
+                    onTeamsUpdated={onTeamsUpdated}
+                    onOpenClipboard={onOpenClipboard}
+                    onOpenExternalSync={onOpenExternalSync}
+                    onOpenPublicTeamHub={onOpenPublicTeamHub}
+                    onOpenExpandToTrack={onOpenExpandToTrack}
+                    onHoverRosterMember={handleHoverRosterMember}
+                    onSelectRosterMember={handleSelectRosterMember}
+                    activeRosterMemberId={activeRosterMemberId}
+                  />
+                </Suspense>
+              </WorkspaceErrorBoundary>
+            </div>
           </div>
 
           <div className="hidden lg:block lg:col-span-4 mt-3 lg:mt-0 mr-sticky-rail min-w-0">
@@ -831,7 +1182,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
             return (
               <section
                 data-testid="team-compliance-snapshot"
-                className="mr-open-surface p-5 space-y-3.5"
+                className="mr-mobile-flat-card md:mr-open-surface px-0.5 py-2.5 md:p-5 space-y-3.5 border-b border-[var(--mr-wb-hairline)] md:border-b-0"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -958,7 +1309,7 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           {activeTeam?.brand?.orgType === 'COLLEGIATE' && showNcaaCara && (
             <section
               data-testid="coach-cara-audit"
-              className="mr-open-surface overflow-hidden"
+              className="mr-mobile-flat-card md:mr-open-surface overflow-hidden"
             >
               <button
                 type="button"
@@ -1186,6 +1537,183 @@ export const CoachTeamHubView: React.FC<CoachTeamHubViewProps> = ({
           )}
         </div>
       )}
+
+      {/* Mobile (<768px) Secondary Admin Tools Sheet */}
+      <MobileBottomSheet
+        isOpen={mobileToolsSheetOpen}
+        onClose={() => setMobileToolsSheetOpen(false)}
+        testId="mobile-team-tools-sheet"
+        title="More Team Tools"
+        subtitle={
+          activeTeam
+            ? `${activeTeam.brand.name} · Code ${activeTeam.brand.joinCode}`
+            : 'Roster & Admin'
+        }
+      >
+        <div className="space-y-4">
+          {coachScopeControl && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
+                Coach Scope Filter
+              </div>
+              <div className="w-full">{coachScopeControl}</div>
+            </div>
+          )}
+
+          <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)]">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileToolsSheetOpen(false);
+                onOpenExternalSync();
+              }}
+              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Globe className="w-4 h-4 ap-text-brand shrink-0" weight="duotone" />
+                <span className="truncate">Sync Athletic.net / TFRRS</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileToolsSheetOpen(false);
+                selectTab('SETTINGS');
+              }}
+              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Download className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">Import CSV</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileToolsSheetOpen(false);
+                selectTab('SETTINGS');
+              }}
+              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <RefreshCw className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">Season Rollover</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </button>
+
+            {activeTeam && (
+              <button
+                type="button"
+                onClick={() => void handleCopyMobileInviteLink()}
+                className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <UserPlus className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span className="truncate">
+                    Invite Athlete / Parent ({activeTeam.brand.joinCode})
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileToolsSheetOpen(false);
+                selectTab('SETTINGS');
+              }}
+              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Users className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">District / Staff Matrix</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleOpenMobileAuditLog()}
+              className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Lock className="w-4 h-4 ap-text-brand shrink-0" />
+                <span className="truncate">Audit Log</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+            </button>
+
+            {activeTeam && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsSheetOpen(false);
+                  openEmergencyIceBinderPrintWindow(activeTeam);
+                }}
+                className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <ShieldCheck className="w-4 h-4 ap-text-brand shrink-0" />
+                  <span className="truncate">Print Emergency ICE Binder</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+              </button>
+            )}
+          </div>
+        </div>
+      </MobileBottomSheet>
+
+      {/* Mobile (<768px) Compliance Audit Log Sheet */}
+      <MobileBottomSheet
+        isOpen={mobileAuditSheetOpen}
+        onClose={() => setMobileAuditSheetOpen(false)}
+        testId="mobile-team-audit-sheet"
+        title="Governance & Audit Log"
+        subtitle={activeTeam?.brand.name || 'Team Compliance Trail'}
+      >
+        <div className="space-y-3 text-xs">
+          {mobileAuditLoading && (
+            <p className="font-mono text-ap-muted dark:text-ap-muted-dark py-4">
+              Loading audit trail…
+            </p>
+          )}
+          {mobileAuditError && (
+            <p role="alert" className="font-mono text-rose-600 dark:text-rose-400 py-2">
+              {mobileAuditError}
+            </p>
+          )}
+          {!mobileAuditLoading && !mobileAuditError && mobileAuditEntries.length === 0 && (
+            <p className="font-mono text-ap-muted dark:text-ap-muted-dark py-4">
+              No governance events recorded for this team yet.
+            </p>
+          )}
+          {mobileAuditEntries.length > 0 && (
+            <div className="mr-mobile-divider-list border-t border-b border-[var(--mr-wb-hairline)]">
+              {mobileAuditEntries.map((ev) => (
+                <div key={ev.eventId} className="py-2.5 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                      {ev.action.replace(/_/g, ' ')}
+                    </span>
+                    <span className="font-mono text-2xs tabular-nums text-ap-muted dark:text-ap-muted-dark shrink-0">
+                      {ev.createdAt.slice(0, 10)}
+                    </span>
+                  </div>
+                  <div className="text-2xs font-mono text-ap-muted dark:text-ap-muted-dark truncate">
+                    Actor: {ev.actorSid || 'System'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </MobileBottomSheet>
     </div>
   );
 };
