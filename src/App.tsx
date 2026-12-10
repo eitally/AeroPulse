@@ -397,6 +397,7 @@ export default function App() {
     }
   });
   const [dismissedQuickConnectBanner, setDismissedQuickConnectBanner] = useState<boolean>(false);
+  const [dismissedMobileSampleStrip, setDismissedMobileSampleStrip] = useState<boolean>(false);
   const {
     isSampleDemoMode, setIsSampleDemoMode, sampleDemoPersona, preferProAnalyticsView, setPreferProAnalyticsView,
     sampleDemoPlannedEvents, setSampleDemoPlannedEvents, sampleDemoProfile, setSampleDemoProfile,
@@ -416,6 +417,12 @@ export default function App() {
           : 'COACH',
     setSelectedActivity, setActiveViewedAthleteId, setInspectedFromCoach,
   });
+
+  useEffect(() => {
+    if (!isSampleDemoMode) {
+      setDismissedMobileSampleStrip(false);
+    }
+  }, [isSampleDemoMode]);
 
   // Global Workspace Keyboard Accelerators: Alt+1..4 switches Today / Plan / Activities / Progress
   useEffect(() => {
@@ -1624,7 +1631,20 @@ export default function App() {
   const anySourceConnected = Boolean(
     connectionStatus.stravaConnected ||
       connectionStatus.garminConnected ||
-      connectionStatus.intervalsConnected
+      connectionStatus.intervalsConnected ||
+      connectionStatus.wahooConnected ||
+      connectionStatus.polarConnected ||
+      connectionStatus.corosConnected
+  );
+  const hasPersonalAthleteTelemetry = Boolean(
+    anySourceConnected || activities.length > 0 || wellnessDays.length > 0
+  );
+  const isSampleBannerSlotActive = Boolean(
+    isSampleDemoMode &&
+      !isStopwatchFullscreen &&
+      !readOnlyNotice &&
+      !(activeConnectedAthlete && activeTab !== 'coach') &&
+      !pendingUrlJoinOffer
   );
 
   return (
@@ -1701,6 +1721,7 @@ export default function App() {
           distanceUnit={distanceUnit}
           setDistanceUnit={setDistanceUnit}
           isSampleDemoMode={isSampleDemoMode}
+          hasPersonalAthleteTelemetry={hasPersonalAthleteTelemetry}
           isParentMode={isParentMode}
           isSchoolAthleteMode={isSchoolAthleteMode}
           onToggleAthleteViewMode={
@@ -1728,6 +1749,54 @@ export default function App() {
                   <button type="button" onClick={() => setBillingNotice(null)} className="px-2 py-1 text-2xs font-mono underline cursor-pointer">Dismiss</button>
                 </div>
               )}
+              {isSampleBannerSlotActive && !dismissedMobileSampleStrip && (
+                <div
+                  data-testid="mobile-sample-preview-strip"
+                  role="status"
+                  aria-live="polite"
+                  className="md:hidden h-9 max-h-[36px] mx-2 mt-1 px-3 rounded-full bg-[var(--mr-wb-inset)] flex items-center justify-between gap-2 whitespace-nowrap overflow-hidden"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ap-ink dark:text-ap-chalk shrink-0">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: 'var(--ap-school-accent, #B83A24)' }}
+                      aria-hidden="true"
+                    />
+                    <span>Sample</span>
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exitSampleDemoMode();
+                        if (activeTab !== 'coach') {
+                          void handleLaunchStravaOAuth('cloud');
+                        }
+                      }}
+                      className="h-7 px-2.5 rounded-full bg-[var(--ap-school-accent)] text-[var(--ap-school-accent-ink)] text-xs font-bold whitespace-nowrap cursor-pointer"
+                    >
+                      Connect
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Exit Demo"
+                      onClick={() => exitSampleDemoMode()}
+                      className="h-7 px-2 rounded-full text-xs font-medium text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk whitespace-nowrap cursor-pointer"
+                    >
+                      Exit
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Dismiss sample preview banner"
+                      onClick={() => setDismissedMobileSampleStrip(true)}
+                      className="h-7 w-7 inline-flex items-center justify-center rounded-full text-xs text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className={isSampleBannerSlotActive ? 'mr-stage-banners-sample-active' : undefined}>
               <CockpitStageBanners
               pendingUrlJoinOffer={pendingUrlJoinOffer}
               onAcceptJoinOffer={handleAcceptJoinOffer}
@@ -1793,6 +1862,7 @@ export default function App() {
               onOpenPlanBuilder={handleOpenGoalsTab}
               onExploreFitness={handleOpenTodayTab}
             />
+              </div>
 
             <main id="main-content" className="flex-1 min-w-0" tabIndex={-1}>
               <WorkspaceRouter />

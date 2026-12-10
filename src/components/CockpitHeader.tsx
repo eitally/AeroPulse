@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { AeroPulseLogo } from './AeroPulseLogo';
-import { formatPace } from '../utils/formatters';
+import { MobileBottomSheet } from './MobileBottomSheet';
+import { openPageFieldGuide } from './ui/OnboardingTooltipTour';
 import {
   getSavedTextScale,
   setSavedTextScale,
@@ -12,14 +12,11 @@ import type {
   EffectiveThemeVariant,
   SundownPolicy,
 } from '../utils/sundownThemeEngine';
-import {
-  SEASONAL_PALETTES,
-  SEASONAL_PALETTE_LIST,
-  type SeasonEditionId,
-  type SeasonalColorSchemePreference,
+import type {
+  SeasonEditionId,
+  SeasonalColorSchemePreference,
 } from '../utils/seasonalThemeEngine';
 import { TracksideLiveHeaderPill } from './TracksideLiveHeaderPill';
-import { PWAInstallButton } from './PWAInstallButton';
 import type { RosterTab } from './AthleteRosterModal';
 import {
   Activity,
@@ -28,19 +25,18 @@ import {
   Target,
   RefreshCw,
   Users,
-  Database,
   Sun,
   Moon,
   ChevronDown,
   ChevronLeft,
   ClipboardText,
   Sliders,
+  Timer,
   TrendingUp,
   Trophy,
   HelpCircle,
   LogOut,
   MessageSquare,
-  X,
 } from './icons/PhosphorIcons';
 import type {
   ActiveTab,
@@ -68,12 +64,18 @@ export function shouldShowCoachWorkspaceSwitch(params: {
   myTeams: TeamSummaryWithRole[];
   isSampleDemoMode: boolean;
   hasCoachOnboardingRole: boolean;
+  hasPersonalAthleteTelemetry?: boolean;
 }): boolean {
-  if (params.activeTab === 'coach' || params.isSampleDemoMode) return true;
-  if (params.myTeams.length > 0) {
-    return params.myTeams.some((t) => STAFF_TEAM_ROLES.has(t.myRole));
+  if (params.isSampleDemoMode) return true;
+  const hasStaffTeam = params.myTeams.some((t) => STAFF_TEAM_ROLES.has(t.myRole));
+  const isCoachStaff =
+    params.myTeams.length > 0 ? hasStaffTeam : params.hasCoachOnboardingRole;
+  if (!isCoachStaff) return false;
+  const hasDualTeamRole = params.myTeams.some((t) => t.myRole === 'ATHLETE');
+  if (params.hasPersonalAthleteTelemetry === undefined) {
+    return true;
   }
-  return params.hasCoachOnboardingRole;
+  return Boolean(params.hasPersonalAthleteTelemetry || hasDualTeamRole);
 }
 
 export function shouldShowMobileAthleteSwitcher(params: {
@@ -142,6 +144,7 @@ export interface CockpitHeaderProps {
   distanceUnit: DistanceUnit;
   setDistanceUnit: (unit: DistanceUnit) => void;
   isSampleDemoMode?: boolean;
+  hasPersonalAthleteTelemetry?: boolean;
   isParentMode?: boolean;
   isSchoolAthleteMode?: boolean;
   onToggleAthleteViewMode?: () => void;
@@ -205,6 +208,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   distanceUnit,
   setDistanceUnit,
   isSampleDemoMode = false,
+  hasPersonalAthleteTelemetry,
   isParentMode = false,
   isSchoolAthleteMode = false,
   onToggleAthleteViewMode,
@@ -245,6 +249,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
     }
   })();
   const hasStaffTeam = myTeams.some((t) => STAFF_TEAM_ROLES.has(t.myRole));
+  void hasStaffTeam;
   const lastNonSettingsTabRef = useRef<ActiveTab>(activeTab === 'settings' ? 'fitness' : activeTab);
   useEffect(() => {
     if (activeTab !== 'settings') {
@@ -256,11 +261,16 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   const isParentView = !isCoachRoleView && isParentMode;
   const isSchoolAthleteView = !isCoachRoleView && !isParentView && isSchoolAthleteMode;
   const isIndependentAthleteView = !isCoachRoleView && !isParentView && !isSchoolAthleteMode;
+  const resolvedPersonalAthleteTelemetry =
+    hasPersonalAthleteTelemetry !== undefined
+      ? hasPersonalAthleteTelemetry
+      : Boolean(anySourceConnected || effectiveActivities.length > 0);
   const showCoachSwitchInHeader = shouldShowCoachWorkspaceSwitch({
     activeTab,
     myTeams,
     isSampleDemoMode,
     hasCoachOnboardingRole,
+    hasPersonalAthleteTelemetry: resolvedPersonalAthleteTelemetry,
   });
   const showMobileAthleteSwitcher = shouldShowMobileAthleteSwitcher({
     activeTab,
@@ -303,16 +313,15 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   const setIsAccountMenuOpen = controlledSetOpen || setInternalOpen;
   const accountMenuRef = controlledMenuRef || internalMenuRef;
   const accountTriggerRef = controlledTriggerRef || internalTriggerRef;
-  const mobileSheetRef = useRef<HTMLDivElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 639px)').matches
+      ? window.matchMedia('(max-width: 767px)').matches
       : false
   );
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(max-width: 639px)');
+    const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsMobileViewport(mq.matches);
     sync();
     mq.addEventListener?.('change', sync);
@@ -320,12 +329,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isAccountMenuOpen) return;
+    if (!isAccountMenuOpen || isMobileViewport) return;
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
-      const inTrigger = Boolean(accountMenuRef.current?.contains(target));
-      const inMobileSheet = Boolean(mobileSheetRef.current?.contains(target));
-      if (!inTrigger && !inMobileSheet) {
+      if (!accountMenuRef.current?.contains(target)) {
         setIsAccountMenuOpen(false);
       }
     };
@@ -339,7 +346,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
         return;
       }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-      const container = mobileSheetRef.current || accountMenuRef.current;
+      const container = accountMenuRef.current;
       if (!container) return;
       const items = Array.from(
         container.querySelectorAll<HTMLElement>(
@@ -367,13 +374,20 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isAccountMenuOpen, accountMenuRef, accountTriggerRef, setIsAccountMenuOpen]);
+  }, [isAccountMenuOpen, isMobileViewport, accountMenuRef, accountTriggerRef, setIsAccountMenuOpen]);
+
+  const activeFilterSummary = [
+    envFilter === 'INDOOR' ? 'Indoor' : envFilter === 'OUTDOOR' ? 'Outdoor' : null,
+    selectedSport !== 'ALL' ? selectedSport : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <header className="sticky top-0 z-40 w-full liquid-glass-header ap-header-safe">
-      <div className={`ap-container ${fluidWorkbench ? 'ap-container-workbench py-1 sm:py-1.5' : 'py-1.5 sm:py-2'}`}>
-        <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-          {/* 1. Brand Wordmark — Single non-truncating School/Club name next to mark-only crest */}
+      <div className={`ap-container ${fluidWorkbench ? 'ap-container-workbench px-3 md:px-5 py-1 md:py-1.5' : 'px-3 md:px-5 py-1 md:py-2'}`}>
+        <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0 min-h-[46px] md:min-h-0">
+          {/* 1. Brand Wordmark — Ultra-clean left anchor (<768px 2-control bar + desktop badges) */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <a
               href={activeTab === 'coach' ? '#coach' : '#fitness'}
@@ -390,24 +404,24 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   setActiveTab('fitness');
                 }
               }}
-              className="min-h-[44px] sm:min-h-[36px] inline-flex items-center whitespace-nowrap shrink-0"
+              className="min-h-[44px] md:min-h-[36px] inline-flex items-center whitespace-nowrap shrink-0"
             >
               {activeTeam?.brand ? (
-                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap min-w-0">
                   <AeroPulseLogo size="sm" mode="mark-only" teamBrand={activeTeam.brand} />
                   <span
                     data-testid="header-school-name"
-                    className="hidden sm:inline text-xs sm:text-sm font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk whitespace-nowrap"
+                    className="text-sm font-extrabold tracking-tight text-ap-ink dark:text-ap-chalk whitespace-nowrap max-w-[180px] md:max-w-none truncate"
                   >
                     {activeTeam.brand.shortName || activeTeam.brand.name}
                   </span>
                 </span>
               ) : (
                 <>
-                  <span className="inline-flex min-[380px]:hidden">
+                  <span className="inline-flex min-[360px]:hidden">
                     <AeroPulseLogo size="sm" mode="mark-only" teamBrand={null} />
                   </span>
-                  <span className="hidden min-[380px]:inline-flex">
+                  <span className="hidden min-[360px]:inline-flex">
                     <AeroPulseLogo size="sm" mode="horizontal" teamBrand={null} />
                   </span>
                 </>
@@ -417,7 +431,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             {isIndependentAthleteView && !activeTeam && (
               <span
                 data-testid="workspace-surface-badge"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark font-sans text-xs font-medium whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark font-sans text-xs font-medium whitespace-nowrap shrink-0"
                 title="Individual Athlete Analytics Workspace"
               >
                 <span
@@ -447,7 +461,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   }
                   setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
                 }}
-                className={`min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`hidden md:inline-flex min-h-[32px] items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   activeTab === 'coach'
                     ? 'bg-ap-ink text-ap-chalk dark:bg-ap-chalk dark:text-ap-ink font-semibold'
                     : 'text-ap-muted dark:text-ap-muted-dark hover:text-ap-ink dark:hover:text-ap-chalk hover:bg-[var(--mr-wb-inset)]'
@@ -517,21 +531,10 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                   setEnvFilter('COMBINED');
                   setSelectedSport('ALL');
                 }}
-                className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full ap-status-caution text-2xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1 rounded-full ap-status-caution text-2xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer"
                 title="Active viewport filter — click to reset to All Sports & Environments"
               >
-                <span className="max-w-[120px] truncate">
-                  {[
-                    envFilter === 'INDOOR'
-                      ? 'Indoor'
-                      : envFilter === 'OUTDOOR'
-                        ? 'Outdoor'
-                        : null,
-                    selectedSport !== 'ALL' ? selectedSport : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
+                <span className="max-w-[120px] truncate">{activeFilterSummary}</span>
                 <span aria-hidden="true">×</span>
               </button>
             )}
@@ -727,7 +730,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
           </nav>
 
-          {/* Right: Compact Utility Cluster (zero overlap/squishing at all widths) */}
+          {/* Right: Single Avatar/Menu Pill on <768px; Full Utility Cluster on md+ */}
           <div className="flex items-center gap-1.5 shrink-0">
             {isSyncing && (
               <span
@@ -735,7 +738,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 role="status"
                 aria-label="Syncing latest workouts in background"
                 title="Syncing latest workouts in background"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-medium text-ap-muted dark:text-ap-muted-dark whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--mr-wb-inset)] text-xs font-medium text-ap-muted dark:text-ap-muted-dark whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3 h-3 animate-spin ap-text-brand" />
                 <span className="hidden xl:inline">Syncing</span>
@@ -743,7 +746,7 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
             )}
             <span
               data-testid="header-today-date"
-              className="hidden sm:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
+              className="hidden md:inline-flex items-center px-2 py-1 whitespace-nowrap shrink-0 font-mono text-xs text-ap-muted dark:text-ap-muted-dark tabular-nums"
               title={`Today: ${todayHeaderDate}`}
             >
               {todayHeaderDate}
@@ -798,9 +801,9 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 onClick={onOpenTeamMessages}
                 aria-label="Open Team Messaging"
                 title="Open Team Chat & Announcements"
-                className="min-h-[44px] min-w-[44px] sm:!min-h-[36px] sm:min-w-0 w-auto inline-flex items-center justify-center gap-1.5 !px-3 !py-1 rounded-full ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                className="hidden md:inline-flex min-h-[36px] w-auto items-center justify-center gap-1.5 !px-3 !py-1 rounded-full ap-btn-secondary text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
               >
-                <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5 ap-text-brand" />
+                <MessageSquare className="w-3.5 h-3.5 ap-text-brand" />
                 <span className="hidden xl:inline">Chat</span>
                 {(activeTeam.teamMessages?.length || 0) > 0 && (
                   <span
@@ -813,48 +816,49 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
               </button>
             )}
 
-            {/* 1-Click Theme Toggle (AI Coach lives exclusively inside Independent Athlete Analytics view) */}
+            {/* Desktop 1-Click Theme Toggle (moved inside Account/More sheet on <768px) */}
             <button
               type="button"
               onClick={onToggleDark}
-              className="min-h-[44px] w-[44px] sm:!min-h-[36px] sm:w-[36px] !p-0 inline-flex items-center justify-center rounded-full ap-btn-secondary text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+              className="hidden md:inline-flex min-h-[36px] w-[36px] !p-0 items-center justify-center rounded-full ap-btn-secondary text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {isDark ? (
-                <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FBBF24]" weight="fill" />
+                <Sun className="w-3.5 h-3.5 text-[#FBBF24]" weight="fill" />
               ) : (
-                <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-ap-ink dark:text-ap-chalk" weight="fill" />
+                <Moon className="w-3.5 h-3.5 text-ap-ink dark:text-ap-chalk" weight="fill" />
               )}
             </button>
 
-            {/* Unified Account, Preferences & Logout Menu */}
+            {/* Unified Account, Preferences & More Menu Trigger */}
             <div className="relative" ref={accountMenuRef}>
               <button
                 ref={accountTriggerRef}
                 type="button"
                 data-testid="header-account-menu-trigger"
                 onClick={() => setIsAccountMenuOpen((prev) => !prev)}
-                aria-label={`Account and preferences menu (${primaryAthleteDisplayName})`}
-                className="min-h-[44px] sm:!min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 !pl-2 sm:!pl-1.5 !pr-2 sm:!pr-2.5 !py-1 rounded-full ap-btn-secondary text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                aria-label={`Account and menu (${primaryAthleteDisplayName})`}
+                className="min-h-[44px] md:!min-h-[36px] inline-flex items-center gap-1.5 !pl-1.5 !pr-2.5 !py-1 rounded-full ap-btn-secondary text-xs font-semibold text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
                 aria-expanded={isAccountMenuOpen}
-                aria-haspopup="menu"
-                title="Account, Profile Zones, Data Sources, Guide & Log Out"
+                aria-haspopup={isMobileViewport ? 'dialog' : 'menu'}
+                title="Account, Preferences, Plans/Desk, Guide & Sign Out"
               >
                 {currentUser?.picture ? (
                   <img
                     src={currentUser.picture}
                     alt=""
-                    className="w-6 h-6 rounded-full object-cover shrink-0"
+                    className="w-7 h-7 md:w-6 md:h-6 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-full bg-[#121413] text-[#F6F3EC] font-mono text-2xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 md:w-6 md:h-6 rounded-full bg-[#121413] text-[#F6F3EC] font-mono text-2xs font-bold flex items-center justify-center shrink-0">
                     {primaryAthleteInitials}
                   </span>
                 )}
                 <span className="hidden 2xl:inline max-w-[90px] truncate">
                   {currentUser?.name || primaryAthleteDisplayName}
                 </span>
+                <span className="md:hidden sr-only">Menu</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-ap-muted dark:text-ap-muted-dark transition-transform ${
                     isAccountMenuOpen ? 'rotate-180 ap-text-brand' : ''
@@ -862,242 +866,519 @@ export const CockpitHeader: React.FC<CockpitHeaderProps> = ({
                 />
               </button>
 
-              {isAccountMenuOpen && (() => {
-                const accountMenuContent = (
-                  <div
-                    ref={isMobileViewport ? mobileSheetRef : undefined}
-                    role="menu"
-                    aria-label="Account menu"
-                    className={
-                      isMobileViewport
-                        ? 'fixed inset-x-3 bottom-3 flex flex-col overflow-hidden rounded-2xl mr-open-surface border border-black/[0.08] dark:border-white/15 shadow-2xl z-[60] text-xs'
-                        : 'absolute right-0 mt-2 w-64 flex flex-col overflow-hidden rounded-2xl mr-open-surface border border-black/[0.08] dark:border-white/15 shadow-xl z-50 text-xs'
-                    }
-                    style={
-                      isMobileViewport
-                        ? { marginBottom: 'env(safe-area-inset-bottom, 0px)' }
-                        : undefined
-                    }
-                  >
-                    {/* Mobile Sheet Drag Pill */}
-                    <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
-                      <span className="w-9 h-1 rounded-full bg-ap-frame/20 dark:bg-white/20" />
-                    </div>
-
-                    {/* Compact Identity Header */}
-                    <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {currentUser?.picture ? (
-                          <img
-                            src={currentUser.picture}
-                            alt=""
-                            className="w-8 h-8 rounded-full object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-[#121413] text-[#F6F3EC] font-mono text-2xs font-bold flex items-center justify-center shrink-0">
-                            {primaryAthleteInitials}
+              {isAccountMenuOpen && !isMobileViewport && (
+                <div
+                  role="menu"
+                  aria-label="Account menu"
+                  className="absolute right-0 mt-2 w-64 flex flex-col overflow-hidden rounded-2xl mr-open-surface border border-black/[0.08] dark:border-white/15 shadow-xl z-50 text-xs"
+                >
+                  {/* Compact Identity Header */}
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {currentUser?.picture ? (
+                        <img
+                          src={currentUser.picture}
+                          alt=""
+                          className="w-8 h-8 rounded-full object-cover shrink-0"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-[#121413] text-[#F6F3EC] font-mono text-2xs font-bold flex items-center justify-center shrink-0">
+                          {primaryAthleteInitials}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
+                          {currentUser?.name || primaryAthleteDisplayName}
+                        </div>
+                        {currentUser?.email && (
+                          <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
+                            {currentUser.email}
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <div className="font-semibold text-ap-ink dark:text-ap-chalk truncate">
-                            {currentUser?.name || primaryAthleteDisplayName}
-                          </div>
-                          {currentUser?.email && (
-                            <div className="text-xs text-ap-muted dark:text-ap-muted-dark truncate">
-                              {currentUser.email}
-                            </div>
-                          )}
-                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsAccountMenuOpen(false)}
-                        aria-label="Close account menu"
-                        className="sm:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-ap-muted dark:text-ap-muted-dark hover:bg-black/[0.04] dark:hover:bg-white/10 transition-colors cursor-pointer"
-                      >
-                        <X className="w-4 h-4" weight="bold" />
-                      </button>
-                    </div>
-
-                    {/* Minimalist Actions: Settings, Help & Sign Out */}
-                    <div className="p-1.5 space-y-0.5">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid={
-                          isSchoolAthleteView
-                            ? 'account-menu-school-profile'
-                            : 'account-menu-profile-zones'
-                        }
-                        onClick={() => {
-                          onOpenProfileModal();
-                          setIsAccountMenuOpen(false);
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2.5 font-medium">
-                          <Sliders className="w-4 h-4 ap-text-brand" />
-                          <span>
-                            {isSchoolAthleteView ? 'Settings, Profile & Parents' : 'Settings & Profile'}
-                          </span>
-                        </span>
-                      </button>
-
-                      {!isSchoolAthleteView && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            onOpenGuide();
-                            setIsAccountMenuOpen(false);
-                          }}
-                          className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2.5 font-medium">
-                            <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
-                            <span>{isCoachRoleView ? 'Coach Guide & Help' : 'Help & Guide'}</span>
-                          </span>
-                        </button>
-                      )}
-
-                      {onReplayQuickTour && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          data-testid="replay-quick-tour-btn"
-                          onClick={() => {
-                            setIsAccountMenuOpen(false);
-                            onReplayQuickTour();
-                          }}
-                          className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                        >
-                          <span className="pl-6.5 font-normal text-ap-muted dark:text-ap-muted-dark">
-                            Replay Quick Tour
-                          </span>
-                        </button>
-                      )}
-
-                      <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        aria-label="Back to Welcome / Sign Out"
-                        onClick={onLogoutSession}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center gap-2.5 px-3 py-2 rounded-full text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 font-medium transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4" weight="bold" />
-                        <span>Sign Out</span>
-                      </button>
                     </div>
                   </div>
-                );
-                if (isMobileViewport && typeof document !== 'undefined') {
-                  return createPortal(
-                    <>
-                      <div
-                        aria-hidden="true"
-                        onClick={() => setIsAccountMenuOpen(false)}
-                        className="fixed inset-0 bg-black/35 z-[55]"
-                      />
-                      {accountMenuContent}
-                    </>,
-                    document.body
-                  );
+
+                  {/* Minimalist Actions: Settings, Help & Sign Out */}
+                  <div className="p-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid={
+                        isSchoolAthleteView
+                          ? 'account-menu-school-profile'
+                          : 'account-menu-profile-zones'
+                      }
+                      onClick={() => {
+                        onOpenProfileModal();
+                        setIsAccountMenuOpen(false);
+                      }}
+                      className="w-full min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2.5 font-medium">
+                        <Sliders className="w-4 h-4 ap-text-brand" />
+                        <span>
+                          {isSchoolAthleteView ? 'Settings, Profile & Parents' : 'Settings & Profile'}
+                        </span>
+                      </span>
+                    </button>
+
+                    {!isSchoolAthleteView && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          onOpenGuide();
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className="w-full min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2.5 font-medium">
+                          <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark" />
+                          <span>{isCoachRoleView ? 'Coach Guide & Help' : 'Help & Guide'}</span>
+                        </span>
+                      </button>
+                    )}
+
+                    {onReplayQuickTour && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="replay-quick-tour-btn"
+                        onClick={() => {
+                          setIsAccountMenuOpen(false);
+                          onReplayQuickTour();
+                        }}
+                        className="w-full min-h-[36px] flex items-center justify-between px-3 py-2 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
+                      >
+                        <span className="pl-6.5 font-normal text-ap-muted dark:text-ap-muted-dark">
+                          Replay Quick Tour
+                        </span>
+                      </button>
+                    )}
+
+                    <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      aria-label="Back to Welcome / Sign Out"
+                      onClick={onLogoutSession}
+                      className="w-full min-h-[36px] flex items-center gap-2.5 px-3 py-2 rounded-full text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 font-medium transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" weight="bold" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Mobile (< 768px) Account & More Sheet */}
+              <MobileBottomSheet
+                isOpen={isAccountMenuOpen && isMobileViewport}
+                onClose={() => setIsAccountMenuOpen(false)}
+                title={currentUser?.name || primaryAthleteDisplayName}
+                subtitle={
+                  currentUser?.email ||
+                  (isCoachRoleView
+                    ? activeTeam?.brand?.name || 'Coach Workspace'
+                    : isParentView
+                      ? 'Parent Hub'
+                      : isSchoolAthleteView
+                        ? activeTeam?.brand?.name || 'Team Athlete'
+                        : 'Personal Training')
                 }
-                return accountMenuContent;
-              })()}
+                testId="mobile-account-sheet"
+                closeAriaLabel="Close account menu"
+                footer={
+                  <button
+                    type="button"
+                    aria-label="Back to Welcome / Sign Out"
+                    onClick={() => {
+                      setIsAccountMenuOpen(false);
+                      onLogoutSession();
+                    }}
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-full text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" weight="bold" />
+                    <span>Sign Out</span>
+                  </button>
+                }
+              >
+                <div className="space-y-4 text-sm">
+                  {/* Workspace & Secondary Navigation */}
+                  <div className="mr-mobile-divider-list">
+                    {showCoachSwitchInHeader &&
+                      (activeTab === 'coach' || (!isSchoolAthleteMode && !isParentMode)) && (
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-toggle-coach-workspace"
+                          onClick={() => {
+                            if (activeTab !== 'coach' && activeViewedAthleteId !== 'SELF') {
+                              setActiveViewedAthleteId('SELF');
+                              setSelectedActivity(null);
+                            }
+                            setActiveTab(activeTab === 'coach' ? 'fitness' : 'coach');
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 font-semibold text-ap-ink dark:text-ap-chalk">
+                            {activeTab === 'coach' ? (
+                              <ChevronLeft className="w-4 h-4 ap-text-brand shrink-0" />
+                            ) : (
+                              <Users className="w-4 h-4 ap-text-brand shrink-0" />
+                            )}
+                            <span>
+                              {activeTab === 'coach'
+                                ? 'Switch to Athlete View'
+                                : activeTeam
+                                  ? `Coach Workspace (${activeTeam.brand.shortName || activeTeam.brand.name})`
+                                  : 'Switch to Coach Workspace'}
+                            </span>
+                          </span>
+                          <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                            {activeTab === 'coach' ? 'Athlete' : 'Coach'}
+                          </span>
+                        </button>
+                      )}
+
+                    {isCoachRoleView && onSelectCoachSubTab ? (
+                      <button
+                        type="button"
+                        data-testid="mobile-sheet-coach-desk"
+                        onClick={() => {
+                          if (activeTab !== 'coach') setActiveTab('coach');
+                          onSelectCoachSubTab('DESK');
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                          <Sliders className="w-4 h-4 ap-text-brand shrink-0" />
+                          <span>Coach Desk</span>
+                        </span>
+                        <span
+                          className={`text-xs font-mono ${
+                            activeTab === 'coach' && coachSubTab === 'DESK'
+                              ? 'ap-text-brand font-bold'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          {activeTab === 'coach' && coachSubTab === 'DESK' ? 'Active' : 'Open'}
+                        </span>
+                      </button>
+                    ) : !isParentMode && !isSchoolAthleteMode ? (
+                      <button
+                        type="button"
+                        data-testid="mobile-sheet-athlete-plans"
+                        onClick={() => {
+                          setActiveTab('totals');
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                          <Target className="w-4 h-4 ap-text-brand shrink-0" />
+                          <span>Training Plans</span>
+                        </span>
+                        <span
+                          className={`text-xs font-mono ${
+                            activeTab === 'totals'
+                              ? 'ap-text-brand font-bold'
+                              : 'text-ap-muted dark:text-ap-muted-dark'
+                          }`}
+                        >
+                          {activeTab === 'totals' ? 'Active' : 'Open'}
+                        </span>
+                      </button>
+                    ) : null}
+
+                    {hasActiveStopwatchPill &&
+                      activeTab !== 'stopwatch' &&
+                      !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') && (
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-resume-stopwatch"
+                          onClick={() => {
+                            if (activeTab === 'coach' && onSelectCoachSubTab) {
+                              onSelectCoachSubTab('STOPWATCH');
+                            } else {
+                              setActiveTab('stopwatch');
+                            }
+                            setIsAccountMenuOpen(false);
+                          }}
+                          className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                            <Timer className="w-4 h-4 ap-text-brand shrink-0" />
+                            <span>Resume Live Stopwatch</span>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full ap-status-prime text-2xs font-mono font-bold">
+                            Live
+                          </span>
+                        </button>
+                      )}
+
+                    {activeTeam && onOpenTeamMessages && (
+                      <button
+                        type="button"
+                        data-testid="mobile-sheet-team-messages"
+                        onClick={() => {
+                          setIsAccountMenuOpen(false);
+                          onOpenTeamMessages();
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                          <MessageSquare className="w-4 h-4 ap-text-brand shrink-0" />
+                          <span>Team Chat &amp; Announcements</span>
+                        </span>
+                        {(activeTeam.teamMessages?.length || 0) > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-2xs font-mono font-bold tabular-nums bg-[var(--ap-inset-bg)] text-ap-ink dark:text-ap-chalk">
+                            {activeTeam.teamMessages!.length}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {myTeams.length > 1 && activeTab !== 'coach' && (
+                      <div className="mr-mobile-divider-row">
+                        <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark shrink-0">
+                          Team
+                        </span>
+                        <select
+                          value={activeTeamId || ''}
+                          onChange={(e) => {
+                            onSelectActiveTeam(e.target.value ? e.target.value : null);
+                            setIsAccountMenuOpen(false);
+                          }}
+                          aria-label="Switch Active Team Workspace (Mobile)"
+                          className="mr-input min-h-[44px] px-3 text-xs font-mono font-semibold max-w-[200px] truncate cursor-pointer"
+                        >
+                          {myTeams.map((t) => (
+                            <option
+                              key={t.brand.teamId}
+                              value={t.brand.teamId}
+                              className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                            >
+                              {t.brand.shortName || t.brand.name}
+                            </option>
+                          ))}
+                          <option
+                            value=""
+                            className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                          >
+                            Personal Mode
+                          </option>
+                        </select>
+                      </div>
+                    )}
+
+                    {showMobileAthleteSwitcher && !isSchoolAthleteMode && !isParentMode && (
+                      <div className="mr-mobile-divider-row">
+                        <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark shrink-0">
+                          Athlete
+                        </span>
+                        <select
+                          value={activeViewedAthleteId}
+                          onChange={(e) => {
+                            setActiveViewedAthleteId(e.target.value);
+                            setSelectedActivity(null);
+                            setIsAccountMenuOpen(false);
+                          }}
+                          aria-label="Switch Active Athlete Profile (Mobile)"
+                          className="mr-input min-h-[44px] px-3 text-xs font-mono font-semibold max-w-[200px] truncate cursor-pointer"
+                        >
+                          <option
+                            value="SELF"
+                            className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                          >
+                            {primaryAthleteDisplayName} (You)
+                          </option>
+                          {combinedRoster
+                            .filter((a) => a.status === 'CONNECTED')
+                            .map((a) => (
+                              <option
+                                key={a.id}
+                                value={a.id}
+                                className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
+                              >
+                                {a.name}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {(envFilter !== 'COMBINED' || selectedSport !== 'ALL') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEnvFilter('COMBINED');
+                          setSelectedSport('ALL');
+                          setIsAccountMenuOpen(false);
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="text-xs font-medium text-ap-ink dark:text-ap-chalk">
+                          Reset Filter ({activeFilterSummary})
+                        </span>
+                        <span className="text-xs font-mono ap-text-brand font-semibold">Clear</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Display: Theme & Text Size */}
+                  <div className="mr-mobile-divider-list pt-1 border-t border-[var(--mr-wb-hairline)]">
+                    <div className="mr-mobile-divider-row">
+                      <span className="text-sm font-medium text-ap-ink dark:text-ap-chalk">
+                        Theme
+                      </span>
+                      <div
+                        className="mr-segmented-control"
+                        role="group"
+                        aria-label="Theme mode"
+                      >
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-theme-light"
+                          aria-pressed={!isDark}
+                          onClick={() => {
+                            if (isDark) onToggleDark();
+                          }}
+                          className="mr-segmented-btn"
+                        >
+                          <Sun className="w-3.5 h-3.5" weight={!isDark ? 'fill' : 'regular'} />
+                          <span>Light</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-theme-dark"
+                          aria-pressed={isDark}
+                          onClick={() => {
+                            if (!isDark) onToggleDark();
+                          }}
+                          className="mr-segmented-btn"
+                        >
+                          <Moon className="w-3.5 h-3.5" weight={isDark ? 'fill' : 'regular'} />
+                          <span>Dark</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mr-mobile-divider-row">
+                      <span className="text-sm font-medium text-ap-ink dark:text-ap-chalk">
+                        Text Size
+                      </span>
+                      <div
+                        className="mr-segmented-control"
+                        role="group"
+                        aria-label="Text size"
+                      >
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-text-scale-standard"
+                          aria-pressed={textScale === 'standard'}
+                          onClick={() => handleSelectTextScale('standard')}
+                          className="mr-segmented-btn"
+                        >
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="mobile-sheet-text-scale-large"
+                          aria-pressed={textScale === 'large'}
+                          onClick={() => handleSelectTextScale('large')}
+                          className="mr-segmented-btn"
+                        >
+                          Large
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Account, Preferences & Help */}
+                  <div className="mr-mobile-divider-list pt-1 border-t border-[var(--mr-wb-hairline)]">
+                    <button
+                      type="button"
+                      data-testid={
+                        isSchoolAthleteView
+                          ? 'account-menu-school-profile'
+                          : 'account-menu-profile-zones'
+                      }
+                      onClick={() => {
+                        setIsAccountMenuOpen(false);
+                        onOpenProfileModal();
+                      }}
+                      className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                    >
+                      <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                        <Sliders className="w-4 h-4 ap-text-brand shrink-0" />
+                        <span>
+                          {isSchoolAthleteView
+                            ? 'Settings, Profile & Parents'
+                            : 'Settings & Preferences'}
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="mobile-sheet-page-guide"
+                      onClick={() => {
+                        setIsAccountMenuOpen(false);
+                        openPageFieldGuide();
+                      }}
+                      className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                    >
+                      <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                        <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                        <span>Page Guide</span>
+                      </span>
+                      <span className="text-xs font-mono text-ap-muted dark:text-ap-muted-dark">
+                        ?
+                      </span>
+                    </button>
+
+                    {!isSchoolAthleteView && (
+                      <button
+                        type="button"
+                        data-testid="mobile-sheet-reference-guide"
+                        onClick={() => {
+                          setIsAccountMenuOpen(false);
+                          onOpenGuide();
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 font-medium text-ap-ink dark:text-ap-chalk">
+                          <HelpCircle className="w-4 h-4 text-ap-muted dark:text-ap-muted-dark shrink-0" />
+                          <span>{isCoachRoleView ? 'Coach Reference Guide' : 'Training Guide'}</span>
+                        </span>
+                      </button>
+                    )}
+
+                    {onReplayQuickTour && (
+                      <button
+                        type="button"
+                        data-testid="replay-quick-tour-btn"
+                        onClick={() => {
+                          setIsAccountMenuOpen(false);
+                          onReplayQuickTour();
+                        }}
+                        className="mr-mobile-divider-row w-full text-left cursor-pointer"
+                      >
+                        <span className="pl-7 text-ap-muted dark:text-ap-muted-dark">
+                          Replay Quick Tour
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </MobileBottomSheet>
             </div>
           </div>
         </div>
-
-        {/* Mobile (< md) Context Strip: shown ONLY during live timing, multi-team, viewing another athlete, or non-demo coach roster switching (reclaims ~56px above the fold for solo/demo athletes!) */}
-        {activeTab !== 'stopwatch' &&
-          !(activeTab === 'coach' && coachSubTab === 'STOPWATCH') &&
-          (hasActiveStopwatchPill ||
-            (activeTab !== 'coach' &&
-              ((myTeams.length > 1 && !isSampleDemoMode && !isSchoolAthleteMode && !isParentMode) ||
-                (showMobileAthleteSwitcher && !isSampleDemoMode && !isSchoolAthleteMode && !isParentMode) ||
-                activeViewedAthleteId !== 'SELF'))) && (
-          <div className="md:hidden mt-2 pt-2 border-t border-ap-frame/15 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {hasActiveStopwatchPill && (
-              <div className="inline-flex shrink-0">
-                <TracksideLiveHeaderPill
-                  onOpenTracksidePad={() => {
-                    if (activeTab === 'coach' && onSelectCoachSubTab) {
-                      onSelectCoachSubTab('STOPWATCH');
-                    } else {
-                      setActiveTab('stopwatch');
-                    }
-                  }}
-                  showIdleLauncher={false}
-                />
-              </div>
-            )}
-            {myTeams.length > 1 && activeTab !== 'coach' && (
-              <div className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full liquid-capsule-track px-2.5 shrink-0">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{
-                    backgroundColor:
-                      activeTeam?.brand.primaryHex ||
-                      (isDark ? 'var(--ap-school-accent-dark)' : 'var(--ap-school-accent)'),
-                  }}
-                />
-                <select
-                  value={activeTeamId || ''}
-                  onChange={(e) =>
-                    onSelectActiveTeam(e.target.value ? e.target.value : null)
-                  }
-                  aria-label="Switch Active Team Workspace (Mobile)"
-                  className="min-h-[44px] sm:min-h-[34px] bg-transparent text-xs font-mono font-bold text-ap-ink dark:text-ap-chalk max-w-[110px] truncate rounded-full cursor-pointer"
-                >
-                  {myTeams.map((t) => (
-                    <option
-                      key={t.brand.teamId}
-                      value={t.brand.teamId}
-                      className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
-                    >
-                      {t.brand.shortName || t.brand.name}
-                    </option>
-                  ))}
-                  <option
-                    value=""
-                    className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk"
-                  >
-                    Personal Mode
-                  </option>
-                </select>
-              </div>
-            )}
-
-            {showMobileAthleteSwitcher && !isSchoolAthleteMode && !isParentMode && (
-              <div className="min-h-[44px] inline-flex items-center gap-1 rounded-full liquid-capsule-track px-2.5 shrink-0">
-                <Users className="w-3.5 h-3.5 ap-text-brand shrink-0" weight="duotone" />
-                <select
-                  value={activeViewedAthleteId}
-                  onChange={(e) => {
-                    setActiveViewedAthleteId(e.target.value);
-                    setSelectedActivity(null);
-                  }}
-                  aria-label="Switch Active Athlete Profile (Mobile)"
-                  className="min-h-[44px] sm:min-h-[34px] bg-transparent text-xs font-mono font-semibold text-ap-ink dark:text-ap-chalk max-w-[125px] truncate rounded-full cursor-pointer"
-                >
-                  <option value="SELF" className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
-                    {primaryAthleteDisplayName} (You)
-                  </option>
-                  {combinedRoster
-                    .filter((a) => a.status === 'CONNECTED')
-                    .map((a) => (
-                      <option key={a.id} value={a.id} className="bg-white dark:bg-ap-carbon text-ap-ink dark:text-ap-chalk">
-                        {a.name}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </header>
   );
