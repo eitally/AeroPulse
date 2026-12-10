@@ -835,27 +835,27 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Open-Canvas Plans Header (Matches Today & Progress Editorial Header + Pill Selector) */}
-      <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
           Plans
         </h1>
 
         <div
           data-tour-anchor="plans-mode-header"
-          className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0"
+          className="flex flex-wrap items-center gap-2 max-w-full"
         >
           {/* Unified Pill Selector */}
           <div
             role="group"
             aria-label="Plan Builder Mode"
-            className="mr-pill-group shrink-0"
+            className="mr-segmented-control shrink-0"
           >
             <button
               type="button"
               data-testid="plan-mode-goal-block"
               aria-pressed={builderMode === 'GOAL_PLAN'}
               onClick={() => setBuilderMode('GOAL_PLAN')}
-              className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+              className="mr-segmented-btn whitespace-nowrap sm:!min-h-[32px]"
             >
               Goal Plan
             </button>
@@ -864,7 +864,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               data-testid="plan-mode-single-workout"
               aria-pressed={builderMode === 'SINGLE_WORKOUT'}
               onClick={() => setBuilderMode('SINGLE_WORKOUT')}
-              className="mr-pill-btn min-h-[44px] sm:min-h-[32px]"
+              className="mr-segmented-btn whitespace-nowrap sm:!min-h-[32px]"
             >
               Single Workout
             </button>
@@ -875,7 +875,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               type="button"
               data-testid="goals-back-to-coach-btn"
               onClick={onBackToCoachWorkspace}
-              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full ap-btn-primary text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3.5 rounded-full ap-btn-secondary text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Coach Workspace</span>
@@ -900,7 +900,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           PLAN BUILDER SURFACE (GOAL TRAINING PLAN | SINGLE WORKOUT BUILDER)
          ========================================================================== */}
-      <section className="mr-open-surface p-4 sm:p-5 space-y-4 sm:space-y-5">
+      <section className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4 sm:space-y-5">
 
         {/* ======================================================================
             MODE B: SINGLE WORKOUT BUILDER
@@ -1024,7 +1024,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                   <span>Choose Discipline &amp; Goal Plan ({visibleArchetypes.length} Plans)</span>
                 </h2>
 
-                <div className="mr-pill-group overflow-x-auto no-scrollbar max-w-full">
+                <div className="mr-segmented-control max-w-full">
                   {(
                     [
                       { id: 'ALL', label: 'All Goals' },
@@ -1051,7 +1051,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             handleSelectArchetype(nextList[0]);
                           }
                         }}
-                        className="mr-pill-btn min-h-[44px] sm:min-h-[32px] shrink-0"
+                        className="mr-segmented-btn whitespace-nowrap sm:!min-h-[32px] shrink-0"
                       >
                         {cat.label}
                       </button>
@@ -1186,7 +1186,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
             {/* STEP 2: FIT YOUR WEEKLY SCHEDULE & START DATE */}
             <div
               data-tour-anchor="plans-step2-schedule"
-              className="space-y-3 rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4"
+              className="space-y-3 md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-4 max-md:border-t max-md:border-[var(--mr-wb-hairline)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
@@ -1401,7 +1401,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               {(Boolean(activeTeam) || connectedRoster.length > 0) && (
               <div
                 data-testid="plan-builder-publish-bar"
-                className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
+                className="md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-3.5 max-md:py-3 max-md:border-y max-md:border-[var(--mr-wb-hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-2xs font-mono font-bold uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark">
@@ -1487,7 +1487,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Left 6 Cols: Mesocycle Progression Strip */}
-                <div className="lg:col-span-6 rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 flex flex-col justify-between space-y-3">
+                <div className="lg:col-span-6 md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-3 max-md:border-t max-md:border-[var(--mr-wb-hairline)] flex flex-col justify-between space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
@@ -1576,7 +1576,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                 </div>
 
                 {/* Right 6 Cols: Per-Session True Skylines + Edit + Exports */}
-                <div className="lg:col-span-6 rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 space-y-2.5">
+                <div className="lg:col-span-6 md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-3 max-md:border-t max-md:border-[var(--mr-wb-hairline)] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-bold text-ap-ink dark:text-ap-chalk">
                       Week {activePreviewWeek.weekNum} Sessions ({activePreviewWeek.sessions.length})
@@ -1694,9 +1694,9 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                                     });
                                     onOpenTracksideStopwatch?.();
                                   }}
-                                  className="ap-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 text-2xs font-mono cursor-pointer"
+                                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !py-1 !bg-[var(--mr-wb-surface)] text-2xs font-mono cursor-pointer"
                                 >
-                                  <Timer className="w-3.5 h-3.5" weight="bold" />
+                                  <Timer className="w-3.5 h-3.5 ap-text-brand" weight="bold" />
                                   <span>Time on Track</span>
                                 </button>
                               )}
@@ -1785,7 +1785,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           TARGET RACES & PERFORMANCE MILESTONES
          ========================================================================== */}
-      <section data-tour-anchor="plans-targets-simulator" className="mr-open-surface p-4 sm:p-5 space-y-4">
+      <section data-tour-anchor="plans-targets-simulator" className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4 max-md:border-t max-md:border-[var(--mr-wb-hairline)]">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-ap-ink dark:text-ap-chalk flex items-center gap-2">
             <Award className="w-4 h-4 ap-text-brand" />
@@ -1840,7 +1840,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               return (
                 <div
                   key={goal.id}
-                  className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 flex flex-col justify-between space-y-3"
+                  className="md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:py-3 max-md:border-b max-md:border-[var(--mr-wb-hairline)] flex flex-col justify-between space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -1865,7 +1865,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
                             onDeleteTargetGoal(goal.id);
                             setPendingDeleteGoalId(null);
                           }}
-                          className="ap-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
+                          className="ap-btn-secondary ap-status-strained !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-2xs cursor-pointer"
                         >
                           Delete
                         </button>
@@ -1930,7 +1930,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
 
         <form
           onSubmit={handleAddGoalSubmit}
-          className="rounded-2xl bg-[var(--mr-wb-inset)]/55 p-4 space-y-3"
+          className="md:rounded-2xl md:bg-[var(--mr-wb-inset)]/55 md:p-4 max-md:pt-3 space-y-3"
         >
           <div className="text-xs font-semibold text-ap-ink dark:text-ap-chalk">
             Add Target Race or Performance Goal
@@ -2093,7 +2093,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
               aria-label="Optional goal notes"
               onChange={(e) => setNewNotes(e.target.value)}
               placeholder="Optional notes (e.g. target pacing strategy, nutrition, climb VAM)..."
-              className="flex-1 min-w-[220px] min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
+              className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1.5 text-xs text-ap-ink dark:text-ap-chalk"
             />
             <button
               type="submit"
@@ -2109,7 +2109,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           OPTIONAL RACE COURSE & WEATHER PACING CALCULATOR (COLLAPSED BY DEFAULT)
          ========================================================================== */}
-      <details id="plans-race-simulator" className="mr-open-surface p-4 sm:p-5 group">
+      <details id="plans-race-simulator" className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 group max-md:border-t max-md:border-[var(--mr-wb-hairline)]">
         <summary
           data-testid="plans-race-simulator-toggle"
           className="min-h-[44px] sm:min-h-[34px] flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none"
@@ -2187,7 +2187,7 @@ const GoalsViewInner: React.FC<GoalsViewProps> = ({
       {/* ==========================================================================
           OPTIONAL SHOE & TRACK SPIKE CLOSET DRAWER (CANONICAL HOME: SETTINGS)
          ========================================================================== */}
-      <details id="plans-gear-closet" className="mr-open-surface p-4 sm:p-5 group">
+      <details id="plans-gear-closet" className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 group max-md:border-t max-md:border-[var(--mr-wb-hairline)]">
         <summary
           data-testid="plans-gear-closet-toggle"
           className="min-h-[44px] sm:min-h-[34px] flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none"

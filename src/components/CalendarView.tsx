@@ -80,6 +80,7 @@ import {
 import { CalendarMobileAgenda } from './calendar/CalendarMobileAgenda';
 import { CalendarPlannedTooltip } from './calendar/CalendarPlannedTooltip';
 import { CalendarCopyWeekPopover } from './calendar/CalendarCopyWeekPopover';
+import { MobileBottomSheet } from './MobileBottomSheet';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   buildCopiedWeekBatchItems,
@@ -259,6 +260,17 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
   const viewOptionsRef = useRef<HTMLDivElement>(null);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [pendingDeletePlannedId, setPendingDeletePlannedId] = useState<string | null>(null);
   const [draggingEventId, setDraggingEventId] = useState<string | null>(null);
   const [dragOverDateStr, setDragOverDateStr] = useState<string | null>(null);
@@ -794,15 +806,393 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
     };
   }, [targetGoals, athleteProfile, athleteFtp, distanceUnit, selectedSport]);
 
+  const renderSearchInput = (fullWidth = false) => (
+    <input
+      type="search"
+      data-testid="calendar-search-input"
+      value={calendarSearchQuery}
+      onChange={(e) => setCalendarSearchQuery(e.target.value)}
+      placeholder="Search sessions..."
+      aria-label="Search calendar activities"
+      className={`${
+        fullWidth ? 'w-full min-h-[44px] px-3 py-1.5' : 'min-h-[44px] sm:min-h-[36px] w-40 sm:w-48 px-2.5 py-1'
+      } rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[#B83A24]`}
+    />
+  );
+
+  const renderSportSelect = (fullWidth = false) => (
+    <select
+      value={activeSportFilter}
+      aria-label="Filter calendar by sport"
+      onChange={(e) => {
+        const sp = e.target.value as SportCategory | 'ALL';
+        setSportFilter(sp);
+        onSelectSport?.(sp);
+      }}
+      className={`${
+        fullWidth ? 'w-full min-h-[44px] py-1.5' : 'min-h-[44px] sm:min-h-[36px] py-1'
+      } rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer`}
+    >
+      <option value="ALL">All Sports</option>
+      <option value="Cycling">Cycling</option>
+      <option value="Running">Running</option>
+      <option value="Swimming">Swimming</option>
+      <option value="Strength">Strength</option>
+      <option value="Multisport">Cross-Train / Multisport</option>
+    </select>
+  );
+
+  const renderMonthSwitcher = (mobile = false) => (
+    <div className={mobile ? 'mr-segmented-control' : 'mr-pill-group'}>
+      <button
+        type="button"
+        onClick={handlePrevMonth}
+        aria-label="Previous Month"
+        title="Previous Month"
+        className={mobile ? 'mr-segmented-btn !px-3' : 'mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]'}
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          handleJumpToday();
+          if (mobile) setIsMobileToolsOpen(false);
+        }}
+        className={mobile ? 'mr-segmented-btn !px-3 font-mono' : 'mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 font-mono hover:bg-[var(--mr-wb-surface)]'}
+      >
+        Today
+      </button>
+      <button
+        type="button"
+        onClick={handleNextMonth}
+        aria-label="Next Month"
+        title="Next Month"
+        className={mobile ? 'mr-segmented-btn !px-3' : 'mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]'}
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  const renderActionItems = (mobile = false) => {
+    const close = () => {
+      if (mobile) setIsMobileToolsOpen(false);
+      else setIsActionsOpen(false);
+    };
+    const rowCls = mobile
+      ? 'mr-mobile-divider-row w-full text-left font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer'
+      : 'w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer';
+    return (
+      <>
+        <button
+          type="button"
+          role={mobile ? undefined : 'menuitem'}
+          onClick={() => {
+            close();
+            onOpenCoachWithPrompt(
+              `Review my ${MONTH_NAMES[viewMonth]} ${viewYear} training calendar, weekly load progression, and effort zone distribution. Propose 2 structured workouts for this week.`
+            );
+          }}
+          className={rowCls}
+        >
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <Sparkles className="w-4 h-4 ap-text-brand shrink-0" />
+            <span>AI Calendar Review</span>
+          </span>
+          {mobile ? (
+            <ChevronRight className="w-4 h-4 text-ap-muted" />
+          ) : (
+            <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-prime">Coach</span>
+          )}
+        </button>
+        {onOpenGoalsArchitect && (
+          <button
+            type="button"
+            role={mobile ? undefined : 'menuitem'}
+            data-testid="calendar-open-block-builder"
+            onClick={() => {
+              close();
+              onOpenGoalsArchitect();
+            }}
+            className={rowCls}
+          >
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <Flame className="w-4 h-4 ap-text-brand shrink-0" />
+              <span>Build Training Block</span>
+            </span>
+            {mobile ? (
+              <ChevronRight className="w-4 h-4 text-ap-muted" />
+            ) : (
+              <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-info">Plan</span>
+            )}
+          </button>
+        )}
+        {onOpenOfficialRaceModal && (
+          <button
+            type="button"
+            role={mobile ? undefined : 'menuitem'}
+            onClick={() => {
+              close();
+              onOpenOfficialRaceModal();
+            }}
+            className={rowCls}
+          >
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <Trophy className="w-4 h-4 text-[#D97706] shrink-0" />
+              <span>Log Official Race</span>
+            </span>
+            {mobile ? (
+              <ChevronRight className="w-4 h-4 text-ap-muted" />
+            ) : (
+              <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-caution">Results</span>
+            )}
+          </button>
+        )}
+      </>
+    );
+  };
+
+  const renderViewOptionsBody = (mobile = false) => (
+    <>
+      <div className="space-y-1.5">
+        {!mobile && (
+          <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
+            Card Density
+          </div>
+        )}
+        <div className={mobile ? 'mr-segmented-control w-full' : 'mr-pill-group !grid grid-cols-2 w-full'}>
+          {(['intervals', 'compact'] as const).map((density) => (
+            <button
+              key={density}
+              type="button"
+              aria-pressed={cardDensity === density}
+              onClick={() => setCardDensity(density)}
+              className={mobile ? 'mr-segmented-btn' : 'mr-pill-btn min-h-[40px] sm:min-h-[34px]'}
+            >
+              {density === 'intervals' ? 'Detailed' : 'Compact'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+        <span className="font-semibold text-ap-ink dark:text-ap-chalk">Daily Effort Stripes</span>
+        <button
+          type="button"
+          aria-pressed={showDayEffortStripe}
+          onClick={() => setShowDayEffortStripe((v) => !v)}
+          className={`min-h-[44px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
+            showDayEffortStripe ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+          }`}
+        >
+          {showDayEffortStripe ? 'On' : 'Off'}
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
+        <span className="font-semibold text-ap-ink dark:text-ap-chalk">Daily Wellness (HRV / Sleep)</span>
+        <button
+          type="button"
+          aria-pressed={showCellWellness}
+          onClick={() => setShowCellWellness((v) => !v)}
+          className={`min-h-[44px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
+            showCellWellness ? 'ap-status-prime' : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
+          }`}
+        >
+          {showCellWellness ? 'On' : 'Off'}
+        </button>
+      </div>
+    </>
+  );
+
+  const renderClearBlockControl = (mobile = false) =>
+    activePlanBlock && onDeletePlanBlock ? (
+      pendingClearBlockConfirm ? (
+        <div className={`inline-flex items-center gap-1.5 ${mobile ? 'w-full' : ''}`}>
+          <button
+            type="button"
+            data-testid="calendar-confirm-clear-block"
+            disabled={isClearingBlock}
+            onClick={async () => {
+              setIsClearingBlock(true);
+              try {
+                await onDeletePlanBlock(activePlanBlock.id);
+                setPendingClearBlockConfirm(false);
+                if (mobile) setIsMobileToolsOpen(false);
+              } finally {
+                setIsClearingBlock(false);
+              }
+            }}
+            className={`${mobile ? 'flex-1' : ''} min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer`}
+          >
+            {isClearingBlock ? 'Clearing...' : `Clear (${activePlanBlock.count})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPendingClearBlockConfirm(false)}
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
+          >
+            Keep
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          data-testid="calendar-clear-plan-block"
+          onClick={() => setPendingClearBlockConfirm(true)}
+          className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full ap-status-strained hover:opacity-90 text-xs font-semibold whitespace-nowrap cursor-pointer"
+          title={`Remove all ${activePlanBlock.count} workouts from ${activePlanBlock.name}`}
+        >
+          Clear Block ({activePlanBlock.count})
+        </button>
+      )
+    ) : null;
+
+  const renderTeamFeedControl = () =>
+    effectiveActiveTeam ? (
+      <React.Suspense fallback={null}>
+        <TeamCalendarSubscribeButton
+          teamId={effectiveActiveTeam.brand.teamId}
+          isDemoMode={isSampleDemoMode}
+          canRotate={
+            effectiveActiveTeam.myRole === 'HEAD_COACH' ||
+            effectiveActiveTeam.myRole === 'ASSISTANT_COACH'
+          }
+          compact
+          label="Feed"
+          testId="calendar-team-subscribe-btn"
+        />
+      </React.Suspense>
+    ) : null;
+
   return (
     <div className="space-y-4">
-      <section className="space-y-2.5">
+      {isMobileViewport ? (
+        <section className="space-y-2">
+          {/* Single Crisp Mobile Top Bar (<768px) */}
+          <div data-tour-anchor="calendar-toolbar-actions" className="px-1 pt-1 flex items-center justify-between gap-2">
+            <div data-tour-anchor="calendar-header-horizon" className="flex items-center gap-1.5 min-w-0">
+              <h1 className="font-sans font-bold tracking-[-0.025em] text-lg leading-none text-ap-ink dark:text-ap-chalk truncate">
+                {MONTH_NAMES[viewMonth].slice(0, 3)} {viewYear}
+              </h1>
+              {athleteOpenRtpCase && (
+                <span
+                  data-testid="calendar-at-rtp-badge"
+                  title={athleteOpenRtpCase.restrictions}
+                  className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold shrink-0 ${
+                    athleteOpenRtpCase.rtpStage === 'OUT' ? 'ap-status-strained' : 'ap-status-caution'
+                  }`}
+                >
+                  RTP {athleteOpenRtpCase.rtpStage}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="mr-segmented-control" role="group" aria-label="Calendar mode">
+                <button
+                  type="button"
+                  aria-pressed={mobileLayout === 'agenda'}
+                  onClick={() => {
+                    handleJumpToday();
+                    setMobileLayout('agenda');
+                  }}
+                  className="mr-segmented-btn whitespace-nowrap !px-2.5"
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mobileLayout === 'grid'}
+                  onClick={() => setMobileLayout('grid')}
+                  className="mr-segmented-btn whitespace-nowrap !px-2.5"
+                >
+                  Month
+                </button>
+              </div>
+
+              {effectiveActiveTeam && onOpenTracksideStopwatch && (
+                <button
+                  type="button"
+                  data-testid="calendar-bar-stopwatch-btn"
+                  onClick={onOpenTracksideStopwatch}
+                  aria-label={effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
+                  className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
+                >
+                  <Timer className="w-4 h-4 ap-text-brand" />
+                  <span className="sr-only">
+                    {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="calendar-mobile-tools-trigger"
+                aria-label="Filter and calendar options"
+                onClick={() => setIsMobileToolsOpen(true)}
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0 relative"
+              >
+                <Sliders className="w-4 h-4" />
+                {(activeSportFilter !== 'ALL' || calendarSearchQuery.trim() !== '') && (
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B83A24]" aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="calendar-mobile-add-btn"
+                aria-label="Schedule workout"
+                onClick={() => handleOpenBuilderForDate(todayIso)}
+                className="ap-btn-primary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
+              >
+                <Plus className="w-4 h-4" weight="bold" />
+              </button>
+            </div>
+          </div>
+
+          <MobileBottomSheet
+            isOpen={isMobileToolsOpen}
+            onClose={() => setIsMobileToolsOpen(false)}
+            testId="calendar-mobile-tools-sheet"
+            title={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
+            subtitle={
+              primaryObjective.hasGoal
+                ? `${primaryObjective.title} · ${primaryObjective.weeksOut}w out (${primaryObjective.phase})`
+                : 'Filters, Month Navigation & Tools'
+            }
+          >
+            <div className="space-y-4 text-xs">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
+                <span className="font-semibold text-ap-ink dark:text-ap-chalk">Jump Month</span>
+                {renderMonthSwitcher(true)}
+              </div>
+              <div className="space-y-2.5 pb-3 border-b border-[var(--mr-wb-hairline)]">
+                <div className="font-semibold text-ap-ink dark:text-ap-chalk">Search &amp; Filter</div>
+                {renderSearchInput(true)}
+                {renderSportSelect(true)}
+              </div>
+              <div className="space-y-1 pb-3 border-b border-[var(--mr-wb-hairline)]">
+                <div className="font-semibold text-ap-ink dark:text-ap-chalk pb-1">Actions</div>
+                <div className="mr-mobile-divider-list">{renderActionItems(true)}</div>
+              </div>
+              <div className="space-y-2.5 pb-3 border-b border-[var(--mr-wb-hairline)]">
+                <div className="font-semibold text-ap-ink dark:text-ap-chalk">Display Options</div>
+                {renderViewOptionsBody(true)}
+              </div>
+              {(activePlanBlock && onDeletePlanBlock) || effectiveActiveTeam ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {renderClearBlockControl(true)}
+                  {renderTeamFeedControl()}
+                </div>
+              ) : null}
+            </div>
+          </MobileBottomSheet>
+        </section>
+      ) : (
+        <section className="space-y-2.5">
         {/* Open-Canvas Calendar Header & Controls */}
         <div className="px-1 pt-1 flex flex-wrap items-center justify-between gap-3">
-        <div
-          data-tour-anchor="calendar-header-horizon"
-          className="flex flex-wrap items-baseline gap-2.5"
-        >
+        <div data-tour-anchor="calendar-header-horizon" className="flex flex-wrap items-baseline gap-2.5">
           <h1 className="font-sans font-bold tracking-[-0.025em] text-2xl sm:text-[28px] leading-none text-ap-ink dark:text-ap-chalk">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </h1>
@@ -831,10 +1221,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           )}
         </div>
 
-        <div
-          data-tour-anchor="calendar-toolbar-actions"
-          className="flex flex-wrap items-center gap-2 max-w-full"
-        >
+        <div data-tour-anchor="calendar-toolbar-actions" className="flex flex-wrap items-center gap-2 max-w-full">
           <PageGuideTrigger pageId="calendar" className="!rounded-full sm:!min-h-[36px]" />
           {effectiveActiveTeam && onOpenTracksideStopwatch && (
             <button
@@ -845,268 +1232,75 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             >
               <Timer className="w-3.5 h-3.5 ap-text-brand" />
               <span>
-                {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY'
-                  ? 'Practice Timer'
-                  : 'Stopwatch'}
+                {effectiveActiveTeam?.brand?.programDiscipline === 'CROSS_COUNTRY' ? 'Practice Timer' : 'Stopwatch'}
               </span>
             </button>
           )}
-            <input
-              type="search"
-              data-testid="calendar-search-input"
-              value={calendarSearchQuery}
-              onChange={(e) => setCalendarSearchQuery(e.target.value)}
-              placeholder="Search sessions..."
-              aria-label="Search calendar activities"
-              className="min-h-[44px] sm:min-h-[36px] w-40 sm:w-48 rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-2.5 py-1 text-xs text-ap-ink dark:text-ap-chalk placeholder:text-ap-muted dark:placeholder:text-ap-muted-dark focus:outline-none focus:border-[#B83A24]"
-            />
-            <select
-              value={activeSportFilter}
-              aria-label="Filter calendar by sport"
-              onChange={(e) => {
-                const sp = e.target.value as SportCategory | 'ALL';
-                setSportFilter(sp);
-                onSelectSport?.(sp);
-              }}
-              className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-            >
-              <option value="ALL">All Sports</option>
-              <option value="Cycling">Cycling</option>
-              <option value="Running">Running</option>
-              <option value="Swimming">Swimming</option>
-              <option value="Strength">Strength</option>
-              <option value="Multisport">Cross-Train / Multisport</option>
-            </select>
+          {renderSearchInput(false)}
+          {renderSportSelect(false)}
+          {renderMonthSwitcher(false)}
 
-            {/* Month Switcher */}
-            <div className="mr-pill-group">
+          {/* Group 3: Secondary Tools & Views (Actions & View Popover) */}
+          <div className="mr-pill-group">
+            <div ref={actionsRef} className="relative">
               <button
                 type="button"
-                onClick={handlePrevMonth}
-                aria-label="Previous Month"
-                className="mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]"
-                title="Previous Month"
+                aria-expanded={isActionsOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setIsActionsOpen((v) => !v);
+                  setIsViewOptionsOpen(false);
+                }}
+                className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
+                  isActionsOpen ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold' : ''
+                }`}
+                title="Secondary calendar actions (AI Review, Log Race)"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <Sparkles className="w-3.5 h-3.5 ap-text-brand" />
+                <span>Actions</span>
+                {isActionsOpen ? <ChevronUp className="w-3.5 h-3.5 opacity-75" /> : <ChevronDown className="w-3.5 h-3.5 opacity-75" />}
               </button>
-              <button
-                type="button"
-                onClick={handleJumpToday}
-                className="mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 font-mono hover:bg-[var(--mr-wb-surface)]"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={handleNextMonth}
-                aria-label="Next Month"
-                className="mr-pill-btn !min-h-[44px] !min-w-[44px] sm:!min-h-[34px] sm:!min-w-[34px] !px-2 hover:bg-[var(--mr-wb-surface)]"
-                title="Next Month"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              {isActionsOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-[min(14rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-1.5 space-y-0.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]"
+                >
+                  {renderActionItems(false)}
+                </div>
+              )}
             </div>
 
-            {/* Group 3: Secondary Tools & Views (Actions & View Popover) */}
-            <div className="mr-pill-group">
-              {/* Actions Dropdown (AI Review & Log Race) */}
-              <div ref={actionsRef} className="relative">
-                <button
-                  type="button"
-                  aria-expanded={isActionsOpen}
-                  aria-haspopup="menu"
-                  onClick={() => {
-                    setIsActionsOpen((v) => !v);
-                    setIsViewOptionsOpen(false);
-                  }}
-                  className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
-                    isActionsOpen
-                      ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold'
-                      : ''
-                  }`}
-                  title="Secondary calendar actions (AI Review, Log Race)"
-                >
-                  <Sparkles className="w-3.5 h-3.5 ap-text-brand" />
-                  <span>Actions</span>
-                  {isActionsOpen ? (
-                    <ChevronUp className="w-3.5 h-3.5 opacity-75" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5 opacity-75" />
-                  )}
-                </button>
+            <div className="w-px h-4 bg-[var(--mr-wb-hairline-strong)] my-auto" aria-hidden="true" />
 
-                {isActionsOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 w-[min(14rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-1.5 space-y-0.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsActionsOpen(false);
-                        onOpenCoachWithPrompt(
-                          `Review my ${MONTH_NAMES[viewMonth]} ${viewYear} training calendar, weekly load progression, and effort zone distribution. Propose 2 structured workouts for this week.`
-                        );
-                      }}
-                      className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                    >
-                      <span className="inline-flex items-center gap-2 font-semibold">
-                        <Sparkles className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                        <span>AI Calendar Review</span>
-                      </span>
-                      <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-prime">
-                        Coach
-                      </span>
-                    </button>
+            <div ref={viewOptionsRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={isViewOptionsOpen}
+                onClick={() => {
+                  setIsViewOptionsOpen((v) => !v);
+                  setIsActionsOpen(false);
+                }}
+                className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
+                  isViewOptionsOpen ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold' : ''
+                }`}
+                title="Calendar display options"
+              >
+                <Sliders className="w-3.5 h-3.5 ap-text-brand" />
+                <span>View</span>
+                {isViewOptionsOpen ? <ChevronUp className="w-3.5 h-3.5 opacity-75" /> : <ChevronDown className="w-3.5 h-3.5 opacity-75" />}
+              </button>
 
-                    {onOpenGoalsArchitect && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="calendar-open-block-builder"
-                        onClick={() => {
-                          setIsActionsOpen(false);
-                          onOpenGoalsArchitect();
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2 font-semibold">
-                          <Flame className="w-3.5 h-3.5 ap-text-brand shrink-0" />
-                          <span>Build Training Block</span>
-                        </span>
-                        <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-info">
-                          Plan
-                        </span>
-                      </button>
-                    )}
-
-                    {onOpenOfficialRaceModal && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsActionsOpen(false);
-                          onOpenOfficialRaceModal();
-                        }}
-                        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-left hover:bg-[var(--mr-wb-inset)] text-ap-ink dark:text-ap-chalk transition-colors cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2 font-semibold">
-                          <Trophy className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
-                          <span>Log Official Race</span>
-                        </span>
-                        <span className="text-2xs font-mono px-2 py-0.5 rounded-full ap-status-caution">
-                          Results
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="w-px h-4 bg-[var(--mr-wb-hairline-strong)] my-auto" aria-hidden="true" />
-
-              {/* View Options Popover (Density, Effort Stripes & Z1–Z6 Legend) */}
-              <div ref={viewOptionsRef} className="relative">
-                <button
-                  type="button"
-                  aria-expanded={isViewOptionsOpen}
-                  onClick={() => {
-                    setIsViewOptionsOpen((v) => !v);
-                    setIsActionsOpen(false);
-                  }}
-                  className={`mr-pill-btn !min-h-[44px] sm:!min-h-[34px] !px-3 whitespace-nowrap ${
-                    isViewOptionsOpen
-                      ? 'liquid-capsule-active !text-ap-ink dark:!text-ap-chalk font-semibold'
-                      : ''
-                  }`}
-                  title="Calendar display options"
-                >
-                  <Sliders className="w-3.5 h-3.5 ap-text-brand" />
-                  <span>View</span>
-                  {isViewOptionsOpen ? (
-                    <ChevronUp className="w-3.5 h-3.5 opacity-75" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5 opacity-75" />
-                  )}
-                </button>
-
-                {isViewOptionsOpen && (
-                  <div className="absolute right-0 mt-2 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-4 space-y-3.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]">
-                  <div className="space-y-1.5">
-                    <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
-                      Card Density
-                    </div>
-                    <div className="mr-pill-group !grid grid-cols-2 w-full">
-                      <button
-                        type="button"
-                        aria-pressed={cardDensity === 'intervals'}
-                        onClick={() => setCardDensity('intervals')}
-                        className="mr-pill-btn min-h-[40px] sm:min-h-[34px]"
-                      >
-                        Detailed
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={cardDensity === 'compact'}
-                        onClick={() => setCardDensity('compact')}
-                        className="mr-pill-btn min-h-[40px] sm:min-h-[34px]"
-                      >
-                        Compact
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
-                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                      Daily Effort Stripes
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={showDayEffortStripe}
-                      onClick={() => setShowDayEffortStripe((v) => !v)}
-                      className={`min-h-[38px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
-                        showDayEffortStripe
-                          ? 'ap-status-prime'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {showDayEffortStripe ? 'On' : 'Off'}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mr-wb-hairline)]">
-                    <span className="font-semibold text-ap-ink dark:text-ap-chalk">
-                      Daily Wellness (HRV / Sleep)
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={showCellWellness}
-                      onClick={() => setShowCellWellness((v) => !v)}
-                      className={`min-h-[38px] sm:min-h-[32px] px-3.5 py-1 rounded-full text-2xs font-mono font-bold transition-all cursor-pointer ${
-                        showCellWellness
-                          ? 'ap-status-prime'
-                          : 'bg-[var(--mr-wb-inset)] text-ap-muted dark:text-ap-muted-dark'
-                      }`}
-                    >
-                      {showCellWellness ? 'On' : 'Off'}
-                    </button>
-                  </div>
-
+              {isViewOptionsOpen && (
+                <div className="absolute right-0 mt-2 z-30 w-[min(19rem,calc(100vw-2rem))] rounded-2xl liquid-glass p-4 space-y-3.5 text-xs shadow-2xl border border-[var(--mr-wb-hairline-strong)]">
+                  {renderViewOptionsBody(false)}
                   <div className="space-y-1.5 pt-2 border-t border-[var(--mr-wb-hairline)]">
                     <div className="text-2xs font-mono uppercase tracking-wider text-ap-muted dark:text-ap-muted-dark font-semibold">
                       Effort Zone Key
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {INTERVALS_EFFORT_ZONES.map((z) => (
-                        <span
-                          key={z.code}
-                          className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark font-mono text-2xs"
-                        >
-                          <span
-                            className="w-2.5 h-2.5 rounded-xs shrink-0"
-                            style={{ backgroundColor: z.color }}
-                          />
+                        <span key={z.code} className="inline-flex items-center gap-1.5 text-ap-muted dark:text-ap-muted-dark font-mono text-2xs">
+                          <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: z.color }} />
                           <strong className="text-ap-ink dark:text-ap-chalk">{z.code}</strong>
                           <span className="truncate font-sans">{z.name}</span>
                         </span>
@@ -1118,62 +1312,8 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
             </div>
           </div>
 
-          {/* Group 4: Active Plan Block Undo & Schedule CTA */}
-          {activePlanBlock && onDeletePlanBlock && (
-            pendingClearBlockConfirm ? (
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  data-testid="calendar-confirm-clear-block"
-                  disabled={isClearingBlock}
-                  onClick={async () => {
-                    setIsClearingBlock(true);
-                    try {
-                      await onDeletePlanBlock(activePlanBlock.id);
-                      setPendingClearBlockConfirm(false);
-                    } finally {
-                      setIsClearingBlock(false);
-                    }
-                  }}
-                  className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
-                >
-                  {isClearingBlock ? 'Clearing...' : `Clear (${activePlanBlock.count})`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingClearBlockConfirm(false)}
-                  className="min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full bg-[var(--mr-wb-inset)] hover:opacity-90 text-xs font-semibold text-ap-ink dark:text-ap-chalk cursor-pointer"
-                >
-                  Keep
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="calendar-clear-plan-block"
-                onClick={() => setPendingClearBlockConfirm(true)}
-                className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full ap-status-strained hover:opacity-90 text-xs font-semibold whitespace-nowrap cursor-pointer"
-                title={`Remove all ${activePlanBlock.count} workouts from ${activePlanBlock.name}`}
-              >
-                Clear Block ({activePlanBlock.count})
-              </button>
-            )
-          )}
-          {effectiveActiveTeam && (
-            <React.Suspense fallback={null}>
-              <TeamCalendarSubscribeButton
-                teamId={effectiveActiveTeam.brand.teamId}
-                isDemoMode={isSampleDemoMode}
-                canRotate={
-                  effectiveActiveTeam.myRole === 'HEAD_COACH' ||
-                  effectiveActiveTeam.myRole === 'ASSISTANT_COACH'
-                }
-                compact
-                label="Feed"
-                testId="calendar-team-subscribe-btn"
-              />
-            </React.Suspense>
-          )}
+          {renderClearBlockControl(false)}
+          {renderTeamFeedControl()}
           <button
             type="button"
             onClick={() => handleOpenBuilderForDate(todayIso)}
@@ -1185,11 +1325,9 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
         </div>
       </div>
 
-        {/* Mobile / Tablet Layout Switcher (< xl only) */}
-        <div className="flex xl:hidden px-1 pt-1 items-center justify-between gap-2 text-xs">
-          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">
-            Calendar View
-          </span>
+        {/* Tablet Layout Switcher (768px..1279px) */}
+        <div className="hidden md:flex xl:hidden px-1 pt-1 items-center justify-between gap-2 text-xs">
+          <span className="text-xs font-medium text-ap-muted dark:text-ap-muted-dark">Calendar View</span>
           <div className="mr-pill-group">
             <button
               type="button"
@@ -1210,6 +1348,7 @@ const CalendarViewInner: React.FC<CalendarViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {watchPushBanner && (
         <div

@@ -504,7 +504,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           data-testid="mobile-team-status-toggle"
           aria-expanded={isMobileTeamCardOpen}
           onClick={() => setIsMobileTeamCardOpen((prev) => !prev)}
-          className="md:hidden w-full min-h-[44px] mr-open-surface px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+          className="md:hidden w-full min-h-[44px] mr-open-surface mr-mobile-flat-card px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <span className="flex items-center gap-2 min-w-0">
             <span
@@ -586,7 +586,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               data-testid="mobile-practice-attendance-toggle"
               aria-expanded={isMobileAttendanceOpen}
               onClick={() => setIsMobileAttendanceOpen((prev) => !prev)}
-              className="md:hidden w-full min-h-[44px] mr-open-surface px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+              className="md:hidden w-full min-h-[44px] mr-open-surface mr-mobile-flat-card px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
             >
               <span className="text-xs font-bold text-ap-ink dark:text-ap-chalk truncate">
                 Practice Attendance · {enabledPracticeVenues[0].name}
@@ -644,7 +644,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
           0C. PROGRESSIVE DISCLOSURE GUARDRAIL & SCHEDULE TOOLS (Quiet Open-Canvas Row)
          ========================================================================== */}
       {orthopedicSummary && (
-        <section className="mr-open-surface px-4 py-3 space-y-3">
+        <section className="mr-open-surface mr-mobile-flat-card px-3.5 sm:px-4 py-3 space-y-3 max-md:border-t max-md:border-[var(--mr-wb-hairline)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span
@@ -681,7 +681,7 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                       : 'Load & Soreness Tools'}
                 </span>
               </span>
-              <span className="text-xs text-ap-muted dark:text-ap-muted-dark">
+              <span className="hidden sm:inline text-xs text-ap-muted dark:text-ap-muted-dark">
                 Soreness check-in, cross-training &amp; weekly schedule adjustments
               </span>
               {dualSportLatest && dualSportLatest.cyclingCtl > 1 && (
@@ -746,15 +746,15 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                   onLogWatchlessCompletion={onLogWatchlessCompletion}
                 />
               )}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-0 md:gap-2 max-md:divide-y max-md:divide-[var(--mr-wb-hairline)]">
                 {/* Pill 1: Dual-Sport CTL & Impact Balance */}
               <button
                 type="button"
                 onClick={() => setOrthoDrawerOverride(!isOrthoDrawerVisible)}
-                className={`min-h-[44px] rounded-xl px-3 py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                className={`min-h-[44px] md:rounded-xl px-1 md:px-3 py-2.5 md:py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                   isOrthoDrawerVisible
                     ? 'bg-ap-clay/12 dark:bg-ap-clay/20'
-                    : 'bg-[var(--mr-wb-inset)]/60 hover:bg-[var(--mr-wb-inset)]'
+                    : 'md:bg-[var(--mr-wb-inset)]/60 md:hover:bg-[var(--mr-wb-inset)]'
                 }`}
               >
                 <div className="min-w-0">
@@ -796,10 +796,10 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsGitDiffOpen((prev) => !prev)}
-                  className={`min-h-[44px] rounded-xl px-3 py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                  className={`min-h-[44px] md:rounded-xl px-1 md:px-3 py-2.5 md:py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                     isGitDiffOpen
                       ? 'bg-ap-clay/12 dark:bg-ap-clay/20'
-                      : 'bg-[var(--mr-wb-inset)]/60 hover:bg-[var(--mr-wb-inset)]'
+                      : 'md:bg-[var(--mr-wb-inset)]/60 md:hover:bg-[var(--mr-wb-inset)]'
                   }`}
                 >
                   <div className="min-w-0">
@@ -834,11 +834,11 @@ const FitnessHealthViewInner: React.FC<FitnessHealthViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsStudentCheckInOpen((prev) => !prev)}
-                className={`min-h-[44px] rounded-xl px-3 py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                className={`min-h-[44px] md:rounded-xl px-1 md:px-3 py-2.5 md:py-2 text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                   isStudentCheckInOpen ||
                   studentGuardrail.status !== 'CLEARED_FULL_WORKOUT'
                     ? 'bg-ap-clay/12 dark:bg-ap-clay/20'
-                    : 'bg-[var(--mr-wb-inset)]/60 hover:bg-[var(--mr-wb-inset)]'
+                    : 'md:bg-[var(--mr-wb-inset)]/60 md:hover:bg-[var(--mr-wb-inset)]'
                 }`}
               >
                 <div className="min-w-0">
