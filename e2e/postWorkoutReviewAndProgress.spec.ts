@@ -55,7 +55,7 @@ test.describe('Activities Telemetry Studio, Compare Mode & Progress Summary Hub'
     expect(pageErrors).toEqual([]);
   });
 
-  test('Mobile (390x844): 5-tab mobile dock opens Activities cards -> Session Detail with 44px hit targets & zero overflow', async ({
+  test('Mobile (390x844): 4-tab mobile dock opens Runs cards -> Session Detail with 44px hit targets & zero overflow', async ({
     page,
   }) => {
     test.skip(Boolean(page.viewportSize() && page.viewportSize()!.width >= 768), 'Mobile only');
@@ -65,16 +65,17 @@ test.describe('Activities Telemetry Studio, Compare Mode & Progress Summary Hub'
 
     await page.goto('/?demo=1');
     const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
-    await expect(mobileDock.getByRole('button', { name: 'Activities' })).toBeVisible({ timeout: 15000 });
-    const actTabBox = await mobileDock.getByRole('button', { name: 'Activities' }).boundingBox();
+    await expect(mobileDock.getByRole('button', { name: 'Runs' })).toBeVisible({ timeout: 15000 });
+    const actTabBox = await mobileDock.getByRole('button', { name: 'Runs' }).boundingBox();
     expect(actTabBox).not.toBeNull();
     expect(actTabBox!.height).toBeGreaterThanOrEqual(44);
 
-    await mobileDock.getByRole('button', { name: 'Activities' }).click();
+    await mobileDock.getByRole('button', { name: 'Runs' }).click();
     const mobileCards = page.getByTestId('activities-mobile-cards');
     await expect(mobileCards).toBeVisible({ timeout: 15000 });
 
-    await page.getByTestId('activities-mode-studio').click();
+    await page.getByTestId('mobile-activities-actions-btn').click();
+    await page.getByTestId('mobile-activities-action-studio').click();
     await expect(page.getByTestId('telemetry-studio-workbench')).toBeVisible({ timeout: 10000 });
 
     const overflowPx = await page.evaluate(

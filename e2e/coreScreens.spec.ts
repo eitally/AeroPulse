@@ -392,8 +392,8 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('5. Plan Screen (Mobile 390) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page, '#calendar');
 
-      // Ensure calendar is mounted and schedule button is visible
-      const scheduleBtn = page.getByRole('button', { name: 'Schedule', exact: true });
+      // Ensure calendar is mounted and mobile schedule button is visible
+      const scheduleBtn = page.getByTestId('calendar-mobile-add-btn');
       await expect(scheduleBtn).toBeVisible({ timeout: 15000 });
 
       // Mobile Plan capture
@@ -416,25 +416,27 @@ test.describe('THRESH Core Screens Visual & E2E Net (QA-01)', () => {
     test('5b. Trackside Stopwatch Workspace (Mobile 390) — Light and Dark Mode', async ({ page }) => {
       await enterSampleDemoMode(page);
 
-      // Verify 5-pillar Athlete MobileDock switches cleanly to 4-tab Coach MobileDock
+      // Verify 4-tab Athlete MobileDock switches cleanly to 4-tab Coach MobileDock via Account sheet
       const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
-      for (const label of ['Today', 'Activities', 'Calendar', 'Progress', 'Plans']) {
+      for (const label of ['Today', 'Runs', 'Calendar', 'Progress']) {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
 
-      await page.getByTestId('toggle-coach-workspace').click();
-      for (const label of ['Home', 'Training', 'Meets', 'Team']) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
+      for (const label of ['Home', 'Practice', 'Meets', 'Team']) {
         await expect(mobileDock.getByRole('button', { name: label })).toBeVisible();
       }
-      await mobileDock.getByRole('button', { name: 'Training' }).click();
+      await mobileDock.getByRole('button', { name: 'Practice' }).click();
       await page.getByTestId('practice-mode-advanced').click();
       await expect(page.getByRole('heading', { name: 'Trackside Stopwatch' })).toBeVisible({
         timeout: 10000,
       });
       await expect(page.getByTestId('stopwatch-mobile-thumb-bar')).toBeVisible();
 
-      await page.getByTestId('toggle-coach-workspace').click();
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
       await expect(mobileDock.getByRole('button', { name: 'Today' })).toBeVisible();
       await mobileDock.getByRole('button', { name: 'Calendar' }).click();
       await page.getByTestId('calendar-bar-stopwatch-btn').click();

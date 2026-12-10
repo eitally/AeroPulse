@@ -101,7 +101,8 @@ test.describe('Wave 4: Device Push Notifications & Multi-Coach Staff (Desktop & 
     await page.goto('/?demo=1#coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
-    await page.getByTestId('open-team-messages-btn').click();
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-team-messages').click();
     const pushBtn = page.getByTestId('toggle-device-push-btn');
     await expect(pushBtn).toBeVisible();
     const pushBox = await pushBtn.boundingBox();

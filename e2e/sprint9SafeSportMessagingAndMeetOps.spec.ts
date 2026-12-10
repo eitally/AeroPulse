@@ -97,7 +97,8 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/?demo=1');
-    const chatBtn = page.getByTestId('open-team-messages-btn');
+    await page.getByTestId('header-account-menu-trigger').click();
+    const chatBtn = page.getByTestId('mobile-sheet-team-messages');
     await expect(chatBtn).toBeVisible({ timeout: 15000 });
     const box = await chatBtn.boundingBox();
     expect(box).not.toBeNull();
@@ -113,8 +114,10 @@ test.describe('Sprint 9: SafeSport MAAPP Messaging & Meet-Day Heats/Flights/NFHS
     await expect(page.getByTestId('team-messaging-drawer')).toBeVisible();
     await page.getByRole('button', { name: 'Close Team Messaging' }).click();
 
-    await page.getByTestId('toggle-coach-workspace').click();
-    await page.getByTestId('quick-ops-meet-day-btn').click();
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
+    await page.getByTestId('mobile-dock-coach-team_plan').click();
+    await page.getByRole('button', { name: /Open Meet Day/i }).click();
     await expect(page.getByTestId('coach-meet-day-console')).toBeVisible();
 
     const overflowCoach = await page.evaluate(() => ({

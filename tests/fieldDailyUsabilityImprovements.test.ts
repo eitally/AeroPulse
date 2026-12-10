@@ -413,9 +413,39 @@ describe('Field Daily Usability Improvements', () => {
     expect(athleteHeaderHtml).not.toContain('data-testid="toggle-coach-workspace"');
     expect(athleteHeaderHtml).not.toContain('Switch Active Athlete Profile (Mobile)');
 
-    const coachHeaderHtml = renderToStaticMarkup(
-      React.createElement(CockpitHeader, {
+    // Single-role coach (no personal athlete telemetry) hides the Athlete switch inside Coach view,
+    // while still allowing switch into Coach workspace if ever on Athlete view
+    expect(
+      shouldShowCoachWorkspaceSwitch({
+        activeTab: 'coach',
+        myTeams: [squad],
+        isSampleDemoMode: false,
+        hasCoachOnboardingRole: false,
+        hasPersonalAthleteTelemetry: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowCoachWorkspaceSwitch({
         activeTab: 'fitness',
+        myTeams: [squad],
+        isSampleDemoMode: false,
+        hasCoachOnboardingRole: false,
+        hasPersonalAthleteTelemetry: false,
+      })
+    ).toBe(true);
+    expect(
+      shouldShowMobileAthleteSwitcher({
+        activeTab: 'fitness',
+        activeViewedAthleteId: 'SELF',
+        myTeams: [squad],
+        combinedRoster: peerRoster,
+        isSampleDemoMode: false,
+      })
+    ).toBe(true);
+
+    const coachOnlyHeaderHtml = renderToStaticMarkup(
+      React.createElement(CockpitHeader, {
+        activeTab: 'coach',
         setActiveTab: () => {},
         activeTeam: squad,
         myTeams: [squad],
@@ -453,8 +483,56 @@ describe('Field Daily Usability Improvements', () => {
         onLogoutAndClearData: async () => {},
       })
     );
-    expect(coachHeaderHtml).toContain('data-testid="toggle-coach-workspace"');
-    expect(coachHeaderHtml).toContain('Switch Active Athlete Profile (Mobile)');
+    expect(coachOnlyHeaderHtml).not.toContain('data-testid="toggle-coach-workspace"');
+
+    // Dual-role coach (connected telemetry or dual ATHLETE role) preserves desktop Coach switch
+    const dualRoleCoachHeaderHtml = renderToStaticMarkup(
+      React.createElement(CockpitHeader, {
+        activeTab: 'fitness',
+        setActiveTab: () => {},
+        activeTeam: squad,
+        myTeams: [squad],
+        activeTeamId: squad.brand.teamId,
+        onSelectActiveTeam: () => {},
+        onOpenRosterModalWithTab: () => {},
+        syncLiveTelemetry: async () => {},
+        isSyncing: false,
+        latestWellness: null,
+        envFilter: 'COMBINED',
+        setEnvFilter: () => {},
+        selectedSport: 'ALL',
+        setSelectedSport: () => {},
+        lastProgressTab: 'curves',
+        activeViewedAthleteId: 'SELF',
+        setActiveViewedAthleteId: () => {},
+        setSelectedActivity: () => {},
+        primaryAthleteDisplayName: 'Coach Morales',
+        primaryAthleteInitials: 'CM',
+        combinedRoster: peerRoster,
+        anySourceConnected: true,
+        onOpenDataSources: () => {},
+        onOpenCoach: () => {},
+        isDark: false,
+        onToggleDark: () => {},
+        currentUser: null,
+        effectiveActivities: [],
+        effectiveAthleteProfile: buildCompleteAthleteProfile({}),
+        onOpenProfileModal: () => {},
+        onOpenGuide: () => {},
+        distanceUnit: 'mi',
+        setDistanceUnit: () => {},
+        isSampleDemoMode: false,
+        onLogoutSession: () => {},
+        onLogoutAndClearData: async () => {},
+      })
+    );
+    expect(dualRoleCoachHeaderHtml).toContain('data-testid="toggle-coach-workspace"');
+    const headerSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/CockpitHeader.tsx'),
+      'utf8'
+    );
+    expect(headerSrc).toContain('aria-label="Switch Active Athlete Profile (Mobile)"');
+    expect(headerSrc).toContain('data-testid="mobile-sheet-toggle-coach-workspace"');
   });
 
   it('4. CircadianFirstTouchHero shows >4 workout steps with Show all N steps toggle and removes 1-tap overwrite on coach sessions', () => {

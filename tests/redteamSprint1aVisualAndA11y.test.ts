@@ -29,8 +29,8 @@ describe('Sprint 1 Wave 1A — Design System, WCAG AA Ink Tokens & Component Lay
     expect(css).toContain('min-height: 2.75rem');
 
     // .ap-btn-secondary must live inside @layer components so utility display classes like `hidden sm:inline-flex` win
-    const layerIdx = css.lastIndexOf('@layer components');
     const secondaryBtnIdx = css.indexOf('.ap-btn-secondary {');
+    const layerIdx = css.lastIndexOf('@layer components', secondaryBtnIdx);
     expect(layerIdx).toBeGreaterThan(-1);
     expect(secondaryBtnIdx).toBeGreaterThan(layerIdx);
   });

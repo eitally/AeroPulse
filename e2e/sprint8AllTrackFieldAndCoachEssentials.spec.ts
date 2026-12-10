@@ -110,8 +110,10 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     expect(rpeDotBox).not.toBeNull();
     expect(rpeDotBox!.height).toBeGreaterThanOrEqual(44);
 
-    await page.getByTestId('toggle-coach-workspace').click();
-    await page.getByTestId('mobile-dock-coach-desk').click();
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-coach-desk').click();
     const simpleBtn = page.getByTestId('coach-complexity-essentials');
     await expect(simpleBtn).toBeVisible({ timeout: 15000 });
     const simpleBox = await simpleBtn.boundingBox();
@@ -119,7 +121,7 @@ test.describe('Sprint 8: All Track & Field First-Class + Coach Essentials & Trac
     expect(simpleBox!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('mobile-dock-coach-clipboard').click();
 
-    const launchPracticeBtn = page.getByTestId('quick-ops-workouts-btn');
+    const launchPracticeBtn = page.getByTestId('coach-today-time-practice-btn');
     await expect(launchPracticeBtn).toBeVisible({ timeout: 10000 });
     await launchPracticeBtn.click();
     await page.getByTestId('practice-mode-field').click();

@@ -29,8 +29,14 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
     await expect(receipt).toContainText(/45m window/i);
     await page.getByTestId('today-adaptation-reset-btn').click();
 
-    // 2. Open Today's spatially tethered 5-step Page Guide
-    await page.getByTestId('page-guide-trigger-today').click();
+    // 2. Open Today's spatially tethered 5-step Page Guide (Account sheet on mobile)
+    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+    if (isMobile) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-page-guide').click();
+    } else {
+      await page.getByTestId('page-guide-trigger-today').click();
+    }
     const tourPopover = page.getByTestId('first-login-tooltip-tour');
     await expect(tourPopover).toBeVisible();
     await expect(page.getByTestId('field-guide-step-counter')).toContainText('01 / 05');
@@ -42,20 +48,21 @@ test.describe('Spatially Tethered Per-Page Field Guides & Ecosystem Features', (
     await expect(tourPopover).toHaveCount(0);
 
     // 3. Navigate to Calendar and verify Done/Target Weekly Load + Calendar Page Guide
-    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     if (isMobile) {
       await page
         .locator('nav[aria-label="Mobile primary workspaces"]')
         .getByRole('button', { name: 'Calendar' })
         .click();
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-page-guide').click();
     } else {
       await page
         .locator('nav[aria-label="Primary workspaces"]')
         .getByRole('link', { name: 'Calendar' })
         .click();
+      await expect(page.getByTestId('page-guide-trigger-calendar')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('page-guide-trigger-calendar').click();
     }
-    await expect(page.getByTestId('page-guide-trigger-calendar')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('page-guide-trigger-calendar').click();
     await expect(page.getByTestId('first-login-tooltip-tour')).toContainText(
       'Season Horizon & Race Countdown'
     );

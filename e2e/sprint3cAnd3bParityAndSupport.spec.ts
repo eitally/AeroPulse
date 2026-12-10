@@ -86,7 +86,7 @@ test.describe('Sprint 3C & 3B: Coach Parity, Direct Wahoo Push, Commercializatio
     await page.getByTestId('coach-subtab-workouts').click();
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Export \/ Print/i }).click();
+    await page.getByRole('button', { name: /Export \/ (Print|More)/i }).click();
     await expect(page.getByTestId('clipboard-push-garmin')).toBeVisible();
     await expect(page.getByTestId('clipboard-push-wahoo')).toContainText('Wahoo ELEMNT');
     await expect(page.getByTestId('clipboard-push-coros')).toBeVisible();

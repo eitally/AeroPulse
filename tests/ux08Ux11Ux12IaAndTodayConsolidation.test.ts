@@ -50,11 +50,12 @@ describe('UX-08, UX-11 & UX-12 Post-Login 3-Pillar IA, Today Consolidation & Pro
     expect(header).toContain('data-testid={`coach-subtab-${item.id.toLowerCase()}`}');
 
     const dock = readSrc('src/components/MobileDock.tsx');
-    expect(dock).toContain('grid-cols-5');
-    expect(dock).toContain("label: 'Activities'");
+    expect(dock).toContain('grid-cols-4');
+    expect(dock).toContain("label: 'Today'");
+    expect(dock).toContain("label: 'Runs'");
     expect(dock).toContain("label: 'Calendar'");
     expect(dock).toContain("label: 'Progress'");
-    expect(dock).toContain("label: 'Plans'");
+    expect(header).toContain('data-testid="mobile-sheet-athlete-plans"');
 
     const app = readSrc('src/App.tsx');
     expect(app).toContain("if (hash === 'plan-builder')");

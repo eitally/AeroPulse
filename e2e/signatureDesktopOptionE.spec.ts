@@ -121,7 +121,7 @@ test.describe('Option E: MeetReady Signature Desktop & Mobile Safeguards', () =>
     await expect(page.getByTestId('desktop-live-dossier-rail')).not.toBeVisible();
     await expect(page.getByTestId('open-command-palette-btn')).toHaveCount(0);
 
-    const quickBox = await page.getByTestId('quick-ops-workouts-btn').boundingBox();
+    const quickBox = await page.getByTestId('coach-today-time-practice-btn').boundingBox();
     expect(quickBox).not.toBeNull();
     expect(quickBox!.height).toBeGreaterThanOrEqual(44);
     await assertZeroHorizontalOverflow(page);

@@ -125,8 +125,9 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     await page.getByTestId('checkin-submit-clear').click();
     await expect(page.getByTestId('checkin-logged-summary')).toContainText('RPE 5/10');
 
-    // Open Coach Digest inside Team -> Readiness via mobile dock on mobile
-    await page.getByTestId('toggle-coach-workspace').click();
+    // Open Coach Digest inside Team -> Readiness via Account sheet + mobile dock on mobile
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
     await page.locator('nav[aria-label="Mobile primary workspaces"]').getByRole('button', { name: 'Team' }).click();
     await page.getByTestId('team-subview-readiness').click();
     const digest = page.getByTestId('coach-execution-digest');
@@ -138,8 +139,9 @@ test.describe('COACH-01 & COACH-02: 2-Tap Check-In, Safety Swap, Execution Diges
     );
     expect(overflowCoach).toBeLessThanOrEqual(2);
 
-    // Open Plan Builder via top-level Coach Desk mobile dock tab and verify touch target & overflow
-    await page.getByTestId('mobile-dock-coach-desk').click();
+    // Open Plan Builder via Coach Desk inside mobile Account sheet and verify touch target & overflow
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-coach-desk').click();
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     await page.getByTestId('coach-open-cohort-plan-builder').click();
     const publishBar = page.getByTestId('plan-builder-publish-bar');

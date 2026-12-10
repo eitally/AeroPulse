@@ -37,8 +37,13 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
     await page.getByTestId('close-signin-modal-btn').click();
     await page.getByTestId('explore-coach-sample-btn').click();
 
+    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('quick-ops-workouts-btn').click();
+    if (isMobile) {
+      await page.getByTestId('coach-today-time-practice-btn').click();
+    } else {
+      await page.getByTestId('quick-ops-workouts-btn').click();
+    }
     await page.getByTestId('training-subtab-builder').click();
     await expect(page.getByTestId('coach-clipboard-builder')).toBeVisible({ timeout: 15000 });
 
@@ -53,11 +58,15 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
       await libraryToggle.click();
     }
     await library.getByTestId('library-load-template-btn').first().click();
-    await page.getByTestId('clipboard-save-library-btn').click();
+    if (isMobile) {
+      await page.getByRole('button', { name: /Export \/ More/i }).click();
+      await page.getByTestId('mobile-clipboard-actions-sheet').getByRole('button', { name: /Save to Team Library/i }).click();
+    } else {
+      await page.getByTestId('clipboard-save-library-btn').click();
+    }
     await expect(page.getByTestId('coach-clipboard-builder')).toContainText(/Saved .* Library/i);
 
     // Switch to Team -> Readiness subtab across Desktop header or MobileDock
-    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
     if (isMobile) {
       await page.getByTestId('mobile-dock-coach-roster').click();
     } else {
@@ -77,9 +86,23 @@ test.describe('Red-Team Sprint 2: Legal/Procurement, Coach Features, Goals & Off
 
     // Expand Compliance & Audit Log on Roster tab
     await page.getByTestId('team-subview-roster').click();
-    await page.getByTestId('team-audit-log-btn').click();
-    await expect(page.getByTestId('team-audit-log-panel')).toBeVisible();
-    await expect(page.getByTestId('team-audit-log-panel')).toContainText('GUARDIAN_SAFETY_ALERT_SENT');
+    if (isMobile) {
+      await page.getByRole('button', { name: /More Team Tools/i }).click();
+      await page
+        .getByTestId('mobile-team-tools-sheet')
+        .getByRole('button', { name: /^Audit Log$/i })
+        .click();
+      await expect(page.getByTestId('mobile-team-audit-sheet')).toBeVisible();
+      await expect(page.getByTestId('mobile-team-audit-sheet')).toContainText(
+        'GUARDIAN_SAFETY_ALERT_SENT'
+      );
+    } else {
+      await page.getByTestId('team-audit-log-btn').click();
+      await expect(page.getByTestId('team-audit-log-panel')).toBeVisible();
+      await expect(page.getByTestId('team-audit-log-panel')).toContainText(
+        'GUARDIAN_SAFETY_ALERT_SENT'
+      );
+    }
 
     expect(pageErrors).toEqual([]);
   });

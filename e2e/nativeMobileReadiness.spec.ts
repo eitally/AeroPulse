@@ -62,17 +62,29 @@ test.describe('Native Mobile App Readiness (Apple Auth, iOS Billing 3.1.1, Nativ
     await expect(page.getByTestId('native-health-summary-pill')).toBeVisible({ timeout: 5000 });
     await expect(page.getByTestId('native-health-summary-pill')).toContainText(/SDNN baseline/i);
 
+    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+
     // 2. Verify Native Push bar in Comms Hub shows APNs (NOT "Add to Home Screen")
-    await page.getByTestId('open-team-messages-btn').click();
+    if (isMobile) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-team-messages').click();
+    } else {
+      await page.getByTestId('open-team-messages-btn').click();
+    }
     await expect(page.getByText(/Native Push Alerts \(APNs\)/i)).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Add to Home Screen/i)).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     // 3. Verify Coach Team Billing modal hides Stripe Card Checkout on native iOS while keeping Net-30 PO
-    await page.getByTestId('toggle-coach-workspace').click();
-    await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible({ timeout: 10000 });
-
-    await page.getByTestId('quick-ops-roster-btn').click();
+    if (isMobile) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
+      await page.getByTestId('mobile-dock-coach-roster').click();
+    } else {
+      await page.getByTestId('toggle-coach-workspace').click();
+      await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible({ timeout: 10000 });
+      await page.getByTestId('quick-ops-roster-btn').click();
+    }
     await page.getByTestId('team-subview-settings').click();
     await page.getByTestId('panel-open-billing-btn').click();
     await page.getByTestId('billing-plan-HS_250').click();

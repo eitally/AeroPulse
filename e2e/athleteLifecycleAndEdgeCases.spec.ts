@@ -143,7 +143,7 @@ test.describe('Athlete Team Lifecycle, Age Compliance & Account Deletion (Deskto
     await expect(
       page.locator('select[aria-label="Switch Active Team Workspace"]:visible')
     ).toHaveCount(0);
-    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
+    await page.getByTestId('header-account-menu-trigger').click();
     await page.getByTestId('account-menu-school-profile').or(page.getByTestId('account-menu-profile-zones')).click();
     await page.getByTestId('settings-nav-teams').click();
     const accountTeamSelect = page.getByTestId('account-menu-workspace-select');

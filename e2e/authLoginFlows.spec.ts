@@ -457,8 +457,11 @@ test.describe('Authentication & OAuth Handoff Flows (Strava + Google)', () => {
 
       // Workspace loaded directly -> Sign Out via account menu
       await expect(page.getByRole('link', { name: 'Today' })).toBeVisible({ timeout: 15000 });
-      await page.getByRole('button', { name: /Account and preferences menu/i }).click();
-      await page.getByRole('menuitem', { name: /Back to Welcome \/ Sign Out/i }).click();
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page
+        .getByRole('menuitem', { name: /Back to Welcome \/ Sign Out/i })
+        .or(page.getByRole('button', { name: /Back to Welcome \/ Sign Out/i }))
+        .click();
 
       // Back on homepage; shared-device Sign Out (RT-10) must sweep user sync policy from localStorage
       await expect(page.getByTestId('open-signin-modal-btn')).toBeVisible({

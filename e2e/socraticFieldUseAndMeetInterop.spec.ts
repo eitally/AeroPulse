@@ -323,10 +323,21 @@ test.describe('Socratic Field-Use: 3:15 PM Quick Ops, Delegated Pocket Timing & 
     // 3. Coach opens Quick Ops -> Pending Splits (1) -> Approves submission cleanly
     await page.goto('/');
     const coachView = page.getByTestId('coach-workspace-view');
-    const toggleCoachBtn = page.getByTestId('toggle-coach-workspace');
-    await expect(coachView.or(toggleCoachBtn)).toBeVisible({ timeout: 15000 });
-    if ((await toggleCoachBtn.isVisible()) && !(await coachView.isVisible())) {
-      await toggleCoachBtn.click();
+    const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+    if (isMobile) {
+      await expect(coachView.or(page.getByTestId('header-account-menu-trigger'))).toBeVisible({
+        timeout: 15000,
+      });
+      if (!(await coachView.isVisible())) {
+        await page.getByTestId('header-account-menu-trigger').click();
+        await page.getByTestId('mobile-sheet-toggle-coach-workspace').click();
+      }
+    } else {
+      const toggleCoachBtn = page.getByTestId('toggle-coach-workspace');
+      await expect(coachView.or(toggleCoachBtn)).toBeVisible({ timeout: 15000 });
+      if ((await toggleCoachBtn.isVisible()) && !(await coachView.isVisible())) {
+        await toggleCoachBtn.click();
+      }
     }
     await expect(coachView).toBeVisible({ timeout: 15000 });
     const pendingBtn = page.getByTestId('quick-ops-pending-splits-btn');

@@ -121,8 +121,9 @@ test.describe('XC-First Program Mode & Fall XC -> Track Handoff (MEE-38)', () =>
     }));
     expect(meetsOverflow.scrollW).toBeLessThanOrEqual(meetsOverflow.clientW + 2);
 
-    // Controls live cleanly in Coach Desk on mobile too
-    await page.getByTestId('mobile-dock-coach-desk').click();
+    // Controls live cleanly in Coach Desk via Account sheet on mobile too
+    await page.getByTestId('header-account-menu-trigger').click();
+    await page.getByTestId('mobile-sheet-coach-desk').click();
     await expect(page.getByTestId('desk-expand-to-track-btn')).toBeVisible({ timeout: 10000 });
 
     expect(pageErrors).toEqual([]);

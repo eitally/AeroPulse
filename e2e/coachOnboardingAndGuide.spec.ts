@@ -70,9 +70,14 @@ test.describe('Simplified Coach Onboarding & Illustrated Coach Guide (Desktop & 
       expect(layoutMetrics.copyJoinHeight).toBeGreaterThanOrEqual(44);
     }
 
-    // Open Coach Guide from top-level Coach Desk tab -> verify modal lands on Coach chapter with /docs/coach.html link
+    // Open Coach Guide from top-level Coach Desk tab (desktop) or Account sheet (mobile)
     const isMobile = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
-    await page.getByTestId(isMobile ? 'mobile-dock-coach-desk' : 'coach-subtab-desk').click();
+    if (isMobile) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-coach-desk').click();
+    } else {
+      await page.getByTestId('coach-subtab-desk').click();
+    }
     await expect(page.getByTestId('coach-desk-drawer')).toBeVisible();
     const openGuideBtn = page.getByTestId('coach-open-guide-btn');
     await openGuideBtn.scrollIntoViewIfNeeded();

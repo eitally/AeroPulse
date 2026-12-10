@@ -57,7 +57,8 @@ test.describe('Plan Builder First-Click Resilience & Deploy Chunk-Skew Recovery'
     await expect(page.locator(navSelector)).toBeVisible({ timeout: 15000 });
 
     if (isMobile) {
-      await page.locator(navSelector).getByRole('button', { name: 'Plans' }).click();
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-athlete-plans').click();
     } else {
       await page.locator(navSelector).getByRole('link', { name: 'Plans' }).click();
     }

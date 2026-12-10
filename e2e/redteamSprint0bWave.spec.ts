@@ -32,7 +32,7 @@ async function signInAndEnterWorkspace(
   await expect(enterWorkspaceBtn).toBeVisible({ timeout: 15000 });
   await enterWorkspaceBtn.click();
 
-  await expect(page.getByRole('button', { name: /Account and preferences menu/i })).toBeVisible({
+  await expect(page.getByTestId('header-account-menu-trigger')).toBeVisible({
     timeout: 15000,
   });
 }
@@ -50,7 +50,7 @@ async function openCoachStopwatchSubTab(page: Page) {
   if (isMobile) {
     const mobileDock = page.locator('nav[aria-label="Mobile primary workspaces"]');
     await expect(mobileDock).toBeVisible({ timeout: 10000 });
-    await mobileDock.getByRole('button', { name: 'Training' }).click();
+    await mobileDock.getByRole('button', { name: 'Practice' }).click();
   } else {
     const subTabBtn = page.getByTestId('coach-subtab-workouts');
     await expect(subTabBtn).toBeVisible({ timeout: 10000 });
@@ -95,8 +95,10 @@ test.describe('Sprint 0 Wave 0B — RT-10, RT-11, RT-13, RT-15 & RT-26 E2E', () 
       localStorage.setItem('thresh_distance_unit', 'mi');
     });
 
-    await page.getByRole('button', { name: /Account and preferences menu/i }).click();
-    const signOutBtn = page.getByRole('menuitem', { name: /Back to Welcome \/ Sign Out/i });
+    await page.getByTestId('header-account-menu-trigger').click();
+    const signOutBtn = page
+      .getByRole('menuitem', { name: /Back to Welcome \/ Sign Out/i })
+      .or(page.getByRole('button', { name: /Back to Welcome \/ Sign Out/i }));
     await expect(signOutBtn).toBeVisible({ timeout: 10000 });
     await signOutBtn.click();
 
@@ -194,9 +196,16 @@ test.describe('Sprint 0 Wave 0B — RT-10, RT-11, RT-13, RT-15 & RT-26 E2E', () 
     await page
       .getByRole('button', { name: /Skip for Now — Enter MeetReady|Continue to MeetReady/i })
       .click();
-    await expect(page.getByTestId('toggle-coach-workspace')).toBeVisible({ timeout: 15000 });
-
-    await page.getByTestId('toggle-coach-workspace').click();
+    const isMobileViewport = Boolean(page.viewportSize() && page.viewportSize()!.width < 768);
+    if (isMobileViewport) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      const mobileToggleCoach = page.getByTestId('mobile-sheet-toggle-coach-workspace');
+      await expect(mobileToggleCoach).toBeVisible({ timeout: 15000 });
+      await mobileToggleCoach.click();
+    } else {
+      await expect(page.getByTestId('toggle-coach-workspace')).toBeVisible({ timeout: 15000 });
+      await page.getByTestId('toggle-coach-workspace').click();
+    }
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
     await openCoachStopwatchSubTab(page);

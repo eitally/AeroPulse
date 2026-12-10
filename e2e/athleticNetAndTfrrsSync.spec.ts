@@ -53,7 +53,12 @@ test.describe('Athletic.net & TFRRS Team Sync + Safe-Sport Clean-Room Parent Hub
     await page.goto('/?demo=1#coach');
     await expect(page.getByTestId('coach-workspace-view')).toBeVisible({ timeout: 15000 });
 
-    await page.getByTestId(isMobile ? 'mobile-dock-coach-desk' : 'coach-subtab-desk').click();
+    if (isMobile) {
+      await page.getByTestId('header-account-menu-trigger').click();
+      await page.getByTestId('mobile-sheet-coach-desk').click();
+    } else {
+      await page.getByTestId('coach-subtab-desk').click();
+    }
     const openSyncBtn = page.getByTestId('coach-open-external-sync-btn');
     await expect(openSyncBtn).toBeVisible({ timeout: 10000 });
     await openSyncBtn.click();
@@ -116,9 +121,14 @@ test.describe('Athletic.net & TFRRS Team Sync + Safe-Sport Clean-Room Parent Hub
     await backBtn.click();
     const coachView = page.getByTestId('coach-workspace-view');
     await expect(coachView).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
     await expect(page.getByTestId('coach-compact-header')).toHaveCount(0);
-    await page.getByTestId('quick-ops-roll-call-btn').click();
+    if (isMobile) {
+      await expect(page.getByTestId('coach-today-time-practice-btn')).toBeVisible();
+      await page.getByRole('button', { name: /\+ Roll Call \/ Alert/i }).click();
+    } else {
+      await expect(page.getByTestId('coach-quick-ops-strip')).toBeVisible();
+      await page.getByTestId('quick-ops-roll-call-btn').click();
+    }
     await expect(coachView).toContainText('Willow Glen High School XC Daily Ops');
 
     expect(pageErrors).toEqual([]);
