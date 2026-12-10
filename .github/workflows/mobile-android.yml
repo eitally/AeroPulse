@@ -56,8 +56,19 @@ jobs:
       - name: Build web bundle & sync Android
         run: npm run build && npx cap sync android
 
+      - name: Check optional signing & Play secrets
+        id: secrets_check
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then echo "has_google_services=true" >> "$GITHUB_OUTPUT"; else echo "has_google_services=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$KEYSTORE_B64" ]; then echo "has_keystore=true" >> "$GITHUB_OUTPUT"; else echo "has_keystore=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$PLAY_JSON" ]; then echo "has_play_json=true" >> "$GITHUB_OUTPUT"; else echo "has_play_json=false" >> "$GITHUB_OUTPUT"; fi
+
       - name: Decode optional google-services.json
-        if: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 != '' }}
+        if: ${{ steps.secrets_check.outputs.has_google_services == 'true' }}
         env:
           B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 }}
         run: echo "$B64" | base64 -d > android/app/google-services.json
@@ -73,13 +84,13 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
 
       - name: Decode Android upload keystore (Release)
-        if: ${{ (github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ (inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && steps.secrets_check.outputs.has_keystore == 'true' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_B64" | base64 -d > "${{ runner.temp }}/meetready-upload.jks"
 
       - name: Build signed Android App Bundle (.aab)
-        if: ${{ (github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ (inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && steps.secrets_check.outputs.has_keystore == 'true' }}
         working-directory: android
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/meetready-upload.jks
@@ -90,18 +101,18 @@ jobs:
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Upload Release AAB
-        if: ${{ (github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ (inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && steps.secrets_check.outputs.has_keystore == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: meetready-android-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
 
       - name: Upload to Google Play Console
-        if: ${{ (github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        if: ${{ (inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/mobile-v')) && steps.secrets_check.outputs.has_keystore == 'true' && steps.secrets_check.outputs.has_play_json == 'true' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.meetready.mobile
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ github.event.inputs.track || 'internal' }}
+          track: ${{ inputs.track || 'internal' }}
           status: completed
