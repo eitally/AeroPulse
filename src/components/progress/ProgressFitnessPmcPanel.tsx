@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import { getIntervalsFormZone } from '../FourteenDayReadinessLedger';
 import { ChartInfoTooltip } from '../ChartInfoTooltip';
+import { MobileBottomSheet } from '../MobileBottomSheet';
 import { FitnessSnapshotMetricCards } from '../fitness/FitnessSnapshotMetricCards';
 import {
   buildDayLoadSegments,
@@ -89,13 +90,20 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
   const [simulatedDailyTss, setSimulatedDailyTss] = useState<number>(65);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [isLedgerOpen, setIsLedgerOpen] = useState<boolean>(false);
+  const [isMobileOptionsOpen, setIsMobileOptionsOpen] = useState<boolean>(false);
   const [isCompactMobile, setIsCompactMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onResize = () => setIsCompactMobile(window.innerWidth < 640);
+    const onResize = () => {
+      setIsCompactMobile(window.innerWidth < 640);
+      setIsMobileViewport(window.innerWidth < 768);
+    };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -454,32 +462,34 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
 
   return (
     <div className="space-y-4">
-      <section id="fitness-sec-pmc" className="mr-open-surface px-2.5 py-4 sm:px-3.5 sm:py-4 lg:p-5 space-y-3">
+      <section id="fitness-sec-pmc" className="mr-open-surface mr-mobile-flat-card px-2.5 py-3.5 sm:px-3.5 sm:py-4 lg:p-5 space-y-3">
         {/* Clean Open-Canvas Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h2 className="font-sans font-semibold tracking-[-0.015em] text-[15px] text-ap-ink dark:text-ap-chalk">
               Fitness, Fatigue &amp; Freshness
             </h2>
-            <ChartInfoTooltip
-              title="Performance Management Chart (PMC) — CTL, ATL & TSB Form"
-              subtitle="Banister Impulse-Response & 5-Zone Form Model"
-              whatItMeasures="Models Chronic Training Load (CTL, 42-day exponential fitness average), Acute Training Load (ATL, 7-day fatigue average), and Training Stress Balance (TSB = CTL − ATL, net freshness/form) alongside daily Garmin Load Focus TSS bars."
-              benchmarks="Optimal Productive Training: TSB between -10 and -30. Race-Ready Freshness: TSB between +5 and +20. High Overreaching Risk: TSB below -30 or weekly CTL ramp > 7/wk."
-              liveStatus={{
-                label: `CTL ${latestDay.ctl.toFixed(0)} · ATL ${latestDay.atl.toFixed(0)} · Form ${
-                  latestDay.tsb > 0 ? `+${latestDay.tsb.toFixed(0)}` : latestDay.tsb.toFixed(0)
-                } (${getIntervalsFormZone(latestDay.tsb).label})`,
-                state:
-                  latestDay.tsb < -30
-                    ? 'warning'
-                    : latestDay.tsb <= -10 || (latestDay.tsb >= 5 && latestDay.tsb <= 20)
-                      ? 'optimal'
-                      : 'neutral',
-                interpretation: `Form is in the ${getIntervalsFormZone(latestDay.tsb).label} zone.`,
-              }}
-              coachingAction="Keep Fatigue (ATL) modestly above Fitness (CTL) during build blocks, then shed ATL 10–14 days before peak races so Form rises into the Fresh zone (+5 to +20)."
-            />
+            {!isMobileViewport && (
+              <ChartInfoTooltip
+                title="Performance Management Chart (PMC) — CTL, ATL & TSB Form"
+                subtitle="Banister Impulse-Response & 5-Zone Form Model"
+                whatItMeasures="Models Chronic Training Load (CTL, 42-day exponential fitness average), Acute Training Load (ATL, 7-day fatigue average), and Training Stress Balance (TSB = CTL − ATL, net freshness/form) alongside daily Garmin Load Focus TSS bars."
+                benchmarks="Optimal Productive Training: TSB between -10 and -30. Race-Ready Freshness: TSB between +5 and +20. High Overreaching Risk: TSB below -30 or weekly CTL ramp > 7/wk."
+                liveStatus={{
+                  label: `CTL ${latestDay.ctl.toFixed(0)} · ATL ${latestDay.atl.toFixed(0)} · Form ${
+                    latestDay.tsb > 0 ? `+${latestDay.tsb.toFixed(0)}` : latestDay.tsb.toFixed(0)
+                  } (${getIntervalsFormZone(latestDay.tsb).label})`,
+                  state:
+                    latestDay.tsb < -30
+                      ? 'warning'
+                      : latestDay.tsb <= -10 || (latestDay.tsb >= 5 && latestDay.tsb <= 20)
+                        ? 'optimal'
+                        : 'neutral',
+                  interpretation: `Form is in the ${getIntervalsFormZone(latestDay.tsb).label} zone.`,
+                }}
+                coachingAction="Keep Fatigue (ATL) modestly above Fitness (CTL) during build blocks, then shed ATL 10–14 days before peak races so Form rises into the Fresh zone (+5 to +20)."
+              />
+            )}
             <span className="text-xs tabular-nums text-ap-muted dark:text-ap-muted-dark">
               {formatIntervalsRangeLabel(startDateStr, endDateStr)}
             </span>
@@ -495,104 +505,142 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="mr-pill-group">
-              {(
-                [
-                  { id: '7D', label: '7d' },
-                  { id: '42D', label: '42d' },
-                  { id: '3M', label: '90d' },
-                  { id: '1Y', label: '1y' },
-                  { id: 'ALL', label: 'All' },
-                ] as const
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={rangePreset === p.id}
-                  onClick={() => {
-                    setRangePreset(p.id);
-                    setIsDatePickerOpen(false);
-                  }}
-                  className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0"
-                >
-                  {p.label}
-                </button>
-              ))}
+          {isMobileViewport ? (
+            <div className="w-full flex items-center gap-2">
+              <div className="mr-segmented-control flex-1 min-w-0" role="group" aria-label="PMC date range">
+                {(
+                  [
+                    { id: '7D', label: '7d' },
+                    { id: '42D', label: '42d' },
+                    { id: '3M', label: '90d' },
+                    { id: '1Y', label: '1y' },
+                    { id: 'ALL', label: 'All' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={rangePreset === p.id}
+                    onClick={() => {
+                      setRangePreset(p.id);
+                      setIsDatePickerOpen(false);
+                    }}
+                    className="mr-segmented-btn whitespace-nowrap !px-2"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
-                aria-pressed={rangePreset === 'CUSTOM' || isDatePickerOpen}
-                onClick={() => setIsDatePickerOpen((prev) => !prev)}
-                className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
+                data-testid="pmc-mobile-options-trigger"
+                aria-label="Custom date range and projection options"
+                onClick={() => setIsMobileOptionsOpen(true)}
+                className="ap-btn-secondary !min-h-[44px] !min-w-[44px] !p-0 shrink-0"
               >
-                Custom…
+                <SlidersHorizontal className="w-4 h-4" />
               </button>
             </div>
-
-            <div className="relative flex items-center gap-1.5">
-              <select
-                value={forwardDays}
-                aria-label="Project future CTL, ATL and Form"
-                onChange={(e) => {
-                  const nextDays = Number(e.target.value) as 0 | 14 | 28 | 42;
-                  setForwardDays(nextDays);
-                  if (nextDays === 0) setIsCustomizeOpen(false);
-                }}
-                className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
-              >
-                <option value={0}>Projection: Off</option>
-                <option value={14}>+14d Projection</option>
-                <option value={28}>+28d Projection</option>
-                <option value={42}>+42d Projection</option>
-              </select>
-
-              {forwardDays > 0 && (
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="mr-pill-group">
+                {(
+                  [
+                    { id: '7D', label: '7d' },
+                    { id: '42D', label: '42d' },
+                    { id: '3M', label: '90d' },
+                    { id: '1Y', label: '1y' },
+                    { id: 'ALL', label: 'All' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={rangePreset === p.id}
+                    onClick={() => {
+                      setRangePreset(p.id);
+                      setIsDatePickerOpen(false);
+                    }}
+                    className="mr-pill-btn !min-h-[44px] !min-w-[44px] shrink-0 sm:!min-h-[30px] sm:!min-w-0"
+                  >
+                    {p.label}
+                  </button>
+                ))}
                 <button
                   type="button"
-                  data-testid="pmc-customize-chart-btn"
-                  onClick={() => setIsCustomizeOpen((prev) => !prev)}
-                  className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs"
+                  aria-pressed={rangePreset === 'CUSTOM' || isDatePickerOpen}
+                  onClick={() => setIsDatePickerOpen((prev) => !prev)}
+                  className="mr-pill-btn min-h-[44px] sm:min-h-[30px]"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{simulatedDailyTss} TSS/d</span>
+                  Custom…
                 </button>
-              )}
+              </div>
 
-              {isCustomizeOpen && forwardDays > 0 && (
-                <div className="absolute right-0 top-10 z-30 w-64 rounded-2xl mr-open-surface border border-[var(--mr-wb-hairline)] p-4 space-y-3 text-xs shadow-xl">
-                  <div className="flex justify-between font-medium">
-                    <label htmlFor={`${formId}-sim-daily-tss`}>Simulated daily load</label>
-                    <span className="font-bold tabular-nums">{simulatedDailyTss} TSS</span>
-                  </div>
-                  <input
-                    id={`${formId}-sim-daily-tss`}
-                    type="range"
-                    min={0}
-                    max={150}
-                    step={5}
-                    value={simulatedDailyTss}
-                    onChange={(e) => setSimulatedDailyTss(Number(e.target.value))}
-                    className="w-full accent-[#1E4D36] dark:accent-[#D8FF2A]"
-                  />
+              <div className="relative flex items-center gap-1.5">
+                <select
+                  value={forwardDays}
+                  aria-label="Project future CTL, ATL and Form"
+                  onChange={(e) => {
+                    const nextDays = Number(e.target.value) as 0 | 14 | 28 | 42;
+                    setForwardDays(nextDays);
+                    if (nextDays === 0) setIsCustomizeOpen(false);
+                  }}
+                  className="min-h-[44px] sm:min-h-[32px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk cursor-pointer"
+                >
+                  <option value={0}>Projection: Off</option>
+                  <option value={14}>+14d Projection</option>
+                  <option value={28}>+28d Projection</option>
+                  <option value={42}>+42d Projection</option>
+                </select>
+
+                {forwardDays > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsCustomizeOpen(false);
-                      onOpenCoachWithPrompt(
-                        `My current Fitness (CTL) is ${latestDay.ctl}, Fatigue (ATL) is ${latestDay.atl}, and Form (TSB) is ${latestDay.tsb} (${getIntervalsFormZone(latestDay.tsb).label}). Analyze my fitness/fatigue trend and recommend adjustments for the coming week.`
-                      );
-                    }}
-                    className="w-full ap-btn-primary text-xs font-semibold py-2 cursor-pointer"
+                    data-testid="pmc-customize-chart-btn"
+                    onClick={() => setIsCustomizeOpen((prev) => !prev)}
+                    className="ap-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-3 !py-1 text-xs"
                   >
-                    Ask AI Coach About My PMC
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>{simulatedDailyTss} TSS/d</span>
                   </button>
-                </div>
-              )}
+                )}
+
+                {isCustomizeOpen && forwardDays > 0 && (
+                  <div className="absolute right-0 top-10 z-30 w-64 rounded-2xl mr-open-surface border border-[var(--mr-wb-hairline)] p-4 space-y-3 text-xs shadow-xl">
+                    <div className="flex justify-between font-medium">
+                      <label htmlFor={`${formId}-sim-daily-tss`}>Simulated daily load</label>
+                      <span className="font-bold tabular-nums">{simulatedDailyTss} TSS</span>
+                    </div>
+                    <input
+                      id={`${formId}-sim-daily-tss`}
+                      type="range"
+                      min={0}
+                      max={150}
+                      step={5}
+                      value={simulatedDailyTss}
+                      onChange={(e) => setSimulatedDailyTss(Number(e.target.value))}
+                      className="w-full accent-[#1E4D36] dark:accent-[#D8FF2A]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCustomizeOpen(false);
+                        onOpenCoachWithPrompt(
+                          `My current Fitness (CTL) is ${latestDay.ctl}, Fatigue (ATL) is ${latestDay.atl}, and Form (TSB) is ${latestDay.tsb} (${getIntervalsFormZone(latestDay.tsb).label}). Analyze my fitness/fatigue trend and recommend adjustments for the coming week.`
+                        );
+                      }}
+                      className="w-full ap-btn-primary text-xs font-semibold py-2 cursor-pointer"
+                    >
+                      Ask AI Coach About My PMC
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {isDatePickerOpen && (
+        {!isMobileViewport && isDatePickerOpen && (
           <div className="rounded-xl bg-[var(--mr-wb-inset)] p-3 flex flex-wrap items-end gap-3 text-xs">
             <div>
               <label htmlFor={`${formId}-pmc-start`} className="block text-ap-muted dark:text-ap-muted-dark mb-1">
@@ -635,10 +683,16 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
         )}
 
         {/* Active Day Scrub Strip */}
-        <div className="px-3 py-2 rounded-xl bg-[var(--mr-wb-inset)] flex flex-wrap items-center gap-2 text-xs tabular-nums">
+        <div
+          className={
+            isMobileViewport
+              ? 'py-2 border-y border-[var(--mr-wb-hairline)] flex flex-wrap items-center gap-2 text-xs tabular-nums'
+              : 'px-3 py-2 rounded-xl bg-[var(--mr-wb-inset)] flex flex-wrap items-center gap-2 text-xs tabular-nums'
+          }
+        >
           <span className="font-semibold text-ap-ink dark:text-ap-chalk">{activePoint.date}</span>
           {activePoint.dayActivities.length > 0 ? (
-            activePoint.dayActivities.slice(0, 4).map((act) => {
+            activePoint.dayActivities.slice(0, isMobileViewport ? 2 : 4).map((act) => {
               const segMatch = activePoint.activitySegments?.find((s) => s.activityId === act.id);
               const actFocus =
                 segMatch?.focus ||
@@ -657,9 +711,9 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
                   className="ap-btn-secondary !min-h-[44px] sm:!min-h-[28px] !px-2.5 !py-1 !bg-[var(--mr-wb-surface)] text-xs font-medium cursor-pointer"
                 >
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: actFocus.solidColor }} />
-                  <span className="truncate max-w-[180px]">{act.name}</span>
+                  <span className="truncate max-w-[140px] sm:max-w-[180px]">{act.name}</span>
                   <span className="text-ap-muted dark:text-ap-muted-dark">
-                    {actLoad} TSS · {actFocus.shortLabel}
+                    {actLoad} TSS{isMobileViewport ? '' : ` · ${actFocus.shortLabel}`}
                   </span>
                 </button>
               );
@@ -698,7 +752,7 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
       </section>
 
       {/* Collapsible 14-Day Readiness Ledger & Key Biometrics */}
-      <section id="fitness-sec-ledger" className="mr-open-surface p-5 space-y-4">
+      <section id="fitness-sec-ledger" className="mr-open-surface mr-mobile-flat-card p-3.5 sm:p-5 space-y-4 max-md:border-t max-md:border-[var(--mr-wb-hairline)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <Calendar className="w-4 h-4 ap-ink-emerald shrink-0" />
@@ -737,6 +791,107 @@ export const ProgressFitnessPmcPanel: React.FC<ProgressFitnessPmcPanelProps> = (
           />
         )}
       </section>
+
+      {isMobileViewport && (
+        <MobileBottomSheet
+          isOpen={isMobileOptionsOpen}
+          onClose={() => setIsMobileOptionsOpen(false)}
+          testId="pmc-mobile-options-sheet"
+          title="Chart Range & Projection"
+          subtitle={formatIntervalsRangeLabel(startDateStr, endDateStr)}
+        >
+          <div className="space-y-4 text-xs">
+            <div className="space-y-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
+              <div className="font-semibold text-ap-ink dark:text-ap-chalk">Custom Date Range</div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor={`${formId}-pmc-start`} className="block text-ap-muted dark:text-ap-muted-dark mb-1">
+                    Start Date
+                  </label>
+                  <input
+                    id={`${formId}-pmc-start`}
+                    type="date"
+                    value={customStart}
+                    onChange={(e) => {
+                      setCustomStart(e.target.value);
+                      setRangePreset('CUSTOM');
+                    }}
+                    className="w-full min-h-[44px] rounded-[10px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] px-2.5 py-1 text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${formId}-pmc-end`} className="block text-ap-muted dark:text-ap-muted-dark mb-1">
+                    End Date
+                  </label>
+                  <input
+                    id={`${formId}-pmc-end`}
+                    type="date"
+                    value={customEnd}
+                    onChange={(e) => {
+                      setCustomEnd(e.target.value);
+                      setRangePreset('CUSTOM');
+                    }}
+                    className="w-full min-h-[44px] rounded-[10px] bg-[var(--mr-wb-surface)] border border-[var(--mr-wb-hairline-strong)] px-2.5 py-1 text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 pb-3 border-b border-[var(--mr-wb-hairline)]">
+              <label htmlFor={`${formId}-pmc-proj-mobile`} className="block font-semibold text-ap-ink dark:text-ap-chalk">
+                Forward Load Projection
+              </label>
+              <select
+                id={`${formId}-pmc-proj-mobile`}
+                value={forwardDays}
+                aria-label="Project future CTL, ATL and Form"
+                onChange={(e) => {
+                  const nextDays = Number(e.target.value) as 0 | 14 | 28 | 42;
+                  setForwardDays(nextDays);
+                }}
+                className="w-full min-h-[44px] rounded-[10px] border border-[var(--mr-wb-hairline-strong)] bg-[var(--mr-wb-surface)] px-3 py-1 text-xs font-medium text-ap-ink dark:text-ap-chalk"
+              >
+                <option value={0}>Projection: Off</option>
+                <option value={14}>+14d Projection</option>
+                <option value={28}>+28d Projection</option>
+                <option value={42}>+42d Projection</option>
+              </select>
+
+              {forwardDays > 0 && (
+                <div className="pt-2 space-y-2">
+                  <div className="flex justify-between font-medium">
+                    <label htmlFor={`${formId}-sim-daily-tss`}>Simulated daily load</label>
+                    <span className="font-bold tabular-nums">{simulatedDailyTss} TSS</span>
+                  </div>
+                  <input
+                    id={`${formId}-sim-daily-tss`}
+                    type="range"
+                    min={0}
+                    max={150}
+                    step={5}
+                    value={simulatedDailyTss}
+                    onChange={(e) => setSimulatedDailyTss(Number(e.target.value))}
+                    className="w-full accent-[#1E4D36] dark:accent-[#D8FF2A]"
+                  />
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileOptionsOpen(false);
+                onOpenCoachWithPrompt(
+                  `My current Fitness (CTL) is ${latestDay.ctl}, Fatigue (ATL) is ${latestDay.atl}, and Form (TSB) is ${latestDay.tsb} (${getIntervalsFormZone(latestDay.tsb).label}). Analyze my fitness/fatigue trend and recommend adjustments for the coming week.`
+                );
+              }}
+              className="w-full ap-btn-primary !min-h-[44px] text-xs font-semibold cursor-pointer"
+            >
+              Ask AI Coach About My PMC
+            </button>
+          </div>
+        </MobileBottomSheet>
+      )}
     </div>
   );
 };
